@@ -51,4 +51,10 @@ describe("Clean board: download, check, apply, re-score", () => {
     expect(await screen.findByText(/rows applied\. Rescoring\./, {}, { timeout: 5000 })).toBeTruthy();
     expect(step("New DQS").getAttribute("data-state")).toBe("current");
   });
+
+  it("links to the decisions to review with their count, from the fixture summary", async () => {
+    mount();
+    const link = await screen.findByRole("link", { name: "Decisions to review: 4" }, { timeout: 5000 });
+    expect(link.getAttribute("href")).toContain("/work/queues?review=open");
+  });
 });
