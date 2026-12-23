@@ -9,7 +9,7 @@ import { reviewOf409 } from "@/lib/api/v2/rule-gate";
 import { roleReason, useCan } from "@/lib/permissions";
 import { t } from "@/lib/v2/i18n";
 import { Button, Chip, EmptyState, ErrorState, Field, FieldChip, Input, Skeleton, TextSpan, useSheet, useToast } from "@/ui/kit";
-import { useAttrItems, useAttrStatus } from "./attrQueries";
+import { useAttrItems } from "./attrQueries";
 import { confidenceText, outcomeText, spanOf, valueText } from "./attrText";
 
 const OUTCOMES: AttrOutcome[] = ["proposed", "review", "conflict", "ambiguous", "unit_unknown"];
@@ -50,7 +50,6 @@ function Body({ module, runId }: { module: string; runId: string }) {
   const [outcome, setOutcome] = useState<AttrOutcome | null>(null);
   const [target, setTarget] = useState<string | null>(null);
   const q = useAttrItems(runId, { ...(outcome ? { outcome } : {}), ...(target ? { target } : {}) });
-  const status = useAttrStatus();
   const can = useCan();
   const qc = useQueryClient();
   const toast = useToast();
@@ -67,8 +66,6 @@ function Body({ module, runId }: { module: string; runId: string }) {
     onSuccess: (r) => { void refresh(); toast(t("{n} values accepted", { n: r.accepted }), "good"); },
     onError: (e) => { const r = reviewOf409(e); if (r) sheet.open("rule-gate-review", { id: r.id }); else toast(errorSentence(e, t("The values could not be accepted.")), "bad"); },
   });
-  const missing = status.data?.missing_tables ?? [];
-  if (missing.length) return <EmptyState heading={t("Classification tables are not in this extraction")} body={t("Missing: {tables}. Extract them, then run it again.", { tables: missing.join(", ") })} />;
   if (q.isLoading) return <Skeleton lines={5} label={t("Loading attributes")} />;
   if (q.isError) return <ErrorState heading={t("The attributes could not be loaded")} retryLabel={t("Try again")} onRetry={() => void q.refetch()} />;
   const items = q.data?.items ?? [];
@@ -88,7 +85,7 @@ function Body({ module, runId }: { module: string; runId: string }) {
       {target && proposed.length ? (
         <Button variant="secondary" disabled={!can("approve") || bulk.isPending} title={can("approve") ? undefined : roleReason("approve")} onClick={() => bulk.mutate({ target, method: proposed[0].method })}>{t("Accept all ready values for {name}", { name: proposed[0].target_name ?? target })}</Button>
       ) : null}
-      {items.length ? <ul className="mx-list" aria-label={t("Attributes found in text")}>{items.map((i) => <AttributeRow key={i.id} item={i} allowed={allowed} busy={decide.isPending} onDecide={(action, corrected) => decide.mutate({ id: i.id, action, corrected })} />)}</ul>
+      {items.length ? <ul className="mx-list" aria-label={t("Attributes found in text")}>{items.map((i) => <AttributeRow key={i.id ?? `${i.object_key}${i.target}`} item={i} allowed={allowed} busy={decide.isPending} onDecide={(action, corrected) => { if (i.id) decide.mutate({ id: i.id, action, corrected }); }} />)}</ul>
         : <EmptyState heading={t("Nothing found in text yet")} body={t("Run it after an extraction that includes classification.")} />}
       <span hidden>{module}</span>
     </div>

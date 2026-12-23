@@ -223,7 +223,7 @@ def test_cascades_and_added_columns(eng):
         for tbl, key, val in (("rule_gate_reviews", "id", rv), ("rule_intent_checks", "id", it), ("rule_layers", "id", ly)):
             c.execute(text(f"DELETE FROM {tbl} WHERE {key} = :v"), {"v": val})
         for tbl in ("rule_gate_samples", "rule_tests", "rule_layer_entries"):
-            assert c.execute(text(f"SELECT count(*) FROM {tbl}")).scalar() == 0, tbl
+            assert c.execute(text(f"SELECT count(*) FROM {tbl} WHERE tenant_id = :t"), {"t": t}).scalar() == 0, tbl  # the owner bypasses RLS
         ct = _contract(c, t)
         c.execute(text("UPDATE contracts SET record_contract = '{\"module\": \"material_master\"}'::jsonb WHERE id = :c"), {"c": ct})
         assert c.execute(text("SELECT record_contract->>'module' FROM contracts WHERE id = :c"), {"c": ct}).scalar() == "material_master"

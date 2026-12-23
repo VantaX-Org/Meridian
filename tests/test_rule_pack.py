@@ -80,7 +80,7 @@ def test_signature_round_trip_and_trust():
 def test_untrusted_key_is_refused_and_named():
     sk, pub, kid = keypair()
     v = rule_pack.verify(Session(), "t", signed(DOC, sk, pub, kid))
-    assert v["verified"] is False and kid in v["reason"] and "not trusted" in v["reason"]
+    assert v["verified"] is False and kid in v["reason"] and "not trusted" in v["reason"] and v["code"] == "untrusted_key"
 
 
 def test_tampered_pack_is_refused():
@@ -89,10 +89,11 @@ def test_tampered_pack_is_refused():
     bad = copy.deepcopy(doc)
     bad["sections"]["toggles"][0]["enabled"] = True
     v = rule_pack.verify(Session(trusted={kid}), "t", bad)
-    assert v["verified"] is False and "changed after it was signed" in v["reason"]
+    assert v["verified"] is False and "changed after it was signed" in v["reason"] and v["code"] == "tampered"
     # even with the digest recomputed by the attacker, the signature no longer holds
     bad["signature"]["signed_sha256"] = hashlib.sha256(rule_pack.canonical(bad)).hexdigest()
-    assert rule_pack.verify(Session(trusted={kid}), "t", bad)["verified"] is False
+    v2 = rule_pack.verify(Session(trusted={kid}), "t", bad)
+    assert v2["verified"] is False and v2["code"] == "tampered"
     # a swapped public key whose id was kept is refused
     other = keypair()
     forged = signed(DOC, other[0], other[1], kid)
@@ -101,7 +102,7 @@ def test_tampered_pack_is_refused():
 
 def test_unsigned_and_vendor(monkeypatch):
     assert rule_pack.verify(Session(), "t", DOC) == {"signer": "none", "key_id": None, "verified": False,
-                                                     "reason": "The pack is not signed."}
+                                                     "reason": "The pack is not signed.", "code": "unsigned"}
     from api.middleware import licence_keys
 
     sk, pub, kid = keypair()

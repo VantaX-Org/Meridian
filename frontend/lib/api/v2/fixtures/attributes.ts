@@ -16,15 +16,15 @@ let runs: AttrRun[] = [];
 export const resetAttributesFixture = () => {
   items = [
     item(1, {}),
-    item(2, { target: "GRADE", target_name: "Strength grade", value: "8.8", unit: null, span: "8.8", method: "allowed_value", confidence: 0.95, confidence_basis: "observed", decisions: 41 }),
+    item(2, { target: "GRADE", target_name: "Strength grade", value: "8.8", unit: null, span: "8.8", method: "allowed_value", confidence: 0.95, confidence_basis: "observed" }),
     item(3, { text: "Hex bolt M12 x 60 mm zinc, 50 mm shaft", span: "50 mm", value: "50", confidence: 0.6, method: "model_span", outcome: "review", existing_value: "60" }),
     item(4, { target_kind: "field", target: "MARA.BRGEW", target_name: "Gross weight", text: "Gross weight 1.2 kg per piece", span: "1.2 kg", value: "1.2", unit: "KG", outcome: "conflict", existing_value: "0.4" }),
   ];
   runs = [{ id: "ar-1", module: "material_master", version_id: "v-fixture-2", status: "done", model_kind: null, model_name: null, counts: { texts: 31_500, proposed: 2, review: 1, conflict: 1, ambiguous: 0, gaps: 1_204, by_method: { number_unit: 2, allowed_value: 1, model_span: 1 } },
-    calibration: [{ target: "LENGTH", method: "number_unit", decisions: 41, acceptance: 0.93 }], error: null, created_at: ago(1), finished_at: ago(1) }];
+    calibration: [{ target: "LENGTH", method: "number_unit", decisions: 41, accepted: 38, confidence: 0.9302, basis: "observed" }], error: null, created_at: ago(1), finished_at: ago(1) }];
 };
 resetAttributesFixture();
-export const attributesStatusFixture: AttrStatusResponse = { enabled: true, model: { configured: false, kind: null, host: null, allowed: true, reason: null, reachable: null, model: null }, sources: [{ label: "Material short text", table: "MAKT", field: "MAKTX" }, { label: "Material free-text fields", table: "MARA", field: "MFRNR" }] };
+export const attributesStatusFixture: AttrStatusResponse = { enabled: true, model: { configured: false, kind: null, host: null, allowed: true, reason: null, reachable: null, model: null }, sources: [{ module: "material_master", sources: [{ id: "description", kind: "field", table: "MAKT", field: "MAKTX" }, { id: "mara_free_text", kind: "field", table: "MARA", fields: ["GROES", "WRKST", "NORMT"] }, { id: "upload", kind: "upload" }] }] };
 
 export function attributesRead(path: string, params: Record<string, unknown> = {}): unknown {
   if (path === "/attributes/status") return attributesStatusFixture;
@@ -47,7 +47,7 @@ export function attributesWrite(method: string, path: string, body: Record<strin
   if (method === "POST" && path === "/attributes/items/decide") {
     const d = body as unknown as Decision;
     const status = d.action === "accept" ? "accepted" : d.action === "correct" ? "corrected" : "rejected";
-    items = items.map((i) => (d.ids.includes(i.id) ? { ...i, status } : i));
+    items = items.map((i) => (i.id && d.ids.includes(i.id) ? { ...i, status } : i));
     return { updated: d.ids.length, skipped: [], batch_id: "B-attr-1" };
   }
   if (method === "POST" && /^\/attributes\/runs\/[^/]+\/accept-bulk$/.test(path)) return { accepted: items.filter((i) => i.outcome === "proposed" && i.status === "open").length, batch_id: "B-attr-2" };

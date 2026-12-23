@@ -4,7 +4,7 @@ import "./w5.css";
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { errorSentence } from "@/lib/api/v2/client";
-import { answerReview, closeReview, topUpReview, type GateReviewDetail, type GateSample, type Verdict } from "@/lib/api/v2/rule-gate";
+import { answerReview, closeReview, toppedUp, topUpReview, type GateReviewDetail, type GateSample, type Verdict } from "@/lib/api/v2/rule-gate";
 import { roleReason, useCan } from "@/lib/permissions";
 import { t } from "@/lib/v2/i18n";
 import { Badge, Button, Card, DataTable, EmptyState, ErrorState, FieldChip, Skeleton, StatTile, useSheet, useToast } from "@/ui/kit";
@@ -88,7 +88,7 @@ function Body({ id }: { id: string }) {
           {why ? <p className="mx-muted">{why}</p> : null}
         </Card>
       )}
-      {r.status === "failed" && !r.topped_up ? <Button variant="secondary" disabled={!allowed || top.isPending} title={!allowed ? roleReason("approve") : undefined} onClick={() => top.mutate()}>{t("Review {n} more", { n: topN })}</Button> : null}
+      {r.status === "failed" && !toppedUp(r) ? <Button variant="secondary" disabled={!allowed || top.isPending} title={!allowed ? roleReason("approve") : undefined} onClick={() => top.mutate()}>{t("Review {n} more", { n: topN })}</Button> : null}
     </div>
   );
 }

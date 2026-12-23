@@ -106,6 +106,12 @@ def get(session, tenant_id: str, intent_id: str) -> dict:
     engine (``previous_mismatches``), so the author sees whether an edit fixed them."""
     it = _intent(session, tenant_id, intent_id)
     it["tests"] = _tests(session, intent_id)
+    body = session.execute(text("SELECT rule_body FROM rule_intent_checks WHERE id = CAST(:i AS uuid)"), {"i": intent_id}).scalar()
+    try:  # the rule as YAML: what an author reads when a part of it has no plain wording
+        import yaml
+        it["rule_text"] = yaml.safe_dump(_json(body) or {}, sort_keys=False, allow_unicode=True)
+    except Exception:  # noqa: BLE001
+        it["rule_text"] = None
     prev = session.execute(text(
         "SELECT id::text FROM rule_intent_checks WHERE tenant_id = CAST(:t AS uuid) AND draft_id = CAST(:d AS uuid) "
         "AND id <> CAST(:i AS uuid) AND status IN ('mismatch', 'stale') ORDER BY created_at DESC LIMIT 1"),
@@ -268,8 +274,10 @@ def replay(session, tenant_id: str, rule_id: str, body: dict) -> dict:
         for r, g in zip(group, got):
             if g["stale"]:
                 stale.append({"test_id": r.id, "reason": "record not found in the snapshot"})
-            elif (g.get("digest") and r.input_hash is not None and r.kind != "derived_fail"
+            elif (g["ok"] and g.get("digest") and r.input_hash is not None and r.kind != "derived_fail"
                   and ledger.keyed(key, bytes.fromhex(g["digest"])) != bytes(r.input_hash)):
+                # (a flipped outcome is always a change: the digest covers the rule's own columns, so an edit that
+                # moves the rule to another field changes it too, and must not hide the flip)
                 stale.append({"test_id": r.id, "reason": "the record's judged values changed"})
             elif not g["ok"]:
                 changed.append({"test_id": r.id, "kind": r.kind, "expected": r.expected, "actual": g["actual"]})

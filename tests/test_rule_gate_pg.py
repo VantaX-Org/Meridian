@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import uuid
 
 import pytest
 from sqlalchemy import text
@@ -51,7 +52,7 @@ def test_learned_approval_succeeds_after_a_passed_review(s, owner):
 def test_failed_review_blocks_and_top_up_can_rescue(s, owner):
     pid = proposal(owner, s)
     with session(owner, s["tid"]) as ses:
-        rv = review_of(ses, s["tid"], _cand(pid), n=30, correct=27, wrong=3)
+        rv = review_of(ses, s["tid"], _cand(pid), n=30, correct=27, wrong=3, hits=5000)  # a census passes at 90%, a sample needs the lower bound
         assert rv["status"] == "failed"
         with pytest.raises(rule_gate.GateRequired):
             _approve(ses, s, pid)
@@ -159,7 +160,8 @@ def test_provisional_rule_is_reassessed_when_it_flags_enough(s, owner):
         assert ses.execute(text("SELECT state FROM rule_versions WHERE rule_id = :r"), {"r": rid2}).scalar() == "retired"
 
 
-def _active_lr(owner, s, rid="LR-000001", body=None):
+def _active_lr(owner, s, rid=None, body=None):
+    rid = rid or f"LR-{uuid.uuid4().hex[:8]}"  # unique: the test role is a superuser and sees every tenant's versions
     q(owner, s["tid"], "INSERT INTO rule_versions (tenant_id, rule_id, version, body, state) "
                        "VALUES (:t, :r, 1, CAST(:b AS jsonb), 'active')",
       t=s["tid"], r=rid, b=json.dumps({**(body or BODY), "module": MODULE, "severity": "medium"}))
@@ -174,11 +176,11 @@ def test_backstop_holds_back_a_rule_with_no_review(s, owner, monkeypatch):
     rid = _active_lr(owner, s)
     with session(owner, s["tid"]) as ses:
         ov = load_overrides(ses)
-        assert "body" not in ov.get(rid, {}) and ov["__gate_blocked__"] == [rid]
+        assert "body" not in ov.get(rid, {}) and rid in ov["__gate_blocked__"]  # (a superuser also sees other tenants' rules)
     monkeypatch.setattr(rule_gate, "mode", lambda: "off")
     with session(owner, s["tid"]) as ses:
         ov = load_overrides(ses)
-        assert ov[rid]["body"]["field"] == "LFA1.LAND1" and "__gate_blocked__" not in ov
+        assert ov[rid]["body"]["field"] == "LFA1.LAND1" and not ov.get("__gate_blocked__")
 
 
 def test_grandfather_keeps_existing_rules_running(s, owner):

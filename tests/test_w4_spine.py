@@ -1,5 +1,5 @@
 """Wave 4 spine (docs/phase2/W4-programme-spec.md section 15.1): migrations chain 222 to 225, models, settings, tasks,
-beat entries, routers and stubs exist with the specified signatures. No Postgres."""
+beat entries, routers and services exist with the specified signatures. No Postgres."""
 from __future__ import annotations
 
 import inspect
@@ -92,7 +92,9 @@ def test_beat_entries():
 def test_routers_registered():
     from api.main import app
 
-    paths = {r.path for r in app.routes}
+    from tests.test_all_routes_guarded import _routes  # FastAPI >= 0.140 nests included routers
+
+    paths = {path for path, _r, _x in _routes()}
     import api.routes.cutover as c, api.routes.evidence as e, api.routes.readiness_forecast as r, api.routes.shadow_load as s
 
     for mod in (c, e, r, s):

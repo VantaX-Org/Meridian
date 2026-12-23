@@ -167,6 +167,19 @@ def merge(rule: dict, results: list["CheckResult"]) -> "CheckResult":  # noqa: F
 
 # ── the stored layers, as overrides ──────────────────────────────────────────────────────────────────────────────
 
+def frame_tables(frames) -> dict[str, list[dict]]:
+    """Rows of T001 and T001W of the run's own extract (small configuration tables), keyed by table, for
+    ``load_for_overrides``. A table that is not a plain frame, or not extracted, is left out."""
+    import pandas as pd
+
+    out: dict[str, list[dict]] = {}
+    for t in ("T001", "T001W"):
+        df = (getattr(frames, "frames", None) or {}).get(t)
+        if isinstance(df, pd.DataFrame) and len(df):
+            out[t] = df.rename(columns=lambda c, t=t: c[len(t) + 1:] if c.startswith(t + ".") else c).to_dict("records")
+    return out
+
+
 def load_for_overrides(session, tables: dict[str, list[dict]] | None = None) -> tuple[dict[str, list[dict]], list[str]]:
     """``({rule id: [layer entry]}, unresolved layer codes)`` for ``checks.overrides.load_overrides``: each layer entry
     carries explicit organisational values, resolved from T001 and T001W of the configuration snapshots (``tables``, rows
@@ -174,11 +187,12 @@ def load_for_overrides(session, tables: dict[str, list[dict]] | None = None) -> 
     from sqlalchemy import text
 
     layers = {str(r["id"]): dict(r) for r in session.execute(text(
-        "SELECT id, kind, code, countries FROM rule_layers")).mappings().all()}
+        "SELECT id, kind, code, countries FROM rule_layers WHERE tenant_id = CAST(current_setting('app.tenant_id', true) AS uuid)")).mappings().all()}
     if not layers:
         return {}, []
     entries = session.execute(text(
-        "SELECT layer_id, rule_id, action, severity, body FROM rule_layer_entries ORDER BY rule_id, layer_id")).mappings().all()
+        "SELECT layer_id, rule_id, action, severity, body FROM rule_layer_entries WHERE tenant_id = CAST(current_setting('app.tenant_id', true) AS uuid) "
+        "ORDER BY rule_id, layer_id")).mappings().all()
     if not entries:
         return {}, []
     cfg = _config_rows(session, tables)
@@ -221,6 +235,7 @@ def _config_rows(session, tables: dict[str, list[dict]] | None) -> dict[str, lis
     try:
         for name, data in session.execute(text(
                 "SELECT config_table, config_data FROM config_snapshots WHERE config_table IN ('T001', 'T001W') "
+                "AND tenant_id = CAST(current_setting('app.tenant_id', true) AS uuid) "
                 "ORDER BY source = 'live' DESC, synced_at DESC")).fetchall():
             if isinstance(data, list) and data and name not in cfg:  # the live snapshot first
                 cfg[name] = [r for r in data if isinstance(r, dict)]

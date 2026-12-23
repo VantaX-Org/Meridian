@@ -1,14 +1,8 @@
 """Organisational layers in the check engine (docs/phase2/W5-scale-aletheia-spec.md section 8.3).
 
-The two small changes to lane A's files (checks/overrides.py, checks/runner.py) live in docs/phase2/w5-lane-c-engine.patch.
-These tests apply that patch to the spine's copies of the two files in a temporary directory and run the patched code, so
-they hold whatever state lane A's files are in; the layer logic itself is checks/layers.py."""
+The engine hooks (checks/overrides.py, checks/runner.py) are tested as they are; the layer logic itself is checks/layers.py."""
 from __future__ import annotations
 
-import importlib.util
-import subprocess
-import sys
-from pathlib import Path
 
 import pandas as pd
 import pytest
@@ -17,30 +11,13 @@ from checks import layers
 from checks.frames import TableFrames
 from sap.ddic import get_dictionary
 
-ROOT = Path(__file__).resolve().parents[2]
-SPINE = "8d7285dce"
 D = get_dictionary("s4hana")
 
 
 @pytest.fixture(scope="module")
-def patched(tmp_path_factory):
-    tmp = tmp_path_factory.mktemp("patched")
-    (tmp / "checks").mkdir()
-    for f in ("overrides", "runner"):
-        got = subprocess.run(["git", "show", f"{SPINE}:checks/{f}.py"], cwd=ROOT, capture_output=True, text=True)
-        if got.returncode:
-            pytest.skip("the spine commit is not in this clone")
-        (tmp / "checks" / f"{f}.py").write_text(got.stdout)
-    ap = subprocess.run(["git", "apply", "-p1", str(ROOT / "docs/phase2/w5-lane-c-engine.patch")], cwd=tmp, capture_output=True, text=True)
-    assert ap.returncode == 0, ap.stderr
-    mods = {}
-    for f in ("overrides", "runner"):
-        spec = importlib.util.spec_from_file_location(f"w5_patched_{f}", tmp / "checks" / f"{f}.py")
-        m = importlib.util.module_from_spec(spec)
-        sys.modules[spec.name] = m
-        spec.loader.exec_module(m)
-        mods[f] = m
-    return type("P", (), mods)
+def patched():
+    from checks import overrides, runner
+    return type("P", (), {"overrides": overrides, "runner": runner})
 
 
 # LFB1: company code 1000 (ZA) 2 vendors, 2000 (DE) 1, 3000 (US) 3; AKONT blank on 1000/2000 vendors 2 and on 3000 vendor 1
@@ -158,8 +135,3 @@ def test_layers_are_part_of_the_rule_hash(patched):
 def test_a_condition_with_operators_on_the_org_field_is_left_unlayered():
     rule = {**RULE, "applies_when": {"LFB1.BUKRS": {"not_in": ["9999"]}}}
     assert layers.variants(rule, [entry("ZA", "country", ["1000"], "disable")], {}) == [rule]
-
-
-def test_the_patch_is_small():
-    lines = (ROOT / "docs/phase2/w5-lane-c-engine.patch").read_text().splitlines()
-    assert sum(1 for x in lines if x.startswith("+") and not x.startswith("+++")) < 30

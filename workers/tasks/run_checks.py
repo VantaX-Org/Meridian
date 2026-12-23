@@ -793,7 +793,10 @@ def _run_checks(self: Task, engine: Engine, version_id: str, tenant_id: str, par
         from checks.overrides import load_overrides
         with Session(engine) as session:
             session.execute(text("SET app.tenant_id = :tid"), {"tid": str(tenant_id)})
-            rule_overrides = load_overrides(session)
+            from checks.layers import frame_tables
+            rule_overrides = load_overrides(session, frame_tables(frames))  # T001 and T001W of this run resolve layers
+            gate_blocked = list(rule_overrides.get("__gate_blocked__") or [])  # held back by the precision gate backstop
+            layers_unresolved = list((rule_overrides.get("__layers_unresolved__") or {}).get("codes") or [])
             from checks import lifecycle
             authored = lifecycle.authored_rules(
                 {rid: o["body"] for rid, o in rule_overrides.items() if "body" in o})
@@ -817,8 +820,11 @@ def _run_checks(self: Task, engine: Engine, version_id: str, tenant_id: str, par
             fs_rules = generate(fs_resolutions, modules)
             material_rules = generate_material(fs_material, modules)
             session.execute(text("UPDATE analysis_versions SET metadata = COALESCE(metadata, '{}'::jsonb) "
-                                 "|| jsonb_build_object('field_status', CAST(:fs AS jsonb)) WHERE id = :vid"),
-                            {"vid": version_id, "fs": json.dumps([
+                                 "|| jsonb_build_object('field_status', CAST(:fs AS jsonb), "
+                                 "'gate_blocked', CAST(:gb AS jsonb), 'layers_unresolved', CAST(:lu AS jsonb)) "
+                                 "WHERE id = :vid"),
+                            {"vid": version_id, "gb": json.dumps(sorted(gate_blocked)),
+                             "lu": json.dumps(layers_unresolved), "fs": json.dumps([
                                 {"segment": r.segment.id, "definition": r.fauna, "reason": r.reason,
                                  "account_groups": len(r.groups),
                                  "rules": sum(1 for x in fs_rules if x["grain"] == r.segment.record_table)}
@@ -833,14 +839,26 @@ def _run_checks(self: Task, engine: Engine, version_id: str, tenant_id: str, par
             fs_suppressed = suppressed_fields(fs_resolutions, fs_material)
             # tenant rules: dependencies a steward accepted from profiled data (profile page)
             # and checks a steward authored in the rule studio (conditions carry their dimension)
-            mined_rules = [
-                {"id": r.name.split(":", 1)[0], "module": r.module, "severity": r.severity,
-                 "dimension": "consistency", "rule_authority": "customer_configured",
-                 "message": r.description, **(r.conditions or {})}
-                for r in session.execute(text(
-                    "SELECT name, module, severity, description, conditions FROM rules "
+            from checks.overrides import _gate_passing
+            n_blocked = len(gate_blocked)
+            passing = _gate_passing(session)  # None unless the precision gate enforces; then a custom rule needs a passing review
+            mined_rules = []
+            for r in session.execute(text(
+                    "SELECT name, module, severity, description, conditions, source FROM rules "
                     "WHERE source IN ('mined', 'custom') AND enabled AND module = ANY(:m) ORDER BY name"),
-                    {"m": list(modules)})]
+                    {"m": list(modules)}):
+                rid = r.name.split(":", 1)[0]
+                if passing is not None and r.source == "custom" and rid not in passing:
+                    gate_blocked.append(rid)
+                    continue
+                mined_rules.append({"id": rid, "module": r.module, "severity": r.severity,
+                                    "dimension": "consistency", "rule_authority": "customer_configured",
+                                    "message": r.description, **(r.conditions or {})})
+            if len(gate_blocked) > n_blocked:  # the backstop held back a custom rule too
+                session.execute(text("UPDATE analysis_versions SET metadata = metadata || jsonb_build_object("
+                                     "'gate_blocked', CAST(:gb AS jsonb)) WHERE id = :vid"),
+                                {"vid": version_id, "gb": json.dumps(sorted(set(gate_blocked)))})
+                session.commit()
         # misplaced values, placeholders, swaps, dead-in-text records (checks/value_placement.py)
         from checks import config_rules, country_rules, field_fitness, value_placement
         from checks.runner import _find_module_yaml

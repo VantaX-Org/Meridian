@@ -120,4 +120,4 @@ def test_entries_follow_their_layer_when_it_is_deleted(eng, tid):
     with eng.begin() as c:
         sup.as_tenant(c, tid)
         c.execute(text("DELETE FROM rule_layers WHERE code = 'EMEA'"))
-        assert c.execute(text("SELECT count(*) FROM rule_layer_entries")).scalar() == 1  # ZA's stays, EMEA's went
+        assert c.execute(text("SELECT count(*) FROM rule_layer_entries WHERE tenant_id = :t"), {"t": tid}).scalar() == 1  # ZA's stays, EMEA's went

@@ -1,7 +1,8 @@
 "use client";
 
+import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { startAttrRun } from "@/lib/api/v2/attributes";
+import { missingTablesOf409, startAttrRun } from "@/lib/api/v2/attributes";
 import { errorSentence } from "@/lib/api/v2/client";
 import { roleReason, useCan } from "@/lib/permissions";
 import { t } from "@/lib/v2/i18n";
@@ -23,10 +24,15 @@ export function AttributesCard({ module, runId }: { module: string; runId: strin
   const qc = useQueryClient();
   const toast = useToast();
   const sheet = useSheet();
+  const [missing, setMissing] = useState<string[]>([]);
   const start = useMutation({
     mutationFn: () => startAttrRun(module, runId),
-    onSuccess: () => { void qc.invalidateQueries({ queryKey: ["attrs"] }); toast(t("Finding attributes started"), "good"); },
-    onError: (e) => toast((e as { response?: { status?: number } })?.response?.status === 409 ? t("Classification tables are not in this extraction") : errorSentence(e, t("The run could not start.")), "bad"),
+    onSuccess: () => { setMissing([]); void qc.invalidateQueries({ queryKey: ["attrs"] }); toast(t("Finding attributes started"), "good"); },
+    onError: (e) => {
+      const tables = missingTablesOf409(e);
+      if (tables) setMissing(tables);
+      else toast((e as { response?: { data?: { detail?: unknown } } })?.response?.data?.detail === "run_already_active" ? t("A run is already in progress.") : errorSentence(e, t("The run could not start.")), "bad");
+    },
   });
   if (is404(status.error) || (status.data && !status.data.sources.length)) return null;
   if (status.isLoading || runs.isLoading) return <Skeleton lines={3} label={t("Loading attributes")} />;
@@ -38,6 +44,7 @@ export function AttributesCard({ module, runId }: { module: string; runId: strin
     <Card title={t("Attributes found in text")} sub={t("Values for characteristics and fields, found in descriptions")}
       action={<Button variant="secondary" disabled={!allowed || !status.data.enabled || start.isPending} title={!allowed ? roleReason("analyse") : !status.data.enabled ? t("Reading text is off for this tenant.") : start.isPending ? t("Working…") : undefined} onClick={() => start.mutate()}>{t("Find attributes")}</Button>}>
       <ModelLine model={status.data.model} />
+      {missing.length ? <p role="alert">{t("Classification tables are not in this extraction")}. {t("Missing: {tables}. Extract them, then run it again.", { tables: missing.join(", ") })}</p> : null}
       {run ? (
         <>
           <p>{t("{a} ready to accept, {b} to review, {c} disagree with the stored value", { a: c.proposed ?? 0, b: (c.review ?? 0) + (c.ambiguous ?? 0), c: c.conflict ?? 0 })}</p>

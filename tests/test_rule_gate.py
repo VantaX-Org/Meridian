@@ -88,3 +88,54 @@ def test_advise_mode_blocks_nothing(monkeypatch):
     _Rules(monkeypatch, "advise")
     out = g.require(None, "t", CAND)
     assert out["advice"] is True and out["status"] == "sampling"
+
+
+# ---- the extractor source samples from the run's artefact (workers/tasks/rule_gate.extractor_sample)
+
+def _artefact(tmp_path, monkeypatch, n: int):
+    import pyarrow as pa
+    import pyarrow.parquet as pq
+
+    from api.config import settings
+
+    monkeypatch.setenv("MERIDIAN_SNAPSHOT_FS", f"local:{tmp_path}")
+    key = "attrs/t/run1.parquet"
+    path = tmp_path / settings.minio_bucket_uploads / key
+    path.parent.mkdir(parents=True)
+    rows = [{"object_key": f"MATNR={i:018d}", "target": "LENGTH", "target_name": "Length", "value": str(i), "span_text": f"{i} mm",
+             "existing_value": None, "confidence": 0.9, "method": "number_unit", "outcome": "proposed"} for i in range(n)]
+    rows += [{"object_key": "MATNR=X", "target": "LENGTH", "target_name": "Length", "value": "1", "span_text": "1 mm",
+              "existing_value": None, "confidence": 0.4, "method": "number_unit", "outcome": "review"}]
+    pq.write_table(pa.Table.from_pylist(rows), path)
+    return key
+
+
+class _Session:
+    def __init__(self, row):
+        self.row = row
+
+    def execute(self, *_a, **_k):
+        row = self.row
+        return type("R", (), {"fetchone": lambda s: row})()
+
+
+def test_extractor_sample_is_uniform_reproducible_and_only_proposed(tmp_path, monkeypatch):
+    from workers.tasks.rule_gate import extractor_sample
+
+    key = _artefact(tmp_path, monkeypatch, 100)
+    review = {"rule_body": {"run_id": "r1", "target": "LENGTH", "method": "number_unit", "artefact_sha256": "abc"}}
+    ses = _Session((key, "abc", "00000000-0000-0000-0000-000000000001"))
+    a, b = extractor_sample(ses, review, 30, 7), extractor_sample(ses, review, 30, 7)
+    assert a["evaluated"] and a["hits"] == 100 and a["census"] is False and len(a["keys"]) == 30 == len(set(a["keys"]))
+    assert a["keys"] == b["keys"] and "MATNR=X" not in a["keys"]  # same seed, same sample; "review" outcomes are not proposals
+    assert extractor_sample(ses, review, 200, 7)["census"] is True
+    assert a["values"][0].keys() == {"value", "span", "held", "confidence"}
+
+
+def test_extractor_sample_refuses_a_changed_artefact(tmp_path, monkeypatch):
+    from workers.tasks.rule_gate import extractor_sample
+
+    key = _artefact(tmp_path, monkeypatch, 5)
+    out = extractor_sample(_Session((key, "other", None)), {"rule_body": {"run_id": "r1", "target": "LENGTH", "method": "m", "artefact_sha256": "abc"}}, 30, 1)
+    assert out["evaluated"] is False and "changed" in out["reason"]
+    assert extractor_sample(_Session(None), {"rule_body": {"run_id": "r1"}}, 30, 1)["evaluated"] is False

@@ -19,7 +19,7 @@ export function FoundInText({ matnr }: { matnr: string }) {
           {items.map((i) => {
             const sp = spanOf(i);
             return (
-              <li key={i.id} className="w5-item">
+              <li key={i.id ?? `${i.target}:${i.method}`} className="w5-item">
                 <span><FieldChip code={i.target} description={i.target_name ?? undefined} /> <strong>{valueText(i)}</strong> <span className="mx-muted">{confidenceText(i)}</span></span>
                 <TextSpan text={sp.text} start={sp.start} end={sp.end} label={t("Source text of {key}", { key })} />
                 {i.existing_value ? <span role="status">{t("The text says {x}; SAP holds {y}.", { x: valueText(i), y: i.existing_value })}</span> : null}

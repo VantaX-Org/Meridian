@@ -20,7 +20,6 @@ import json
 import logging
 import re
 import tempfile
-import uuid
 from decimal import Decimal
 from functools import lru_cache
 from pathlib import Path
@@ -398,7 +397,7 @@ def _build_sql_views(con, module: str, langs: list[str], classes: list[str], upl
 def targets(con, session, tenant_id: str, version_id: str, module: str) -> list[dict]:
     """Characteristics that objects of a class usually hold (at least 5% of the class and at least 20 objects), with
     their allowed values, plus the structured fields of ``sap/attr_targets.yaml``."""
-    names = _register(con, session, tenant_id, version_id, module)
+    _register(con, session, tenant_id, version_id, module)
     _build_sql_views(con, module, _languages(session, tenant_id), _class_types(), None)
     rows = con.execute("""
         SELECT c.ATINN, c.ATNAM, c.ATFOR, c.ANZST, c.ANZDZ, c.MSEHI, c.ATEIN, c.ATSON, c.ATINT
@@ -582,7 +581,7 @@ def run(session, tenant_id: str, run_id: str) -> dict:
         auto = settings.attr_auto_confidence
         u = units()
         calib = _load_calibration(session, tenant_id, module)
-        with columnar.connect() as con:
+        with columnar.connect(slot=True) as con:
             tgts = targets(con, session, tenant_id, version_id, module)
             mine_lexicon(con, session, tenant_id, version_id, module)
             session.commit()

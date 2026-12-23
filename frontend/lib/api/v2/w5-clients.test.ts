@@ -15,7 +15,7 @@ describe("the Wave 5 clients on their fixtures", () => {
     const s = r.samples[0];
     await answerReview("gr-1", [{ sample_id: s.id, verdict: "correct" }]);
     expect((await getReview("gr-1")).samples.find((x) => x.id === s.id)?.verdict).toBe("correct");
-    expect(["off", "warn", "enforce"]).toContain((await getThresholds()).mode ?? "enforce");
+    expect(["off", "advise", "enforce"]).toContain((await getThresholds()).mode);
     expect((await startReview("learned", "lp-001")).id).toBeTruthy();
   });
   it("attributes, record contracts and packs answer", async () => {
@@ -23,7 +23,7 @@ describe("the Wave 5 clients on their fixtures", () => {
     expect((await listAttrRuns("material_master")).items.length).toBe(1);
     expect((await getRecordSummary("ct-1")).open).toBeGreaterThan(0);
     expect((await listRecordViolations("ct-1", {})).items.length).toBeGreaterThan(0);
-    expect((await listLayers()).layers.length).toBeGreaterThan(0);
+    expect((await listLayers()).items.length).toBeGreaterThan(0);
     expect((await getPackKeys()).trusted.length).toBeGreaterThan(0);
     expect(typeof checkPack).toBe("function");
   });

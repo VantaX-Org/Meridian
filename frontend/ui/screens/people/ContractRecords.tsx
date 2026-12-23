@@ -51,8 +51,8 @@ export function ContractRecords({ id, module = "material_master" }: { id: string
         <div className="mx-col">
           <dl className="mx-tiles">
             <StatTile label={t("Open")} value={s.open} note={t("Changed records that break a rule")} />
-            <StatTile label={t("New in the last extraction")} value={s.new_last_run ?? s.last_run?.new ?? 0} note={t("First seen in the newest delta")} />
-            <StatTile label={t("Resolved")} value={s.resolved ?? s.last_run?.resolved ?? 0} note={t("No longer breaking a rule")} />
+            <StatTile label={t("New in the last extraction")} value={s.last_run?.new_violations ?? 0} note={t("First seen in the newest delta")} />
+            <StatTile label={t("Resolved")} value={s.last_run?.resolved ?? 0} note={t("No longer breaking a rule")} />
           </dl>
           {notChecked}
           <DataTable<RecordViolation> label={t("Changed records")} rows={rows} rowKey={(v) => v.id} selection="multi" selectedKeys={keys} onSelectedKeys={setKeys}
@@ -61,7 +61,7 @@ export function ContractRecords({ id, module = "material_master" }: { id: string
               { key: "k", label: t("Record"), render: (v) => <span className="w5-mono">{v.record_key}</span> },
               { key: "c", label: t("Rule"), render: (v) => <span className="mx-col"><span>{v.clause_reading}</span>{v.field ? <FieldChip code={`${v.table_name}.${v.field}`} /> : null}</span> },
               { key: "w", label: t("What changed"), render: (v) => <span className="mx-col"><span>{changedBy(v)}</span>{v.status === "waived" ? <span className="mx-muted">{t("Waived")}</span> : null}</span> },
-              { key: "f", label: t("First seen"), render: (v) => (v.first_seen_at ? formatDate(v.first_seen_at, "date") : v.first_version ?? "") },
+              { key: "f", label: t("First seen"), render: (v) => (v.first_version ? <span className="w5-mono">{v.first_version.slice(0, 8)}</span> : "") },
               { key: "o", label: t("Open record"), render: (v) => <Button variant="ghost" onClick={() => sheet.open("record", { module, recordKey: v.record_key })}>{t("Open record")}</Button> },
             ]} />
         </div>

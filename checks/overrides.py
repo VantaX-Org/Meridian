@@ -30,7 +30,8 @@ def generated_rule_ids() -> set[str]:
     return _ids()
 
 
-def load_overrides(session) -> dict[str, dict]:
+def load_overrides(session, tables: dict[str, list[dict]] | None = None) -> dict[str, dict]:
+    """``tables``: rows of T001 and T001W of the run's own extract, a second source for regional and country layers."""
     out: dict[str, dict] = {}
     try:
         for rid, enabled, severity in session.execute(
@@ -68,6 +69,14 @@ def load_overrides(session) -> dict[str, dict]:
             blocked.add(rid)  # an induced rule with no passing sample review does not run
             continue
         out.setdefault(rid, {})["body"] = body
+    from api.config import settings
+    if settings.rule_layers:  # regional and country entries (checks/layers.py); the lists are explicit, so a replay applies the same
+        from checks import layers
+        by_rule, unresolved = layers.load_for_overrides(session, tables)
+        for rid, entries in by_rule.items():
+            out.setdefault(rid, {})["layers"] = entries
+        if unresolved:  # a layer whose countries cannot be mapped is named for the run's metadata, never applied by guesswork
+            out[layers.UNRESOLVED_KEY] = {"codes": unresolved}
     if blocked:
         out["__gate_blocked__"] = sorted(blocked)  # the caller records it as the run's ``gate_blocked``
     return out
@@ -102,7 +111,8 @@ def apply(rules: list[dict], overrides: dict[str, dict] | None) -> list[dict]:
         if o is None:
             if r.get("enabled", True):
                 kept.append(r)
-        elif o.get("enabled", r.get("enabled", True) if set(o) == {"auto_fix"} else True):
+        elif o.get("enabled", r.get("enabled", True) if set(o) <= {"auto_fix", "layers"} else True):
             kept.append({**r, **o.get("body", {}), **({"auto_fix": o["auto_fix"]} if "auto_fix" in o else {}), "id": r["id"],
-                         **({"severity": o["severity"]} if "severity" in o else {})})
+                         **({"severity": o["severity"]} if "severity" in o else {}),
+                         **({"_layers": o["layers"]} if o.get("layers") else {})})
     return kept

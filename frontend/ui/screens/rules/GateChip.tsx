@@ -4,7 +4,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { errorSentence } from "@/lib/api/v2/client";
 import { roleReason, useCan } from "@/lib/permissions";
 import { Badge, Button, useSheet, useToast } from "@/ui/kit";
-import { startReview, type GateSource } from "@/lib/api/v2/rule-gate";
+import { startReview, type StartableSource } from "@/lib/api/v2/rule-gate";
 import { t } from "@/lib/v2/i18n";
 import type { GateReview } from "@/lib/api/v2/rule-gate";
 import { gateTone, gateWord } from "./gateText";
@@ -17,7 +17,7 @@ export function GateChip({ review }: { review: GateReview | null }) {
 }
 
 /** The Sample review cell: the chip when a review exists, else "Review a sample", which starts one and opens it. */
-export function GateCell({ review, source, sourceRef }: { review: GateReview | null; source: GateSource; sourceRef: string }) {
+export function GateCell({ review, source, sourceRef }: { review: GateReview | null; source: StartableSource; sourceRef: string }) {
   const sheet = useSheet();
   const qc = useQueryClient();
   const toast = useToast();

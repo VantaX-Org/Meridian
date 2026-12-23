@@ -5,7 +5,7 @@ import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useFixture } from "@/lib/api/v2/fixture";
 import { errorSentence } from "@/lib/api/v2/client";
-import { answerIntent, approveIntent, getIntent, readingText, startIntent, type Expected, type GateReview, type IntentDetail, type RuleTest } from "@/lib/api/v2/rule-gate";
+import { answerIntent, approveIntent, getIntent, startIntent, type Expected, type GateReview, type IntentDetail, type RuleTest } from "@/lib/api/v2/rule-gate";
 import { roleReason, useCan } from "@/lib/permissions";
 import { t } from "@/lib/v2/i18n";
 import { Badge, Button, Card, EmptyState, ErrorState, FieldChip, Skeleton, Toggle, useSheet, useToast, YamlView } from "@/ui/kit";
@@ -68,7 +68,7 @@ export function IntentCheck({ draftId, description, onApproved, onEditDescriptio
   );
   if (q.isLoading || q.data?.status === "building") return <Skeleton lines={5} label={t("Finding test records")} />;
   const c: IntentDetail | undefined = q.data;
-  if (q.isError || !c || c.status === "error") return <ErrorState heading={t("The test records could not be built")} body={c?.reason ?? undefined} retryLabel={t("Try again")} onRetry={() => void q.refetch()} />;
+  if (q.isError || !c || c.status === "error") return <ErrorState heading={t("The test records could not be built")} retryLabel={t("Try again")} onRetry={() => void q.refetch()} />;
   if (!c.tests.length) return <EmptyState heading={t("No stored data to test against")} body={t("Extract this object first.")} />;
   const open = c.tests.filter((x) => !x.expected).length;
   const mismatch = c.status === "mismatch" || c.tests.some((x) => x.expected && x.expected !== x.actual);
@@ -81,7 +81,7 @@ export function IntentCheck({ draftId, description, onApproved, onEditDescriptio
         <div><h3 className="mx-card-t">{t("You asked for")}</h3><p>{c.description || description}</p></div>
         <div>
           <h3 className="mx-card-t">{t("The rule does this")}</h3>
-          <p>{readingText(c.paraphrase)}</p>
+          <p>{c.paraphrase ?? ""}</p>
           {!c.paraphrase_complete ? <><p className="mx-muted">{t("Part of this rule has no plain reading; read the rule text")}</p>{c.rule_text ? <YamlView label={t("Rule definition")} text={c.rule_text} /> : null}</> : null}
         </div>
       </div>

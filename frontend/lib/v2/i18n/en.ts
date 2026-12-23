@@ -21177,13 +21177,18 @@ export const en = {
   "Sample reviews waiting: {n}": "Sample reviews waiting: {n}",
   "Sample could not be drawn": "Sample could not be drawn",
   "enforce": "enforce",
-  "warn": "warn",
+  "advise": "advise",
   "Gate: enforce. A rule needs a passed sample review before it goes live.": "Gate: enforce. A rule needs a passed sample review before it goes live.",
-  "Gate: warn. Reviews are shown, and nothing is blocked.": "Gate: warn. Reviews are shown, and nothing is blocked.",
+  "Gate: advise. Reviews are shown, and nothing is blocked.": "Gate: advise. Reviews are shown, and nothing is blocked.",
   "Gate: off. Rules go live without a sample review.": "Gate: off. Rules go live without a sample review.",
   "Review a sample of the records first": "Review a sample of the records first",
   "{n} rules wait for your sample review": "{n} rules wait for your sample review",
   "Rule layer": "Rule layer",
+  "The signature does not verify": "The signature does not verify",
+  "This pack is not verified, so it cannot be applied.": "This pack is not verified, so it cannot be applied.",
+  "The key id the exporter read out. A key id that does not match the public key is refused.": "The key id the exporter read out. A key id that does not match the public key is refused.",
+  "A run is already in progress.": "A run is already in progress.",
+  "This rule can only be set globally: its table has no company code or plant.": "This rule can only be set globally: its table has no company code or plant.",
 } as const satisfies Record<string, string>;
 
 export type MessageKey = keyof typeof en;

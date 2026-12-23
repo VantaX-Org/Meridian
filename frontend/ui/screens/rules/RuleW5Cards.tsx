@@ -6,7 +6,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useFixture } from "@/lib/api/v2/fixture";
 import { errorSentence } from "@/lib/api/v2/client";
 import { getRuleTests, reviewOf409 } from "@/lib/api/v2/rule-gate";
-import { deleteEntry, getRuleLayers, listLayers, listOverrides, saveEntry, type EntryAction, type Layer, type LayerEntry, type Override } from "@/lib/api/v2/rule-packs";
+import { deleteEntry, getRuleLayers, listLayers, listOverrides, saveEntry, type EntryAction, type Layer, type LayerRow, type Override } from "@/lib/api/v2/rule-packs";
 import { roleReason, useCan } from "@/lib/permissions";
 import { t } from "@/lib/v2/i18n";
 import { Badge, Button, Card, DataTable, EmptyState, ErrorState, Field, FieldChip, Select, Skeleton, useSheet, useToast } from "@/ui/kit";
@@ -28,18 +28,17 @@ export function RuleTestsCard({ id }: { id: string }) {
       {q.data.items.length ? (
         <>
           <ul className="mx-list" aria-label={t("Tests")}>{q.data.items.map((x) => <li key={x.id}>{kindText(x.kind)}: <span className="w5-mono">{x.record_key ?? t("n/a")}</span>, {x.expected === "pass" ? t("should pass") : x.expected === "fail" ? t("should fail") : t("not judged")}</li>)}</ul>
-          {r ? <p role="status"><Badge tone={r.ok ? "go" : "stop"}>{r.ok ? t("Passed") : t("Failed")}</Badge> {r.ok ? t("The last replay gave the same answers.") : t("The last replay changed {n} answers.", { n: r.results.filter((x) => !x.ok).length })}{r.stale ? ` ${t("{n} tests are out of date because their records changed or were purged.", { n: r.stale })}` : ""}</p> : null}
+          {r ? <p role="status"><Badge tone={r.ok ? "go" : "stop"}>{r.ok ? t("Passed") : t("Failed")}</Badge> {r.ok ? t("The last replay gave the same answers.") : t("The last replay changed {n} answers.", { n: r.changed ?? 0 })}{r.stale ? ` ${t("{n} tests are out of date because their records changed or were purged.", { n: r.stale })}` : ""}</p> : null}
         </>
       ) : <EmptyState heading={t("No tests are stored for this rule")} body={t("Rules written in plain language keep the records their author confirmed.")} />}
     </Card>
   );
 }
 
-const rowFor = (entries: LayerEntry[], l: Layer) => entries.find((e) => e.layer === `${l.kind}:${l.code}`) ?? null;
-const actionText = (e: LayerEntry | null) => (!e || !e.action ? t("Inherits") : e.action === "disable" ? t("Off") : e.action === "severity" ? t("Severity {s}", { s: sevLabel(e.severity) }) : t("Own definition"));
+const actionText = (e: Override | null) => (!e || !e.action ? t("Inherits") : e.action === "disable" ? t("Off") : e.action === "severity" ? t("Severity {s}", { s: sevLabel(e.severity) }) : t("Own definition"));
 
 /** The small sheet that sets one layer's entry for a rule. A change of the rule's logic is a new rule and goes to sample review. */
-export function LayerEntrySheet({ arg }: { arg: { ruleId: string; layer: Layer; entry: LayerEntry | null } }) {
+export function LayerEntrySheet({ arg }: { arg: { ruleId: string; layer: Pick<Layer, "id" | "kind" | "code">; entry: Override | null } }) {
   const qc = useQueryClient();
   const toast = useToast();
   const sheet = useSheet();
@@ -74,22 +73,22 @@ export function RuleLayersCard({ id }: { id: string }) {
   if (q.isLoading || l.isLoading) return <Skeleton lines={3} label={t("Loading layers")} />;
   if (q.isError || l.isError || !q.data || !l.data) return <ErrorState heading={t("The layers could not be loaded")} retryLabel={t("Try again")} onRetry={() => { void q.refetch(); void l.refetch(); }} />;
   const r = q.data;
-  if (!r.org_field) return <Card title={t("Layers")}><p className="mx-muted">{t("This rule can only be set globally: {table} has no company code or plant.", { table: r.table ?? "" })}</p></Card>;
-  const rows = [...l.data.layers.filter((x) => x.kind === "region"), ...l.data.layers.filter((x) => x.kind === "country")];
+  if (!r.org_field) return <Card title={t("Layers")}><p className="mx-muted">{t("This rule can only be set globally: its table has no company code or plant.")}</p></Card>;
+  const rows: LayerRow[] = [...r.regions, ...r.countries];
   return (
     <Card title={t("Layers")} sub={t("The most specific layer wins. Set by {field}.", { field: r.org_field })}>
       {!l.data.enabled ? <p className="mx-muted">{t("Layers are off: only the global layer applies.")}</p> : null}
       <ul className="mx-list" aria-label={t("Layers")}>
         <li><strong>{t("Global")}</strong>: {r.global.enabled ? t("On") : t("Off")}{r.global.severity ? `, ${sevLabel(r.global.severity)}` : ""}</li>
         {rows.map((x) => {
-          const e = rowFor(r.layers, x);
+          const e = x.entry;
           return (
-            <li key={x.id} className="w5-verdicts">
+            <li key={x.layer_id} className="w5-verdicts">
               <strong>{x.kind === "region" ? t("Region") : t("Country")} {x.code}</strong>: {actionText(e)}
               {e?.action ? <Badge tone="info">{x.kind === "region" ? t("Overrides {layer}", { layer: t("Global") }) : t("Overrides {layer}", { layer: t("the layer above") })}</Badge> : null}
               {e?.origin_pack ? <span className="mx-muted">{t("From pack {name}", { name: e.origin_pack })}</span> : null}
               {e?.changed_locally ? <Badge tone="watch">{t("Changed here since import")}</Badge> : null}
-              <Button variant="ghost" disabled={!can("manage_rules")} title={can("manage_rules") ? undefined : roleReason("manage_rules")} onClick={() => sheet.open("rule-layer-edit", { ruleId: id, layer: x, entry: e })}>{t("Edit")}</Button>
+              <Button variant="ghost" disabled={!can("manage_rules")} title={can("manage_rules") ? undefined : roleReason("manage_rules")} onClick={() => sheet.open("rule-layer-edit", { ruleId: id, layer: { id: x.layer_id, kind: x.kind, code: x.code }, entry: e })}>{t("Edit")}</Button>
             </li>
           );
         })}
@@ -103,20 +102,20 @@ export function RuleLayersCard({ id }: { id: string }) {
 export function OverridesCard() {
   const fx = useFixture();
   const [layer, setLayer] = useState("");
-  const q = useQuery({ queryKey: ["rule-layers", fx, "overrides", layer], queryFn: () => listOverrides({ layer: layer || undefined }), retry: false });
+  const q = useQuery({ queryKey: ["rule-layers", fx, "overrides"], queryFn: () => listOverrides(), retry: false });
   const l = useQuery({ queryKey: ["pack", fx, "layers"], queryFn: listLayers, retry: false });
   if (is404(q.error)) return null;
   if (q.isLoading) return <Skeleton lines={3} label={t("Loading overrides")} />;
   if (q.isError || !q.data) return <ErrorState heading={t("The overrides could not be loaded")} retryLabel={t("Try again")} onRetry={() => void q.refetch()} />;
-  const rows = q.data.items;
+  const rows = q.data.items.filter((o) => !layer || o.layer === layer);
   return (
     <Card title={t("Overrides")} sub={t("{n} rules differ in a region or country", { n: new Set(rows.map((r) => r.rule_id)).size })}>
-      <Field label={t("Has overrides in")}><Select value={layer} onChange={(e) => setLayer(e.target.value)} options={[{ value: "", label: t("Any layer") }, ...(l.data?.layers ?? []).map((x) => ({ value: `${x.kind}:${x.code}`, label: `${x.kind === "region" ? t("Region") : t("Country")} ${x.code}` }))]} /></Field>
+      <Field label={t("Has overrides in")}><Select value={layer} onChange={(e) => setLayer(e.target.value)} options={[{ value: "", label: t("Any layer") }, ...(l.data?.items ?? []).map((x) => ({ value: `${x.kind}:${x.code}`, label: `${x.kind === "region" ? t("Region") : t("Country")} ${x.code}` }))]} /></Field>
       {rows.length ? (
         <DataTable<Override> label={t("Overrides")} rows={rows} rowKey={(r) => `${r.rule_id}${r.layer}`} columns={[
           { key: "r", label: t("Rule"), render: (r) => <FieldChip code={r.rule_id} /> },
           { key: "l", label: t("Layer"), render: (r) => r.layer },
-          { key: "a", label: t("Change"), render: (r) => (r.action === "disable" ? t("Switched off") : r.action === "severity" ? t("Severity {a} to {b}", { a: sevLabel(r.from), b: sevLabel(r.to) }) : t("Own definition")) },
+          { key: "a", label: t("Change"), render: (r) => (r.action === "disable" ? t("Switched off") : r.action === "severity" ? t("Severity {s}", { s: sevLabel(r.severity) }) : t("Own definition")) },
           { key: "p", label: t("From"), render: (r) => (r.origin_pack ? t("From pack {name}", { name: r.origin_pack }) : t("Set here")) },
           { key: "c", label: t("Status"), render: (r) => (r.changed_locally ? t("Changed here since import") : "") },
         ]} />

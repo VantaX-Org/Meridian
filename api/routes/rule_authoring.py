@@ -332,6 +332,7 @@ class IntentCheckOut(BaseModel):
     description: Optional[str] = None
     paraphrase: Optional[str] = None
     paraphrase_complete: Optional[bool] = None
+    rule_text: Optional[str] = None  # the rule as YAML, for a reading that is not complete
     status: str
     version_id: Optional[str] = None
     gate_review_id: Optional[str] = None

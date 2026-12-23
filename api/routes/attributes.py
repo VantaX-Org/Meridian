@@ -81,7 +81,7 @@ def _run_row(r) -> dict:
 
 
 def _actor(request: Request) -> SimpleNamespace:
-    return SimpleNamespace(id=current_user_id(request), label=current_user_label(request))
+    return SimpleNamespace(id=current_user_id(request), label=current_user_label())
 
 
 async def _module_of_run(db: AsyncSession, tenant: Tenant, run_id: uuid.UUID) -> str:
@@ -133,7 +133,7 @@ async def start_run(body: RunIn, request: Request, db: AsyncSession = Depends(ge
         await db.execute(text("""INSERT INTO attr_extraction_runs (id, tenant_id, version_id, module, requested_by, requested_by_label)
                                  VALUES (:i, :t, CAST(:v AS uuid), :m, CAST(:u AS uuid), :l)"""),
                          {"i": rid, "t": tenant.id, "v": version_id, "m": body.module, "u": current_user_id(request),
-                          "l": current_user_label(request)})
+                          "l": current_user_label()})
         await write_audit(db, tenant.id, request, "attribute_run_queued", "attr_extraction_run", str(rid), None,
                           {"module": body.module, "version_id": version_id})
         await db.commit()
@@ -288,7 +288,7 @@ async def add_source(body: SourceIn, request: Request, db: AsyncSession = Depend
     await db.execute(text("""INSERT INTO attr_sources (id, tenant_id, module, kind, file_id, label, created_by_label)
                              VALUES (:i, :t, :m, 'upload', :f, :l, :u)"""),
                      {"i": sid, "t": tenant.id, "m": body.module, "f": body.file_id, "l": body.label,
-                      "u": current_user_label(request)})
+                      "u": current_user_label()})
     await write_audit(db, tenant.id, request, "attribute_source_added", "attr_source", str(sid), None, {"module": body.module})
     await db.commit()
     return {"id": str(sid), "module": body.module, "kind": "upload", "file_id": str(body.file_id), "label": body.label}

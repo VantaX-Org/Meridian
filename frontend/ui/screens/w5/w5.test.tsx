@@ -29,10 +29,12 @@ describe("TextSpan", () => {
 });
 
 describe("signatureState and changedBy", () => {
-  it("names each signature case", () => {
-    expect(signatureState({ verified: false, signer: "none", key_id: null, reason: "x", tampered: true }).tone).toBe("stop");
-    expect(signatureState({ verified: true, signer: "tenant", key_id: "k1", reason: null }).tone).toBe("go");
-    expect(signatureState({ verified: false, signer: "none", key_id: null, reason: "unsigned" }).tone).not.toBe("go");
+  it("names each signature case by the reason code", () => {
+    expect(signatureState({ verified: false, signer: "tenant", key_id: "k1", code: "tampered" })).toMatchObject({ tone: "stop", tampered: true });
+    expect(signatureState({ verified: true, signer: "tenant", key_id: "k1", code: null }).tone).toBe("go");
+    expect(signatureState({ verified: false, signer: "none", key_id: null, code: "unsigned" })).toMatchObject({ tone: "watch", tampered: false });
+    expect(signatureState({ verified: false, signer: "tenant", key_id: "k1", code: "untrusted_key" })).toMatchObject({ tone: "watch", tampered: false });
+    expect(signatureState({ verified: false, signer: "vendor", key_id: "k1", code: "vendor_invalid" }).tone).toBe("stop");
   });
   it("says who changed a record and falls back when it is unknown", () => {
     expect(changedBy({ changed_by: "AUSER", changed_tcode: "MM02", changed_at: "2026-12-01T10:00:00Z" })).toContain("AUSER");
@@ -93,7 +95,7 @@ describe("ContractRecords", () => {
 describe("RulePackPanel", () => {
   it("shows layers, keys and history", async () => {
     mount(<RulePackPanel edit />);
-    expect(await screen.findByText("Regions and countries")).toBeTruthy();
+    expect((await screen.findAllByText("Regions and countries")).length).toBeGreaterThan(0);
     expect(await screen.findByText("Trusted keys")).toBeTruthy();
     expect(await screen.findByText("Export and sign")).toBeTruthy();
   });

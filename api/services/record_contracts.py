@@ -230,8 +230,7 @@ def reading(c: dict, rule: dict | None = None, dictionary=None) -> str:
         try:
             from api.services import rule_authoring
 
-            if hasattr(rule_authoring, "paraphrase"):
-                return str(rule_authoring.paraphrase({k: v for k, v in rule.items() if k != "_clause"}, dictionary)["text"])
+            return str(rule_authoring.paraphrase({k: v for k, v in rule.items() if k != "_clause"}, dictionary)["text"])
         except Exception:  # noqa: BLE001 - the sentence below says the same in fewer words
             pass
     if "no_delete" in c:
@@ -249,9 +248,9 @@ def reading(c: dict, rule: dict | None = None, dictionary=None) -> str:
 # ── reading the changed records ──────────────────────────────────────────────────────────────────────────────────
 
 def _connect():
-    from api.services.delta_extraction import connect_slot
+    from api.services import columnar
 
-    return connect_slot()
+    return columnar.connect(slot=True)
 
 
 def _tag(table: str) -> str:

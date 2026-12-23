@@ -5,7 +5,6 @@ extending and closing one needs ``approve`` or ``review_ai_rules``. Service call
 """
 from __future__ import annotations
 
-import json
 import uuid
 from typing import Any, Literal, Optional
 
@@ -111,6 +110,7 @@ class ThresholdsOut(BaseModel):
     min_evidence: int
     provisional_days: int
     defaults: dict[str, Any]
+    mode: str  # MERIDIAN_RULE_GATE: off, advise or enforce
 
 
 def _actor(request: Request) -> dict:
@@ -206,7 +206,7 @@ async def list_reviews(status: Optional[str] = None, module: Optional[str] = Non
 @router.get("/rule-gate/thresholds", response_model=ThresholdsOut, dependencies=[Depends(require_permission("view"))])
 async def get_thresholds(db: AsyncSession = Depends(get_db), tenant: Tenant = Depends(get_tenant)):
     th = await _read(db, tenant, rule_gate.thresholds)
-    return {**th, "defaults": rule_gate.defaults()}
+    return {**th, "defaults": rule_gate.defaults(), "mode": rule_gate.mode()}
 
 
 @router.put("/rule-gate/thresholds", response_model=ThresholdsOut)
@@ -215,7 +215,7 @@ async def put_thresholds(body: ThresholdsIn, request: Request, db: AsyncSession 
                          _perm: str = Depends(require_permission("manage_rules"))):
     """Change the five values for this tenant (the ones left out keep theirs); audited."""
     th = await _write(db, tenant, rule_gate.set_thresholds, body.model_dump(exclude_none=True), _actor(request))
-    return {**th, "defaults": rule_gate.defaults()}
+    return {**th, "defaults": rule_gate.defaults(), "mode": rule_gate.mode()}
 
 
 @router.get("/rule-gate/reviews/{review_id}", response_model=GateReviewDetail,

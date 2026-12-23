@@ -133,6 +133,7 @@ def test_replay_blocks_a_version_that_breaks_a_test(s, owner, monkeypatch):
         assert rule_tests.list_for_rule(ses, s["tid"], "AP_W5_1")["last_replay"]["stale"] == len(built)
         t = rule_tests.list_for_rule(ses, s["tid"], "AP_W5_1")["items"][0]
         assert rule_tests.reanswer(ses, s["tid"], "AP_W5_1", t["id"], "pass", BOB(s))["expected"] == "pass"
+        ses.commit()
     assert q(owner, s["tid"], "SELECT count(*) FROM audit_log WHERE tenant_id = :t AND action = 'rule_test.reanswered'",
              t=s["tid"])[0][0] == 1
 

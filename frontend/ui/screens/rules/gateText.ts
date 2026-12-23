@@ -19,8 +19,8 @@ export function gateWord(r: Pick<GateReview, "status" | "sample_size" | "open"> 
 export const gateTone = (s: GateStatus | null | undefined): BadgeTone => (s === "passed" ? "go" : s === "provisional" || s === "grandfathered" || s === "open" || s === "sampling" ? "watch" : s === "failed" || s === "error" || s === "revoked" ? "stop" : "neutral");
 /** Whether a rule with this review may be approved or published. */
 export const gatePasses = (r: Pick<GateReview, "status"> | null | undefined): boolean => !!r && PASSING.includes(r.status);
-/** The gate mode in the three words used everywhere: enforce, warn, off. */
-export const modeWord = (m: string | null | undefined): string => ({ enforce: t("enforce"), warn: t("warn"), off: t("off") } as Record<GateMode, string>)[gateMode(m)];
+/** The gate mode in the three words of the setting: enforce, advise, off. */
+export const modeWord = (m: string | null | undefined): string => ({ enforce: t("enforce"), advise: t("advise"), off: t("off") } as Record<GateMode, string>)[gateMode(m)];
 /** What the gate does in each mode, in one sentence. */
-export const modeSentence = (m: string | null | undefined): string => (gateMode(m) === "enforce" ? t("Gate: enforce. A rule needs a passed sample review before it goes live.") : gateMode(m) === "warn" ? t("Gate: warn. Reviews are shown, and nothing is blocked.") : t("Gate: off. Rules go live without a sample review."));
+export const modeSentence = (m: string | null | undefined): string => (gateMode(m) === "enforce" ? t("Gate: enforce. A rule needs a passed sample review before it goes live.") : gateMode(m) === "advise" ? t("Gate: advise. Reviews are shown, and nothing is blocked.") : t("Gate: off. Rules go live without a sample review."));
 export const TIP_REVIEW_FIRST = () => t("Review a sample of the records first");

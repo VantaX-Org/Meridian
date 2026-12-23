@@ -501,6 +501,10 @@ def run_rule(rule: dict, frames: TableFrames, reference_values: dict[str, set[st
     ``as_of`` is the date date-relative rules measure age against (the version's
     snapshot date); None means now. ``sap_utc_offset_seconds`` is the source
     system's offset from UTC (SAP dates are system-local); None means 0."""
+    if rule.get("_layers"):  # regional and country entries: one scoped run per layer, merged under the rule's id
+        from checks.layers import run_layered
+        return run_layered(rule, lambda v: run_rule(v, frames, reference_values, suppressed, as_of=as_of,
+                                                    sap_utc_offset_seconds=sap_utc_offset_seconds))
     if as_of is not None:
         as_of = as_of_time(as_of)
         rule = {**rule, "_as_of": as_of.isoformat()}
@@ -830,9 +834,10 @@ def _prefetch_plan(order: list[int], rules: list[dict], grain: str, frames: Tabl
 
 def logic_hash(rule: dict) -> str:
     """Stable id of a rule's logic: the parsed rule as canonical JSON (sorted keys, so YAML key order and
-    whitespace do not count), without the runner's own ``_`` keys, hashed by checks/lifecycle.rule_hash."""
+    whitespace do not count), without the runner's own ``_`` keys (but with ``_layers``: a layer changes the logic),
+    hashed by checks/lifecycle.rule_hash."""
     from checks.lifecycle import rule_hash
-    return rule_hash({k: v for k, v in rule.items() if not str(k).startswith("_")})
+    return rule_hash({k: v for k, v in rule.items() if not str(k).startswith("_") or k == "_layers"})
 
 
 def run_checks(

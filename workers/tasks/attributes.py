@@ -1,8 +1,7 @@
 """Attribute extraction task (docs/phase2/W5-scale-aletheia-spec.md section 10).
 
-Idempotent: a run that is already done or failed is left alone. The DuckDB slot (section 13.3) is added by the scale
-step in ``api/services/columnar.py``; until then the task relies on the unique index that allows one active run per
-module and version. Checkpointing by distinct text is not built: a failed run is queued again from the start.
+Idempotent: a run that is already done or failed is left alone. The extraction holds a DuckDB slot (section 13.3, ``columnar.connect(slot=True)``); the unique index allows one
+active run per module and version. Checkpointing by distinct text is not built: a failed run is queued again from the start.
 """
 from __future__ import annotations
 

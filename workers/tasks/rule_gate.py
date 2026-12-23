@@ -64,6 +64,38 @@ def _context(engine, session, tenant_id: str, version_id: str, meta: dict, frame
     return refs
 
 
+def extractor_sample(session, review: dict, n: int, seed: int) -> dict:
+    """The sample of a bulk attribute acceptance (source ``extractor``): a uniform draw of the proposed values of one
+    (target, method) pair, read from the run's Parquet artefact, in the shape ``failing_sample`` returns. The values
+    shown are the extracted value, its span and the value already held; the artefact must be the one the review names."""
+    import numpy as np
+    import pyarrow.dataset as ds
+
+    from api.config import settings
+    from api.services import columnar
+
+    body = review["rule_body"]
+    row = session.execute(text("SELECT object_key, sha256, version_id::text FROM attr_extraction_runs "
+                               "WHERE id = CAST(:r AS uuid) AND status = 'done'"), {"r": body.get("run_id")}).fetchone()
+    out: dict = {"evaluated": False, "reason": None, "population": 0, "hits": 0, "census": False, "keys": [],
+                 "grain": "object", "values": [], "strata": None}
+    if row is None or not row[0] or (body.get("artefact_sha256") and row[1] != body["artefact_sha256"]):
+        out["reason"] = "the extraction run or its artefact is gone or changed"
+        return out
+    tbl = ds.dataset(f"{settings.minio_bucket_uploads}/{row[0]}", format="parquet", filesystem=columnar.filesystem()).to_table(
+        columns=["object_key", "target", "target_name", "value", "span_text", "existing_value", "confidence"],
+        filter=(ds.field("target") == body["target"]) & (ds.field("method") == body["method"])
+        & (ds.field("outcome") == "proposed"))
+    hits = tbl.num_rows
+    pick = np.arange(hits) if hits <= n else np.sort(np.random.default_rng(seed).choice(hits, size=n, replace=False))
+    rows = tbl.take(pick.tolist()).to_pylist() if hits else []
+    out.update(evaluated=True, population=hits, hits=hits, census=hits <= n, version_id=row[2],
+               keys=[str(r["object_key"]) for r in rows],
+               values=[{"value": r["value"], "span": r["span_text"], "held": r["existing_value"],
+                        "confidence": r["confidence"]} for r in rows])
+    return out
+
+
 @celery_app.task(bind=True, name="workers.tasks.rule_gate.draw_sample", soft_time_limit=1800, time_limit=2100,
                  max_retries=None)
 def draw_sample(self, tenant_id: str, review_id: str, kind: str = "sample") -> dict:
@@ -91,6 +123,17 @@ def draw_sample(self, tenant_id: str, review_id: str, kind: str = "sample") -> d
             try:
                 body = rule_gate._body(session, tenant_id, review_id)
                 review["rule_body"] = body
+                if review["source"] == "extractor":  # no rule to run: the sample is drawn from the run's artefact
+                    th = rule_gate.thresholds(session, tenant_id)
+                    seed = rule_gate.seed_of(review_id) + (1 if kind == "top_up" else 0)
+                    sample = extractor_sample(session, review, int(th["sample"]), seed)
+                    sample["seed"] = format(rule_gate.seed_of(review_id), "016x")
+                    sample["top_up"] = kind == "top_up"
+                    rule_gate.fill_sample(session, tenant_id, review_id, sample,
+                                          sample.get("version_id") or "00000000-0000-0000-0000-000000000000")
+                    session.commit()
+                    return {"status": "sampled" if sample["evaluated"] else "error", "hits": sample["hits"],
+                            "sample": len(sample["keys"])}
                 rule = _rule_for(review)
                 latest = rule_gate.latest_version(session, tenant_id, review["module"])
                 loaded = rule_gate.load_frames(session, tenant_id, latest[0], review["module"], rule) if latest else None

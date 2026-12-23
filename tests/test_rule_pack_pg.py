@@ -104,7 +104,8 @@ def run_import(eng, tid, doc, **kw):
 def rows(eng, tid, sql, **p):
     with eng.begin() as c:
         sup.as_tenant(c, tid)
-        return c.execute(text(sql), p).mappings().all()
+        # the test role is a superuser and bypasses RLS: the tenant is filtered by hand ("tenant_id = :_t")
+        return c.execute(text(sql), {**p, "_t": tid}).mappings().all()
 
 
 def test_untrusted_pack_dry_runs_but_does_not_apply_until_trusted(eng, a, b, gate):
@@ -119,7 +120,7 @@ def test_untrusted_pack_dry_runs_but_does_not_apply_until_trusted(eng, a, b, gat
     assert v["verified"] is False and v["key_id"] in v["reason"] and d["totals"]["add"] >= 1  # the dry run still shows the diff
     with pytest.raises(rule_pack.PackUntrusted):
         run_import(eng, b, signed)
-    assert rows(eng, b, "SELECT 1 FROM rule_pack_imports") == []
+    assert rows(eng, b, "SELECT 1 FROM rule_pack_imports WHERE tenant_id = :_t") == []
     trust(eng, b, signed)
     out = run_import(eng, b, signed)
     assert out["verified"] is True and out["signer"] == "tenant"
@@ -157,7 +158,7 @@ def test_flag_allows_unverified_apply_and_audits_it(eng, a, gate, monkeypatch):
     monkeypatch.setattr(settings, "pack_allow_unsigned", True)
     out = run_import(eng, a, doc)
     assert out["verified"] is False
-    (au,) = rows(eng, a, "SELECT after_json FROM audit_log WHERE action = 'rule_pack.import'")
+    (au,) = rows(eng, a, "SELECT after_json FROM audit_log WHERE action = 'rule_pack.import' AND tenant_id = :_t")
     assert au["after_json"]["verified"] is False and au["after_json"]["unverified_allowed"] is True
 
 
@@ -186,12 +187,12 @@ def test_import_is_additive_and_applies_toggles_at_once(eng, a, b, gate):
     trust(eng, b, signed)
     out = run_import(eng, b, signed, sections=["toggles"])
     assert out["applied"]["toggles"]["changed"] == 1
-    (r,) = rows(eng, b, "SELECT enabled FROM rules WHERE split_part(name, ':', 1) = :r", r=rid)
+    (r,) = rows(eng, b, "SELECT enabled FROM rules WHERE split_part(name, ':', 1) = :r AND tenant_id = :_t", r=rid)
     assert r["enabled"] is False
     # importing again is a no-change import, and what the pack leaves out is kept
     again = run_import(eng, b, signed, sections=["toggles"])
     assert again["applied"].get("toggles", {}).get("changed", 0) == 0
-    assert len(rows(eng, b, "SELECT 1 FROM rule_pack_imports")) == 1  # unique on (pack, version, sha256)
+    assert len(rows(eng, b, "SELECT 1 FROM rule_pack_imports WHERE tenant_id = :_t")) == 1  # unique on (pack, version, sha256)
 
 
 def test_authored_rules_and_promotions_arrive_as_gate_candidates_not_active(eng, a, b, gate):
@@ -207,14 +208,14 @@ def test_authored_rules_and_promotions_arrive_as_gate_candidates_not_active(eng,
                        "VALUES (:t, :n, '', :m, 'promotion', 'low', true, '[]'::jsonb, 'promotion')"),
                   {"t": a, "n": f"{rid}: promoted", "m": rule["module"]})
     signed = export(eng, a)
-    assert [x["rule_id"] for x in signed["sections"]["authored_rules"]] == ["LR-000012"]
+    assert "LR-000012" in [x["rule_id"] for x in signed["sections"]["authored_rules"]]  # (a superuser sees every tenant's versions)
     assert "narrative" not in json.dumps(signed)
     trust(eng, b, signed)
     out = run_import(eng, b, signed, sections=["authored_rules", "promotions"])
     assert {(c.source, c.source_ref) for c in gate} == {("pack", "LR-000012"), ("pack", f"promotion:{rid}")}
     assert len(out["reviews"]) == 2
-    assert rows(eng, b, "SELECT 1 FROM rule_versions WHERE rule_id = 'LR-000012'") == []  # nothing active before the review
-    assert rows(eng, b, "SELECT 1 FROM rules WHERE source = 'promotion'") == []
+    assert rows(eng, b, "SELECT 1 FROM rule_versions WHERE rule_id = 'LR-000012' AND tenant_id = :_t") == []  # nothing active before the review
+    assert rows(eng, b, "SELECT 1 FROM rules WHERE source = 'promotion' AND tenant_id = :_t") == []
 
 
 def test_local_change_is_a_conflict_and_local_is_kept_by_default(eng, a, b, gate):
@@ -238,7 +239,7 @@ def test_local_change_is_a_conflict_and_local_is_kept_by_default(eng, a, b, gate
     signed = export(eng, a, layers=["global", "country:ZA"])
     trust(eng, b, signed)
     run_import(eng, b, signed, sections=["entries"])
-    (e,) = rows(eng, b, "SELECT origin_pack, origin_version, severity FROM rule_layer_entries")
+    (e,) = rows(eng, b, "SELECT origin_pack, origin_version, severity FROM rule_layer_entries WHERE tenant_id = :_t")
     assert (e["origin_pack"], e["origin_version"], e["severity"]) == ("acme", "3", "high")
     with sup.session(eng, b) as s:  # a local edit leaves the origin and changes the content
         lid = s.execute(text("SELECT id::text FROM rule_layers WHERE code = 'ZA'")).scalar()
@@ -255,10 +256,10 @@ def test_local_change_is_a_conflict_and_local_is_kept_by_default(eng, a, b, gate
     newer["sections"]["entries"][0]["severity"] = "critical"
     kept = run_import_unverified(eng, b, newer)
     assert kept["applied"]["entries"]["skipped"] == 1 and kept["conflicts"][0]["changed_locally"] is True
-    assert rows(eng, b, "SELECT severity FROM rule_layer_entries")[0]["severity"] == "low"
+    assert rows(eng, b, "SELECT severity FROM rule_layer_entries WHERE tenant_id = :_t")[0]["severity"] == "low"
     took = run_import_unverified(eng, b, newer, take=[f"entries:country:ZA:{rid}"])
     assert took["applied"]["entries"]["changed"] == 1
-    assert rows(eng, b, "SELECT severity FROM rule_layer_entries")[0]["severity"] == "critical"
+    assert rows(eng, b, "SELECT severity FROM rule_layer_entries WHERE tenant_id = :_t")[0]["severity"] == "critical"
 
 
 def run_import_unverified(eng, tid, doc, take=None):
@@ -283,7 +284,7 @@ def test_unknown_shipped_rule_is_skipped_and_named(eng, a, b, gate):
            "sections": {"toggles": [{"rule_id": "ZZ999999", "module": "vendor_master", "enabled": False, "severity": None}]}}
     out = run_import_unverified(eng, b, doc)
     assert out["unknown_rules"] == ["ZZ999999"] and out["applied"]["toggles"]["skipped"] == 1
-    assert rows(eng, b, "SELECT 1 FROM rules WHERE split_part(name, ':', 1) = 'ZZ999999'") == []
+    assert rows(eng, b, "SELECT 1 FROM rules WHERE split_part(name, ':', 1) = 'ZZ999999' AND tenant_id = :_t") == []
 
 
 def test_entry_on_a_table_without_an_org_field_is_refused(eng, a):
@@ -310,7 +311,7 @@ def test_record_contracts_arrive_as_draft_contracts(eng, a, b, gate):
     trust(eng, b, signed)
     out = run_import(eng, b, signed, sections=["record_contracts"])
     assert out["applied"]["record_contracts"]["added"] == 1
-    (c,) = rows(eng, b, "SELECT status, record_contract FROM contracts WHERE name = 'Materials'")
+    (c,) = rows(eng, b, "SELECT status, record_contract FROM contracts WHERE name = 'Materials' AND tenant_id = :_t")
     assert c["status"] == "draft" and c["record_contract"]["clauses"][0]["id"] == "c1"
 
 
@@ -320,7 +321,7 @@ def test_private_key_is_encrypted_and_never_returned(eng, a):
 
     uid = sup.user(eng, a, "admin2")
     signed = export(eng, a)
-    (k,) = rows(eng, a, "SELECT key_id, public_key, private_key_enc FROM pack_signing_keys")
+    (k,) = rows(eng, a, "SELECT key_id, public_key, private_key_enc FROM pack_signing_keys WHERE tenant_id = :_t")
     assert k["private_key_enc"] and k["private_key_enc"] != k["public_key"] and k["key_id"] == signed["signature"]["key_id"]
     assert k["private_key_enc"] not in json.dumps(signed)
     app, aeng = sup.route_app(eng, a, [rule_packs.router], {uid: "admin2"})
@@ -334,8 +335,8 @@ def test_private_key_is_encrypted_and_never_returned(eng, a):
     r, e = sup.go(call(), aeng)
     assert r.status_code == 200 and "private" not in json.dumps(r.json()) and r.json()["own"]["key_id"] == k["key_id"]
     assert e.status_code == 200 and e.headers["X-Meridian-Pack-Sha256"] == rule_pack.sha256_of(e.json())
-    assert len(rows(eng, a, "SELECT 1 FROM audit_log WHERE action = 'rule_pack.export'")) >= 1
-    assert len(rows(eng, a, "SELECT 1 FROM rule_pack_exports")) >= 1
+    assert len(rows(eng, a, "SELECT 1 FROM audit_log WHERE action = 'rule_pack.export' AND tenant_id = :_t")) >= 1
+    assert len(rows(eng, a, "SELECT 1 FROM rule_pack_exports WHERE tenant_id = :_t")) >= 1
 
 
 def test_policy_state_round_trips_over_the_async_session(eng, a, b):

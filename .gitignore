@@ -72,3 +72,4 @@ vendor/nwrfcsdk/*
 .coverage.*
 coverage.xml
 htmlcov/
+perf-results/

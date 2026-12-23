@@ -1,5 +1,5 @@
 """Phase 2 wave 5 spine (docs/phase2/W5-scale-aletheia-spec.md section 17.1): settings defaults, migration chain and
-row security, models for every new table, stub signatures, task names, beat entry and router registration.
+row security, models for every new table, service signatures, task names, beat entry and router registration.
 No database needed; tests/test_migration_226_230_pg.py covers the real thing."""
 from __future__ import annotations
 
@@ -97,14 +97,14 @@ STUBS = {
         "for_draft": "(session, tenant_id, draft_id, rule_hash)", "replay": "(session, tenant_id, rule_id, body)",
         "bind_rule": "(session, tenant_id, intent_id, rule_id)", "erase_subject": "(session, tenant_id, record_keys)"},
     "api.services.attr_extraction": {
-        "sources": "(module)", "targets": "(con, session, tenant_id, version_id, module)", "parse": "(text, target, units)",
+        "sources": "(module)", "targets": "(con, session, tenant_id, version_id, module)", "parse": "(text_, target, units)",
         "mine_lexicon": "(con, session, tenant_id, version_id, module)", "run": "(session, tenant_id, run_id)",
         "page": "(session, tenant_id, run_id, *, status='open', target=None, outcome=None, limit=50, after=None)",
         "for_object": "(session, tenant_id, module, object_key)",
         "decide": "(session, tenant_id, ids, action, corrected, actor)",
         "accept_bulk": "(session, tenant_id, run_id, target, method, actor)", "calibration": "(session, tenant_id, module)",
         "erase_subject": "(session, tenant_id, record_keys)"},
-    "api.services.aletheia_extract": {"target": "()", "allowed": "(base_url)", "status": "()", "spans": "(texts, targets)"},
+    "api.services.aletheia_extract": {"target": "()", "allowed": "(base_url)", "status": "()", "spans": "(texts, targets, tenant_id=None)"},
     "api.services.record_contracts": {
         "validate": "(record_contract, dictionary)", "compile_clauses": "(contract, dictionary, overrides)",
         "changed_rows": "(con, session, tenant_id, version_id, table, columns, batch_rows=200000)",
@@ -134,24 +134,25 @@ def _sig(fn) -> str:
 
 
 @pytest.mark.parametrize("module", sorted(STUBS))
-def test_stub_signatures(module):
+def test_service_signatures(module):
     m = importlib.import_module(module)
     for name, want in STUBS[module].items():
         assert _sig(getattr(m, name)) == want.replace('"', "'"), f"{module}.{name}"
 
 
-def test_stubs_raise_until_a_lane_fills_them():
+def test_gate_constants_and_candidate_sources():
     from api.services import rule_gate
 
     assert rule_gate.mode() == "enforce" and rule_gate.PASSING == ("passed", "provisional", "grandfathered")
     c = rule_gate.Candidate("learned", "p1", "material_master", None, {})
     assert rule_gate.GateRequired({"id": "r"}).review == {"id": "r"} and c.source in rule_gate.SOURCES
+    assert {"extractor", "lifecycle", "pack"} <= set(rule_gate.SOURCES)  # lanes B and C open reviews with these
 
 
-def test_extraction_client_answers_no_target_until_lane_b():
+def test_extraction_client_answers_no_target_without_a_setting():
     from api.services import aletheia_extract
 
-    assert aletheia_extract.target() is None  # nothing can reach a model before the allowlist exists
+    assert aletheia_extract.target() is None  # nothing can reach a model unless an on-prem target is configured and allowed
 
 
 def test_tasks_are_registered_disabled_and_scheduled():
@@ -164,7 +165,7 @@ def test_tasks_are_registered_disabled_and_scheduled():
     for n, hard in names.items():
         t = celery_app.tasks[n]
         assert t.time_limit == hard and t.soft_time_limit < hard
-    assert "workers.tasks.rule_gate.reassess" in celery_app.tasks  # lane A: it now reads the database, no longer a stub
+    assert "workers.tasks.rule_gate.reassess" in celery_app.tasks  # it reads the database
     assert celery_app.conf.beat_schedule["rule-gate-reassess-0220"]["task"] == "workers.tasks.rule_gate.reassess"
 
 
@@ -176,12 +177,12 @@ def test_routers_are_registered_and_filled():
         assert m.router.routes
 
 
-def test_erasure_hook_skips_stubs_and_purge_names_the_new_tables():
+def test_erasure_hook_runs_and_purge_names_the_new_tables():
     from api.services import purge, subject_requests
 
     from unittest.mock import MagicMock
 
-    # a stub that still raises NotImplementedError is skipped; a built lane runs against the mock session (rowcount 0)
+    # every lane's erasure runs against the mock session (rowcount 0)
     subject_requests._erase_w5(MagicMock(**{"execute.return_value.rowcount": 0}), "t", ["k"])
     tables = {t for t, _ in purge.DELETE_ORDER}
     assert {"rule_gate_samples", "rule_tests", "attr_extractions", "attr_extraction_runs", "contract_record_runs"} <= tables

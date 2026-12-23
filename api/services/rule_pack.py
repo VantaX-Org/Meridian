@@ -122,43 +122,45 @@ def sha256_of(doc: dict) -> str:
 
 
 def verify(session, tenant_id: str, doc: dict) -> dict:
-    """``{signer, key_id, verified, reason}``. Verified only when the signature holds over the canonical bytes and the
+    """``{signer, key_id, verified, reason, code}``; ``code`` is None when verified, else one of ``unsigned``, ``tampered``,
+    ``vendor_invalid``, ``unknown_signer``, ``key_mismatch``, ``untrusted_key``, ``unreadable``. Verified only when the signature holds over the canonical bytes and the
     signer is the vendor or a key this tenant trusts (its own, or one an administrator added)."""
     from cryptography.exceptions import InvalidSignature
     from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 
     sig = doc.get("signature")
     if not isinstance(sig, dict) or not sig.get("value"):
-        return {"signer": "none", "key_id": None, "verified": False, "reason": "The pack is not signed."}
+        return {"signer": "none", "key_id": None, "verified": False, "reason": "The pack is not signed.", "code": "unsigned"}
     signer, kid = sig.get("signer"), sig.get("key_id")
-    out = {"signer": signer if signer in ("vendor", "tenant") else "none", "key_id": kid, "verified": False}
+    out = {"signer": signer if signer in ("vendor", "tenant") else "none", "key_id": kid, "verified": False, "code": None}
     data = canonical(doc)
     try:
         value = base64.b64decode(sig["value"])
         if sig.get("signed_sha256") != hashlib.sha256(data).hexdigest():
-            return {**out, "reason": "The pack was changed after it was signed."}
+            return {**out, "reason": "The pack was changed after it was signed.", "code": "tampered"}
         if signer == "vendor":
             from api.middleware import licence_keys
 
             ok = licence_keys.verify(value, data)
-            return {**out, "verified": ok, "reason": None if ok else "The vendor signature does not verify."}
+            return {**out, "verified": ok, "reason": None if ok else "The vendor signature does not verify.",
+                         "code": None if ok else "vendor_invalid"}
         if signer != "tenant":
-            return {**out, "reason": "The signer is not known."}
+            return {**out, "reason": "The signer is not known.", "code": "unknown_signer"}
         pub = sig.get("public_key") or ""
         if key_id_of(pub) != kid:
-            return {**out, "reason": "The key id does not match the public key."}
+            return {**out, "reason": "The key id does not match the public key.", "code": "key_mismatch"}
         try:
             Ed25519PublicKey.from_public_bytes(base64.b64decode(pub)).verify(value, data)
         except InvalidSignature:
-            return {**out, "reason": "The pack was changed after it was signed."}
+            return {**out, "reason": "The pack was changed after it was signed.", "code": "tampered"}
         own = own_key(session, tenant_id, create=False)
         trusted = session.execute(text("SELECT 1 FROM pack_trusted_keys WHERE tenant_id = CAST(:t AS uuid) "
                                        "AND key_id = :k AND public_key = :p"), {**_t(tenant_id), "k": kid, "p": pub}).first()
         if (own and own["key_id"] == kid and own["public_key"] == pub) or trusted:
             return {**out, "verified": True, "reason": None}
-        return {**out, "reason": f"The signing key {kid} is not trusted by this tenant."}
+        return {**out, "reason": f"The signing key {kid} is not trusted by this tenant.", "code": "untrusted_key"}
     except Exception as e:  # noqa: BLE001 - a malformed signature verifies nothing
-        return {**out, "reason": f"The signature cannot be read ({type(e).__name__})."}
+        return {**out, "reason": f"The signature cannot be read ({type(e).__name__}).", "code": "unreadable"}
 
 
 # ── the data guard ──────────────────────────────────────────────────────────────────────────────────────────────
@@ -313,20 +315,22 @@ def current(session, tenant_id: str, layers: list[str]) -> dict:
 def _current(session, tenant_id: str, layers: list[str], include: list[str] | None) -> dict:
     """The tenant's own sections of the pack file, for an export and for the import diff. ``layers``: ``global``,
     ``region:CODE``, ``country:CODE``; ``include``: section names (default all but ``policy``, which the route adds)."""
-    from checks.lifecycle import load_active_versions, rule_hash, shipped_rule, shipped_rules
+    from checks.lifecycle import load_active_versions, shipped_rule, shipped_rules
 
     inc = set(include or SECTIONS)
     t = _t(tenant_id)
     out: dict[str, Any] = {}
     want = {x for x in layers if x != "global"}
     if "layers" in inc and want:
-        rows = session.execute(text("SELECT kind, code, name, countries FROM rule_layers ORDER BY kind, code")).mappings().all()
+        rows = session.execute(text("SELECT kind, code, name, countries FROM rule_layers "
+                                                 "WHERE tenant_id = CAST(:t AS uuid) ORDER BY kind, code"), t).mappings().all()
         out["layers"] = [{"kind": r["kind"], "code": r["code"], "name": r["name"], "countries": list(r["countries"] or [])}
                          for r in rows if _layer_name(r["kind"], r["code"]) in want]
     if "entries" in inc and want:
         rows = session.execute(text(
             "SELECT l.kind, l.code, e.rule_id, e.action, e.severity, e.body, e.note FROM rule_layer_entries e "
-            "JOIN rule_layers l ON l.id = e.layer_id ORDER BY l.kind, l.code, e.rule_id")).mappings().all()
+            "JOIN rule_layers l ON l.id = e.layer_id WHERE e.tenant_id = CAST(:t AS uuid) "
+            "ORDER BY l.kind, l.code, e.rule_id"), t).mappings().all()
         out["entries"] = [_entry_view(dict(r)) for r in rows if _layer_name(r["kind"], r["code"]) in want]
     if "global" in layers:
         rules = session.execute(text(
@@ -402,24 +406,30 @@ def diff(session, tenant_id: str, doc: dict) -> dict:
     have = current(session, tenant_id, list({*layers, *(_layer_name(x["kind"], x["code"]) for x in
                                                          (doc.get("sections") or {}).get("layers") or [])}) + ["global"])
     incoming = {k: v for k, v in (doc.get("sections") or {}).items() if k in SECTIONS and k != "policy"}  # policy: the route
+    # a toggle the pack carries without a severity leaves the local severity alone (the import keeps it), so it is not a change
+    keep = {(i["module"], i["rule_id"]) for i in incoming.get("toggles") or [] if not i.get("severity")}
+    for h in have.get("toggles") or []:
+        if (h["module"], h["rule_id"]) in keep:
+            h["severity"] = None
     out = config_bundle.diff(have, incoming, SECTIONS)
-    out["conflicts"] = _conflicts(session, out)
+    out["conflicts"] = _conflicts(session, tenant_id, out)
     return out
 
 
-def _local_entries(session) -> dict[str, dict]:
+def _local_entries(session, tenant_id) -> dict[str, dict]:
     rows = session.execute(text(
         "SELECT l.kind, l.code, e.rule_id, e.action, e.severity, e.body, e.origin_pack, e.origin_version, e.origin_hash "
-        "FROM rule_layer_entries e JOIN rule_layers l ON l.id = e.layer_id")).mappings().all()
+        "FROM rule_layer_entries e JOIN rule_layers l ON l.id = e.layer_id WHERE e.tenant_id = CAST(:t AS uuid)"),
+        {"t": str(tenant_id)}).mappings().all()
     return {f"{_layer_name(r['kind'], r['code'])}:{r['rule_id']}": dict(r) for r in rows}
 
 
-def _conflicts(session, d: dict) -> list[dict]:
+def _conflicts(session, tenant_id, d: dict) -> list[dict]:
     """Entries the pack would change that differ from what a pack brought (changed locally) or were made locally."""
     items = [i for i in (d["sections"].get("entries") or {}).get("items", []) if i["change"] == "change"]
     if not items:
         return []
-    local = _local_entries(session)
+    local = _local_entries(session, tenant_id)
     out = []
     for i in items:
         row = local.get(i["key"])
@@ -548,7 +558,7 @@ def import_with(session, tenant_id: str, doc: dict, actor, *, sections: list[str
             count("toggles", "added" if ch == "add" else "changed")
 
     if "entries" in pick:
-        local = _local_entries(session)
+        local = _local_entries(session, tenant_id)
         for it in incoming.get("entries") or []:
             key = f"{it['layer']}:{it['rule_id']}"
             ch = change_of("entries", key)
@@ -765,7 +775,8 @@ def overrides(session, tenant_id: str, *, rule_id: str | None = None) -> list[di
     rows = session.execute(text(
         "SELECT l.kind, l.code, e.rule_id, e.action, e.severity, e.body, e.note, e.origin_pack, e.origin_version, "
         "e.origin_hash, e.updated_by_label, e.updated_at FROM rule_layer_entries e JOIN rule_layers l ON l.id = e.layer_id "
-        "WHERE (CAST(:r AS text) IS NULL OR e.rule_id = :r) ORDER BY e.rule_id, l.kind, l.code"), {"r": rule_id}).mappings().all()
+        "WHERE e.tenant_id = CAST(:t AS uuid) AND (CAST(:r AS text) IS NULL OR e.rule_id = :r) "
+        "ORDER BY e.rule_id, l.kind, l.code"), {"r": rule_id, "t": str(tenant_id)}).mappings().all()
     out = []
     for r in rows:
         r = dict(r)

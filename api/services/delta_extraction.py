@@ -177,16 +177,6 @@ def record_changes(session, tenant_id: str, version_id: str, changes: list[Table
 _US = "chr(31)"
 
 
-def connect_slot():
-    """``columnar.connect`` holding a DuckDB slot once the scale step adds the ``slot`` argument (spec 13.3); until
-    then a plain connection."""
-    import inspect
-
-    from api.services import columnar
-
-    return columnar.connect(**({"slot": True} if "slot" in inspect.signature(columnar.connect).parameters else {}))
-
-
 def _q(ident: str) -> str:
     return '"' + ident.replace('"', '""') + '"'
 
@@ -234,7 +224,7 @@ def diff_columnar(session, tenant_id: str, version_id: str, baseline_version_id:
     if rows > settings.delta_columnar_max_rows:
         return {**none, "reason": f"{rows:,} rows is above the columnar ceiling"}
     out_key = f"{snapshot_store.delta_prefix(tenant_id, version_id)}{_parquet_name(table)}"
-    with connect_slot() as con:
+    with columnar.connect(slot=True) as con:
         try:
             columnar.table_view(con, session, tenant_id, baseline_version_id, table, view="d_base")
         except LookupError:
@@ -245,7 +235,7 @@ def diff_columnar(session, tenant_id: str, version_id: str, baseline_version_id:
         if not set(keys) <= have_n & have_b:
             return {**none, "reason": "a key column is missing from one of the two versions"}
         cols = sorted((have_n & have_b) - set(keys))  # a column on one side only is a schema change, not a record change
-        sql = (f"SELECT coalesce(n.rk, b.rk) AS record_key, "
+        sql = ("SELECT coalesce(n.rk, b.rk) AS record_key, "
                + ", ".join(f"coalesce(n.k{i}, b.k{i}) AS k{i}" for i in range(len(keys)))
                + ", CASE WHEN b.rk IS NULL THEN 'I' WHEN n.rk IS NULL THEN 'D' ELSE 'U' END AS op, "
                  "coalesce(b.h, '') AS hash_before, coalesce(n.h, '') AS hash_after "

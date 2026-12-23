@@ -10,16 +10,17 @@ import { roleReason, useCan } from "@/lib/permissions";
 import { t } from "@/lib/v2/i18n";
 import { Badge, Button, Card, DataTable, EmptyState, ErrorState, Field, FileDrop, Input, Select, Skeleton, Toggle, useToast } from "@/ui/kit";
 
-const SECTIONS = ["toggles", "promotions", "authored_rules", "entries", "policy", "record_contracts"] as const;
+const SECTIONS = ["layers", "toggles", "promotions", "authored_rules", "entries", "policy", "record_contracts"] as const;
 const sectionName = (s: string) => ({ layers: t("Regions and countries"), toggles: t("Rules switched on or off"), promotions: t("Promoted rules"), authored_rules: t("Written and learned rules"), entries: t("Layer overrides"), policy: t("Policy packs"), record_contracts: t("Record contracts") } as Record<string, string>)[s] ?? s;
 
-/** How a pack check reads in words. Exported for the test. */
-export function signatureState(c: Pick<PackCheck, "verified" | "signer" | "key_id" | "reason" | "signer_label" | "tampered">): { tone: "go" | "watch" | "stop"; text: string; tampered: boolean } {
-  const tampered = c.tampered === true || /changed after|altered|tamper/i.test(c.reason ?? "");
+/** How a pack check reads in words, by the reason code the API gives (rule_pack.verify). Exported for the test. */
+export function signatureState(c: Pick<PackCheck, "verified" | "signer" | "key_id" | "code">): { tone: "go" | "watch" | "stop"; text: string; tampered: boolean } {
+  const tampered = c.code === "tampered";
   if (tampered) return { tone: "stop", text: t("The file was changed after it was signed"), tampered };
-  if (c.signer === "none") return { tone: "watch", text: t("Not signed"), tampered };
-  if (c.verified) return { tone: "go", text: c.signer === "vendor" ? t("Signed by Meridian") : t("Signed by {label}", { label: c.signer_label ?? c.key_id ?? "" }), tampered };
-  return { tone: "watch", text: t("Signed by a key you have not trusted: {key}", { key: c.key_id ?? "" }), tampered };
+  if (c.code === "unsigned" || c.signer === "none") return { tone: "watch", text: t("Not signed"), tampered };
+  if (c.verified) return { tone: "go", text: c.signer === "vendor" ? t("Signed by Meridian") : t("Signed by {label}", { label: c.key_id ?? "" }), tampered };
+  if (c.code === "untrusted_key") return { tone: "watch", text: t("Signed by a key you have not trusted: {key}", { key: c.key_id ?? "" }), tampered };
+  return { tone: "stop", text: t("The signature does not verify"), tampered };
 }
 
 function Layers({ edit }: { edit: boolean }) {
@@ -40,8 +41,8 @@ function Layers({ edit }: { edit: boolean }) {
     <div className="mx-col">
       {!q.data.enabled ? <p className="mx-muted">{t("Layers are off: only the global layer applies. Regional and country rows are saved but do not change any run.")}</p> : null}
       {q.data.unresolved.length ? <p role="alert">{t("These layers could not be placed on company codes or plants: {list}", { list: q.data.unresolved.join(", ") })}</p> : null}
-      {q.data.layers.length ? (
-        <DataTable<Layer> label={t("Regions and countries")} rows={q.data.layers} rowKey={(l) => l.id} columns={[
+      {q.data.items.length ? (
+        <DataTable<Layer> label={t("Regions and countries")} rows={q.data.items} rowKey={(l) => l.id} columns={[
           { key: "k", label: t("Kind"), render: (l) => (l.kind === "region" ? t("Region") : t("Country")) },
           { key: "c", label: t("Code"), render: (l) => <span className="w5-mono">{l.code}</span> },
           { key: "n", label: t("Name"), render: (l) => l.name },
@@ -77,7 +78,7 @@ function Export({ edit }: { edit: boolean }) {
   const lay = useQuery({ queryKey: ["pack", fx, "layers"], queryFn: listLayers, retry: false });
   const go = useMutation({ mutationFn: () => exportPack({ pack_id: id.trim(), pack_version: ver.trim(), name: name.trim(), description: desc.trim(), layers, include: inc }), onSuccess: (f) => { setOut(f); savePackFile(f); void qc.invalidateQueries({ queryKey: ["pack"] }); }, onError: (e) => toast(errorSentence(e, t("The pack could not be exported.")), "bad") });
   const flip = (list: string[], v: string, set: (x: string[]) => void) => set(list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
-  const left = out?.guard.stripped.length ?? 0;
+  const left = out?.guard?.stripped?.length ?? 0;
   return (
     <div className="mx-col">
       <p className="mx-muted">{t("A pack holds rules and settings only. No record, key or sample goes into it.")}</p>
@@ -87,7 +88,7 @@ function Export({ edit }: { edit: boolean }) {
       <Field label={t("Description")} hint={t("Optional")}><Input value={desc} onChange={(e) => setDesc(e.target.value)} /></Field>
       <div className="w5-verdicts" role="group" aria-label={t("Layers to include")}>
         <Toggle label={t("Global")} checked={layers.includes("global")} onChange={() => flip(layers, "global", setLayers)} />
-        {(lay.data?.layers ?? []).map((l) => <Toggle key={l.id} label={`${l.kind === "region" ? t("Region") : t("Country")} ${l.code}`} checked={layers.includes(`${l.kind}:${l.code}`)} onChange={() => flip(layers, `${l.kind}:${l.code}`, setLayers)} />)}
+        {(lay.data?.items ?? []).map((l) => <Toggle key={l.id} label={`${l.kind === "region" ? t("Region") : t("Country")} ${l.code}`} checked={layers.includes(`${l.kind}:${l.code}`)} onChange={() => flip(layers, `${l.kind}:${l.code}`, setLayers)} />)}
       </div>
       <div className="w5-verdicts" role="group" aria-label={t("What to include")}>
         {SECTIONS.map((s) => <Toggle key={s} label={sectionName(s)} checked={inc.includes(s)} onChange={() => flip(inc, s, setInc)} />)}
@@ -124,8 +125,8 @@ function Import({ edit }: { edit: boolean }) {
   };
   const c = check.data;
   const sig = c ? signatureState(c) : null;
-  const conflicts = c ? Object.entries(c.sections).flatMap(([s, d]) => (d.items ?? []).filter((i) => i.state === "conflict").map((i) => ({ section: s, ...i }))) : [];
-  const rows = c ? Object.entries(c.sections).map(([section, v]) => ({ section, ...v })) : [];
+  const conflicts = c?.diff.conflicts ?? [];
+  const rows = c ? Object.entries(c.diff.sections).map(([section, v]) => ({ section, ...v })) : [];
   return (
     <div className="mx-col">
       <FileDrop accept=".json,application/json" label={t("Load a rule pack")} status={bad || fname || t("Drop a rule pack here or choose one. You see the signature and the changes before anything is applied.")} onFile={(f) => void pick(f)} />
@@ -135,10 +136,9 @@ function Import({ edit }: { edit: boolean }) {
         <>
           <p role={sig.tampered ? "alert" : "status"}><Badge tone={sig.tone}>{sig.text}</Badge> {c.key_id ? <span className="w5-mono">{t("Key {key}", { key: c.key_id })}</span> : null}</p>
           {c.reason && !sig.tampered ? <p className="mx-muted">{c.reason}</p> : null}
-          {c.guard.stripped.length ? <p>{t("{n} value lists were left out because they hold record values", { n: c.guard.stripped.length })}</p> : null}
-          {c.guard.excluded.length ? <p>{t("{n} rules were left out of the pack", { n: c.guard.excluded.length })}</p> : null}
-          {c.unknown_rules.length ? <p className="mx-muted">{t("Skipped, not in this release: {list}", { list: c.unknown_rules.join(", ") })}</p> : null}
-          <p>{t("{add} to add, {change} to change, {same} unchanged, {kept} kept.", { ...c.totals })}</p>
+          {c.guard?.stripped?.length ? <p>{t("{n} value lists were left out because they hold record values", { n: c.guard.stripped.length })}</p> : null}
+          {c.guard?.excluded?.length ? <p>{t("{n} rules were left out of the pack", { n: c.guard.excluded.length })}</p> : null}
+          <p>{t("{add} to add, {change} to change, {same} unchanged, {kept} kept.", { ...c.diff.totals })}</p>
           <DataTable label={t("Pack changes")} rows={rows} rowKey={(r) => r.section} columns={[
             { key: "section", label: t("Section"), render: (r) => sectionName(r.section) },
             { key: "add", label: t("Add"), align: "end", render: (r) => r.add },
@@ -150,16 +150,16 @@ function Import({ edit }: { edit: boolean }) {
             <fieldset className="mx-col">
               <legend>{t("Changed here since an earlier import")}</legend>
               {conflicts.map((i) => (
-                <Field key={i.key} label={i.label ?? i.key}>
-                  <Select value={take.includes(i.key) ? "pack" : "keep"} onChange={(e) => setTake((x) => (e.target.value === "pack" ? [...x, i.key] : x.filter((k) => k !== i.key)))} options={[{ value: "keep", label: t("Keep what you have") }, { value: "pack", label: t("Take from the pack") }]} />
+                <Field key={`${i.section}:${i.key}`} label={i.key}>
+                  <Select value={take.includes(`${i.section}:${i.key}`) ? "pack" : "keep"} onChange={(e) => setTake((x) => (e.target.value === "pack" ? [...x, `${i.section}:${i.key}`] : x.filter((k) => k !== `${i.section}:${i.key}`)))} options={[{ value: "keep", label: t("Keep what you have") }, { value: "pack", label: t("Take from the pack") }]} />
                 </Field>
               ))}
             </fieldset>
           ) : null}
-          <Button variant="primary" disabled={!edit || sig.tampered || apply.isPending || !!applied || c.totals.add + c.totals.change === 0}
-            title={!edit ? roleReason("manage_settings") : sig.tampered ? t("The file was changed after it was signed") : c.totals.add + c.totals.change === 0 ? t("Nothing to apply. The pack matches this tenant.") : undefined} onClick={() => apply.mutate()}>{t("Apply the pack")}</Button>
+          <Button variant="primary" disabled={!edit || sig.tampered || !c.can_apply || apply.isPending || !!applied || c.diff.totals.add + c.diff.totals.change === 0}
+            title={!edit ? roleReason("manage_settings") : sig.tampered ? t("The file was changed after it was signed") : !c.can_apply ? t("This pack is not verified, so it cannot be applied.") : c.diff.totals.add + c.diff.totals.change === 0 ? t("Nothing to apply. The pack matches this tenant.") : undefined} onClick={() => apply.mutate()}>{t("Apply the pack")}</Button>
           {applied ? (
-            <p role="status">{t("Pack applied.")}{applied.reviews.length ? <> {t("{n} rules wait for a sample review", { n: applied.reviews.length })}{" "}<Button variant="ghost" href={withFixture("/rules?view=learned", fx)}>{t("Open the rules")}</Button></> : null}</p>
+            <p role="status">{t("Pack applied.")}{applied.reviews.length ? <> {t("{n} rules wait for a sample review", { n: applied.reviews.length })}{" "}<Button variant="ghost" href={withFixture("/rules?view=learned", fx)}>{t("Open the rules")}</Button></> : null}{applied.unknown_rules.length ? <> {t("Skipped, not in this release: {list}", { list: applied.unknown_rules.join(", ") })}</> : null}</p>
           ) : null}
         </>
       ) : null}
@@ -173,9 +173,10 @@ function Keys({ edit }: { edit: boolean }) {
   const toast = useToast();
   const q = useQuery({ queryKey: ["pack", fx, "keys"], queryFn: getPackKeys, retry: false });
   const [pub, setPub] = useState("");
+  const [kid, setKid] = useState("");
   const [label, setLabel] = useState("");
   const done = () => void qc.invalidateQueries({ queryKey: ["pack"] });
-  const add = useMutation({ mutationFn: () => trustKey(pub.trim(), label.trim()), onSuccess: () => { setPub(""); setLabel(""); done(); }, onError: (e) => toast(errorSentence(e, t("The key could not be added.")), "bad") });
+  const add = useMutation({ mutationFn: () => trustKey(pub.trim(), kid.trim(), label.trim()), onSuccess: () => { setPub(""); setKid(""); setLabel(""); done(); }, onError: (e) => toast(errorSentence(e, t("The key could not be added.")), "bad") });
   const del = useMutation({ mutationFn: (id: string) => removeKey(id), onSuccess: done });
   const hist = useQuery({ queryKey: ["pack", fx, "history"], queryFn: getPackHistory, retry: false });
   if (q.isLoading) return <Skeleton lines={3} label={t("Loading keys")} />;
@@ -188,23 +189,24 @@ function Keys({ edit }: { edit: boolean }) {
         <DataTable label={t("Trusted keys")} rows={q.data.trusted} rowKey={(k) => k.id} columns={[
           { key: "l", label: t("Belongs to"), render: (k) => k.label },
           { key: "k", label: t("Key id"), render: (k) => <span className="w5-mono">{k.key_id}</span> },
-          { key: "d", label: t("Remove"), render: (k) => (edit ? <Button variant="ghost" disabled={del.isPending} onClick={() => del.mutate(k.id)}>{t("Remove")}</Button> : "") },
+          { key: "d", label: t("Remove"), render: (k) => (edit ? <Button variant="ghost" disabled={del.isPending} onClick={() => del.mutate(k.key_id)}>{t("Remove")}</Button> : "") },
         ]} />
       ) : <p className="mx-muted">{t("No key is trusted yet. A pack from another tenant cannot be applied until you trust its key.")}</p>}
       {edit ? (
         <div className="mx-col">
           <Field label={t("Public key")} hint={t("Paste the key and check its key id with the tenant that exported the pack.")}><Input value={pub} onChange={(e) => setPub(e.target.value)} /></Field>
+          <Field label={t("Key id")} hint={t("The key id the exporter read out. A key id that does not match the public key is refused.")}><Input value={kid} onChange={(e) => setKid(e.target.value)} /></Field>
           <Field label={t("Belongs to")}><Input value={label} onChange={(e) => setLabel(e.target.value)} /></Field>
-          <Button variant="secondary" disabled={!pub.trim() || !label.trim() || add.isPending} onClick={() => add.mutate()}>{t("Trust this key")}</Button>
+          <Button variant="secondary" disabled={!pub.trim() || !kid.trim() || !label.trim() || add.isPending} onClick={() => add.mutate()}>{t("Trust this key")}</Button>
         </div>
       ) : null}
       {h && !h.exports.length && !h.imports.length ? <EmptyState heading={t("No rule pack has been exported or imported")} /> : h ? (
-        <DataTable label={t("Pack history")} rows={[...h.exports.map((r) => ({ ...r, dir: "export" })), ...h.imports.map((r) => ({ ...r, dir: "import" }))]} rowKey={(r) => `${r.dir}${r.id}`} columns={[
+        <DataTable label={t("Pack history")} rows={[...h.exports.map((r) => ({ ...r, dir: "export", by: r.created_by_label })), ...h.imports.map((r) => ({ ...r, dir: "import", by: r.imported_by_label }))]} rowKey={(r) => `${r.dir}${r.id}`} columns={[
           { key: "d", label: t("Direction"), render: (r) => (r.dir === "export" ? t("Exported") : t("Imported")) },
           { key: "n", label: t("Pack"), render: (r) => `${r.name} ${r.pack_version}` },
           { key: "s", label: t("Hash"), render: (r) => <span className="w5-mono">{r.sha256.slice(0, 16)}</span> },
           { key: "k", label: t("Key id"), render: (r) => <span className="w5-mono">{r.key_id ?? ""}</span> },
-          { key: "b", label: t("By"), render: (r) => r.by_label ?? "" },
+          { key: "b", label: t("By"), render: (r) => r.by ?? "" },
         ]} />
       ) : null}
     </div>

@@ -62,8 +62,12 @@ class LayerPut(BaseModel):
 
 @router.get("/rule-layers", dependencies=[Depends(require_permission("view"))])
 async def layers(db: AsyncSession = Depends(get_db), tenant: Tenant = Depends(get_tenant)) -> dict:
+    from api.config import settings
     await _rls(db, tenant)
-    return {"items": await db.run_sync(lambda s: rule_pack.layers_list(s, str(tenant.id)))}
+    unresolved = (await db.execute(text(  # layers the newest run could not place on company codes or plants (its metadata)
+        "SELECT metadata->'layers_unresolved' FROM analysis_versions ORDER BY created_at DESC LIMIT 1"))).scalar()
+    return {"enabled": bool(settings.rule_layers), "unresolved": unresolved if isinstance(unresolved, list) else [],
+            "items": await db.run_sync(lambda s: rule_pack.layers_list(s, str(tenant.id)))}
 
 
 @router.get("/rule-layers/overrides", dependencies=[Depends(require_permission("view"))])

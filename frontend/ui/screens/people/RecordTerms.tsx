@@ -35,7 +35,7 @@ export function RecordTerms({ c }: { c: Contract }) {
   const obj = rc.module ?? (c.quality_contract as { module?: string } | null)?.module ?? c.producer;
   const body = () => ({ ...rc, module: obj, clauses: clauses.map(toRaw), stream: { max_changed: null, max_changed_pct: pct.trim() ? Number(pct) : null, max_deleted: del.trim() ? Number(del) : null }, schema: { frozen } });
   const set = (i: number, p: Partial<Clause>) => { setClauses((x) => x.map((y, j) => (j === i ? { ...y, ...p } : y))); setRes(null); };
-  const check = useMutation({ mutationFn: () => validateRecordContract(body(), land.data?.systems[0]?.id ?? ""), onSuccess: setRes, onError: (e) => toast(errorSentence(e, t("The rules could not be checked.")), "bad") });
+  const check = useMutation({ mutationFn: () => validateRecordContract(body(), land.data?.systems[0]?.id ?? null), onSuccess: setRes, onError: (e) => toast(errorSentence(e, t("The rules could not be checked.")), "bad") });
   const save = useMutation({ mutationFn: () => updateContract(c.id, { record_contract: body() }), onSuccess: () => { toast(t("Contract saved"), "good"); void refreshV2(qc); }, onError: (e) => toast(errorSentence(e, t("The contract could not be saved")), "bad") });
   const allowed = can("manage_rules");
   const bad = (pct.trim() && !(Number(pct) >= 0 && Number(pct) <= 100)) || (del.trim() && !(Number.isInteger(Number(del)) && Number(del) >= 0));
