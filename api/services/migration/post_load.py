@@ -267,9 +267,12 @@ def _comparison(table: str, exp: pd.DataFrame, held: Optional[pd.DataFrame], tar
 
 def reconcile(expected: dict[str, pd.DataFrame], held_back: dict[str, pd.DataFrame], target: TableFrames,
               dictionary: Dictionary, cap: int = RECORD_CAP,
-              value_maps: Optional[dict[str, dict[str, str]]] = None) -> dict:
+              value_maps: Optional[dict[str, dict[str, str]]] = None,
+              keys_out: Optional[dict] = None) -> dict:
     """Per target table: expected, found, missing, unexpected, per-field match counts, expected vs real
-    differences by cause, and capped record rows. ``value_maps`` is {TABLE.FIELD: {source: target}}, confirmed only."""
+    differences by cause, and capped record rows. ``value_maps`` is {TABLE.FIELD: {source: target}}, confirmed only.
+    ``keys_out`` (Wave 4) receives the complete missing and found key sets per table; the spine only accepts it, and
+    lane A (shadow load) fills it from ``_comparison``."""
     tables = [_comparison(t, df, held_back.get(t), target, dictionary, cap, value_maps)
               for t, df in sorted(expected.items())]
     ok = [t for t in tables if t["comparable"]]

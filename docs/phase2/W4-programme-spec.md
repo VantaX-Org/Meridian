@@ -7,7 +7,7 @@ Status: ready to build. This document is the contract for the build lanes in sec
 
 Wave 4 turns the cleaned data of Waves 1 to 3 into a programme the migration lead can run: a prediction of what the target will reject before a record is sent (shadow load), a date by which each object will be ready (readiness forecast), a runbook with a predicted duration against the cutover window (cutover simulation), and a signed proof of what each load carried (evidence pack).
 
-Migration numbers 230 to 233 are provisional. The integrator renumbers them onto the head left by Waves 1 to 3.
+Migrations are numbered 222 to 225 (the specification first called them 230 to 233): 222 revises 221, the head W3 integration leaves. Where this document still says "migration 230 to 233" in running prose, read 222 to 225.
 
 ---
 
@@ -52,22 +52,62 @@ Not in `sap/dictionaries`, and therefore not cited as fields anywhere in this do
 
 ---
 
-## 2. What Wave 4 assumes from Waves 1 to 3
+## 2. What Wave 4 binds to in Waves 1 to 3
 
-The Wave 2 and Wave 3 specifications were not in this worktree. Wave 4 binds to each of them through one adapter function so a name that differs costs one edit.
+This section was first written before Waves 2 and 3 existed. Every name below was read in the code of the worktree
+(branch `feat/phase2-w4`, stacked on W3) on 2026-12-23 and corrected where the first text was wrong. Wave 4 still binds
+to each wave through one adapter function, so a later rename costs one edit. Corrections to the first text are marked
+**corrected**.
 
-| From | Used for | Bound in |
+### 2.1 Wave 1
+
+| Used for | Real name | Bound in |
 |---|---|---|
-| W1 `snapshot_store.current_objects`, `snapshot_manifests.manifest_sha256` | The source snapshot an evidence pack names | `evidence.source_snapshot()` |
-| W1 `columnar.connect`, `register_rows`, `stream`, `copy_to` | Every scan of prediction, log and load Parquet | `shadow_store`, `evidence_totals` |
-| W1 `decision_ledger`, `decision_current`, `ledger.head`, `ledger.anchor`, `decision_reviews` | Throughput, open decisions, decisions applied to a load, the anchor | `readiness_forecast`, `evidence` |
-| W2 rule id, version and snapshot columns on findings | The rule versions an evidence pack lists | `evidence.rule_versions()` (the only function that names W2 columns) |
-| W2 per-rule precision | The pattern for per-predictor precision (section 5.7); no code dependency | |
-| W2 collision forecast | Shown beside the shadow load on the run page; no code dependency | |
-| W3 open items and document flow extraction (`VBFA`, `EKBE`, open items) | The reference predictor `SL-REF` on transactional loads, and the posting period predictor | `shadow_predictors.reference_sets()` |
-| W3 blast radius | Ordering of predicted errors in the list (errors that block the most downstream records first) | `shadow_load.rank()`, optional: when the function is absent the order is by record count |
+| The source snapshot an evidence pack names | `snapshot_store.manifest(session, tenant_id, version_id) -> dict or None`, key `manifest_sha256` (also `purged`, `objects`); table `snapshot_manifests.manifest_sha256`. `snapshot_store.current_objects(session, tenant_id, version_id, kind="table") -> {table: row}` is the per-table form. **corrected:** the spec named the table column only | `evidence.source_snapshot()` |
+| Reading a sealed snapshot table in DuckDB | `columnar.table_view(con, session, tenant_id, version_id, table, *, kind="table", columns=None, view=None) -> view name` (reads through tombstones). **added:** the first text did not list it | `evidence_totals`, `readiness_forecast.org_units_of` |
+| Reading and writing Wave 4's own Parquet (`migration-shadow/`, outside any manifest) | `columnar.connect()`, `register_rows(con, view, batches_or_table)`, `stream(con, sql, params=None, batch_rows=50_000)`, `copy_to(con, sql, params, path, fmt)` with `fmt` `"parquet"` or `"jsonl"`, and `columnar.filesystem()` (S3, or a local directory when `MERIDIAN_SNAPSHOT_FS=local:<dir>`, which the tests use). The object key is `<minio_bucket_uploads>/<object key>` | `shadow_store` |
+| Ledger head and anchor | `ledger.head(session, tenant_id) -> {last_seq, last_hash, anchored_seq, anchored_at}`; `ledger.anchor(session, tenant_id, actor=None) -> int or None`. **corrected:** `anchor` writes nothing and returns None when no ledger row was added since the last anchor, so `evidence.seal` must not read its return value as "anchored now". The `evidence.sealed` audit row carries `ledger_through_seq` and `ledger_through_hash` itself, so the two-way binding of section 8.6 holds either way | `evidence.seal` |
+| Keyed hash of a value | `ledger.tenant_key(session, tenant_id) -> bytes` (the column `tenants.ledger_hash_key`) and `ledger.keyed(key, digest) -> bytes`. **added:** the first text said "keyed hash under `tenants.ledger_hash_key`" without a function | `shadow_predictors.learned`, `shadow_load.record` |
+| Decisions as throughput | Tables `decision_ledger` (`ledger_seq`, `decision`, `origin`, `module`, `key_hash`, `decided_at`, `source_table`, `source_id`, `rule_hash`, `rule_set`), `decision_current` (primary key `tenant_id, scope, check_id, key_hash`), `ledger_chain_head`. `ledger.ACTIVE = ("accept", "fix_value", "reject", "waive")`. **corrected:** `origin` takes `steward`, `approval`, `carry`, `input_changed`, `review`, `undo`, `backfill`, `anchor`. Throughput counts `steward`, `approval`, `review` only. `carry`, `backfill`, `input_changed`, `undo` and `anchor` are not work done in the window | `readiness_forecast.weekly` |
+| Open decisions | `decision_reviews.status` takes `open`, `shadow`, `confirmed`, `revised`, `dismissed`, `superseded`. **corrected:** a record has an open decision only at `status = 'open'`; `shadow` is observation mode and does not block | `readiness_forecast.not_ready_sets` |
+| Audit row | `api.services.purge.write_audit_row(session, tenant_id, actor, action, entity_type, entity_id, after) -> None`. It returns no `chain_seq`; section 8.6 step 3 reads it back by tenant, action and `entity_id`, as written | `evidence.seal` |
+| Rule set of a run | `analysis_versions.metadata->>'rule_set'` (as `ledger.py` and `ledger_carry.py` read it) | `evidence.build_handover` |
 
-If W3 does not extract a table a predictor needs, that predictor reports `not_evaluated` with the reason. It never guesses.
+### 2.2 Wave 2
+
+| Used for | Real name | Bound in |
+|---|---|---|
+| Rule identity of a run's findings | **corrected:** the columns are on `findings`, as written by migration 210: `check_id` (the rule id), `rule_hash text NULL`, `rule_revision integer NULL`, `snapshot_id uuid NULL`, `advisory boolean NOT NULL DEFAULT false`. `rule_hash`, `rule_revision` and `snapshot_id` are NULL on runs made before 210 until the nightly back-fill (`rule_identity.backfill`). There is no separate "version" column: the number is `rule_revision`, a per-tenant per-rule counter kept in `rule_revisions (tenant_id, check_id, rule_hash, revision, module, source, tenant_version, app_version, first_version_id, ...)`. `rule_identity.snapshot_id(session, tenant_id, version_id)` returns the manifest id | `evidence.rule_versions()`, the only function that names these columns |
+| Evidence rule list | `SELECT DISTINCT check_id, rule_revision, rule_hash, advisory FROM findings WHERE tenant_id = :t AND version_id = :v`. A line is `check_id:rule_revision:rule_hash` (first text: `rule_id:version:rule_hash`). `versions_sha256` is over the sorted lines. A finding with a NULL `rule_hash` is not left out: it is counted in `rules.unversioned` (new manifest key) and listed with an empty hash, so a pack never claims a version it does not know | `evidence.rule_versions`, manifest `rules` |
+| Per-predictor precision (section 5.7) | Pattern only: `rule_precision` (migration 211) and `rule_precision.interval(real, n, confidence)`, `rule_precision.measure(session, tenant_id, check_ids)`. No code dependency | |
+| Collision forecast beside the shadow load | `api/services/key_forecast.py` (migration 212). No code dependency | |
+| Number range object names | **added:** `api/services/golden_keys.py` already holds four of the five: `RANGE_OBJECTS = {material: MATERIALNR, customer: DEBITOR, vendor: KREDITOR, business_partner: BU_PARTNER}`, `range_objects(override)` (a tenant overrides through the setting `key_forecast.range_objects`), and `KEY_OBJECTS` with the group table, group field and range-number fields of each (`range_table`, `range_group`, `range_internal`, `range_external`). The catalogue file keeps all five names (section 5.3) and `tests/test_load_predictors_catalogue.py` asserts the four agree with `RANGE_OBJECTS`; `number_ranges` applies a tenant override through `golden_keys.range_objects`. `RF_BELEG` is Wave 4's own | `shadow_predictors.number_ranges` |
+| `NRIV` in the target configuration | **corrected:** W2 reads `NRIV` for the four key objects only (`sap/extraction_registry.py` filters `OBJECT = 'MATERIALNR' OR 'DEBITOR' OR 'KREDITOR' OR 'BU_PARTNER'`, and `tests/test_config_registry_fields.py` guards it). `RF_BELEG` is therefore not read, and `SL-NR-*` on accounting documents is `not_evaluated` until a lane widens that filter (one more `OR OBJECT = 'RF_BELEG'`; the test accepts it). The spine adds `NRIV` to the `fi_gl` entries of `sap/spro_tables.py` (the SPRO read has no filter) | `shadow_predictors.number_ranges` |
+| Target configuration as rows | **corrected:** `run_migration.load_target_config` returns `(dict[str, set[str]], basis)`: the allowed values by `TABLE.FIELD`. It does not keep rows, so it cannot give `NRIV` intervals or `T001B` periods. Section 5.8 `config: dict[str, list[dict]]` is a new reader, `shadow_predictors.config_rows(session, dest_system_id, tables) -> (dict[str, list[dict]], basis)`, over `config_snapshots (config_table, config_data)` with the same order of precedence (latest config load, live snapshots, baseline). Lane A writes it | lane A |
+
+### 2.3 Wave 3
+
+| Used for | Real name | Bound in |
+|---|---|---|
+| Document flow for `SL-REF` on transactional loads | **corrected:** there is no `VBFA`, and no `process_evidence.open_items`. `VBFA` is not in the dictionary (`docflow.py` says so). The flow is built from the fields documents carry about their predecessors: `api/services/process_evidence/docflow.py` `edges_sql(views) -> str or None` and `chain(con, views, doc_type, doc_key, limit=50)`, over views from `process_evidence.views(con, session, run, tables)`, where the run is `process_evidence.current(session, tenant_id, system_id)` and `process_evidence.coverage(session, tenant_id, run_id)` says per table `ok`, `partial`, `not_read`, `not_in_dictionary` or `not_licensed`. Open items are `BSIK` and `BSID`, read into the evidence run (`probe.OPEN_ITEM_TABLES`) | `shadow_predictors.reference_sets` |
+| What `SL-REF` actually needs | A master-data reference (`BSID.KUNNR` to a blocked customer, `KNB1` to `KNA1`) needs only the load plan edges, the blocked key sets and the target extract: no W3 call. W3 is used only to extend references along documents (`EKBE` to `EKPO`): when `coverage` shows the tables `ok` the edges are added; otherwise the predictor reports `not_evaluated` with the coverage reason | `reference_sets` |
+| Blast radius to order the error list | **corrected:** `api/services/blast.py` has `for_record(session, tenant_id, system_id, module, record_key) -> dict` (one record) and `assess`, `latest`, `documents`; it has no batch function by group. The data is `open_document_totals (evidence_run_id, system_id, object, kind, object_id, org_key, doc_count, row_count, by_currency, ...)`. `object` is `vendor`, `customer` or `material`; `object_id` is the record key (`LIFNR`, `KUNNR`, `MATNR`). The adapter `shadow_load.blast_counts(session, tenant_id, system_id, samples) -> dict[(object, object_id), int]` sums `doc_count` from the system's current evidence run; `shadow_load.rank(groups, blast)` takes that dict (or None). Both are gated on `settings.process_evidence` and skipped when it is off or no run is done | `shadow_load.rank`, `shadow_load.blast_counts` |
+
+If a table a predictor needs was not read, that predictor reports `not_evaluated` with the reason. It never guesses.
+
+### 2.4 Corrections to other sections found while building the spine
+
+| Where | Correction |
+|---|---|
+| 5.4 primary keys | `PRIMARY KEY ... NULLS NOT DISTINCT` is not valid SQL (a primary key column cannot be NULL). `load_message_map`, `load_predictor_stats` and `readiness_snapshots` carry a `UNIQUE ... NULLS NOT DISTINCT` constraint instead; `load_shadow_groups` has a plain primary key (every column is NOT NULL). Postgres 16 ships, which supports it |
+| 5.4 columns added | `load_logs.header_key text` (the sorted header names, to look up a remembered column map); `load_shadow_matches` gains `successes` (`measured` or `inferred`), `unresolved_keys`, `held_back_predicted`, `learned jsonb` (the `Match` response of 9.1 needs them). `load_learned_rules.msg_class` and `msg_no` are `NOT NULL DEFAULT ''` (an unmapped rule has no message yet) |
+| 6.3 stage | The wave's `stage` takes `plan` as well. `migration_runs.stage` is stamped `plan` for a run of a wave still in planning; `wave_stage_plan` and `cutover_step_runs` take only `mock1`, `mock2`, `dress`, `cutover`, so capture ignores a `plan` run. The stage trigger also stamps `load_logs.stage`. `wave_stage_events` also gets a first row (NULL to stage) for a wave created after the migration, by an `AFTER INSERT` trigger; the table is not write-once (a wave delete cascades to it) |
+| 6.4 arrival | The column of `record_issues` is `first_seen_at` (with `first_seen_version`), not `first_seen` |
+| 5.8 `post_load` | The spine adds `keys_out: dict | None = None` to `post_load.reconcile` (accepted and unused). Lane A fills it from `_comparison`. `run_reconciliation` passes a dict and calls `shadow_load.store_reconciliation_log(session, tenant_id, run_id, reconciliation_id, export_id, keys)` (a new stub, section 5.5 source 3) before it sends `compare_run` |
+| 5.8 `sap/spro_tables.py` | `NRIV`, `T077D`, `T077K`, `T134`, `TB001`, `T003` were already read (W2). The spine adds `T001` (with `FSTVA`, `OPVAR`), `T004F`, `T001B`, `T077S` and `NRIV` to `fi_gl`. `T137` is read by `sap/field_status_config.py`, not by the SPRO registry |
+| 1.1 `T004F`, `T001B` | In the dictionary the first field of both is named `BUKRS` but holds the variant, as the first text says. `T001` carries `FSTVA` and `OPVAR` |
+| 8.6 evidence_packs | The write-once guard reuses `snapshot_write_once()` (migration 196). `signing_keys` has its own guard function, `signing_keys_guard()` |
+| 15.1 evidence required | With `MERIDIAN_EVIDENCE_REQUIRED` the export row is already committed when the pack fails; the 503 is returned before the file is streamed, and the row stays (the file was never handed over) |
 
 ---
 
@@ -197,7 +237,7 @@ Neither file holds a field value. Both hold record keys, which can be personal (
 - `api/services/purge.py` and `delete_run` remove the `migration-shadow/<tenant>/<run>/` prefix with the run.
 - `msg_text` is stored only after it is passed through the existing masking of sensitive values (`checks.base.MASKED` for any substring equal to a value of a personal field of that record in the export snapshot).
 
-Tables (migration 230). All: `tenant_id uuid NOT NULL REFERENCES tenants(id)`, `ENABLE` and `FORCE ROW LEVEL SECURITY`, policy `<table>_rls USING (tenant_id = current_setting('app.tenant_id')::uuid)`.
+Tables (migration 222). All: `tenant_id uuid NOT NULL REFERENCES tenants(id)`, `ENABLE` and `FORCE ROW LEVEL SECURITY`, policy `<table>_rls USING (tenant_id = current_setting('app.tenant_id')::uuid)`.
 
 **`load_shadow_runs`** (one per migration run)
 
@@ -409,11 +449,11 @@ A record of a client-level table (`MARA`, `KNA1`, `LFA1`, `BUT000`) belongs to e
 
 ### 6.3 Stage plan (shared with feature 17)
 
-Table **`wave_stage_plan`** (migration 231): `tenant_id`, `wave_id uuid REFERENCES migration_waves(id) ON DELETE CASCADE`, `stage text CHECK IN ('mock1','mock2','dress','cutover')`, `planned_start timestamptz NULL`, `planned_end timestamptz NULL`, `posting_date date NULL`, `parallel_loads integer NOT NULL DEFAULT 0` (0 means no limit), `note text NULL`, `updated_by`, `updated_at`. Primary key `(wave_id, stage)`. `CHECK (planned_end IS NULL OR planned_start IS NULL OR planned_end > planned_start)`. The window of a stage is `planned_end - planned_start`.
+Table **`wave_stage_plan`** (migration 223): `tenant_id`, `wave_id uuid REFERENCES migration_waves(id) ON DELETE CASCADE`, `stage text CHECK IN ('mock1','mock2','dress','cutover')`, `planned_start timestamptz NULL`, `planned_end timestamptz NULL`, `posting_date date NULL`, `parallel_loads integer NOT NULL DEFAULT 0` (0 means no limit), `note text NULL`, `updated_by`, `updated_at`. Primary key `(wave_id, stage)`. `CHECK (planned_end IS NULL OR planned_start IS NULL OR planned_end > planned_start)`. The window of a stage is `planned_end - planned_start`.
 
-Table **`wave_stage_events`** (migration 231, append-only): `id`, `tenant_id`, `wave_id`, `from_stage`, `to_stage`, `changed_by uuid NULL`, `changed_at timestamptz NOT NULL DEFAULT now()`. Filled by an `AFTER UPDATE OF stage ON migration_waves` trigger when the stage changes. This gives the real start of every stage without a change to the wave routes.
+Table **`wave_stage_events`** (migration 223, append-only): `id`, `tenant_id`, `wave_id`, `from_stage`, `to_stage`, `changed_by uuid NULL`, `changed_at timestamptz NOT NULL DEFAULT now()`. Filled by an `AFTER UPDATE OF stage ON migration_waves` trigger when the stage changes. This gives the real start of every stage without a change to the wave routes.
 
-Column **`migration_runs.stage text NULL`** (migration 231), set by a `BEFORE INSERT` trigger from the wave's stage when the run has a `wave_id` and no stage. Existing rows stay NULL (their stage is not known and is not guessed).
+Column **`migration_runs.stage text NULL`** (migration 223), set by a `BEFORE INSERT` trigger from the wave's stage when the run has a `wave_id` and no stage. Existing rows stay NULL (their stage is not known and is not guessed).
 
 The **next mock** of a wave is the stage after its current one in the order of the `Stage` literal that has a `planned_start` in the future. `migration_waves.target_date` is used as the cutover start when the cutover row has no `planned_start`.
 
@@ -452,9 +492,9 @@ Each status carries its reasons in words built from the numbers ("412 records wi
 
 ### 6.5 Snapshots
 
-Table **`readiness_snapshots`** (migration 231): `tenant_id`, `wave_id`, `taken_on date`, `dimension text CHECK IN ('object','org_unit','process')`, `ref text` (module, `kind:code`, or process id), `module text NULL` (for an org unit row: the object it is of), `records bigint`, `ready bigint`, `open_rule bigint`, `open_decision bigint`, `open_load bigint`, `score numeric`, `run_id uuid NULL`, `migration_run_id uuid NULL`. Primary key `(wave_id, taken_on, dimension, ref, module)` `NULLS NOT DISTINCT`. One snapshot per wave per day, upserted, so a second run the same day replaces the first. Kept 400 days (pruned by the task).
+Table **`readiness_snapshots`** (migration 223): `tenant_id`, `wave_id`, `taken_on date`, `dimension text CHECK IN ('object','org_unit','process')`, `ref text` (module, `kind:code`, or process id), `module text NULL` (for an org unit row: the object it is of), `records bigint`, `ready bigint`, `open_rule bigint`, `open_decision bigint`, `open_load bigint`, `score numeric`, `run_id uuid NULL`, `migration_run_id uuid NULL`. Primary key `(wave_id, taken_on, dimension, ref, module)` `NULLS NOT DISTINCT`. One snapshot per wave per day, upserted, so a second run the same day replaces the first. Kept 400 days (pruned by the task).
 
-Table **`readiness_forecasts`** (migration 231): `tenant_id`, `wave_id`, `taken_on`, `module`, `status`, `exit_p50 date NULL`, `exit_early date NULL`, `exit_late date NULL`, `deadline date NULL`, `deadline_stage text NULL`, `required_per_week numeric NULL`, `by_class jsonb` (per class: remaining, closed, arrived, net, weeks), `confidence text`, `reasons jsonb`. Primary key `(wave_id, taken_on, module)`. Keeping each day's forecast lets the screen show whether the date is moving out.
+Table **`readiness_forecasts`** (migration 223): `tenant_id`, `wave_id`, `taken_on`, `module`, `status`, `exit_p50 date NULL`, `exit_early date NULL`, `exit_late date NULL`, `deadline date NULL`, `deadline_stage text NULL`, `required_per_week numeric NULL`, `by_class jsonb` (per class: remaining, closed, arrived, net, weeks), `confidence text`, `reasons jsonb`. Primary key `(wave_id, taken_on, module)`. Keeping each day's forecast lets the screen show whether the date is moving out.
 
 ### 6.6 Service modules
 
@@ -503,7 +543,7 @@ def next_deadline(session, tenant_id: str, wave) -> tuple[str | None, date | Non
 
 ### 7.1 Runbook
 
-Table **`cutover_steps`** (migration 232; the runbook of a wave)
+Table **`cutover_steps`** (migration 224; the runbook of a wave)
 
 | Column | Type | Notes |
 |---|---|---|
@@ -528,7 +568,7 @@ Table **`cutover_steps`** (migration 232; the runbook of a wave)
 
 ### 7.2 Timings
 
-Table **`cutover_step_runs`** (migration 232; one row per step, stage and rehearsal)
+Table **`cutover_step_runs`** (migration 224; one row per step, stage and rehearsal)
 
 `id`, `tenant_id`, `wave_id`, `step_id`, `stage text CHECK IN ('mock1','mock2','dress','cutover')`, `source text CHECK IN ('auto','manual','log')`, `ref_kind text NULL`, `ref_id text NULL`, `started_at timestamptz NOT NULL`, `finished_at timestamptz NULL`, `records bigint NULL`, `ok boolean NULL`, `note text NULL`, `entered_by uuid NULL`, `created_at`. `UNIQUE (step_id, stage, ref_kind, ref_id)` `NULLS NOT DISTINCT` so capture is idempotent. `CHECK (finished_at IS NULL OR finished_at >= started_at)`.
 
@@ -577,7 +617,7 @@ Gap to the window: `window = planned_end - planned_start` of the cutover row. `g
 
 With the verdict come the three critical steps with the largest P50, each with its share of the path, so the lead sees where an hour could be won. Nothing is recommended beyond that.
 
-Table **`cutover_simulations`** (migration 232): `id`, `tenant_id`, `wave_id`, `basis_stage text` (the newest stage with timings), `window_seconds bigint NULL`, `duration_p50`, `duration_low`, `duration_high bigint NULL`, `verdict text`, `critical_path uuid[]`, `steps jsonb` (the per-step result), `volume jsonb` (records per object used), `overrides jsonb NULL`, `created_by`, `created_at`. A simulation is stored when it is run by the nightly task or saved by a person; a what-if (`overrides` in the request: a step's duration, `parallel_loads`, a step left out) is computed and returned without being stored unless `save` is true.
+Table **`cutover_simulations`** (migration 224): `id`, `tenant_id`, `wave_id`, `basis_stage text` (the newest stage with timings), `window_seconds bigint NULL`, `duration_p50`, `duration_low`, `duration_high bigint NULL`, `verdict text`, `critical_path uuid[]`, `steps jsonb` (the per-step result), `volume jsonb` (records per object used), `overrides jsonb NULL`, `created_by`, `created_at`. A simulation is stored when it is run by the nightly task or saved by a person; a what-if (`overrides` in the request: a step's duration, `parallel_loads`, a step left out) is computed and returned without being stored unless `save` is true.
 
 ### 7.5 Service module `api/services/cutover.py` (new)
 
@@ -670,7 +710,7 @@ Personal data: the manifest holds counts, sums and hashes only. A sum over a per
 
 **Ed25519**, through `cryptography.hazmat.primitives.asymmetric.ed25519` (already locked; no new dependency).
 
-Table **`signing_keys`** (migration 233): `id uuid pk`, `tenant_id`, `purpose text CHECK IN ('evidence')`, `algorithm text CHECK IN ('ed25519')`, `public_key bytea NOT NULL` (32 raw bytes), `fingerprint text NOT NULL` (SHA-256 hex of the raw public key), `private_key_enc bytea NOT NULL` (the 32-byte seed, encrypted with `api/utils/crypto.py`), `created_at`, `created_by_label`, `retired_at timestamptz NULL`. `UNIQUE (tenant_id, purpose) WHERE retired_at IS NULL`. A `BEFORE UPDATE OR DELETE` trigger allows only setting `retired_at` once, and a delete only under `app.snapshot_purge = 'on'` (tenant purge).
+Table **`signing_keys`** (migration 225): `id uuid pk`, `tenant_id`, `purpose text CHECK IN ('evidence')`, `algorithm text CHECK IN ('ed25519')`, `public_key bytea NOT NULL` (32 raw bytes), `fingerprint text NOT NULL` (SHA-256 hex of the raw public key), `private_key_enc bytea NOT NULL` (the 32-byte seed, encrypted with `api/utils/crypto.py`), `created_at`, `created_by_label`, `retired_at timestamptz NULL`. `UNIQUE (tenant_id, purpose) WHERE retired_at IS NULL`. A `BEFORE UPDATE OR DELETE` trigger allows only setting `retired_at` once, and a delete only under `app.snapshot_purge = 'on'` (tenant purge).
 
 - The key is made on first use, per tenant, on the box. The private seed never leaves the database unencrypted and is never returned by any endpoint or written to a log.
 - Message signed: the bytes `b"meridian-evidence/1\n"` followed by the 32 raw bytes of the manifest's SHA-256. The domain tag stops a signature being replayed as something else.
@@ -680,7 +720,7 @@ Table **`signing_keys`** (migration 233): `id uuid pk`, `tenant_id`, `purpose te
 
 ### 8.6 Tables and anchoring
 
-Table **`evidence_packs`** (migration 233; write-once: a guard trigger refuses update and delete, except delete under `app.snapshot_purge = 'on'`)
+Table **`evidence_packs`** (migration 225; write-once: a guard trigger refuses update and delete, except delete under `app.snapshot_purge = 'on'`)
 
 | Column | Type | Notes |
 |---|---|---|
@@ -715,7 +755,7 @@ A failure at any step rolls back all three.
 
 So the pack names the ledger head, and the audit chain names the pack hash and the same ledger head. Changing a pack, or the ledger before its head, breaks one of the two.
 
-`wave_certificates` gains `signature bytea NULL`, `key_id uuid NULL`, `key_fingerprint text NULL` (migration 233). `readiness_certificate` signs `content_sha256` with the same key under the domain tag `meridian-certificate/1\n` when it issues a certificate, and the PDF prints the fingerprint and the first 16 hex characters of the signature beside the hash it prints today.
+`wave_certificates` gains `signature bytea NULL`, `key_id uuid NULL`, `key_fingerprint text NULL` (migration 225). `readiness_certificate` signs `content_sha256` with the same key under the domain tag `meridian-certificate/1\n` when it issues a certificate, and the PDF prints the fingerprint and the first 16 hex characters of the signature beside the hash it prints today.
 
 ### 8.7 Service modules
 
@@ -968,7 +1008,7 @@ Postgres tests use the fixture pattern of `tests/test_post_load.py` and the roun
 
 ### Spine
 
-- `tests/test_migration_230_233_pg.py`: upgrade and downgrade of each migration; RLS on every new table (a second tenant reads nothing); `migration_runs.stage` is stamped from the wave on insert and left NULL without a wave; a stage change writes one `wave_stage_events` row; `evidence_packs` refuses update and delete; `signing_keys` allows only setting `retired_at`.
+- `tests/test_migration_222_225_pg.py`: upgrade and downgrade of each migration; RLS on every new table (a second tenant reads nothing); `migration_runs.stage` is stamped from the wave on insert and left NULL without a wave; a stage change writes one `wave_stage_events` row; `evidence_packs` refuses update and delete; `signing_keys` allows only setting `retired_at`.
 - `tests/test_org_units_dictionary.py`: every table and field of `org_units.yaml` exists in the dictionary.
 - `tests/test_load_predictors_catalogue.py`: ids unique and append-only against the committed snapshot of ids; every `from_gap` is a gap type `engine.py` emits; every `from_rule` is an id of `s4_load_rules.yaml`; every table in `reads` exists in the dictionary.
 
@@ -1041,7 +1081,7 @@ Postgres tests use the fixture pattern of `tests/test_post_load.py` and the roun
 | `MERIDIAN_SHADOW_LOAD=false` | `run_migration` creates no sink; `analyze` and `simulate` run exactly as before. |
 | `MERIDIAN_EVIDENCE_REQUIRED=false` (the default) | An export never waits on or fails because of a pack. |
 | `ALTER TABLE migration_runs DISABLE TRIGGER migration_runs_stage`; the same for the stage event trigger | Stops stage stamping without a deploy. |
-| Downgrade 233, 232, 231, 230 in that order | Drops the new tables, the three `wave_certificates` columns and `migration_runs.stage`. Signed packs and the signing key are lost by the downgrade of 233: export the packs first (`GET /evidence/packs/{id}/download`). The audit rows `evidence.sealed` stay in the audit chain. |
+| Downgrade 225, 224, 223, 222 in that order | Drops the new tables, the three `wave_certificates` columns and `migration_runs.stage`. Signed packs and the signing key are lost by the downgrade of 233: export the packs first (`GET /evidence/packs/{id}/download`). The audit rows `evidence.sealed` stay in the audit chain. |
 | Storage | `migration-shadow/` objects and pack attachments under `evidence/<tenant>/` are not removed by a downgrade. `scripts/` gains no cleaner; the prefixes are removed by tenant purge as today. |
 
 The migrations add no constraint to an existing table other than the nullable columns and two triggers, so the downgrade cannot fail on data.
@@ -1057,7 +1097,7 @@ One short serial step, then four backend lanes and one frontend lane in separate
 Owns:
 
 - `api/config.py`, `.env.example`
-- `db/migrations/versions/230_shadow_load.py`, `231_readiness_forecast.py`, `232_cutover.py`, `233_evidence.py` (provisional numbers; 230 revises the head left by Wave 3)
+- `db/migrations/versions/222_shadow_load.py`, `223_readiness_forecast.py`, `224_cutover.py`, `225_evidence.py` (222 revises 221, the head W3 integration leaves)
 - `db/schema.py` (models for the new tables and columns)
 - `api/main.py` (register `shadow_load`, `readiness_forecast`, `cutover`, `evidence` routers)
 - `workers/celery_app.py`, `workers/scheduler.py` (task imports and the three beat entries)
@@ -1066,7 +1106,7 @@ Owns:
 - `api/routes/migration.py`: the two edits of this wave, both small and both here so no lane touches the file: the `send_task` after the export snapshot (section 8.7), and the shadow prefix in `delete_run`. Also the optional fields on `LoadSimulationOut`.
 - `workers/tasks/run_reconciliation.py`: the three `send_task` calls after a finished reconciliation (store reconciliation log and compare, capture stage, build landed pack) and the `keys_out` argument passed to `reconcile`.
 - Interface stubs with the exact signatures of this document and bodies that raise `NotImplementedError` (routers empty, tasks return `{"status": "disabled"}`): every new service, route and task file named in sections 5 to 10.
-- `tests/test_migration_230_233_pg.py`, `tests/test_org_units_dictionary.py`, `tests/test_load_predictors_catalogue.py`
+- `tests/test_migration_222_225_pg.py`, `tests/test_org_units_dictionary.py`, `tests/test_load_predictors_catalogue.py`
 - `CLAUDE.md` (migration head and counts)
 
 After the spine merges, the stub files belong to the lanes below.
@@ -1130,7 +1170,7 @@ Four lanes run in parallel after the spine (A, B, C, D); E runs alongside them.
 5. Lane C (independent; any time after the spine)
 6. Lane E (last, so its e2e run sees the real shapes)
 
-Only the spine adds migrations. A lane that finds it needs a schema change reports it; the change is added as 234 after the lanes that are ready have merged.
+Only the spine adds migrations. A lane that finds it needs a schema change reports it; the change is added as 226 after the lanes that are ready have merged.
 
 After the last merge, on the first customer box: connect the target and sync its configuration, run one analysis (first shadow run), plan the stages of the live wave, seed its runbook, and record the signing key fingerprint outside the box.
 

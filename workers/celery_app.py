@@ -116,6 +116,10 @@ import workers.tasks.key_forecast  # noqa: F401 — key and number collision for
 import workers.tasks.normalisation  # noqa: F401 — word list learning and term impact
 import workers.tasks.process_evidence  # noqa: F401 — process evidence runs, schedule and pruning
 import workers.tasks.blast  # noqa: F401 — blast assessments of large batches, merge request expiry
+import workers.tasks.shadow_load  # noqa: F401 — W4 shadow load: load log ingest and comparison
+import workers.tasks.readiness_forecast  # noqa: F401 — W4 daily readiness snapshot and exit forecast
+import workers.tasks.cutover  # noqa: F401 — W4 cutover step timings and simulation
+import workers.tasks.evidence  # noqa: F401 — W4 signed evidence packs and nightly verification
 import workers.scheduler  # noqa: F401, E402 — registers beat schedule
 
 
