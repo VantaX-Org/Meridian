@@ -19,11 +19,13 @@ import { RulesHero } from "./RulesHero";
 import type { Severity } from "@/ui/kit/SeverityStrip";
 import { compactCount, pct, ruleCheck, SEVERITIES, sevLabel } from "./format";
 import { useRuleLibrary, useRulesSummary } from "./queries";
+import { Precision } from "./Precision";
+import { AdvisoryChip, useAdvisorySet } from "./Advisory";
 import { CoverageView, DraftsView, FixDraftsView, LearnedView, PacksView } from "./RulesViews";
 
-const VIEWS = ["library", "drafts", "learned", "coverage", "packs", "fix-drafts"] as const;
+const VIEWS = ["library", "drafts", "learned", "coverage", "packs", "fix-drafts", "precision"] as const;
 type View = (typeof VIEWS)[number];
-const viewLabel = (v: View) => (v === "library" ? t("Library") : v === "drafts" ? t("Drafts") : v === "learned" ? t("Learned") : v === "coverage" ? t("Coverage") : v === "packs" ? t("Policy packs") : t("Fix drafts"));
+const viewLabel = (v: View) => (v === "library" ? t("Library") : v === "drafts" ? t("Drafts") : v === "learned" ? t("Learned") : v === "coverage" ? t("Coverage") : v === "packs" ? t("Policy packs") : v === "fix-drafts" ? t("Fix drafts") : t("Precision"));
 
 /** The rule library and everything around it: authoring, learned rules, coverage, packs, fix drafts. Journey J5 step one. */
 export function Rules() {
@@ -37,6 +39,7 @@ export function Rules() {
   const raw = params.get("view");
   const view: View = (VIEWS as readonly string[]).includes(raw ?? "") ? (raw as View) : "library";
   const crumbs = useCrumbs();
+  const advisory = useAdvisorySet();
   const lib = useRuleLibrary();
   const sum = useRulesSummary().data?.summary;
   const rules = lib.data?.rules ?? [];
@@ -65,7 +68,7 @@ export function Rules() {
 
   const shown = rules.filter((r) => (!q || `${ruleCheck(r)} ${r.name} ${r.description}`.toLowerCase().includes(q.toLowerCase())) && (!sev || r.severity === sev) && (!module || r.module === module));
   const cols: Column<Rule>[] = [
-    { key: "rule", label: t("Rule"), render: (r) => <FieldChip code={ruleCheck(r)} description={r.name.slice(ruleCheck(r).length).replace(/^\s*:\s*/, "")} />, sort: (r) => ruleCheck(r) },
+    { key: "rule", label: t("Rule"), render: (r) => <span className="mx-chips"><FieldChip code={ruleCheck(r)} description={r.name.slice(ruleCheck(r).length).replace(/^\s*:\s*/, "")} />{advisory.has(ruleCheck(r)) ? <AdvisoryChip /> : null}</span>, sort: (r) => ruleCheck(r) },
     { key: "mod", label: t("Object"), render: (r) => formatModuleName(r.module), sort: (r) => r.module },
     { key: "sev", label: t("Severity"), render: (r) => <SeverityPill sev={r.severity as Severity} label={sevLabel(r.severity)} />, sort: (r) => SEVERITIES.indexOf(r.severity as (typeof SEVERITIES)[number]) },
     { key: "on", label: t("State"), render: (r) => (r.enabled ? t("On") : t("Off")), sort: (r) => Number(r.enabled) },
@@ -129,6 +132,7 @@ export function Rules() {
       {view === "learned" ? <LearnedView modules={modules} /> : null}
       {view === "coverage" ? <CoverageView modules={modules} /> : null}
       {view === "packs" ? <PacksView /> : null}
+      {view === "precision" ? <Precision /> : null}
       {view === "fix-drafts" ? <FixDraftsView fixture={fx} /> : null}
       {view === "library" ? (
         lib.isLoading ? <Skeleton lines={6} label={t("Loading the rules")} />

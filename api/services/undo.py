@@ -211,7 +211,7 @@ async def apply_inverse(db: AsyncSession, tenant: Tenant, request: Request, row:
         done["cleaning"] = res.rowcount
         for c in clean:
             await db.execute(text("""
-                INSERT INTO cleaning_audit (tenant_id, queue_id, action, actor_name, record_key, object_type, metadata)
+                INSERT INTO cleaning_audit (tenant_id, queue_id, action, actor_name, record_key, object_type, metadata_)
                 SELECT tenant_id, id, 'undone', :who, record_key, object_type, CAST(:m AS jsonb)
                   FROM cleaning_queue WHERE id = CAST(:i AS uuid) AND tenant_id = CAST(:t AS uuid)"""),
                 {"t": t, "i": c["id"], "who": current_user_label(), "m": json.dumps({"restored_status": c["status"]})})

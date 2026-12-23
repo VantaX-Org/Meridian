@@ -12,16 +12,17 @@ Only rules we are certain of are included; anything else is left out.
 """
 
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+from decimal import Decimal, InvalidOperation
 from typing import Callable
 
-from api.services.standardisers import country_code
+from api.services.standardisers import _UOM_MAP, country_code
 
 
 @dataclass(frozen=True)
 class NormResult:
     value: str
-    status: str  # "normalised" | "unchanged" | "invalid" | "unknown_country"
+    status: str  # "normalised" | "unchanged" | "invalid" | "unknown_country" | "ambiguous"
 
 
 def resolve_land1(land1: str | None) -> str | None:
@@ -253,3 +254,156 @@ def postcode(value: str, land1: str | None) -> str:
 
 def tax_number(value: str, land1: str | None, kind: str = "vat") -> str:
     return normalise_tax_number(value, land1, kind).value if value else value
+
+
+# ── Units of measure, from the system's own T006 / T006A (docs/phase2/W2-semantic-spec.md section 9.1) ──────────────
+
+AMBIGUOUS = ""   # a key in UnitTable.external / .text that more than one internal code answers to
+
+
+@dataclass(frozen=True)
+class UnitTable:
+    internal: frozenset[str]                       # T006.MSEHI
+    dimension: dict[str, str]                      # MSEHI -> T006.DIMID
+    si: dict[str, tuple[int, int, int, Decimal]]   # MSEHI -> (ZAEHL, NENNR, EXP10, ADDKO)
+    iso_primary: dict[str, str]                    # T006.ISOCODE -> MSEHI where PRIMARY = 'X'
+    external: dict[str, dict[str, str]]            # SPRAS -> {MSEH3 or MSEH6: MSEHI}; AMBIGUOUS when it names two
+    text: dict[str, dict[str, str]]                # SPRAS -> {lower(MSEHT) or lower(MSEHL): MSEHI}; AMBIGUOUS likewise
+    synonyms: dict[str, str]                       # lower(word) -> MSEHI, from the word list (kind 'unit')
+    decimals: dict[str, int] = field(default_factory=dict)   # MSEHI -> T006.ANDEC
+    word_list: bool = False                        # the tenant's word list carries the built-in words; skip the fixed map
+
+
+def _s(v) -> str:
+    return "" if v is None else str(v).strip()
+
+
+def _int(v) -> int | None:
+    """SAP signed numbers can arrive as '3-'."""
+    t = _s(v)
+    if not t:
+        return None
+    neg = t.endswith("-")
+    try:
+        n = int(Decimal(t.rstrip("-")))
+    except (InvalidOperation, ValueError):
+        return None
+    return -n if neg else n
+
+
+def _put(d: dict[str, str], key: str, code: str) -> None:
+    if key and d.setdefault(key, code) not in (code, AMBIGUOUS):
+        d[key] = AMBIGUOUS
+
+
+def unit_table(config: dict[str, list[dict]], synonyms: dict[str, str] | None = None) -> UnitTable | None:
+    """The unit table of one system from its T006 and T006A rows; None when T006 was never read."""
+    rows = config.get("T006") or []
+    if not rows:
+        return None
+    internal, dim, si, iso, dec = set(), {}, {}, {}, {}
+    for r in rows:
+        code = _s(r.get("MSEHI"))
+        if not code:
+            continue
+        internal.add(code)
+        if _s(r.get("DIMID")):
+            dim[code] = _s(r.get("DIMID"))
+        z, n, e = _int(r.get("ZAEHL")), _int(r.get("NENNR")), _int(r.get("EXP10"))
+        try:
+            add = Decimal(_s(r.get("ADDKO")) or "0")
+        except InvalidOperation:
+            add = Decimal(0)
+        if z is not None and n:
+            si[code] = (z, n, e or 0, add)
+        if _int(r.get("ANDEC")) is not None:
+            dec[code] = _int(r.get("ANDEC"))
+        if _s(r.get("ISOCODE")) and _s(r.get("PRIMARY")).upper() == "X":
+            iso[_s(r.get("ISOCODE")).upper()] = code
+    external: dict[str, dict[str, str]] = {}
+    text: dict[str, dict[str, str]] = {}
+    for r in config.get("T006A") or []:
+        code, lang = _s(r.get("MSEHI")), _s(r.get("SPRAS")) or "E"
+        if code not in internal:
+            continue
+        for f in ("MSEH3", "MSEH6"):
+            _put(external.setdefault(lang, {}), _s(r.get(f)), code)
+        for f in ("MSEHT", "MSEHL"):
+            _put(text.setdefault(lang, {}), _s(r.get(f)).lower(), code)
+    syn = {k: v for k, v in (synonyms or {}).items()}
+    return UnitTable(frozenset(internal), dim, si, iso, external, text, syn, dec, synonyms is not None)
+
+
+def _resolve(maps: dict[str, dict[str, str]], key: str, language: str) -> str | None:
+    """Language first, then English, then any language that answers with one code. AMBIGUOUS when it names two."""
+    seen = set()
+    for lang in (language, "E"):
+        hit = maps.get(lang, {}).get(key)
+        if hit is not None:
+            return hit
+    for lang, m in maps.items():
+        if key in m:
+            seen.add(m[key])
+    return next(iter(seen)) if len(seen) == 1 else (AMBIGUOUS if seen else None)
+
+
+def normalise_unit(value: str, units: UnitTable | None, language: str = "E") -> NormResult:
+    """The system's internal code for a unit as written. Unknown values stay as they are (status invalid), a value
+    that names two internal codes is not guessed (status ambiguous)."""
+    from api.services.standardisers import sap_uom
+
+    if value is None or not str(value).strip():
+        return NormResult(value, "unchanged")
+    v = str(value).strip()
+    if units is None:
+        out = sap_uom(v)
+        return NormResult(out, "unchanged" if out == value else "normalised")
+    if v in units.internal:
+        return NormResult(v, "unchanged" if v == value else "normalised")
+
+    def hit(code: str | None) -> NormResult | None:
+        if code is None:
+            return None
+        if code == AMBIGUOUS or code not in units.internal:
+            return NormResult(value, "ambiguous") if code == AMBIGUOUS else None
+        return NormResult(code, "normalised")
+
+    for key in (v, v.upper()):
+        r = hit(_resolve(units.external, key, language)) or hit(units.iso_primary.get(key.upper()))
+        if r:
+            return r
+    r = hit(_resolve(units.text, v.lower(), language))
+    if r:
+        return r
+    r = hit(units.synonyms.get(v.lower()))
+    if r:
+        return r
+    if not units.word_list:
+        r = hit(_UOM_MAP.get(v.lower()))
+        if r:
+            return r
+    return NormResult(value, "invalid")
+
+
+_ROLE_ISO = {"mass": "KGM", "length": "MTR", "volume": "MTQ"}
+
+
+def unit_dimension(units: UnitTable, role: str) -> str | None:
+    """The system's own dimension key for mass, length or volume, found from the unit whose ISO code is KGM, MTR or
+    MTQ. None when the table has no such unit."""
+    code = units.iso_primary.get(_ROLE_ISO.get(role, ""))
+    return units.dimension.get(code) if code else None
+
+
+def same_dimension(units: UnitTable, a: str, b: str) -> bool | None:
+    da, db = units.dimension.get(a), units.dimension.get(b)
+    return None if da is None or db is None else da == db
+
+
+def si_factor(units: UnitTable, unit: str) -> Decimal | None:
+    """How many SI base units one ``unit`` is (ZAEHL / NENNR x 10^EXP10); None for a unit with an offset."""
+    t = units.si.get(unit)
+    if t is None or t[3] != 0:
+        return None
+    z, n, e, _ = t
+    return Decimal(z) / Decimal(n) * (Decimal(10) ** e)

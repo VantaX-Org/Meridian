@@ -207,6 +207,51 @@ def _live_config_frames(engine, tenant_id: str, metadata: dict, tables: set[str]
     return {t: pd.DataFrame(data or []).rename(columns=lambda c, t=t: f"{t}.{c}") for t, data in rows}
 
 
+def _capture_run_inputs(engine: Engine, tenant_id: str, version_id: str, modules: list[str], rule_set: str,
+                        governance: dict, fs_rules: list[dict], live_refs: dict, frames, sup_rules, sup_records,
+                        cost_model: dict, as_of, metadata: dict) -> None:
+    """Store everything the rules of this run depended on, for replay (api/services/replay_inputs.py, lane C).
+    Best effort: a failure is logged and the run goes on without a bundle."""
+    from pathlib import Path
+
+    from api.config import settings
+    if not settings.replay:
+        return
+    try:
+        from api.services import replay_inputs
+        from checks.runner import RULES_DIR, _find_module_yaml
+
+        root = Path(__file__).resolve().parents[2]
+        rule_files = {}
+        for m in sorted(modules):
+            try:
+                path = Path(_find_module_yaml(m))
+                rule_files[str(path.relative_to(RULES_DIR)) if RULES_DIR in path.parents else path.name] = path.read_bytes()
+            except FileNotFoundError:
+                continue
+        version_file = Path("/app/VERSION")
+        inputs = replay_inputs.RunInputs(
+            modules=sorted(modules), rule_set=rule_set,
+            rule_files=rule_files,
+            shared_files={"value_lexicon.yaml": (root / "checks/rules/value_lexicon.yaml").read_bytes(),
+                          "populations.yaml": (root / "sap/dictionaries/populations.yaml").read_bytes()},
+            overrides=governance, generated_rules=fs_rules,
+            reference_values={k: sorted(v) for k, v in live_refs.items()},
+            config_frames={t: df.to_dict("records") for t, df in (getattr(frames, "config", None) or {}).items()},
+            suppressed_rules=sorted(sup_rules),
+            suppressed_records={c: sorted(ks) for c, ks in sup_records.items()},
+            cost_model=cost_model, as_of=str(as_of) if as_of is not None else None,
+            sap_utc_offset_seconds=(metadata or {}).get("sap_utc_offset_seconds"),
+            engine_version=version_file.read_text().strip() if version_file.exists() else None)
+        with Session(engine) as session:
+            session.execute(text("SET app.tenant_id = :tid"), {"tid": tenant_id})
+            replay_inputs.capture(session, tenant_id, version_id, inputs)
+            session.commit()
+    except Exception as e:  # noqa: BLE001 - includes the spine stub's NotImplementedError until lane C merges
+        reraise_soft_limit(e)
+        logger.warning(f"run inputs of {version_id} not captured: {type(e).__name__}: {e}")
+
+
 def rule_set_fingerprint(modules: list[str], overrides: dict, generated: list[dict] | None = None) -> str:
     """Identifies the rules a run applied (YAML + governance + app version) — trend
     points produced by different rule sets are flagged as not comparable."""
@@ -406,9 +451,39 @@ def _enrich(engine: Engine, tenant_id: str, results: list, cost_model: dict) -> 
             r.details = {**(r.details or {}), "blocked_features": blocked}
 
 
-def _upsert_findings(session: Session, version_id: str, tenant_id: str, results: list) -> None:
-    """One ``findings`` row per check of this version (a rerun updates it in place)."""
+def _identity(session: Session, tenant_id: str, version_id: str, results: list, snapshot: str | None,
+              advisory: dict[str, dict]) -> dict:
+    """What ``_upsert_findings`` adds to each finding row: the revision of each result's logic hash, the sealed
+    snapshot and which rules were advisory (docs/phase2 W2 section 5.2). Revisions are best effort: a failure leaves
+    them NULL for the nightly back-fill and never fails the run."""
+    from api.config import settings
+    ident: dict = {"on": settings.rule_identity, "snapshot_id": snapshot if settings.rule_identity else None,
+                   "advisory": set(advisory), "revisions": {}}
+    if settings.rule_identity:
+        from api.services import rule_identity
+        try:
+            with session.begin_nested():
+                ident["revisions"] = rule_identity.register(
+                    session, str(tenant_id), str(version_id),
+                    [({"id": r.check_id, "module": r.module}, r.rule_hash) for r in results if r.rule_hash])
+        except Exception as e:
+            reraise_soft_limit(e)
+            logger.warning(f"rule revisions of {version_id} not registered: {e}")
+    return ident
+
+
+def _mark_advisory(results: list, advisory: dict[str, dict]) -> None:
+    """Stamp ``details.advisory`` on the results of advisory rules, before they are scored and stored."""
+    for r in results:
+        if r.check_id in advisory:
+            r.details = {**(r.details or {}), "advisory": advisory[r.check_id]}
+
+
+def _upsert_findings(session: Session, version_id: str, tenant_id: str, results: list,
+                     ident: dict | None = None) -> None:
+    """One ``findings`` row per check of this version (a rerun updates it in place). ``ident`` is ``_identity``."""
     from checks import cost as dq_cost
+    ident = ident or {"on": False, "snapshot_id": None, "advisory": set(), "revisions": {}}
     finding_rows = [
         {
             "version_id": version_id,
@@ -430,6 +505,10 @@ def _upsert_findings(session: Session, version_id: str, tenant_id: str, results:
             "impact_score": dq_cost.impact(check_result.cost_at_risk,
                                            len((check_result.details or {}).get("blocked_features") or []),
                                            check_result.severity),
+            "rule_hash": check_result.rule_hash if ident["on"] else None,
+            "rule_revision": ident["revisions"].get((check_result.check_id, check_result.rule_hash)),
+            "snapshot_id": ident["snapshot_id"],
+            "advisory": check_result.check_id in ident["advisory"],
         }
         for check_result in results
     ]
@@ -440,7 +519,8 @@ def _upsert_findings(session: Session, version_id: str, tenant_id: str, results:
                     id, version_id, tenant_id, module, check_id, severity,
                     dimension, affected_count, total_count, pass_rate, details,
                     rule_context, value_fix_map, record_fixes,
-                    cost_at_risk, cost_formula, impact_score
+                    cost_at_risk, cost_formula, impact_score,
+                    rule_hash, rule_revision, snapshot_id, advisory
                 ) VALUES (
                     gen_random_uuid(), :version_id, :tenant_id, :module, :check_id,
                     :severity, :dimension, :affected_count, :total_count, :pass_rate,
@@ -448,7 +528,8 @@ def _upsert_findings(session: Session, version_id: str, tenant_id: str, results:
                     CAST(:rule_context AS jsonb),
                     CAST(:value_fix_map AS jsonb),
                     CAST(:record_fixes AS jsonb),
-                    :cost_at_risk, :cost_formula, :impact_score
+                    :cost_at_risk, :cost_formula, :impact_score,
+                    :rule_hash, :rule_revision, CAST(:snapshot_id AS uuid), :advisory
                 )
                 ON CONFLICT (version_id, check_id, tenant_id) DO UPDATE SET
                     module = EXCLUDED.module, severity = EXCLUDED.severity,
@@ -457,7 +538,9 @@ def _upsert_findings(session: Session, version_id: str, tenant_id: str, results:
                     details = EXCLUDED.details, rule_context = EXCLUDED.rule_context,
                     value_fix_map = EXCLUDED.value_fix_map, record_fixes = EXCLUDED.record_fixes,
                     cost_at_risk = EXCLUDED.cost_at_risk, cost_formula = EXCLUDED.cost_formula,
-                    impact_score = EXCLUDED.impact_score
+                    impact_score = EXCLUDED.impact_score, rule_hash = EXCLUDED.rule_hash,
+                    rule_revision = EXCLUDED.rule_revision, snapshot_id = EXCLUDED.snapshot_id,
+                    advisory = EXCLUDED.advisory
             """),
             finding_rows,
         )
@@ -473,7 +556,7 @@ def _restore_module(session: Session, version_id: str, module: str, entry: dict,
     out: dict[str, CheckResult] = {}
     for f in session.execute(text(
             "SELECT check_id, severity, dimension, affected_count, total_count, pass_rate, details, rule_context, "
-            "value_fix_map, record_fixes, cost_at_risk, cost_formula FROM findings "
+            "value_fix_map, record_fixes, cost_at_risk, cost_formula, rule_hash FROM findings "
             "WHERE version_id = :vid AND check_id = ANY(:ids)"), {"vid": version_id, "ids": list(checks)}):
         details = dict(f.details or {})
         grain, field = checks[f.check_id]
@@ -483,7 +566,8 @@ def _restore_module(session: Session, version_id: str, module: str, entry: dict,
             pass_rate=float(f.pass_rate), message=str(details.get("message") or ""), details=details,
             error=details.get("error"), rule_context=f.rule_context or None, value_fix_map=f.value_fix_map or None,
             record_fixes=f.record_fixes or None, grain=grain,
-            cost_at_risk=None if f.cost_at_risk is None else float(f.cost_at_risk), cost_formula=f.cost_formula)
+            cost_at_risk=None if f.cost_at_risk is None else float(f.cost_at_risk), cost_formula=f.cost_formula,
+            rule_hash=f.rule_hash or details.get("rule_hash"))
     keys: dict[str, list[str]] = {}
     rows = session.connection().execution_options(stream_results=True, yield_per=50_000).execute(text(
         "SELECT check_id, record_key FROM finding_records WHERE version_id = :vid AND check_id = ANY(:ids) "
@@ -714,6 +798,21 @@ def _run_checks(self: Task, engine: Engine, version_id: str, tenant_id: str, par
             authored = lifecycle.authored_rules(
                 {rid: o["body"] for rid, o in rule_overrides.items() if "body" in o})
             sup_rules, sup_records = lifecycle.load_suppressions(session)
+            advisory: dict[str, dict] = {}  # rules demoted for low precision: they run, but score and gate nothing
+            snapshot: str | None = None
+            try:
+                from api.config import settings as _settings
+                if _settings.rule_tuning == "on":
+                    from api.services import rule_tuning
+                    advisory = rule_tuning.advisory_info(session, str(tenant_id))
+                if _settings.rule_identity:
+                    from api.services import rule_identity
+                    snapshot = rule_identity.snapshot_id(session, str(tenant_id), str(version_id))
+            except Exception as e:  # noqa: BLE001 - identity and tuning never fail a run
+                reraise_soft_limit(e)
+                session.rollback()
+                session.execute(text("SET app.tenant_id = :tid"), {"tid": str(tenant_id)})
+                logger.warning(f"advisory rules and snapshot of {version_id} not read: {e}")
             from checks.field_status_rules import generate, generate_material
             fs_rules = generate(fs_resolutions, modules)
             material_rules = generate_material(fs_material, modules)
@@ -820,7 +919,11 @@ def _run_checks(self: Task, engine: Engine, version_id: str, tenant_id: str, par
         from api.services.scoring import score_all_modules, scoring_config
         governance = {**rule_overrides, "_suppressed": sorted(sup_rules)
                       + sorted(f"{c}:{k}" for c, ks in sup_records.items() for k in ks)}
+        if advisory:  # a changed advisory set is a changed rule set: comparison and resume see it
+            governance["_advisory"] = sorted(advisory)
         rule_set = rule_set_fingerprint(modules, governance, fs_rules)
+        _capture_run_inputs(engine, str(tenant_id), str(version_id), modules, rule_set, governance, fs_rules, live_refs,
+                            frames, sup_rules, sup_records, cost_model, as_of, metadata)
         # a checkpoint resumes only under the same rules, measuring date, cost model and live
         # reference values (uploads measure as of now: the day, so a same-day rerun still resumes).
         # The reference fingerprint matters: a referential rule's result depends on the source
@@ -878,6 +981,8 @@ def _run_checks(self: Task, engine: Engine, version_id: str, tenant_id: str, par
                 employees.setdefault("persons", {})
                 logger.warning(f"inactive employees of {tracker.anchor} not excluded: {e}")
 
+        ledger_key: dict[str, bytes] = {}  # the tenant's ledger key, read once per run
+
         def feed(r: CheckResult, report: bool = True) -> None:
             """Stream the rule's failing records to finding_records and keep on the result only
             what the rest of the run reads, so a module's record values never pile up in memory.
@@ -894,6 +999,13 @@ def _run_checks(self: Task, engine: Engine, version_id: str, tenant_id: str, par
                 try:
                     with Session(engine) as session:
                         session.execute(text("SET app.tenant_id = :tid"), {"tid": str(tenant_id)})
+                        if r._input_digests is not None:  # keyed per tenant before anything is stored (spec 7.2)
+                            from api.services import ledger
+                            if "key" not in ledger_key:
+                                ledger_key["key"] = ledger.tenant_key(session, str(tenant_id))
+                            r._input_hashes = [ledger.keyed(ledger_key["key"], d).hex() if d else None
+                                               for d in r._input_digests]
+                            r._input_digests = None
                         store_records(session, str(tenant_id), str(version_id), [r])
                         session.commit()
                 except Exception as e:
@@ -906,10 +1018,11 @@ def _run_checks(self: Task, engine: Engine, version_id: str, tenant_id: str, par
                     r.failing_record_keys = None
             r.failing_record_values = r.failing_record_context = None
             keys = r._all_failing_keys
-            if keys is not None and 0 < len(keys) <= CLUSTER_MAX_KEYS and r.check_id not in sup_rules:
+            if keys is not None and 0 < len(keys) <= CLUSTER_MAX_KEYS and r.check_id not in sup_rules \
+                    and r.check_id not in advisory:
                 fails.setdefault(r.module, {})[r.check_id] = set(keys)  # root-cause clusters (checks/cause_clusters.py)
             tracker = trackers.get(r.module)
-            if tracker is None or keys is None or r.check_id in sup_rules:
+            if tracker is None or keys is None or r.check_id in sup_rules or r.check_id in advisory:
                 return
             try:
                 if sup_records.get(r.check_id):
@@ -986,7 +1099,9 @@ def _run_checks(self: Task, engine: Engine, version_id: str, tenant_id: str, par
             # or a lost worker later in the run keeps them (the version ends partial) and a rerun of
             # the same rules on the same data resumes after them.
             _enrich(engine, tenant_id, results, cost_model)
-            module_dqs = score_all_modules(lifecycle.for_scoring(results, sup_rules, sup_records), tenant_weights,
+            _mark_advisory(results, advisory)
+            module_dqs = score_all_modules(lifecycle.for_scoring(results, sup_rules, sup_records, set(advisory)),
+                                           tenant_weights,
                                            {module_name: skips[module_name]})[module_name].model_dump()
             if module_name in trackers:
                 module_dqs.update(trackers[module_name].result(countries(trackers[module_name])))
@@ -1001,7 +1116,8 @@ def _run_checks(self: Task, engine: Engine, version_id: str, tenant_id: str, par
                 logger.warning(f"cause clusters of {module_name} not built: {e}")
             with Session(engine) as session:
                 session.execute(text("SET app.tenant_id = :tid"), {"tid": str(tenant_id)})
-                _upsert_findings(session, version_id, tenant_id, results)
+                _upsert_findings(session, version_id, tenant_id, results,
+                                 _identity(session, tenant_id, version_id, results, snapshot, advisory))
                 session.execute(text(
                     "UPDATE analysis_versions SET metadata = jsonb_set(metadata, "
                     "ARRAY['checks_checkpoint', 'modules', CAST(:m AS text)], CAST(:e AS jsonb)) WHERE id = :vid"),
@@ -1113,8 +1229,9 @@ def _run_checks(self: Task, engine: Engine, version_id: str, tenant_id: str, par
 
         # Step 7-8: Score all modules
         # suppressed rules / records (rule_suppressions) stay out of the score until they expire
-        dqs_results = score_all_modules(lifecycle.for_scoring(all_results, sup_rules, sup_records), tenant_weights,
-                                        skips)
+        _mark_advisory(all_results[checkpointed:], advisory)
+        dqs_results = score_all_modules(lifecycle.for_scoring(all_results, sup_rules, sup_records, set(advisory)),
+                                        tenant_weights, skips)
         dqs_summary = {mod: result.model_dump() for mod, result in dqs_results.items()}
         for mod, tracker in trackers.items():
             if mod in dqs_summary:
@@ -1131,7 +1248,8 @@ def _run_checks(self: Task, engine: Engine, version_id: str, tenant_id: str, par
         # never saw a SET issued once here, or one last set for another tenant.
         with tenant_session(engine, tenant_id) as session:
             session.execute(text("SET app.tenant_id = :tid"), {"tid": str(tenant_id)})
-            _upsert_findings(session, version_id, tenant_id, post)
+            _upsert_findings(session, version_id, tenant_id, post,
+                             _identity(session, tenant_id, version_id, post, snapshot, advisory))
 
             self.update_state(state='PROGRESS', meta={
                 'stage': 'saving',
@@ -1209,6 +1327,18 @@ def _run_checks(self: Task, engine: Engine, version_id: str, tenant_id: str, par
                               store=False)
                 logger.info(f"record issues for {version_id}: {stats}")
                 if "lifecycle" not in stats:  # newest run of this system
+                    try:  # carry-forward: standing decisions follow unchanged values (docs/phase2 section 7.3)
+                        from api.config import settings
+                        mode = settings.ledger_carry_forward
+                        if mode != "off":
+                            from api.services import ledger_carry
+                            with session.begin_nested():
+                                carried = ledger_carry.carry_forward(session, str(tenant_id), str(version_id),
+                                                                     scope_of(metadata), mode)
+                            logger.info(f"carry-forward for {version_id} ({mode}): {carried}")
+                    except Exception as e:
+                        reraise_soft_limit(e)
+                        logger.error(f"carry-forward failed for {version_id}: {e}", exc_info=True)
                     # exported fix batches were reconciled inside track, per batch, while each batch's
                     # tmp_present (records evaluated in this run) still existed
                     logger.info(f"remediation items reconciled for {version_id}: {stats.get('reconciled', 0)}")
@@ -1309,6 +1439,18 @@ def _run_checks(self: Task, engine: Engine, version_id: str, tenant_id: str, par
             session.commit()
         invalidate_tenant_cache(str(tenant_id), "attention")  # the Action centre reads this run's state
         publish_run_event(tenant_id, version_id, "complete", "Analysis complete", 100)  # status is 'complete' now
+        try:  # the original canonical artefact for replay (lane C, workers/tasks/replay.py); by name, never imported
+            celery_app.send_task("workers.tasks.replay.record_original", args=[str(tenant_id), str(version_id)])
+        except Exception as e:  # noqa: BLE001 - replay bookkeeping never fails a finished run
+            reraise_soft_limit(e)
+            logger.warning(f"replay original of {version_id} not queued: {type(e).__name__}")
+        from api.config import settings as _cfg
+        if _cfg.rule_tuning != "off":  # measure precision, evaluate demotions, refill the review queue
+            try:
+                celery_app.send_task("workers.tasks.rule_tuning.tune", args=[str(tenant_id)])
+            except Exception as e:  # noqa: BLE001 - tuning bookkeeping never fails a finished run
+                reraise_soft_limit(e)
+                logger.warning(f"rule tuning of {version_id} not queued: {type(e).__name__}")
 
         # dqs_history: one row per system, module and day (latest run wins)
         with Session(engine) as session:

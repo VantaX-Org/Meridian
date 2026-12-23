@@ -91,10 +91,24 @@ class RuleMining(BaseModel):
     min_records: int = Field(25, ge=2, le=100000)
 
 
+class ProcessEvidenceSettings(BaseModel):
+    schedule: Literal["off", "weekly"] = "off"
+    fix_after_create_days: int = Field(14, ge=1, le=365)
+    dormant_months: int = Field(24, ge=1, le=240)
+    usage_min_months: int = Field(12, ge=1, le=240)
+
+
+class BlastSettings(BaseModel):
+    payment_window_days: int = Field(14, ge=0, le=365)
+    min_users: int = Field(3, ge=1, le=1000)
+
+
 class AutomationSettings(BaseModel):
     drift_alerts: DriftAlerts | None = None
     rule_mining: RuleMining | None = None
     score_drop: ScoreDrop | None = None
+    process_evidence: ProcessEvidenceSettings | None = None
+    blast: BlastSettings | None = None
 
 
 def _redact(url: str) -> str:

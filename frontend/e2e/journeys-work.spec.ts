@@ -165,6 +165,16 @@ test("approvals sheet: batches, send to SAP and a refused write-back shows the r
   expect(errs).toEqual([]);
 });
 
+test("approvals sheet: a draft batch with open documents needs a second approver", async ({ page }) => {
+  const errs = await go(page, "/work?open=approvals");
+  const sheet = page.getByRole("dialog").last();
+  await sheet.getByText("Purchasing and MRP data").first().click();
+  await expect(sheet.getByText("Gate: enforce")).toBeVisible(NAV);
+  await expect(sheet.getByText("A second person must approve this because of open documents")).toBeVisible(NAV);
+  await expect(sheet.getByTestId("evidence-line")).toContainText("Documents created before");
+  expect(errs).toEqual([]);
+});
+
 test("work analytics and work requests", async ({ page }) => {
   let errs = await go(page, "/work/analytics");
   await page.getByRole("button", { name: "Show as table" }).first().click();
@@ -317,5 +327,50 @@ test("monitor: tabs, severity chips, acknowledge and controls", async ({ page })
     await main(page).getByRole("tab", { name: tab }).click();
     await expect(main(page).getByRole("tab", { name: tab })).toHaveAttribute("aria-selected", "true");
   }
+  expect(errs).toEqual([]);
+});
+
+test("work: decisions to review, from the queue to the sheet to keeping a decision", async ({ page }) => {
+  const errs = await go(page, "/work/queues?review=source_edit");
+  await expect(main(page).getByRole("heading", { name: "Decisions to review" })).toBeVisible(NAV);
+  await expect(main(page).getByText(/Changed by SAPUSER42 with MM02 on/)).toBeVisible(NAV);
+  await expect(main(page).getByText("This record had already changed in SAP when the decision was made.")).toBeVisible();
+  await main(page).getByText("MATNR=100207").click();
+  const sheet = page.locator("aside").last();
+  await expect(sheet.getByRole("button", { name: "Take the decision back" })).toBeVisible(NAV);
+  await sheet.getByRole("button", { name: "Keep the decision" }).click();
+  await expect(sheet.getByText("Give a reason to keep the decision.")).toBeVisible();
+  await sheet.getByRole("textbox").fill("The edit was a typo fix");
+  await sheet.getByRole("button", { name: "Keep the decision" }).click();
+  await expect(toast(page, "good")).toBeVisible(NAV);
+  expect(errs).toEqual([]);
+});
+
+test("runs: carried decisions, replays and stored data", async ({ page }) => {
+  const errs = await go(page, "/run/b0600000-0000-4000-8000-000000000006");
+  await expect(page.getByText("Shadow: nothing was changed")).toBeVisible(NAV);
+  await expect(page.getByRole("heading", { name: "Replays" })).toBeVisible(NAV);
+  await expect(page.getByText("Identical to the original run")).toBeVisible(NAV);
+  await page.getByRole("button", { name: "More actions" }).click();
+  await page.getByRole("menuitem", { name: "Replay this run" }).click();
+  await expect(page.getByRole("button", { name: "Start the replay" })).toBeVisible(NAV);
+  expect(errs).toEqual([]);
+});
+
+test("queues: judge one record a real issue and one not an issue", async ({ page }) => {
+  const errs = await go(page, "/work/queues");
+  await expect(page.getByRole("heading", { name: "Records to judge" })).toBeVisible(NAV);
+  const rows = page.getByRole("checkbox", { name: "Select row" });
+
+  await rows.nth(0).check();
+  await page.getByRole("button", { name: "Real issue" }).click();
+  await expect(toast(page, "good")).toBeVisible();
+
+  await rows.nth(0).check();
+  await page.getByRole("button", { name: "Not an issue" }).click();
+  const dialog = page.getByRole("alertdialog");
+  await dialog.getByRole("textbox").fill("The limit is intended for this customer group");
+  await dialog.getByRole("button", { name: "Not an issue" }).click();
+  await expect(toast(page, "good")).toBeVisible();
   expect(errs).toEqual([]);
 });

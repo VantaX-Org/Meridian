@@ -1,0 +1,36 @@
+# Process evidence windows (docs/phase2/W3-process-spec.md section 5.1, 5.2). Read only for the process_evidence
+# module (sap/extraction_plan._plan_evidence); never merged into extraction_windows.yaml or process_event_windows.yaml.
+#
+# Root table:  {field, months_key, slice_months, where?}
+#   one `FIELD >= lo AND FIELD < hi` slice per `slice_months` calendar months from the window start.
+#   `months_key` names the setting that gives the window: `changedoc` = MERIDIAN_EVIDENCE_CHANGEDOC_MONTHS,
+#   `doc` = MERIDIAN_EVIDENCE_DOC_MONTHS. Open items are not windowed.
+# Via table:   {via, in_field?, group_field?}
+#   read by IN-lists of the parent's keys (sap/extraction_plan.via_filters), never a free read.
+# Paged table: {paged: true}
+#   no date filter; read whole through the RFC table reader's paging (sap/rfc.read_table_chunks). A table whose
+#   rows x columns exceeds WIDE_READ_CELLS is refused (coverage not_read). Never an SE16N read (hangs above ~30k rows).
+# Config:      {config: true}  small configuration table read whole (CONFIG_MAX_ROWS).
+CDHDR: {field: UDATE, months_key: changedoc, slice_months: 1}
+CDPOS: {via: CDHDR, in_field: OBJECTID, group_field: OBJECTCLAS}   # no FNAME filter; cap MERIDIAN_EVIDENCE_MAX_CDPOS_ROWS
+USR02: {config: true}
+BSIK: {paged: true}
+BSID: {paged: true}
+EKKO: {field: AEDAT, months_key: doc, slice_months: 1}
+EKPO: {via: EKKO}
+EKET: {via: EKPO}
+EKBE: {via: EKPO}
+EBAN: {field: ERDAT, months_key: doc, slice_months: 1}
+RBKP: {field: CPUDT, months_key: doc, slice_months: 1}
+VBAK: {field: ERDAT, months_key: doc, slice_months: 1}
+VBAP: {via: VBAK}
+VBUK: {via: VBAK}
+VBUP: {via: VBAP}
+LIKP: {field: ERDAT, months_key: doc, slice_months: 1}
+LIPS: {via: LIKP}
+VBRK: {field: ERDAT, months_key: doc, slice_months: 1}
+VBRP: {via: VBRK}
+AUFK: {field: ERDAT, months_key: doc, slice_months: 1, where: "AUTYP = '10'"}
+AFKO: {via: AUFK}
+MARD: {paged: true}
+MBEW: {paged: true}

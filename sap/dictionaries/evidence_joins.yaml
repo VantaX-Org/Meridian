@@ -1,0 +1,22 @@
+# Process evidence: read edges and document-flow edges (docs/phase2/W3-process-spec.md section 5.1 and 5.4).
+# Read only for the process_evidence module; never merged into joins.yaml (the check engine's grain graph).
+# tests/checks/test_joins_valid.py checks every field of this file and of evidence_windows.yaml.
+#
+# edges: read edges, same shape as joins.yaml, searched after joins.yaml. Every via parent of evidence_windows.yaml is
+#   already an edge of joins.yaml (EKKO-EKPO, EKPO-EKET/EKBE, VBAK-VBAP/VBUK, VBAP-VBUP, LIKP-LIPS, VBRK-VBRP,
+#   CDHDR-CDPOS) or of process_event_joins.yaml (AUFK-AFKO, passed by the extractor), so none is repeated here.
+edges: []
+
+# flow: document-flow edges derived from predecessor fields (VBFA is not in the dictionary bundle). One row per edge:
+#   from/to are tables; join maps a `from` field to the `to` field it equals; `type` names the step;
+#   `to_filter` restricts the `to` rows (EKBE.VGABE: 1 goods receipt, 2 invoice receipt, bundle fixed values).
+#   api/services/process_evidence/docflow.py builds the SQL from this list and nothing else.
+flow:
+  - {from: EBAN, to: EKPO, join: {BANFN: BANFN, BNFPO: BNFPO}, type: requisition_to_order}
+  - {from: EKPO, to: EKBE, join: {EBELN: EBELN, EBELP: EBELP}, to_filter: {VGABE: '1'}, type: order_to_goods_receipt}
+  - {from: EKPO, to: EKBE, join: {EBELN: EBELN, EBELP: EBELP}, to_filter: {VGABE: '2'}, type: order_to_invoice_receipt}
+  - {from: EKPO, to: BSIK, join: {EBELN: EBELN, EBELP: EBELP}, type: order_to_open_payable}
+  - {from: VBAP, to: LIPS, join: {VBELN: VGBEL, POSNR: VGPOS}, type: sales_item_to_delivery_item}
+  - {from: LIPS, to: VBRP, join: {VBELN: VGBEL, POSNR: VGPOS}, type: delivery_item_to_billing_item}
+  - {from: VBAP, to: VBRP, join: {VBELN: AUBEL, POSNR: AUPOS}, type: sales_item_to_billing_item}
+  - {from: VBRK, to: BSID, join: {BUKRS: BUKRS, BELNR: BELNR, GJAHR: GJAHR}, type: billing_to_open_receivable}

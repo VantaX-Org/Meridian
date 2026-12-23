@@ -358,6 +358,20 @@ REQUEST_COLUMNS = ("id, master_record_id, status, requested_by, approved_by, rej
                    "created_at, simulated_at, decided_at, applied_at")
 
 
+def blast_changes(domain: str, sap_object_key: str, targets: list[dict]) -> list[dict]:
+    """The simulated changes of a request as api/services/blast.py reads them: one per field the simulation found
+    different in SAP, keyed by the object's key field (``None`` module when the domain has no SAP master table here)."""
+    obj = DOMAIN_OBJECTS.get(domain)
+    if not obj:
+        return []
+    table, key = obj
+    return [{"module": domain, "record_key": f"{key}={plain(sap_object_key)}",
+             "field": f"{table}.{bare_field(x['field'], table)}", "old_value": x.get("current_value"),
+             "new_value": x.get("golden_value"), "system_id": t.get("system_id")}
+            for t in targets for x in t.get("fields") or []
+            if x.get("supported") and x.get("result") == "would_change" and bare_field(x["field"], table)]
+
+
 def request_out(row: Any) -> dict:
     """A golden_writeback_requests row as the API returns it."""
     targets = row[6] or []

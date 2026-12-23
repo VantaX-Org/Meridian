@@ -32,6 +32,11 @@ import { configDownload, configMatchRead, configRead, configWrite, NONE_CONFIG }
 import { NONE_SETUP_D, setupDRead, setupDWrite } from "./setup-d";
 import { cleaningRead, cleaningWrite, NONE_CLEANING, resetCleaningFixture } from "./cleaning";
 import { NONE_FINDINGS, findingsRead, findingsWrite, resetFindingsFixture } from "./findings";
+import { ledgerRead, ledgerWrite, NONE_LEDGER, resetLedgerFixture } from "./ledger";
+import { NONE_RULE_PRECISION, resetRulePrecisionFixture, rulePrecisionRead, rulePrecisionWrite } from "./rule-precision";
+import { keyForecastDownload, keyForecastRead, keyForecastWrite, NONE_KEY_FORECAST, resetKeyForecastFixture } from "./key-forecast";
+import { NONE_NORMALISATION, normalisationRead, normalisationWrite, resetNormalisationFixture } from "./normalisation";
+import { NONE_REPLAY, replayDownload, replayRead, replayWrite, resetReplayFixture } from "./replay";
 import { NONE_STEWARDQ, resetStewardQueueFixture, stewardQueueRead, stewardQueueWrite } from "./steward-queue";
 import { matchRead, matchWrite, NONE_MATCH } from "./match-rules";
 import { mdmHealthRead, NONE_MDM_HEALTH } from "./mdm-health";
@@ -53,6 +58,12 @@ import { extensionsRead, NONE_EXTENSIONS } from "./extensions";
 import { issuesRead, issuesWrite, NONE_ISSUES, resetIssuesFixture } from "./issues";
 import { exceptionsRead, exceptionsWrite, NONE_EXCEPTIONS, resetExceptionsFixture } from "./exceptions";
 import { NONE_TRIAGE, resetTriageFixture, triageRead, triageWrite } from "./triage";
+import { NONE_EVIDENCE, evidenceRead, evidenceWrite, resetEvidenceFixture } from "./process-evidence";
+import { NONE_FIELD_USAGE, fieldUsageRead, fieldUsageWrite, resetFieldUsageFixture } from "./field-usage";
+import { NONE_BLAST, blastRead, blastWrite, resetBlastFixture } from "./blast";
+import { NONE_PRUNING, pruningRead, pruningWrite, resetPruningFixture } from "./pruning";
+import { NONE_BEHAVIOUR, behaviourRead, behaviourWrite } from "./value-behaviour";
+import { NONE_EXPOSURE, exposureRead } from "./exposure";
 import { NONE_STEWARD, resetStewardFixture, stewardRead, stewardWrite } from "./stewardship";
 import { automationRead, NONE_AUTOMATION } from "./automation";
 import { NONE_MAINTENANCE, maintenanceRead, maintenanceWrite, resetMaintenanceFixture } from "./maintenance";
@@ -204,6 +215,9 @@ const fxWritebacks = [
   { id: "wb-2", finding_id: "f-2", version_id: null, requested_by: "u-me", records_updated: 4, sap_host: "sap-ecc.example.com", created_at: "2026-07-31T09:00:00Z", check_id: "MM031", module: "material_master", rule_message: "Base unit is blank.", requested_by_name: "Demo user" },
 ];
 export function fixtureWrite<T>(method: string, path: string, body: unknown, params: Params): T {
+  const w3 = [evidenceWrite(method, path), fieldUsageWrite(method, path, (body ?? {}) as Record<string, unknown>), blastWrite(method, path, (body ?? {}) as Record<string, unknown>), pruningWrite(method, path, (body ?? {}) as Record<string, unknown>), behaviourWrite(method, path)]
+    .find((x) => x !== NONE_EVIDENCE && x !== NONE_FIELD_USAGE && x !== NONE_BLAST && x !== NONE_PRUNING && x !== NONE_BEHAVIOUR);
+  if (w3 !== undefined) return w3 as T;
   const sdw = setupDWrite(method, path, body);
   if (sdw !== NONE_SETUP_D) return sdw as T;
   const recw = recordsWrite(method, path, body);
@@ -236,6 +250,16 @@ export function fixtureWrite<T>(method: string, path: string, body: unknown, par
   if (dw !== NONE_DESIGN) return dw as T;
   const cl = cleaningWrite(method, path, (body ?? {}) as Record<string, unknown>);
   if (cl !== NONE_CLEANING) return cl as T;
+  const lgw = ledgerWrite(method, path, (body ?? {}) as Record<string, unknown>);
+  if (lgw !== NONE_LEDGER) return lgw as T;
+  const rplw = replayWrite(method, path, (body ?? {}) as Record<string, unknown>);
+  if (rplw !== NONE_REPLAY) return rplw as T;
+  const rprw = rulePrecisionWrite(method, path, (body ?? {}) as Record<string, unknown>);
+  if (rprw !== NONE_RULE_PRECISION) return rprw as T;
+  const kfw = keyForecastWrite(method, path, (body ?? {}) as Record<string, unknown>);
+  if (kfw !== NONE_KEY_FORECAST) return kfw as T;
+  const nmw = normalisationWrite(method, path, (body ?? {}) as Record<string, unknown>);
+  if (nmw !== NONE_NORMALISATION) return nmw as T;
   const sq = stewardQueueWrite(method, path, (body ?? {}) as Record<string, unknown>);
   if (sq !== NONE_STEWARDQ) return sq as T;
   const fnw = findingsWrite(method, path, (body ?? {}) as Record<string, unknown>);
@@ -360,7 +384,7 @@ export { resetEnterpriseFixture } from "./enterprise";
 
 /** A file in fixture mode: the step 9 certificate PDF, the enterprise stand-ins, then the admin area's. */
 export function fixtureDownload(path: string, params: Record<string, unknown>, fallback: string): { name: string; text: string } {
-  return requestsDownload(path) ?? configDownload(path) ?? discoveryDownload(path) ?? step9Download(path) ?? enterpriseFixtureDownload(path) ?? adminFixtureDownload(path, params, fallback);
+  return replayDownload(path) ?? keyForecastDownload(path) ?? requestsDownload(path) ?? configDownload(path) ?? discoveryDownload(path) ?? step9Download(path) ?? enterpriseFixtureDownload(path) ?? adminFixtureDownload(path, params, fallback);
 }
 export const fixtureExport = wf.exportFixture;
 export const fixtureImport = wf.importFixture;
@@ -385,8 +409,17 @@ export const resetWorkFixture = (): void => {
   resetSimulationsFixture();
   resetCleaningFixture();
   resetStewardQueueFixture();
+  resetLedgerFixture();
+  resetReplayFixture();
+  resetRulePrecisionFixture();
+  resetKeyForecastFixture();
+  resetNormalisationFixture();
   resetFindingsFixture();
   resetDiscoveryFixture();
+  resetEvidenceFixture();
+  resetFieldUsageFixture();
+  resetBlastFixture();
+  resetPruningFixture();
 };
 export { resetStep9Fixture, resetStep10Fixture };
 
@@ -520,6 +553,9 @@ export function fixtureResponse<T>(path: string, params: Params): T {
 }
 
 function fixtureResponseRaw<T>(path: string, params: Params): T {
+  const r3 = [evidenceRead(path), fieldUsageRead(path, params), blastRead(path, params), pruningRead(path, params), behaviourRead(path), exposureRead(path)]
+    .find((x) => x !== NONE_EVIDENCE && x !== NONE_FIELD_USAGE && x !== NONE_BLAST && x !== NONE_PRUNING && x !== NONE_BEHAVIOUR && x !== NONE_EXPOSURE);
+  if (r3 !== undefined) return live(r3) as T;
   const sd = setupDRead(path, params);
   if (sd !== NONE_SETUP_D) return sd as T;
   const ext = extensionsRead(path, params);
@@ -554,6 +590,16 @@ function fixtureResponseRaw<T>(path: string, params: Params): T {
   if (cfm !== NONE_CONFIG) return cfm as T;
   const cl = cleaningRead(path, params);
   if (cl !== NONE_CLEANING) return live(cl) as T;
+  const lg = ledgerRead(path, params);
+  if (lg !== NONE_LEDGER) return lg as T;
+  const rpl = replayRead(path, params);
+  if (rpl !== NONE_REPLAY) return live(rpl) as T;
+  const rp = rulePrecisionRead(path, params);
+  if (rp !== NONE_RULE_PRECISION) return live(rp) as T;
+  const kf = keyForecastRead(path, params);
+  if (kf !== NONE_KEY_FORECAST) return live(kf) as T;
+  const nm = normalisationRead(path, params);
+  if (nm !== NONE_NORMALISATION) return live(nm) as T;
   const sq = stewardQueueRead(path, params);
   if (sq !== NONE_STEWARDQ) return live(sq) as T;
   const fnr = findingsRead(path, params);

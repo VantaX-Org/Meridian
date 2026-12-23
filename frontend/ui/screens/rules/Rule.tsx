@@ -12,6 +12,8 @@ import { Button, DetailPanel, ErrorState, PageHeader, Skeleton, useAletheia, use
 import { checkId, compactCount, pct, sevLabel } from "./format";
 import { RuleFix } from "./RuleFix";
 import { RuleBoard } from "./RuleBoard";
+import { AdvisoryBanner } from "./RulePrecisionCard";
+import { AdvisoryChip, useAdvisorySet } from "./Advisory";
 import { HistoryTab, OverviewTab, WhyTab } from "./RuleTabs";
 import { ProveTab } from "./RuleProve";
 import { objectPath } from "@/ui/screens/object-tabs/TabFrame";
@@ -26,6 +28,7 @@ export function Rule({ id: raw }: { id: string }) {
   const [tab, setTab] = useState(useSearchParams().get("tab") ?? "overview");
   const scope = useRuleScope(id);
   const hist = useRuleHistory(id).data;
+  const advisory = useAdvisorySet().has(id);
   const href = (p: string) => withFixture(p, fx);
   const s = scope.data;
   const cyclePath = `/work?${new URLSearchParams({ ...(s?.module ? { module: s.module } : {}), rule: id })}`;
@@ -62,12 +65,13 @@ export function Rule({ id: raw }: { id: string }) {
       </nav>
       <PageHeader stepper={<Flow label={t("Rule change")} at={tab === "fix" ? 1 : 0} steps={RULE_STEPS()} />} crumbs={crumbs("rules",`${id} ${s.name ?? ""}`.trim())}
         title={`${id} ${s.name ?? ""}`.trim()}
-        context={<><span className="mx-sev" data-sev={s.definition.severity}><i className="mx-dot" aria-hidden="true" />{sevLabel(s.definition.severity)}</span></>}
+        context={<><span className="mx-sev" data-sev={s.definition.severity}><i className="mx-dot" aria-hidden="true" />{sevLabel(s.definition.severity)}</span>{advisory ? <> <AdvisoryChip /></> : null}</>}
         actions={<>
           <Button variant="primary" href={href(cyclePath)}>{t("Open in clean cycle")}</Button>
           <Button variant="secondary" href={href(`/rules/dry-run?rule=${encodeURIComponent(id)}${s.module ? `&module=${encodeURIComponent(s.module)}` : ""}`)}>{t("Try a change")}</Button>
         </>}
       />
+      {advisory ? <AdvisoryBanner checkId={id} /> : null}
       <RuleBoard id={id} scope={s} />
       <DetailPanel
         idBase="mx-rule-tabs"

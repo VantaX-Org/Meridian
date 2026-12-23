@@ -61,6 +61,7 @@ Written from `BRAND_ELEMENTS` in `scripts/diligence_licences.py`.
 | cssselect2 | 0.10.1 | BSD License | https://doc.courtbouillon.org/cssselect2/ |
 | distro | 1.9.0 | Apache Software License | https://github.com/python-distro/distro |
 | docstring_parser | 0.18.0 | MIT License | https://github.com/rr-/docstring_parser |
+| duckdb | 1.4.5 | MIT License | https://duckdb.org/ |
 | et_xmlfile | 2.0.0 | MIT License | https://foss.heptapod.net/openpyxl/et_xmlfile |
 | fastapi | 0.146.0 | MIT | https://github.com/fastapi/fastapi |
 | filetype | 1.2.0 | MIT License | https://github.com/h2non/filetype.py |

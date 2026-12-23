@@ -4,6 +4,7 @@
  * The top of the Clean route: one clean cycle of one object, from the pull to the new score. Every figure is read from
  * an existing endpoint; where none exists the section says so or leaves the figure out (see the report of this change).
  */
+import { getReviewQueueSummary } from "@/lib/api/v2/rule-precision";
 import { isAnalysed } from "@/lib/v2/run-label";
 import "./clean.css";
 import { useRef, useState } from "react";
@@ -25,6 +26,8 @@ import { compactCount, score } from "../object/format";
 import { day, fieldText, useDo } from "./shared";
 import { useCrumbs } from "@/ui/screens/flow";
 import { cleanLanes } from "./cleanLanes";
+import { getDecisionReviewSummary } from "@/lib/api/v2/ledger";
+import { useQ } from "../people/common";
 
 const GATE = 70;
 const labels = () => ({ atRisk: t("At risk"), go: t("Go"), cap70: t("Cap at 70"), cap85: t("Cap at 85"), measured: (n: number) => t("Measured {n}", { n }) });
@@ -47,6 +50,10 @@ export function CleanBoard({ module: initial, onReview }: { module?: string | nu
   const [batching, setBatching] = useState(false);
   const many = useRef<HTMLInputElement>(null);
 
+  const reviews = useQ(["decision-reviews-summary"], getDecisionReviewSummary);
+  const teachSum = useQ(["review-queue-summary"], getReviewQueueSummary);
+  const nTeach = teachSum.data?.pending ?? 0;
+  const nReview = (reviews.data?.open.input_changed ?? 0) + (reviews.data?.open.source_edit ?? 0);
   const landscape = useLandscape(null);
   const L = landscape.data;
   const objects = L?.objects ?? [];
@@ -157,6 +164,8 @@ export function CleanBoard({ module: initial, onReview }: { module?: string | nu
         title={t("Clean cycle")}
         context={head ? t("Run {n}, pulled {date}", { n: runNo ?? "", date: day(head.run_at) }) : ""}
         actions={<>
+          {nTeach > 0 ? <Button variant="secondary" href={withFixture("/work/queues?teach=all", fx)} title={t("Records that make rule precision firmer")}>{t("To judge: {n}", { n: nTeach })}</Button> : null}
+          {nReview > 0 ? <Button variant="secondary" href={withFixture("/work/queues?review=open", fx)} title={t("Signed-off records that changed since the decision")}>{t("Decisions to review: {n}", { n: nReview })}</Button> : null}
           {chk || !head ? <Button variant="primary" disabled={!head} title={head ? t("Upload the workbook you cleaned in Excel") : t("Pull the object first")} onClick={() => setImporting(true)}>{t("Upload cleaned file")}</Button>
             : dlMenu(t("Download workbook"))}
           <Button href={withFixture(`/work/clean/${moduleSlug(mod)}`, fx)} title={t("Pull, clean in Excel, upload and re-score this object, step by step")}>{t("Open the clean cycle")}</Button>

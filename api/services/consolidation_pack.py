@@ -39,9 +39,10 @@ def _sap_value(key: str) -> str:
     return value if sep and "|" not in key and name.isupper() else key
 
 
-def pack_rows(domain: str, merged: list[dict]) -> list[dict]:
+def pack_rows(domain: str, merged: list[dict], mapping: Optional[dict[str, str]] = None) -> list[dict]:
     """``merged``: ``[{loser, survivor, merged_at}]`` -> one row per loser and action
-    (one mapping-only row when the domain has no actions)."""
+    (one mapping-only row when the domain has no actions). ``mapping``: survivor key -> the number it has after a
+    system merge (key forecast); when given, ``{survivor}`` is that target key."""
     actions = ACTIONS.get(domain, [])
     out = []
     for m in merged:
@@ -50,5 +51,5 @@ def pack_rows(domain: str, merged: list[dict]) -> list[dict]:
             out.append({**base, "table": None, "field": None, "value": None, "action": "map_to_survivor"})
         for table, field, value, why in actions:
             out.append({**base, "table": table, "field": field, "action": why,
-                        "value": _sap_value(m["survivor"]) if value == "{survivor}" else value})
+                        "value": _sap_value((mapping or {}).get(m["survivor"], m["survivor"])) if value == "{survivor}" else value})
     return out

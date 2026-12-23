@@ -103,6 +103,11 @@ DELETE_ORDER: tuple[tuple[str, str], ...] = (
     ("record_issues", f"tenant_id = :t AND last_seen_version = :v AND (NOT ({_OPEN_ISSUES}) "
                       f"OR NOT {_HAS_OTHER_VERSION})"),
     ("reports", "tenant_id = :t AND version_id = :v"),
+    # replays of the version (migration 199); their result files go with it (_storage_targets). The snapshot manifest
+    # (migration 196) is not here on purpose: it stays as evidence that the version existed, and says "purged".
+    ("replay_runs", "tenant_id = :t AND version_id = :v"),
+    # a process evidence version (Wave 3): its run goes with it and takes every aggregate of the run (ON DELETE CASCADE)
+    ("process_evidence_runs", "tenant_id = :t AND version_id = :v"),
 )
 
 # Tenant assets that point at the version: the pointer is cleared, the row stays.
@@ -248,7 +253,14 @@ def _storage_targets(session: Any, tenant_id: str, version_id: str, metadata: Op
     meta = metadata or {}
     uploads, reports = settings.minio_bucket_uploads, settings.minio_bucket_reports
     staging_root, uploads_root = f"staging/{tenant_id}/", f"uploads/{tenant_id}/"
-    prefixes: list[tuple[str, str]] = [(uploads, f"{staging_root}{version_id}/")]
+    from api.services import snapshot_store
+    prefixes: list[tuple[str, str]] = [(uploads, f"{staging_root}{version_id}/"),
+                                       (uploads, snapshot_store.delta_prefix(tenant_id, version_id))]
+    for (result_prefix,) in session.execute(text(
+            "SELECT result_prefix FROM replay_runs WHERE tenant_id = :t AND version_id = :v "
+            "AND result_prefix IS NOT NULL"), {"t": str(tenant_id), "v": str(version_id)}).fetchall():
+        if _trusted_key(result_prefix, f"replays/{tenant_id}/"):
+            prefixes.append((reports, result_prefix))
     objects: list[tuple[str, str]] = []
     skipped: list[str] = []
 
@@ -368,6 +380,8 @@ def purge_version(session: Any, tenant_id: str, version_id: str, *, dry_run: boo
     the purge_log row (``PURGE_SOURCES``). Raises ``VersionNotFound`` when the version
     is not this tenant's.
     """
+    from api.services import snapshot_store
+
     tid, vid = str(tenant_id), str(version_id)
     p = {"t": tid, "v": vid}
     row = session.execute(text(
@@ -435,6 +449,7 @@ def purge_version(session: Any, tenant_id: str, version_id: str, *, dry_run: boo
                                           0, None, actor, source=source)
     write_audit_row(session, tid, actor, "purge", "analysis_version", vid,
                     {"label": label, "rows_by_table": result.rows_by_table, "purge_log_id": result.purge_log_id})
+    snapshot_store.mark_purged(session, tid, vid, actor.email if actor else None)
     mark_work_changed(session, tid)  # the cached landscape and work summary drop the run on commit
     session.commit()
 

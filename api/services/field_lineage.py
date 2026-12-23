@@ -66,8 +66,9 @@ def table_owners(system_type: str) -> dict[str, str]:
 
 def field_lineage(module: str, system_type: str, dictionary: Dictionary,
                   rule_index: dict[str, tuple[tuple[str, str], ...]] | None = None,
-                  glossary: Iterable[dict] = ()) -> dict:
-    """The field lineage of ``module`` as extracted from ``system_type``."""
+                  glossary: Iterable[dict] = (), usage: dict[str, dict] | None = None) -> dict:
+    """The field lineage of ``module`` as extracted from ``system_type``. ``usage`` (``TABLE.FIELD`` to a field_usage row,
+    api/services/field_usage.usage_map) adds a ``usage`` key to every field row; without it the rows are unchanged."""
     rules = _rule_index() if rule_index is None else rule_index
     owners = table_owners(system_type)
     terms: dict[str, list[str]] = defaultdict(list)
@@ -106,6 +107,8 @@ def field_lineage(module: str, system_type: str, dictionary: Dictionary,
                            check_delivery_class=ct.delivery_class if ct else None,
                            owner=owners.get(f.check_table.upper(), CONFIGURATION))
                 edges += 1
+            if usage is not None:
+                row["usage"] = usage.get(q)
             fields.append(row)
         tables.append({"table": tname, "text": (t.description if t else "") or "",
                        "in_dictionary": t is not None, "fields": fields})

@@ -25,6 +25,8 @@ import {
   useAletheia, useAletheiaScope, useSheet, useToast, type Column, ExportMenu } from "@/ui/kit";
 import { answer } from "./answers";
 import { JobHairline } from "./JobHairline";
+import { CarryStats, Replays } from "./Replays";
+import { getSnapshotManifest } from "@/lib/api/v2/replay";
 import { Modules, StatusPill } from "./Runs";
 import { isLive, liveStep, modulesOf, runPath, runScore, runTitle, scoreText, sourceLabel, statusLabel, when } from "./util";
 import "./runs.css";
@@ -248,6 +250,8 @@ export function Run({ id }: { id: string }) {
   const [tab, setTab] = useUrlParam<Tab>("tab", "overview", TABS);
   const [dlg, setDlg] = useState<"rename" | "delete" | "archive" | "restore" | null>(null);
   const [text, setText] = useState("");
+  const manifest = useQuery({ queryKey: ["v2", "manifest", id, fx], queryFn: () => getSnapshotManifest(id), retry: false });
+  const purged = manifest.data?.purged === true;
   const h = run.data;
   const modules = h ? modulesOf(h) : [];
   const systemId = h?.metadata?.system_id ?? "";
@@ -320,6 +324,7 @@ export function Run({ id }: { id: string }) {
         <StatTile label={t("Objects")} value={modules.length} note={t("Objects checked in this run")} />
         <StatTile label={t("Pull")} value={pullModeText(changes.data)} note={changes.data?.delta?.since ? t("Since {when}", { when: sinceText(changes.data.delta.since) }) : t("How the data was read")} />
       </dl>
+      <CarryStats id={id} />
       <Modules list={modules} />
       <Tabs idBase="run-tab" label={t("Run sections")} value={tab} onChange={(v) => setTab(v as Tab)}
         items={[{ id: "overview", label: t("Overview") }, { id: "profile", label: t("Profile") }, { id: "config", label: t("Configuration") }]} />
@@ -338,7 +343,7 @@ export function Run({ id }: { id: string }) {
                 <Button variant="secondary" onClick={() => sheet.open("extract-target", { run: id })}>{t("Extract target files")}</Button>
                 <Button variant="secondary" onClick={() => setDlg("archive")}>{t("Archive older runs")}</Button>
                 <Button variant="secondary" onClick={() => setDlg("restore")}>{t("Restore archived runs")}</Button>
-                <ActionMenu label={t("More actions")} items={[{ id: "del", label: t("Delete this run"), danger: true, onClick: () => { setText(""); setDlg("delete"); } }]} />
+                <ActionMenu label={t("More actions")} items={[{ id: "replay", label: t("Replay this run"), disabled: purged, title: purged ? t("The data of this run was purged, so it cannot be replayed.") : t("Run the rules again on the stored data of this run"), onClick: () => sheet.open("run-replay", { run: id }) }, { id: "del", label: t("Delete this run"), danger: true, onClick: () => { setText(""); setDlg("delete"); } }]} />
               </div>
             </Card>
             <Changes q={changes} modules={modules} />
@@ -348,6 +353,7 @@ export function Run({ id }: { id: string }) {
               <Predict systemId={systemId} modules={modules} />
             </div>
             <Activity id={id} status={h.status} at={h.run_at ?? null} />
+            <Replays id={id} />
           </>
         ) : tab === "profile" ? <ProfileTab id={id} systemId={systemId} modules={modules} /> : <ConfigTab id={id} />}
       </div>

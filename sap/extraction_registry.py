@@ -93,6 +93,19 @@ ECC_EXTRACTIONS: dict[str, list[ExtractionTarget]] = {
             is_config=True,
         ),
         ExtractionTarget(
+            source="T077K",
+            fields=["KTOKK", "NUMKR"],
+            description="Vendor account groups and their number ranges",
+            is_config=True,
+        ),
+        ExtractionTarget(
+            source="NRIV",
+            fields=["OBJECT", "SUBOBJECT", "NRRANGENR", "TOYEAR", "FROMNUMBER", "TONUMBER", "NRLEVEL", "EXTERNIND"],
+            filter="OBJECT = 'MATERIALNR' OR OBJECT = 'DEBITOR' OR OBJECT = 'KREDITOR' OR OBJECT = 'BU_PARTNER'",
+            description="Number range intervals (key and number collision forecast)",
+            is_config=True,
+        ),
+        ExtractionTarget(
             source="T052",
             fields=["ZTERM", "ZTAGG", "ZTAG1", "ZTAG2", "ZTAG3", "TXT30"],
             description="Payment terms",
@@ -129,8 +142,15 @@ ECC_EXTRACTIONS: dict[str, list[ExtractionTarget]] = {
         ),
         ExtractionTarget(
             source="T077D",
-            fields=["KTOKD", "TXT30"],
+            fields=["KTOKD", "NUMKR", "TXT30"],
             description="Customer account groups",
+            is_config=True,
+        ),
+        ExtractionTarget(
+            source="NRIV",
+            fields=["OBJECT", "SUBOBJECT", "NRRANGENR", "TOYEAR", "FROMNUMBER", "TONUMBER", "NRLEVEL", "EXTERNIND"],
+            filter="OBJECT = 'MATERIALNR' OR OBJECT = 'DEBITOR' OR OBJECT = 'KREDITOR' OR OBJECT = 'BU_PARTNER'",
+            description="Number range intervals (key and number collision forecast)",
             is_config=True,
         ),
     ],
@@ -184,7 +204,7 @@ ECC_EXTRACTIONS: dict[str, list[ExtractionTarget]] = {
         ),
         ExtractionTarget(
             source="T134",
-            fields=["MTART", "MTBEZ"],
+            fields=["MTART", "MTBEZ", "NUMKI", "NUMKE", "ENVOP"],
             description="Material types",
             is_config=True,
         ),
@@ -202,13 +222,13 @@ ECC_EXTRACTIONS: dict[str, list[ExtractionTarget]] = {
         ),
         ExtractionTarget(
             source="T006",
-            fields=["MSEHI", "DIMID"],
+            fields=["MSEHI", "DIMID", "ZAEHL", "NENNR", "EXP10", "ADDKO", "ISOCODE", "PRIMARY", "ANDEC"],
             description="Units of measure",
             is_config=True,
         ),
         ExtractionTarget(
             source="T006A",
-            fields=["SPRAS", "MSEHI", "MSEHL", "MSEH3"],
+            fields=["SPRAS", "MSEHI", "MSEHL", "MSEH3", "MSEH6", "MSEHT"],
             description="Unit of measure texts (by language)",
             is_config=True,
         ),
@@ -216,6 +236,13 @@ ECC_EXTRACTIONS: dict[str, list[ExtractionTarget]] = {
             source="T134M",
             fields=["MTART", "BWKEY", "MENGU", "WERTU"],
             description="Material type valuation and quantity updating per valuation area",
+            is_config=True,
+        ),
+        ExtractionTarget(
+            source="NRIV",
+            fields=["OBJECT", "SUBOBJECT", "NRRANGENR", "TOYEAR", "FROMNUMBER", "TONUMBER", "NRLEVEL", "EXTERNIND"],
+            filter="OBJECT = 'MATERIALNR' OR OBJECT = 'DEBITOR' OR OBJECT = 'KREDITOR' OR OBJECT = 'BU_PARTNER'",
+            description="Number range intervals (key and number collision forecast)",
             is_config=True,
         ),
     ],
@@ -269,6 +296,14 @@ ECC_EXTRACTIONS: dict[str, list[ExtractionTarget]] = {
             description="BP groupings",
             is_config=True,
         ),
+        ExtractionTarget(
+            source="NRIV",
+            fields=["OBJECT", "SUBOBJECT", "NRRANGENR", "TOYEAR", "FROMNUMBER", "TONUMBER", "NRLEVEL", "EXTERNIND"],
+            filter="OBJECT = 'MATERIALNR' OR OBJECT = 'DEBITOR' OR OBJECT = 'KREDITOR' OR OBJECT = 'BU_PARTNER'",
+            description="Number range intervals (key and number collision forecast)",
+            is_config=True,
+        ),
+
         ExtractionTarget(
             source="TB003",
             fields=["ROLE", "ROLECATEGORY"],
@@ -1778,6 +1813,20 @@ BTP_EXTRACTIONS: dict[str, list[ExtractionTarget]] = {
         }, "Business partner e-mail addresses"),
     ],
 }
+
+
+# Process evidence (docs/phase2/W3-process-spec.md section 5.1): an internal extraction, planned by
+# sap/extraction_plan._plan_evidence and sealed as a kept snapshot. The registry lists its tables so the preview and
+# the licence derivation see them; the fields are the plan's (EVIDENCE_DATA), never a second list.
+def _evidence_targets() -> list[ExtractionTarget]:
+    from sap.extraction_plan import EVIDENCE_DATA
+
+    return [ExtractionTarget(source=t, fields=sorted(f), description="Process evidence",
+                             is_config=(t == "USR02"))
+            for t, f in sorted(EVIDENCE_DATA.items())]
+
+
+ECC_EXTRACTIONS["process_evidence"] = _evidence_targets()
 
 
 # ============================================================================

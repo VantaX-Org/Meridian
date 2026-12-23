@@ -9,7 +9,8 @@ import { Gate, humanize, when, useBack } from "./common";
 
 /** Where a mapping came from, in words: the engine writes identity, sap_standard or steward. */
 export const originLabel = (o: string | null | undefined): string =>
-  o === "identity" ? t("Same field") : o === "sap_standard" ? t("SAP standard") : o === "steward" ? t("Steward") : o ? humanize(o) : "";
+  o === "identity" ? t("Same field") : o === "sap_standard" ? t("SAP standard") : o === "steward" ? t("Steward")
+    : o === "behaviour" ? t("Behaviour") : o === "key" ? t("Same key") : o === "name" ? t("Same name") : o === "manual" ? t("Steward") : o ? humanize(o) : "";
 import { invalidateLoad, useCustomerFields, useFieldMap, useLoadPlan, useValueMap } from "./hooks";
 import type { FieldMapping as CustomerField } from "@/lib/api/field-mappings";
 import { useCrumbs, Flow, LOAD_STEPS } from "@/ui/screens/flow";
@@ -129,6 +130,7 @@ export function Maps() {
                   columns={[
                     { key: "s", label: t("Source value"), sort: (v) => v.source_value, render: (v) => <code className="mx-code">{v.source_value}</code> },
                     { key: "t", label: t("Target value"), sort: (v) => v.target_value, render: (v) => <code className="mx-code">{v.target_value}</code> },
+                    { key: "o", label: t("Origin"), render: (v) => originLabel(v.match_basis ?? "manual") },
                     { key: "n", label: t("Note"), render: (v) => v.note ?? "" },
                     { key: "st", label: t("Status"), render: (v) => (v.status === "proposed" ? t("Proposed") : t("Confirmed")) },
                     { key: "u", label: t("Updated"), sort: (v) => v.updated_at ?? "", render: (v) => when(v.updated_at) },

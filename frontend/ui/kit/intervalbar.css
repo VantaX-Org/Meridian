@@ -1,0 +1,10 @@
+/* Interval bar: a 0 to 100 percent track, the measured interval as a band, the point as a tick, the floor and target as rules. */
+.mx-root .mx-ival { position: relative; display: block; inline-size: 100%; min-inline-size: var(--mx-s20); block-size: var(--mx-s4); }
+.mx-root .mx-ival-track { position: absolute; inset-inline: 0; inset-block: calc(50% - var(--mx-s1) / 2); block-size: var(--mx-s1); border-radius: var(--mx-r-pill); background: var(--mx-surface-2); }
+.mx-root .mx-ival-band { position: absolute; inset-block: calc(50% - var(--mx-s2) / 2); block-size: var(--mx-s2); border-radius: var(--mx-r-pill); background: var(--mx-data); }
+.mx-root .mx-ival-band[data-tone="go"] { background: var(--mx-good); }
+.mx-root .mx-ival-band[data-tone="stop"] { background: var(--mx-bad); }
+.mx-root .mx-ival-band[data-tone="watch"] { background: var(--mx-hold); }
+.mx-root .mx-ival-pt { position: absolute; inset-block: 0; inline-size: var(--mx-s1); margin-inline-start: calc(var(--mx-s1) / -2); background: var(--mx-ink); border-radius: var(--mx-r-pill); }
+.mx-root .mx-ival-rule { position: absolute; inset-block: 0; border-inline-start: 1px solid var(--mx-border-strong); }
+.mx-root .mx-ival-rule[data-k="target"] { border-inline-start-style: dashed; }

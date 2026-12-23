@@ -249,11 +249,13 @@ function compare(id: string, object?: string): ConfigCompare {
     { object: "T023", source_key: "0420", status: "exists", target_key: "0420", score: 1, field: "MATKL", source_value: "0420", target_value: "0420", description: null, proposable: false },
     { object: "T023", source_key: "0999", status: "missing", target_key: null, score: null, field: "MATKL", source_value: "0999", target_value: null, description: "Obsolete group", proposable: true },
     { object: "T006", source_key: "ZPC", status: "desc_match", target_key: "PC", score: 0.7, field: "MSEHI", source_value: "ZPC", target_value: "PC", description: "Piece", proposable: true },
+    { object: "TVAK", source_key: "ZOR", status: "behaviour_match", target_key: "ZSTD", score: 0.91, field: "AUART", source_value: "ZOR", target_value: "ZSTD", description: "Standard order", proposable: true, basis: "behaviour", behaviour_score: 0.91, conflict: false, behaviour_detail: { agree: ["Delivery type", "Billing type"], differ: ["Pricing procedure"], observed: false, features: [] } },
+    { object: "TVAK", source_key: "OR", status: "key_match", target_key: "OR", score: 1, field: "AUART", source_value: "OR", target_value: "OR", description: "Standard order", proposable: false, basis: "name", behaviour_score: 0.31, conflict: true, behaviour_detail: { agree: ["Delivery type"], differ: ["Billing type", "Pricing procedure", "Credit check"], observed: false, features: [] } },
   ];
-  const objs = ["T134", "T023", "T006"].map((o) => {
+  const objs = ["T134", "T023", "T006", "TVAK"].map((o) => {
     const r = rows.filter((x) => x.object === o);
     const n = (s: MatchRow["status"]) => r.filter((x) => x.status === s).length;
-    return { object: o, exists: n("exists"), key_match: n("key_match"), desc_match: n("desc_match"), missing: n("missing"), proposable: r.filter((x) => x.proposable).length };
+    return { object: o, exists: n("exists"), key_match: n("key_match"), behaviour_match: n("behaviour_match"), desc_match: n("desc_match"), missing: n("missing"), proposable: r.filter((x) => x.proposable).length };
   });
   return { source_load_id: "load-ecc-1", target: { system_id: "a1b2c3d4-0002-4000-8000-000000000002", label: "S/4HANA sandbox", baseline: false }, objects: objs, rows: object ? rows.filter((x) => x.object === object) : [] };
 }

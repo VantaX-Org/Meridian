@@ -344,3 +344,144 @@ def compute(frames: TableFrames, today: date, clusters: dict[str, str],
                               check_ids=sorted({c for v in att.values() for c in v}),
                               items=[{**i, "check_ids": att[i["doc_key"]]} for i in items]))
     return rows
+
+
+# ── exposure from open documents (docs/phase2/W3-process-spec.md section 12) ────────────────────────────────────────
+# Not a loss: the open documents of master records that have a failing record in the run. An amount is the stored value
+# of documents that can be listed (api/services/blast.py), per currency, never converted, never added across kinds.
+
+EXPOSURE_METRICS: dict[str, str] = {
+    "exposure_open_payables": "ap_open_item",
+    "exposure_open_receivables": "ar_open_item",
+    "exposure_open_purchase_orders": "po_open_item",
+    "exposure_open_sales_orders": "so_open_item",
+    "exposure_invoices_in_process": "invoice_in_process",
+    "exposure_billing_not_posted": "billing_not_posted",
+}
+# The master object whose failing records count. An order item sits under its vendor (or customer) and under its
+# material: summing both would count one item twice, so the vendor (customer) side is the one counted.
+_EXPOSURE_OBJECT = {"exposure_open_payables": "vendor", "exposure_open_receivables": "customer",
+                    "exposure_open_purchase_orders": "vendor", "exposure_open_sales_orders": "customer",
+                    "exposure_invoices_in_process": "vendor", "exposure_billing_not_posted": "customer"}
+_KEY_FIELD = {"vendor": "LIFNR", "customer": "KUNNR"}
+
+
+def _key_regex(field: str) -> str:
+    return rf"(?:^|\|){field}=([^|]*)"
+
+
+def exposure(session, tenant_id: str, version_id: str, system_id: str) -> list[dict]:
+    """One row per exposure metric whose kind was read (coverage ok): documents, per-currency amounts and the checks of the
+    failing records matched. ``items`` is empty here (``exposure_items`` fills it from the snapshot, in the worker)."""
+    from sqlalchemy import text
+
+    from api.services import blast, process_evidence as pe
+
+    run = pe.current(session, tenant_id, system_id)
+    if run is None:
+        return []
+    cov = pe.coverage(session, tenant_id, str(run["id"]))
+    stype = blast._system_type(session, system_id)
+    rows: list[dict] = []
+    for metric, kind in EXPOSURE_METRICS.items():
+        obj = _EXPOSURE_OBJECT[metric]
+        e = blast.entry(stype, obj, kind)
+        if e is None or blast._status(e, cov) != "ok":  # not read, partial: no row, so no amount
+            continue
+        key = _KEY_FIELD[obj]
+        base = {"t": tenant_id, "v": version_id, "r": str(run["id"]), "o": obj, "k": kind, "rx": _key_regex(key)}
+        tot = session.execute(text(
+            "WITH f AS (SELECT DISTINCT substring(record_key from CAST(:rx AS text)) AS oid FROM finding_records "
+            "WHERE tenant_id = CAST(:t AS uuid) AND version_id = CAST(:v AS uuid) AND record_key NOT LIKE 'row:%') "
+            "SELECT d.doc_count, d.by_currency FROM open_document_totals d JOIN f ON f.oid = d.object_id "
+            "WHERE d.tenant_id = CAST(:t AS uuid) AND d.evidence_run_id = CAST(:r AS uuid) AND d.object = :o "
+            "AND d.kind = :k"), base).fetchall()
+        checks = [c for (c,) in session.execute(text(
+            "SELECT DISTINCT fr.check_id FROM finding_records fr JOIN open_document_totals d "
+            "ON d.object_id = substring(fr.record_key from CAST(:rx AS text)) WHERE fr.tenant_id = CAST(:t AS uuid) "
+            "AND fr.version_id = CAST(:v AS uuid) AND fr.record_key NOT LIKE 'row:%' "
+            "AND d.tenant_id = CAST(:t AS uuid) AND d.evidence_run_id = CAST(:r AS uuid) AND d.object = :o "
+            "AND d.kind = :k AND d.doc_count > 0 ORDER BY 1"), base)]
+        docs = sum(int(n) for n, _ in tot)
+        by_cur: dict[str, float] | None = {}
+        if not blast._amount_ok(e, cov) or any(b is None for _, b in tot):
+            by_cur = None  # the kind has no amount (or its currency table was not read): counts only
+        else:
+            for _, b in tot:
+                blast._merge_cur(by_cur, b)
+        cur = next(iter(by_cur)) if by_cur and len(by_cur) == 1 else None
+        rows.append({"metric": metric, "kind": kind, "amount": by_cur[cur] if cur else 0.0, "currency": cur,
+                     "by_currency": by_cur, "documents": docs, "check_ids": checks, "items": [],
+                     "evidence_run_id": str(run["id"])})
+    return rows
+
+
+def exposure_failing(session, tenant_id: str, version_id: str, metric: str):
+    """pyarrow table (check_id, object_id) of the failing records of the run whose master record is the metric's object."""
+    import pyarrow as pa
+    from sqlalchemy import text
+
+    rows = session.execute(text(
+        "SELECT DISTINCT check_id, substring(record_key from CAST(:rx AS text)) FROM finding_records "
+        "WHERE tenant_id = CAST(:t AS uuid) AND version_id = CAST(:v AS uuid) AND record_key NOT LIKE 'row:%'"),
+        {"t": tenant_id, "v": version_id, "rx": _key_regex(_KEY_FIELD[_EXPOSURE_OBJECT[metric]])}).fetchall()
+    rows = [r for r in rows if r[1]]
+    return pa.table({"check_id": [r[0] for r in rows], "object_id": [r[1] for r in rows]})
+
+
+def _exposure_rows(con, session, run: dict, metric: str, *, limit: int, after: str | None, by_amount: bool) -> list[dict]:
+    """Documents (one row per document and currency) of the failing records' master records, from the snapshot.
+    ``failing_tbl`` is registered on ``con``."""
+    from api.services import blast, process_evidence as pe
+
+    stype = blast._system_type(session, str(run["system_id"]))
+    e = blast.entry(stype, _EXPOSURE_OBJECT[metric], EXPOSURE_METRICS[metric])
+    views = pe.views(con, session, run, [*e["tables"], *e["amount_tables"]])
+    if any(t not in views for t in e["tables"]):
+        raise blast.EvidenceError(410, "The evidence snapshot behind this exposure is no longer available.")
+    with_amt = bool(e.get("amount")) and blast._amount_available(e, views)
+    q = blast._Sql(e, views, with_amt)
+    obj, _org = q.keys()
+    cur = q.s(e["currency"]) if with_amt else "''"
+    amt = f"SUM({q.sign()} * TRY_CAST({q.col(e['amount'])} AS DECIMAL(28, 4)))" if with_amt else "NULL"
+    dt = q.d(e["date"]) if e.get("date") else "CAST(NULL AS DATE)"
+    src = q.source_and(f"{obj} IN (SELECT object_id FROM failing_tbl)")
+    order = "ABS(COALESCE(amt, 0)) DESC, sort_key" if by_amount else "sort_key"
+    sql = (f"SELECT doc, oid, cur, date_, amt, doc || chr(31) || cur AS sort_key FROM (SELECT {q.doc()} AS doc, "
+           f"{obj} AS oid, {cur} AS cur, MIN({dt}) AS date_, {amt} AS amt {src} GROUP BY 1, 2, 3) t "
+           f"{'WHERE doc || chr(31) || cur > ?' if after else ''} ORDER BY {order} LIMIT {int(limit)}")
+    got = con.execute(sql, [after] if after else []).fetchall()
+    checks: dict[str, list[str]] = {}
+    for oid, cs in con.execute("SELECT object_id, list(DISTINCT check_id) FROM failing_tbl GROUP BY 1").fetchall():
+        checks[oid] = sorted(cs)
+    key = _KEY_FIELD[_EXPOSURE_OBJECT[metric]]
+    return [{"doc_key": r[0], "master_key": f"{key}={r[1]}", "amount": float(r[4]) if r[4] is not None else None,
+             "currency": r[2] or None, "date": r[3].isoformat() if r[3] else None, "check_ids": checks.get(r[1], []),
+             "detail": "", "cursor": r[5]} for r in got]
+
+
+def exposure_items(con, session, run: dict, metric: str, failing: "pa.Table", limit: int = 1000) -> list[CostItem]:  # noqa: F821
+    """The documents behind a metric, largest amounts first (at most ``limit``), for the items list."""
+    con.register("failing_tbl", failing)
+    return _exposure_rows(con, session, run, metric, limit=limit, after=None, by_amount=True)  # type: ignore[return-value]
+
+
+def exposure_documents(session, tenant_id: str, version_id: str, system_id: str, metric: str, *, run_id: str,
+                       limit: int, after: str | None) -> dict:
+    """A page of the documents behind one exposure metric (API process, 256 MB, one thread)."""
+    import duckdb
+
+    from api.services import blast, process_evidence as pe
+
+    run = pe.current(session, tenant_id, system_id)
+    if run is None or str(run["id"]) != run_id:
+        raise blast.EvidenceError(410, "The evidence this exposure was computed from is no longer the current one.")
+    if blast.purged(session, tenant_id, run):
+        raise blast.EvidenceError(410, "The evidence snapshot behind this exposure was purged.")
+    con = duckdb.connect()
+    con.execute("SET memory_limit = '256MB'; SET threads = 1")
+    con.register("failing_tbl", exposure_failing(session, tenant_id, version_id, metric))
+    rows = _exposure_rows(con, session, run, metric, limit=limit + 1, after=after, by_amount=False)
+    page = rows[:limit]
+    return {"items": [{k: v for k, v in r.items() if k != "detail"} for r in page],
+            "next": page[-1]["cursor"] if len(rows) > limit else None}

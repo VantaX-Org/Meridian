@@ -34,6 +34,34 @@ SPRO_REGISTRY: dict[str, list[SPROEntry]] = {
     # -----------------------------------------------------------------
     "accounts_payable": [
         {
+            "table": "T077K",
+            "fields": ["KTOKK", "NUMKR"],
+            "description": "Vendor account groups and number ranges",
+            "config_context": (
+                "Links each vendor account group to the number range its vendor numbers are drawn from."
+            ),
+            "governs_fields": ["LFA1.KTOKK"],
+            "impacts_features": ["number range assignment", "key collision forecast"],
+            "connector": "ecc",
+            "read_method": "rfc_read_table",
+        },
+        {
+            "table": "NRIV",
+            "fields": ["OBJECT", "SUBOBJECT", "NRRANGENR", "TOYEAR", "FROMNUMBER", "TONUMBER", "NRLEVEL", "EXTERNIND"],
+            "description": "Number range intervals",
+            "config_context": (
+                "Number range intervals with the highest number issued so far (NRLEVEL). Read to forecast key "
+                "and number collisions before systems, company codes or plants are merged."
+            ),
+            "governs_fields": ["LFA1.LIFNR"],
+            "impacts_features": [
+                "number range assignment",
+                "key collision forecast",
+            ],
+            "connector": "ecc",
+            "read_method": "rfc_read_table",
+        },
+        {
             "table": "T077Y",
             "fields": ["KTOKK", "TXT30"],
             "description": "Vendor account groups",
@@ -136,8 +164,24 @@ SPRO_REGISTRY: dict[str, list[SPROEntry]] = {
     # -----------------------------------------------------------------
     "accounts_receivable": [
         {
+            "table": "NRIV",
+            "fields": ["OBJECT", "SUBOBJECT", "NRRANGENR", "TOYEAR", "FROMNUMBER", "TONUMBER", "NRLEVEL", "EXTERNIND"],
+            "description": "Number range intervals",
+            "config_context": (
+                "Number range intervals with the highest number issued so far (NRLEVEL). Read to forecast key "
+                "and number collisions before systems, company codes or plants are merged."
+            ),
+            "governs_fields": ["KNA1.KUNNR"],
+            "impacts_features": [
+                "number range assignment",
+                "key collision forecast",
+            ],
+            "connector": "ecc",
+            "read_method": "rfc_read_table",
+        },
+        {
             "table": "T077D",
-            "fields": ["KTOKD", "TXT30"],
+            "fields": ["KTOKD", "NUMKR", "TXT30"],
             "description": "Customer account groups",
             "config_context": (
                 "Defines valid customer account groups controlling number range assignment, "
@@ -238,8 +282,24 @@ SPRO_REGISTRY: dict[str, list[SPROEntry]] = {
     # -----------------------------------------------------------------
     "material_master": [
         {
+            "table": "NRIV",
+            "fields": ["OBJECT", "SUBOBJECT", "NRRANGENR", "TOYEAR", "FROMNUMBER", "TONUMBER", "NRLEVEL", "EXTERNIND"],
+            "description": "Number range intervals",
+            "config_context": (
+                "Number range intervals with the highest number issued so far (NRLEVEL). Read to forecast key "
+                "and number collisions before systems, company codes or plants are merged."
+            ),
+            "governs_fields": ["MARA.MATNR"],
+            "impacts_features": [
+                "number range assignment",
+                "key collision forecast",
+            ],
+            "connector": "ecc",
+            "read_method": "rfc_read_table",
+        },
+        {
             "table": "T134",
-            "fields": ["MTART", "MTBEZ"],
+            "fields": ["MTART", "MTBEZ", "NUMKI", "NUMKE", "ENVOP"],
             "description": "Material types",
             "config_context": (
                 "Defines material types that control procurement type (internal/external), "
@@ -277,7 +337,7 @@ SPRO_REGISTRY: dict[str, list[SPROEntry]] = {
         },
         {
             "table": "T006",
-            "fields": ["MSEHI", "MSEHL", "DIMID"],
+            "fields": ["MSEHI", "MSEHL", "DIMID", "ZAEHL", "NENNR", "EXP10", "ADDKO", "ISOCODE", "PRIMARY", "ANDEC"],
             "description": "Units of measure",
             "config_context": (
                 "Defines base and alternative units of measure with conversion factors. "
@@ -319,6 +379,22 @@ SPRO_REGISTRY: dict[str, list[SPROEntry]] = {
     # Business Partner
     # -----------------------------------------------------------------
     "business_partner": [
+        {
+            "table": "NRIV",
+            "fields": ["OBJECT", "SUBOBJECT", "NRRANGENR", "TOYEAR", "FROMNUMBER", "TONUMBER", "NRLEVEL", "EXTERNIND"],
+            "description": "Number range intervals",
+            "config_context": (
+                "Number range intervals with the highest number issued so far (NRLEVEL). Read to forecast key "
+                "and number collisions before systems, company codes or plants are merged."
+            ),
+            "governs_fields": ["BUT000.PARTNER"],
+            "impacts_features": [
+                "number range assignment",
+                "key collision forecast",
+            ],
+            "connector": "ecc",
+            "read_method": "rfc_read_table",
+        },
         {
             "table": "TB001",
             "fields": ["BU_GROUP", "NRRNG", "XEXST"],

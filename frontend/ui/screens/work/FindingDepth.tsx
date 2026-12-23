@@ -10,7 +10,8 @@ import { whole } from "@/lib/v2/format";
 import { t } from "@/lib/v2/i18n";
 import { useFindingRecords } from "@/lib/v2/runs-queries";
 import { describeField } from "@/lib/v2/sap-fields";
-import { Card, DataTable, EmptyState, ErrorState, ExportMenu, FieldChip, Skeleton } from "@/ui/kit";
+import { useFixture, withFixture } from "@/lib/api/v2/fixture";
+import { Button, Card, DataTable, EmptyState, ErrorState, ExportMenu, FieldChip, Skeleton } from "@/ui/kit";
 import { Gate, useQ } from "../people/common";
 import { WhereFrom } from "./WhereFrom";
 
@@ -19,8 +20,14 @@ const applies = (a: Applicability): string =>
 
 /** Every section of the drawer for the selected finding. */
 export function FindingDepth({ f }: { f: FindingRow }) {
+  const fx = useFixture();
   return (
     <>
+      <p className="mx-muted">
+        {f.snapshot_id
+          ? <>{t("Rule revision {n} on stored data {digest}", { n: f.rule_revision ?? t("n/a"), digest: f.snapshot_id.slice(0, 12) })}{" "}<Button variant="ghost" href={withFixture(`/run/${encodeURIComponent(f.version_id)}`, fx)} title={t("Open the stored data of this run")}>{t("Stored data")}</Button></>
+          : <>{f.rule_revision != null ? t("Rule revision {n}", { n: f.rule_revision }) : null}{f.rule_revision != null ? ". " : ""}{t("Stored data not sealed")}</>}
+      </p>
       <FailingRecords f={f} />
       <RuleApplies f={f} />
       <ConfigContext f={f} />

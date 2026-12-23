@@ -84,6 +84,10 @@ Name the object and the rule, switched on or off. To test an edit, give the fiel
 
 The page shows how many records were checked and how many fail, the failure rate, the projected object score before and after with the same scoring a run uses, and the failing values grouped by shape, never as values. For an edit it also shows how many records start to fail and how many start to pass against the current rule. When the row cap cut a table, the page says so and the counts are scaled to the full table. A strict rule can leave the score unchanged when a critical breach already caps it.
 
+## Rules from fixes made in SAP
+
+A proposal marked **From fixes made in SAP after creation** is mined from change documents. Its review shows "{n} of {m} records created in the last {k} months had this field changed within {d} days", the old and new value when SAP stores them, the median days to the fix, who fixed it (by user group, never by name), the transactions used to create and to change, and how many records still hold the old value. It states when it was seen and the window of the evidence.
+
 ## Aletheia verified fixes
 
 Many rules can tell you a value is wrong but cannot say how to correct it. A rule has an automatic fix only when it carries `auto_fix` steps. The Aletheia verified fixes page, under Fix, Aletheia verified fixes, or at `/fix-drafts`, closes that gap for one rule at a time and never applies anything by itself.
@@ -93,6 +97,17 @@ The top of the page charts, for each object, how many rules have a fix and how m
 The drafter picks steps only from the fixed set of fix operations, such as trim, upper case, pad on the left or map values. Each operation is shown with its description. Meridian then proves the steps on your latest extraction and shows the result as a bar: how many failing values are fixed, how many the rule still rejects after the fix, and how many are still failing. It also counts passing values the steps would change, which should be none. When the model is switched off or fails, Meridian drafts from a short list of safe candidates instead and marks the draft as drafted by rule.
 
 Every draft waits as pending. Users who may manage rules can press **Approve**, which makes the steps the rule's fix with low confidence, or **Reject**, which keeps the draft in the audit log and changes nothing. A rule that already has a fix, or has no extraction to prove against, cannot be drafted.
+
+## Measured precision and advisory rules
+
+A rule is only worth its noise if the records it flags are real. Every time a steward marks a flagged record as a real issue or as not an issue, Meridian counts it. The **Precision** view of the rules library (`/rules?view=precision`) lists each rule with how many records were judged, how many of them were not an issue, the measured precision and a bar that shows the range the true precision most likely sits in. A rule with few decisions has a wide bar and is shown as "Needs more reviews", never as good or bad.
+
+- **Precision floor.** Nothing is ever demoted until a person agrees a floor. Until then the view says "No precision floor is agreed. Rules are measured and nothing is demoted." and shows no demotion state. **Agree a floor** opens a form that suggests 80% as a starting point, 30 decisions before a rule is rated, 95% confidence and two different people. The suggestion is only a prompt: it applies when you save, and an administrator saves it.
+- **Shadow.** While the policy is in shadow mode the view says "Shadow mode: n rules would be advisory. Nothing was changed." Scores, queues and exports do not change.
+- **Proposed.** A rule whose upper bound stays below the floor, with enough decisions from enough people, is proposed as advisory. A critical rule is always shown as "Proposal, needs approval". **Confirm as advisory** is the human decision; a person other than the one who made the decisions confirms.
+- **Advisory.** The rule still runs and its findings still show, marked with an **Advisory** chip. They do not count in the score. **Restore** puts the rule back, with a reason. A rule that changes is measured again from the start and is restored automatically, with the reason "the rule changed".
+- **Where it shows.** The rule canvas shows a banner for an advisory rule and a **Why** card with the measured precision and every demotion in words. **History** has a **Revision** column and says "Rule changed" where a new revision first ran. The findings board has an **Advisory** chip, off by default, to include these findings.
+
 
 ## The numbers and where they come from
 

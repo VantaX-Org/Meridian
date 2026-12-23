@@ -22,6 +22,10 @@ The object header lists the related objects with their relation, **upstream** or
 
 Below the drawing, **Field lineage** lists every field the object extracts, table by table: the business term (the glossary term when one is defined, otherwise the SAP dictionary text), the check table the field points to, and who owns that check table. An owner of *Configuration* means customizing; an object as owner means master data that has to load first. The rule count shows how many rules read the field, with links to the first rules. Filter by table, field or term. A field the dictionary does not know is marked, never guessed.
 
+## Field usage
+
+The tab **Field usage** (and the card on the object's Lineage tab) says which steps write and read each field of an object. States: **Used**, **Written, not read**, **Filled, never changed** and **Unused**. A field can be **Proposed for exclusion**: open it, write a note and **Approve exclusion**, or **Keep the field**. An approved exclusion is recorded and shown; it does not switch a rule off or change a load. Without evidence for the system the tab says so and links to the Processes screen to read it.
+
 ## What you can do, by role
 
 - **Everyone**: read, open a rule or a feature, export as SVG.

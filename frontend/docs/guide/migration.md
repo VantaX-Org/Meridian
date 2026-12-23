@@ -109,6 +109,25 @@ The comparison also checks configuration: organisational units, value lists and 
 
 A table that cannot be compared says why: it was not extracted from one side, the extraction did not finish or holds only part of the table, or a key field is missing.
 
+## Key forecast
+
+Before systems, company codes or plants are merged, a key forecast shows which numbers would clash. Open it from **Load**, **Key forecast** (`/load/keys`), or from the **Keys** tab of a pair of systems. **New forecast** names the merge: the source systems or the plants or company codes that go into the target, and which of material, customer, vendor and business partner to check.
+
+- **Run forecast** compares the numbers of the stored data of both sides. Each key is one of: free in the target, the same object on both sides, a different object under one number, or the same object under another number. For a different object the reason is given in words, for example "1 of 4 identity fields equal", or "Same golden record" when the match is known. If the stored data of a side is missing, the forecast says so and does not start.
+- **Collisions** lists the keys and their range state. **Decide** records the number a key gets in the target. Someone else confirms a decision.
+- **Number ranges** shows each target range with how much is issued, how much is left and, when the creation dates allow it, the months left now and after the merge. Without dates it says "No date to forecast from".
+- **Mapping** shows the strategy proposed per group: keep the numbers, shift by an offset, move into an external range, new numbers from a range, or map to an existing number. Rules and decisions are confirmed by a second person. **Check mapping** lists what is still wrong. **Agree** is available only when the check passes, and the agreed mapping can be downloaded per object.
+- **Segments** compares plant and company code data, and says when two plants are valued in different company codes so valuation data is not compared.
+
+In a merge confirmation in master data, a line says when the merge maps a number in an open forecast.
+
+
+## Behaviour pairing and dormant records
+
+On **Pair**, tab **Config**, **Configuration values by behaviour** pairs codes by how they act. **Behaves the same** means the attributes agree and the score is shown; **Same name, different behaviour** flags a pair that would map wrongly by name. Open a row to see the attributes that agree and differ. When the target has no transactions yet the card says "Compared by configuration only: the target has no transactions yet." On **Maps** the column **Origin** shows **Behaviour** for a pair found this way.
+
+On the cleaning plan the card **Dormant records** counts records nothing has touched for the agreed months: how many can be left out and how many open documents block. Leaving a record out writes nothing to SAP.
+
 ## The numbers and where they come from
 
 Gaps by kind come from the latest analysis of your records against the target system. The workbook figures come from the finished run and the workbook you choose, and nothing is guessed.
