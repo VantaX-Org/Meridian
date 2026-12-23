@@ -5,13 +5,14 @@ import { SheetHost, ToastHost } from "@/ui/kit";
 import { SHEETS } from "@/ui/sheets";
 import { RecordDetail } from "./RecordDetail";
 
-const m = vi.hoisted(() => ({ getRecord: vi.fn(), postDecide: vi.fn(), getComments: vi.fn() }));
+const m = vi.hoisted(() => ({ getRecord: vi.fn(), postDecide: vi.fn(), getComments: vi.fn(), trail: vi.fn(), reviews: vi.fn() }));
+vi.mock("@/lib/api/v2/ledger", async (orig) => ({ ...(await orig<typeof import("@/lib/api/v2/ledger")>()), getLedgerTrail: m.trail, getDecisionReviews: m.reviews }));
 vi.mock("next/navigation", async () => (await import("@/ui/testing/nav-store")).navigationMock);
 vi.mock("@/context/auth-context", () => ({ useAuth: () => ({ user: null, logout: () => undefined }) }));
 vi.mock("@/lib/api/v2/work", async (orig) => ({ ...(await orig<typeof import("@/lib/api/v2/work")>()), getRecord: m.getRecord, postDecide: m.postDecide }));
 vi.mock("@/lib/api/v2/roles", async (orig) => ({ ...(await orig<typeof import("@/lib/api/v2/roles")>()), getComments: m.getComments }));
 
-beforeEach(() => { window.history.replaceState(null, "", "/work"); m.getComments.mockResolvedValue([]); });
+beforeEach(() => { window.history.replaceState(null, "", "/work"); m.getComments.mockResolvedValue([]); m.trail.mockResolvedValue({ items: [] }); m.reviews.mockResolvedValue({ items: [], next: null, total: 0 }); });
 afterEach(() => vi.clearAllMocks());
 
 const issue = { check_id: "MM142", severity: "critical", field: "MEINS", message: "Base unit is not allowed", current_value: "XX", suggestion: { value: "EA" }, why_it_matters: "Orders fail on a wrong unit" };
@@ -65,5 +66,15 @@ describe("RecordDetail", () => {
     mount();
     fireEvent.click(await screen.findByRole("button", { name: "Try again" }));
     await waitFor(() => expect(m.getRecord).toHaveBeenCalledTimes(2));
+  });
+
+  it("shows the decisions on the record and the review banner when a decision needs a second look", async () => {
+    m.getRecord.mockResolvedValue(record());
+    m.trail.mockResolvedValue({ items: [{ seq: 1, decision: "waive", origin: "steward", actor_label: "Demo steward", approver_label: null, note: null, anchored: true, field: null, value_before: null, value_after: null, decided_at: "2026-12-01T10:00:00Z", snapshot_version_id: null }] });
+    m.reviews.mockResolvedValue({ items: [{ id: "r1", kind: "source_edit", status: "open", module: "material_master", record_key: "MATNR=100", check_id: "MM142", changed_fields: [], changed_by: "SAPUSER42", changed_tcode: "MM02", changed_at: "2026-12-03T10:00:00Z", decision: "waive", decided_at: "2026-12-01T10:00:00Z", timing: "after_decision" }], next: null, total: 1 });
+    mount();
+    expect(await screen.findByText("Accepted the risk")).toBeTruthy();
+    expect(await screen.findByText(/Changed by SAPUSER42 with MM02 on/)).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Review" })).toBeTruthy();
   });
 });
