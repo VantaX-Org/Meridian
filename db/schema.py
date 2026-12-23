@@ -4516,6 +4516,7 @@ class KeyMappingOverride(Base):
     merge_event_id = Column(UUID(as_uuid=True), nullable=True)
     status = Column(Text, nullable=False, server_default="proposed")  # proposed | confirmed | rejected
     note = Column(Text, nullable=True)
+    proposed_by = Column(Text, nullable=True)  # migration 214: the proposer's label, apart from who decided
     decided_by = Column(UUID(as_uuid=True), nullable=True)
     decided_by_label = Column(Text, nullable=True)
     decided_at = Column(DateTime(timezone=True), nullable=True)

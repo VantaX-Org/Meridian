@@ -29,12 +29,16 @@ class WrongState(Exception):
 
 
 def advisory_ids(session, tenant_id: str) -> set[str]:
-    """Rules with a live ``advisory`` row. The caller applies them only when MERIDIAN_RULE_TUNING is ``on``."""
+    """Rules with a live ``advisory`` row, and only while MERIDIAN_RULE_TUNING is ``on``."""
     return set(advisory_info(session, tenant_id))
 
 
 def advisory_info(session, tenant_id: str) -> dict[str, dict]:
-    """check_id -> the ``details.advisory`` the run stamps on the rule's finding."""
+    """check_id -> the ``details.advisory`` the run stamps on the rule's finding. Empty unless MERIDIAN_RULE_TUNING is
+    ``on`` (rollback: ``shadow`` makes every live row a record only)."""
+    from api.config import settings
+    if settings.rule_tuning != "on":
+        return {}
     return {r.check_id: {"since": r.created_at.isoformat(), "precision": rp._f(r.precision), "floor": rp._f(r.floor)}
             for r in session.execute(text(
                 'SELECT check_id, created_at, "precision", floor FROM rule_demotions '

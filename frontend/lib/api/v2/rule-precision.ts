@@ -13,7 +13,7 @@ export type PrecisionMode = "off" | "shadow" | "on";
 export type QueueReason = "unrated" | "near_floor" | "stratum" | "recheck";
 
 export interface RulePrecision {
-  check_id: string; module: string; severity: string; message: string; revision: number | null; rule_hash: string;
+  check_id: string; module: string; severity: string | null; message: string | null; revision: number | null; rule_hash: string | null;
   real: number; reject: number; queue_real: number; n_eff: number; actors: number;
   precision: number | null; wilson_low: number | null; wilson_high: number | null;
   rated: boolean; state: PrecisionState; open_undecided: number; has_tuning_proposal: boolean; computed_at: string | null;
@@ -30,10 +30,11 @@ export interface Demotion {
 }
 export interface RevisionRow { revision: number; rule_hash: string; source: string; tenant_version: number | null; first_seen_at: string; real: number; reject: number; precision: number | null }
 export interface RulePrecisionDetail { rule: RulePrecision; revisions: RevisionRow[]; demotions: Demotion[] }
-export interface PolicyBody { floor: number; min_decisions: number; confidence: number; min_actors: number; bulk_cap: number }
+/** Fields left out keep their value; the floor is the one that must be agreed. */
+export interface PolicyBody { floor?: number | null; min_decisions?: number; confidence?: number; min_actors?: number; bulk_cap?: number }
 export interface QueueItem {
   id: string; issue_id: string; check_id: string; rule_message: string | null; module: string; record_key: string; stratum: string | null;
-  reason: QueueReason; field_values: Record<string, string | null>; assigned_to: string | null; created_at: string;
+  reason: QueueReason; field_values: Record<string, string | null> | null; assigned_to: string | null; created_at: string;
 }
 export interface QueueList { items: QueueItem[]; next: string | null; total: number }
 export interface QueueSummary { pending: number; mine: number; rules: number; by_reason: Record<QueueReason, number> }

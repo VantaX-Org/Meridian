@@ -10,24 +10,21 @@ const TGT = "a1b2c3d4-0002-4000-8000-000000000002";
 const RUN: Run = {
   id: "kr-1", scenario_id: "ks-1", status: "done", inputs: null,
   summary: {
-    material: { compared: 12000, free: 11000, same_object: 600, different_object: 380, duplicate_of: 20, outside_all: 40, in_internal_ahead: 90, needs_decision: 31, base_unit_differs: 7 },
-    customer: { compared: 3000, free: 2900, same_object: 60, different_object: 40, duplicate_of: 0, outside_all: 0, in_internal_ahead: 12, needs_decision: 4 },
+    material: { keys: 12000, free: 11000, same_object: 600, different_object: 380, duplicate_of: 20, range_state: { fits_external: 0, in_internal_issued: 0, in_internal_ahead: 90, outside_all: 40, unchecked_by_config: 0, unresolved: 0 }, needs_decision: 31, base_unit_differs: 7 },
+    customer: { keys: 3000, free: 2900, same_object: 60, different_object: 40, duplicate_of: 0, range_state: { fits_external: 0, in_internal_issued: 0, in_internal_ahead: 12, outside_all: 0, unchecked_by_config: 0, unresolved: 0 }, needs_decision: 4 },
   },
-  ranges: {
-    items: [
-      { object: "material", NRRANGENR: "01", EXTERNIND: null, FROMNUMBER: "000000000000000001", TONUMBER: "000000000099999999", issued_to: "000000000000090250", left: 9_909_749, rate: 420, rate_basis: "created_dates", months_left: 23594, incoming: 380, left_after: 9_909_369, months_left_after: 23593, overlaps: [{ source_system_id: SRC, from: "000000000000000001", to: "000000000000050000", source_issued_to: "000000000000041000" }] },
+  ranges: [
+      { object: "material", NRRANGENR: "01", EXTERNIND: null, FROMNUMBER: "000000000000000001", TONUMBER: "000000000099999999", issued_to: "000000000000090250", left: 9_909_749, rate: 420, rate_basis: "created_dates", months_left: 23594, incoming: 380, left_after: 9_909_369, months_left_after: 23593, overlaps: [{ source_system_id: SRC, source_range: "01", source_extern: false, source_issued_to: 41000, target_issued_to: 90250, from: 1, to: 50000 }] },
       { object: "customer", NRRANGENR: "02", EXTERNIND: null, FROMNUMBER: "0000300000", TONUMBER: "0000309999", issued_to: "0000309420", left: 579, rate: 40, rate_basis: "nriv_delta", months_left: 14, incoming: 200, left_after: 379, months_left_after: 9, overlaps: [] },
       { object: "customer", NRRANGENR: "XX", EXTERNIND: "X", FROMNUMBER: "0000500000", TONUMBER: "0000599999", issued_to: "0000500000", left: 99999, rate: null, rate_basis: null, months_left: null, incoming: 0, left_after: null, months_left_after: null, overlaps: [] },
-    ],
-    shared: [{ object: "material", source_system_id: SRC, from: "000000000000000001", to: "000000000000050000" }],
-  },
-  segments: { tables: [{ table: "MARC", both: 4200, source_only: 800, target_only: 5000, fields: [{ field: "MARC.DISMM", differing: 310 }, { field: "MARC.EKGRP", differing: 120 }], comparable: true, reason: null }, { table: "MBEW", both: 0, source_only: 0, target_only: 0, fields: [], comparable: false, reason: "different_valuation_area" }], note: "different_valuation_area", shared_valuation: false },
-  coverage: { tables_missing: [], ranges_unresolved: ["material:ZRAW"], identity_fields_missing: [], range_exhausted: [] },
+  ],
+  segments: { objects: { [`material:${SRC}`]: { tables: [{ table: "MARC", both: 4200, source_only: 800, target_only: 5000, fields: [{ field: "MARC.DISMM", differing: 310 }, { field: "MARC.EKGRP", differing: 120 }], comparable: true, reason: null }, { table: "MBEW", both: 0, source_only: 0, target_only: 0, fields: [], comparable: false, reason: "The plants are valued in different company codes, so valuation data is not compared." }] } } },
+  coverage: { tables_missing: [], ranges_unresolved: [{ object: "material", system_id: SRC, group_value: "ZRAW" }], identity_fields_missing: [], range_exhausted: [], nriv_not_read: [] },
   result_sha256: "ab12cd34ef56".padEnd(64, "0"), error: null, requested_by_label: "Demo steward", created_at: ago(2), finished_at: ago(2),
 };
 const seedScenarios = (): Scenario[] => [
-  { id: "ks-1", name: "Plant merge wave 1", kind: "system", status: "forecast", target: { system_id: TGT, version_id: null, org: null }, sources: [{ system_id: SRC }], objects: ["material", "customer"], agreed_by_label: null, agreed_at: null, created_at: ago(5), latest_run: RUN },
-  { id: "ks-2", name: "Company code 2000 into 1000", kind: "company_code", status: "draft", target: { system_id: TGT, version_id: null, org: "1000" }, sources: [{ system_id: TGT, org: ["2000"] }], objects: ["customer", "vendor"], agreed_by_label: null, agreed_at: null, created_at: ago(1), latest_run: null },
+  { id: "ks-1", name: "Plant merge wave 1", kind: "system", status: "forecast", target: { system_id: TGT, version_id: null, org: null }, sources: [{ system_id: SRC }], objects: ["material", "customer"], agreed_by_label: null, agreed_at: null, created_at: ago(5), updated_at: ago(5), latest_run: RUN },
+  { id: "ks-2", name: "Company code 2000 into 1000", kind: "company_code", status: "draft", target: { system_id: TGT, version_id: null, org: "1000" }, sources: [{ system_id: TGT, org: ["2000"] }], objects: ["customer", "vendor"], agreed_by_label: null, agreed_at: null, created_at: ago(1), updated_at: ago(1), latest_run: null },
 ];
 const coll = (key: string, o: Partial<Collision>): Collision => ({ source_system_id: SRC, source_key: key, group_value: "ROH", class: "different_object", target_key: key, evidence: "identity_fields", fields_compared: 4, fields_equal: 1, range_state: "in_internal_issued", reached_in_months: null, strategy: "offset", proposed_target_key: `1${key}`, needs_decision: false, override: null, ...o });
 const seedCollisions = (): Collision[] => [
@@ -73,14 +70,14 @@ export function keyForecastRead(path: string, params: Record<string, unknown> = 
     return { items: items.map((c) => ({ ...c, override: overrides.find((o) => o.source_key === c.source_key) ?? c.override })), next: null };
   }
   const seg = /^\/key-forecasts\/runs\/([^/]+)\/segments$/.exec(path);
-  if (seg) return { tables: RUN.segments?.tables ?? [], items: [{ key: "100200", table: "MARC", side: "both" }], next: null };
+  if (seg) return { tables: Object.values(RUN.segments?.objects ?? {}).flatMap((o) => o.tables), items: [{ source_system_id: SRC, key: ["100200"], side: "both", fields_differing: 0 }], next: null };
   return NONE_KEY_FORECAST;
 }
 
 export function keyForecastWrite(method: string, path: string, body: Record<string, unknown>): unknown {
   if (method === "POST" && path === "/key-forecasts/scenarios") {
     const b = body as unknown as ScenarioBody;
-    const s: Scenario = { id: `ks-${scenarios.length + 1}`, name: b.name, kind: b.kind, status: "draft", target: { system_id: b.target.system_id, version_id: null, org: b.target.org ?? null }, sources: b.sources, objects: b.objects, agreed_by_label: null, agreed_at: null, created_at: new Date().toISOString(), latest_run: null };
+    const s: Scenario = { id: `ks-${scenarios.length + 1}`, name: b.name, kind: b.kind, status: "draft", target: { system_id: b.target.system_id, version_id: null, org: b.target.org ?? null }, sources: b.sources, objects: b.objects, agreed_by_label: null, agreed_at: null, created_at: new Date().toISOString(), updated_at: new Date().toISOString(), latest_run: null };
     scenarios = [...scenarios, s];
     return s;
   }
@@ -90,10 +87,10 @@ export function keyForecastWrite(method: string, path: string, body: Record<stri
     if (act[2] === "run") { scenarios = scenarios.map((x) => (x === s ? { ...x, status: "forecast", latest_run: { ...RUN, scenario_id: s.id } } : x)); return { run_id: "kr-1", job_id: "job-forecast" }; }
     if (act[2] === "validate") {
       const open = rules.filter((r) => r.status !== "confirmed").length;
-      return open ? { ok: false, violations: [{ code: "group_without_confirmed_rule", count: open, examples: ["material:ROH"] }] } : { ok: true, violations: [] };
+      return open ? { ok: false, violations: [{ code: "group_without_rule", count: open, examples: ["material:ROH"] }] } : { ok: true, violations: [] };
     }
     const open = rules.filter((r) => r.status !== "confirmed").length;
-    if (open) throw Object.assign(new Error("not_valid"), { status: 409, response: { status: 409, data: { detail: { violations: [{ code: "group_without_confirmed_rule", count: open, examples: ["material:ROH"] }] } } } });
+    if (open) throw Object.assign(new Error("not_valid"), { status: 409, response: { status: 409, data: { detail: { violations: [{ code: "group_without_rule", count: open, examples: ["material:ROH"] }] } } } });
     const done = { ...s, status: "agreed" as const, agreed_by_label: "Demo steward", agreed_at: new Date().toISOString() };
     scenarios = scenarios.map((x) => (x === s ? done : x));
     return done;

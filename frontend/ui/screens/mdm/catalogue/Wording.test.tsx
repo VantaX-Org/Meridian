@@ -25,7 +25,7 @@ beforeEach(() => {
   m.sys.mockResolvedValue([{ id: "s1", name: "Demo ECC", system_type: "sap" }]);
   m.terms.mockResolvedValue({ items: [term("a"), term("b", { status: "active", conflict: true })], next: null, proposed: 1 });
   m.tpls.mockResolvedValue({ items: [tpl(), tpl({ id: "t2", name: "Active one", state: "active", created_by_label: "Other" })] });
-  m.units.mockResolvedValue({ source: "system", units: [{ code: "KG", text: "Kilogram", dimension: "MASS" }], dimensions: ["MASS"], languages: ["E"], synonyms: [term("u1", { kind: "unit", term: "kilo", preferred: "KG", status: "active" })] });
+  m.units.mockResolvedValue({ source: "system", units: [{ code: "KG", text: "Kilogram", dimension: "MASS" }], dimensions: [{ dimension: "MASS", role: "mass", units: 1 }], languages: ["E"], synonyms: [term("u1", { kind: "unit", term: "kilo", preferred: "KG", status: "active" })] });
   m.prev.mockResolvedValue({ items: [], conforming: 0, total_sampled: 0 });
   m.decide.mockResolvedValue({ updated: 1, skipped: [] }); m.trans.mockResolvedValue(tpl()); m.save.mockResolvedValue(tpl()); m.propose.mockResolvedValue(term("n"));
 });

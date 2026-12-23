@@ -357,3 +357,27 @@ def test_suppression_filter_covers_keymap_files(monkeypatch, con, tmp_path):
     data, counts, _t = suppression.filter_parquet(name, open(path, "rb").read())
     left = pq.read_table(io.BytesIO(data)).column("KNA1.KUNNR").to_pylist()
     assert left == ["0000001001"] and sum(counts.values()) == 1
+
+
+def test_erasure_scrubs_target_key_of_the_forecast_files(monkeypatch):
+    """POPIA: a subject known by a number in the target system is in the target_key column of _keymaps files, which no
+    source key column carries. The erasure scan removes those rows too, and leaves other subjects alone."""
+    from api.services import subject_requests as sr
+
+    tid = "11111111-1111-1111-1111-111111111111"
+    name = f"staging/{tid}/_keymaps/run-1/mapping.customer.parquet"
+    t = pa.table({"KNA1.KUNNR": ["0000000001", "0000000002", "0000000003"], "target_key": ["0000009001", "0000000002", None],
+                  "basis": ["rule:offset", "same_object", "none"]})
+    buf = io.BytesIO()
+    pq.write_table(t, buf)
+    store = {name: buf.getvalue()}
+    monkeypatch.setattr(sr.storage, "list_prefix", lambda b, p: [(n, len(v)) for n, v in store.items()])
+    monkeypatch.setattr(sr.storage, "download_file", lambda b, n: store[n])
+    monkeypatch.setattr(sr.storage, "upload_file", lambda b, n, data, ct: store.__setitem__(n, data))
+    scan = sr.scan_extracts(tid, ["KUNNR=0000009001"], rewrite=True)  # the number it has in the target
+    assert scan["rows"] == 1 and scan["complete"]
+    left = pq.read_table(io.BytesIO(store[name])).column("KNA1.KUNNR").to_pylist()
+    assert left == ["0000000002", "0000000003"]
+    scan = sr.scan_extracts(tid, ["KUNNR=0000000002"], rewrite=True)  # also by its source key, as before
+    assert scan["rows"] == 1
+    assert pq.read_table(io.BytesIO(store[name])).column("KNA1.KUNNR").to_pylist() == ["0000000003"]

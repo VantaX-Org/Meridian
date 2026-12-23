@@ -25,7 +25,7 @@ beforeEach(() => {
   m.coll.mockResolvedValue({ items: [collision("100201"), collision("100203", { needs_decision: true, evidence: "none", fields_compared: 1, proposed_target_key: null, strategy: null }), collision("100200", { class: "same_object", evidence: "golden_cluster" })], next: null });
   m.rules.mockResolvedValue({ items: [rule("mr-1"), rule("mr-2", { strategy: "keep", params: {}, status: "confirmed", decided_by_label: "Aisha Dlamini" })] });
   m.ovr.mockResolvedValue({ items: [{ id: "mo-1", object: "material", source_system_id: "s", source_key: "100205", action: "map_to_existing", target_key: "100999", origin: "forecast", status: "proposed", note: null, decided_by_label: null }], next: null });
-  m.decideR.mockResolvedValue({ updated: 1, skipped: [] }); m.decideO.mockResolvedValue({ updated: 1, skipped: [] }); m.putO.mockResolvedValue({}); m.seg.mockResolvedValue({ tables: [], items: [{ key: "100200", table: "MARC", side: "both" }], next: null });
+  m.decideR.mockResolvedValue({ updated: 1, skipped: [] }); m.decideO.mockResolvedValue({ updated: 1, skipped: [] }); m.putO.mockResolvedValue({}); m.seg.mockResolvedValue({ tables: [{ table: "MARC", both: 10, source_only: 2, target_only: 3, fields: [{ field: "MARC.DISMM", differing: 4 }], comparable: true, reason: null }, { table: "MBEW", both: 0, source_only: 0, target_only: 0, fields: [], comparable: false, reason: "The plants are valued in different company codes, so valuation data is not compared." }], items: [{ source_system_id: "s", key: ["100200"], side: "both", fields_differing: 0 }], next: null });
 });
 afterEach(() => { undo(); vi.clearAllMocks(); });
 const mount = (ui: React.ReactElement) => renderWithQuery(<AletheiaProvider><ToastHost><SheetHost sheets={SHEETS} closeLabel="Close">{ui}</SheetHost></ToastHost></AletheiaProvider>);
@@ -105,7 +105,7 @@ describe("RangesTab", () => {
     expect(screen.getByText("Ranges both sides draw from")).toBeTruthy();
   });
   it("says no range was read, with a link to the configuration sync", async () => {
-    m.run.mockResolvedValue(run({ ranges: { items: [], shared: [] } }));
+    m.run.mockResolvedValue(run({ ranges: [] }));
     mount(<RangesTab runId="kr-1" onRun={vi.fn()} configHref="/systems" />);
     expect(await screen.findByText("No number range was read for this system. Read its configuration first.")).toBeTruthy();
     expect(screen.getByRole("link", { name: "Open the configuration sync" }).getAttribute("href")).toBe("/systems");
@@ -157,19 +157,19 @@ describe("MappingTab", () => {
 });
 
 describe("SegmentsTab", () => {
-  it("shows the plant valuation line and counts, and lists keys of a picked table", async () => {
+  it("shows why valuation is not compared, the counts, and lists keys of a picked table", async () => {
     mount(<SegmentsTab runId="kr-1" onRun={vi.fn()} />);
-    expect(await screen.findByText("The two plants are valued in different company codes, so valuation data is not compared")).toBeTruthy();
+    expect(await screen.findByText("The plants are valued in different company codes, so valuation data is not compared.")).toBeTruthy();
     expect(screen.getByText("MARC.DISMM (4)")).toBeTruthy();
     fireEvent.click(screen.getByText("MARC"));
     expect(await screen.findByText("100200")).toBeTruthy();
   });
   it("says no segment was compared when empty, and retries on error", async () => {
-    m.run.mockResolvedValueOnce(run({ segments: { tables: [] } }));
+    m.seg.mockResolvedValueOnce({ tables: [], items: [], next: null });
     const a = mount(<SegmentsTab runId="kr-1" onRun={vi.fn()} />);
     expect(await screen.findByText("No segment was compared")).toBeTruthy();
     a.unmount();
-    m.run.mockRejectedValueOnce(new Error("down"));
+    m.seg.mockRejectedValueOnce(new Error("down"));
     mount(<SegmentsTab runId="kr-1" onRun={vi.fn()} />);
     fireEvent.click(await screen.findByRole("button", { name: "Try again" }));
     expect(await screen.findByText("MARC")).toBeTruthy();

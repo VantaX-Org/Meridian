@@ -41,19 +41,19 @@ export function SummaryTab({ runId, onRun }: { runId?: string; onRun: () => void
       {rows.map(([obj, s]) => (
         <Card key={obj} title={objectName(obj)}>
           <dl className="mx-tiles">
-            <StatTile label={t("Keys compared")} value={whole(s.compared)} />
+            <StatTile label={t("Keys compared")} value={whole(s.keys)} />
             <StatTile label={t("Free")} value={whole(s.free)} note={t("No clash in the target")} />
             <StatTile label={t("Same object")} value={whole(s.same_object)} note={t("Held in both systems")} />
             <StatTile label={t("Different object under one number")} value={whole(s.different_object)} note={s.needs_decision ? t("{n} need a decision", { n: whole(s.needs_decision) }) : undefined} />
             <StatTile label={t("Same object under another number")} value={whole(s.duplicate_of)} />
-            <StatTile label={t("Outside the target ranges")} value={whole(s.outside_all)} />
-            <StatTile label={t("Reached by the target counter later")} value={whole(s.in_internal_ahead)} />
+            <StatTile label={t("Outside the target ranges")} value={whole(s.range_state?.outside_all ?? 0)} />
+            <StatTile label={t("Reached by the target counter later")} value={whole(s.range_state?.in_internal_ahead ?? 0)} />
           </dl>
           {obj === "material" && s.base_unit_differs ? <p role="status">{t("Base unit differs on {n} materials held in both", { n: whole(s.base_unit_differs) })}</p> : null}
         </Card>
       ))}
-      {cov?.tables_missing.length ? <p className="mx-muted">{t("Not read: {tables}", { tables: cov.tables_missing.join(", ") })}</p> : null}
-      {cov?.ranges_unresolved.length ? <p className="mx-muted">{t("Number ranges not resolved for {groups}", { groups: cov.ranges_unresolved.join(", ") })}</p> : null}
+      {cov?.tables_missing?.length ? <p className="mx-muted">{t("Not read: {tables}", { tables: [...new Set(cov.tables_missing.map((m) => m.table))].join(", ") })}</p> : null}
+      {cov?.ranges_unresolved?.length ? <p className="mx-muted">{t("Number ranges not resolved for {groups}", { groups: [...new Set(cov.ranges_unresolved.map((m) => `${m.object}:${m.group_value || "*"}`))].join(", ") })}</p> : null}
     </div>
   );
 }
@@ -106,20 +106,20 @@ export function RangesTab({ runId, onRun, configHref }: { runId?: string; onRun:
   if (!runId) return <NotRun onRun={onRun} can={can("analyse")} />;
   if (q.isPending) return <Skeleton lines={5} label={t("Loading the number ranges")} />;
   if (q.isError || !q.data) return partError(() => void q.refetch());
-  const items = q.data.ranges?.items ?? [];
+  const items = q.data.ranges ?? [];
   if (!items.length) return <EmptyState heading={t("No number range was read for this system. Read its configuration first.")} action={<Button variant="secondary" href={configHref}>{t("Open the configuration sync")}</Button>} />;
-  const shared = q.data.ranges?.shared ?? [];
+  const shared = items.flatMap((r) => r.overlaps.map((o) => ({ object: r.object, from: String(o.from), to: String(o.to) })));
   return (
     <div className="mx-col">
-      <DataTable<RangeRow> label={t("Target number ranges")} rows={items} rowKey={(r) => `${r.object}:${r.NRRANGENR}`} height={320}
+      <DataTable<RangeRow> label={t("Target number ranges")} rows={items} rowKey={(r) => `${r.object}:${r.NRRANGENR}:${r.EXTERNIND ?? ""}:${r.FROMNUMBER}`} height={320}
         columns={[
           { key: "o", label: t("Object"), sort: (r) => r.object, render: (r) => objectName(r.object) },
           { key: "r", label: t("Range"), render: (r) => <code className="mx-code">{r.NRRANGENR}</code> },
           { key: "x", label: t("Kind"), render: (r) => (r.EXTERNIND ? t("External") : t("Internal")) },
           { key: "f", label: t("From"), render: (r) => <code className="mx-code">{r.FROMNUMBER.replace(/^0+(?=\d)/, "")}</code> },
           { key: "to", label: t("To"), render: (r) => <code className="mx-code">{r.TONUMBER.replace(/^0+(?=\d)/, "")}</code> },
-          { key: "i", label: t("Issued to"), render: (r) => <code className="mx-code">{r.issued_to.replace(/^0+(?=\d)/, "")}</code> },
-          { key: "l", label: t("Left"), align: "end", sort: (r) => r.left, render: (r) => whole(r.left) },
+          { key: "i", label: t("Issued to"), render: (r) => <code className="mx-code">{String(r.issued_to ?? "").replace(/^0+(?=\d)/, "")}</code> },
+          { key: "l", label: t("Left"), align: "end", sort: (r) => r.left ?? 0, render: (r) => (r.left == null ? "" : whole(r.left)) },
           { key: "rt", label: t("Per month"), align: "end", render: (r) => (r.rate == null ? t("No date to forecast from") : <span>{whole(r.rate)}<span className="mx-muted">{r.rate_basis === "nriv_delta" ? t(", from the counter") : t(", from creation dates")}</span></span>) },
           { key: "m", label: t("Months left now"), render: (r) => monthsBadge(r.months_left, r.rate) },
           { key: "ma", label: t("After the merge"), render: (r) => monthsBadge(r.months_left_after, r.rate) },
@@ -212,31 +212,30 @@ export function MappingTab({ scenario, validation, onRun, hasRun }: { scenario: 
 /** Per segment table: keys on both sides, one side only, and the fields that differ most. */
 export function SegmentsTab({ runId, onRun }: { runId?: string; onRun: () => void }) {
   const can = useCan();
-  const q = useRun(runId);
   const [table, setTable] = useState<string | null>(null);
+  const tabs = useQ(["key-segment-tables", runId ?? ""], () => getSegments(runId ?? "", { limit: 1 }), Boolean(runId));
   const keys = useQ(["key-segment-keys", runId ?? "", table ?? ""], () => getSegments(runId ?? "", { table: table ?? undefined, limit: 200 }), Boolean(runId && table));
   if (!runId) return <NotRun onRun={onRun} can={can("analyse")} />;
-  if (q.isPending) return <Skeleton lines={5} label={t("Loading the segments")} />;
-  if (q.isError || !q.data) return partError(() => void q.refetch());
-  const seg = q.data.segments;
-  if (!seg?.tables.length) return <EmptyState heading={t("No segment was compared")} body={t("Segments are compared for company code and plant merges.")} />;
+  if (tabs.isPending) return <Skeleton lines={5} label={t("Loading the segments")} />;
+  if (tabs.isError || !tabs.data) return partError(() => void tabs.refetch());
+  const tables = tabs.data.tables;
+  if (!tables.length) return <EmptyState heading={t("No segment was compared")} body={t("Segments are compared for company code and plant merges.")} />;
   return (
     <div className="mx-col">
-      {seg.shared_valuation === false ? <p role="status">{t("The two plants are valued in different company codes, so valuation data is not compared")}</p> : null}
-      <DataTable<SegmentRow> label={t("Segments")} rows={seg.tables} rowKey={(r) => r.table} height={260} selected={table} onSelect={(r) => setTable(r.table)}
+      <DataTable<SegmentRow> label={t("Segments")} rows={tables} rowKey={(r) => `${r.object ?? ""}:${r.source_system_id ?? ""}:${r.table}`} height={260} selected={table} onSelect={(r) => setTable(r.table)}
         columns={[
           { key: "t", label: t("Table"), render: (r) => <FieldChip code={r.table} description="" /> },
           { key: "b", label: t("On both sides"), align: "end", render: (r) => (r.comparable ? whole(r.both) : "") },
           { key: "s", label: t("Source only"), align: "end", render: (r) => (r.comparable ? whole(r.source_only) : "") },
           { key: "g", label: t("Target only"), align: "end", render: (r) => (r.comparable ? whole(r.target_only) : "") },
-          { key: "f", label: t("Fields that differ most"), render: (r) => (r.comparable ? r.fields.slice(0, 3).map((f) => `${f.field} (${whole(f.differing)})`).join(", ") : t("Not compared")) },
+          { key: "f", label: t("Fields that differ most"), render: (r) => (r.comparable ? r.fields.slice(0, 3).map((f) => `${f.field} (${whole(f.differing)})`).join(", ") : r.reason ?? t("Not compared")) },
         ]} />
       {table ? (
         keys.isPending ? <Skeleton lines={3} label={t("Loading the keys")} />
           : keys.isError || !keys.data ? partError(() => void keys.refetch())
           : keys.data.items.length === 0 ? <EmptyState heading={t("No key to list")} />
-          : <DataTable label={t("Keys of {table}", { table })} rows={keys.data.items} rowKey={(k) => `${k.table}:${k.side}:${k.key}`} height={200}
-              columns={[{ key: "k", label: t("Key"), render: (k) => <code className="mx-code">{k.key}</code> }, { key: "s", label: t("Side"), render: (k) => (k.side === "both" ? t("Both") : k.side === "source" ? t("Source only") : t("Target only")) }]} />
+          : <DataTable label={t("Keys of {table}", { table })} rows={keys.data.items} rowKey={(k) => `${k.source_system_id}:${k.side}:${k.key.join("|")}`} height={200}
+              columns={[{ key: "k", label: t("Key"), render: (k) => <code className="mx-code">{k.key.join(" / ")}</code> }, { key: "s", label: t("Side"), render: (k) => (k.side === "both" ? t("Both") : k.side === "source" ? t("Source only") : t("Target only")) }]} />
       ) : null}
     </div>
   );

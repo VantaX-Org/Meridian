@@ -128,7 +128,7 @@ _AUTO_AUDIT_SQL = """
     WITH changed AS ({update}
         RETURNING cq.id, cq.rule_id, cq.record_key, cq.object_type, cq.record_data_before, cq.record_data_after)
     INSERT INTO cleaning_audit (id, tenant_id, queue_id, rule_id, action, actor_name, record_key, object_type,
-                                data_before, data_after, metadata, created_at)
+                                data_before, data_after, metadata_, created_at)
     SELECT gen_random_uuid(), CAST(:tid AS uuid), id, rule_id, '{action}', 'system:scheduler', record_key, object_type,
            record_data_before, record_data_after, '{{}}'::jsonb, now()
       FROM changed

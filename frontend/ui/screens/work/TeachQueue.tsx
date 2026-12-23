@@ -82,7 +82,7 @@ export function TeachQueue() {
           { key: "obj", label: t("Object"), sort: (r) => r.module, render: (r) => labelText(r.module) },
           { key: "rec", label: t("Record"), sort: (r) => r.record_key, render: (r) => <code className="mx-code">{r.record_key}</code> },
           { key: "why", label: t("Why it was chosen"), sort: (r) => r.reason, render: why },
-          { key: "val", label: t("Judged values"), render: (r) => Object.entries(r.field_values).map(([f, v]) => `${f}: ${v ?? t("Blank")}`).join(", ") },
+          { key: "val", label: t("Judged values"), render: (r) => Object.entries(r.field_values ?? {}).map(([f, v]) => `${f}: ${v ?? t("Blank")}`).join(", ") },
           { key: "fix", label: "", render: (r) => <Button variant="ghost" title={t("Open the record to fix it")} onClick={() => sheet.open("record", { module: r.module, recordKey: r.record_key })}>{t("Fix it")}</Button> },
         ]} />
     );
