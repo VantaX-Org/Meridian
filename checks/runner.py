@@ -600,6 +600,8 @@ def run_rule(rule: dict, frames: TableFrames, reference_values: dict[str, set[st
         if norm is not None and isinstance(check, CrossFieldCheck):
             check.typed_cache = norm  # typed columns reused by later rules with the same rows
         result = check.run(scoped, key_cols=key_cols, grain=grain)
+        if (cap := rule.get("_capture")) is not None:  # failing_sample / build_tests ask for the frame behind the result
+            cap.update(check=check, scoped=scoped, frame=frame, key_cols=key_cols, grain=grain)
         if result is not None and excluded:
             result.details["population_excluded"] = excluded
         if result is not None:
@@ -625,6 +627,50 @@ def run_rule(rule: dict, frames: TableFrames, reference_values: dict[str, set[st
     except Exception as e:
         logger.error(f"Exception in check {rule.get('id')}: {e}", exc_info=True)
         return rule, check_cls(rule)._error(frames.flat if frames.flat is not None else pd.DataFrame(), str(e))
+
+
+def failing_sample(rule: dict, frames: TableFrames, refs: dict | None, n: int, seed: int) -> dict:
+    """A uniform random sample of the records ``rule`` fails (Phase 2 wave 5, precision gate).
+
+    Runs the rule exactly as ``run_rule`` does, then draws ``min(n, hits)`` of the check's own failing positions with
+    ``numpy.random.default_rng(seed)``. The 100,000 cap on kept keys does not apply, so the draw is uniform over every
+    failing record. Keys and masked values are built for the drawn rows only. Same frames and seed, same sample."""
+    import numpy as np
+
+    from checks.base import _dedupe_evaluation, find_id_field
+
+    out: dict = {"evaluated": False, "reason": None, "population": 0, "hits": 0, "census": False, "keys": [],
+                 "grain": None, "values": [], "strata": None}
+    cap: dict = {}
+    ruled, result = run_rule({**{k: v for k, v in rule.items() if k != "auto_fix"}, "_capture": cap}, frames, refs)
+    if result is None or "check" not in cap:
+        out["reason"] = str(ruled.get("_skip") or "the extraction holds no records for this rule's fields")
+        return out
+    if result.error:
+        out["reason"] = str(result.error)
+        return out
+    check, scoped, ev = cap["check"], cap["scoped"], cap["check"].evaluation
+    if rule.get("dedupe_on") and all(c in scoped.columns for c in rule["dedupe_on"]):
+        ev = _dedupe_evaluation(scoped, ev, rule["dedupe_on"])
+    pos = np.flatnonzero(ev.failing.to_numpy())
+    hits = int(len(pos))
+    pick = pos if hits <= n else np.sort(np.random.default_rng(seed).choice(pos, size=n, replace=False))
+    rows = scoped.iloc[pick]
+    keys = [c for c in (result.details.get("record_key_fields") or []) if c in scoped.columns]
+    if not keys and len(scoped.columns):
+        keys = [find_id_field(scoped)]  # the same fallback as BaseCheck._result
+    shown = [c for c in dict.fromkeys(keys + check.columns()) if c in rows.columns]
+    table = (rule.get("field") or (rule.get("fields") or [""])[0]).partition(".")[0]
+    strata = None
+    for col in (f"{table}.BUKRS", f"{table}.WERKS"):
+        if col in scoped.columns and hits:
+            strata = {"field": col, "groups_total": int(scoped[col].iloc[pos].nunique()),
+                      "groups_in_sample": int(rows[col].nunique())}
+            break
+    out.update(evaluated=True, population=int(ev.population.sum()), hits=hits, census=hits <= n,
+               keys=[str(k) for k in record_keys(rows, keys)] if hits else [], grain=cap.get("grain"),
+               values=failing_values(rows, shown) if hits else [], strata=strata)
+    return out
 
 
 def _unmaintained(rule: dict, result: "CheckResult | None") -> bool:

@@ -183,9 +183,10 @@ def mined_values(body: dict) -> tuple[list[str], list[str]]:
 
 
 def review(p: dict, dictionary: Any, profiles: dict[tuple[str, str], dict], live: dict[str, list[dict]],
-           baseline: dict[str, list[dict]]) -> dict:
+           baseline: dict[str, list[dict]], gate: dict | None = None) -> dict:
     """The review of one proposal row (``id, kind, determinant, field, body, confidence, support_rows, violations,
-    sample_keys, ...``); ``profiles`` maps (table, field) to the version's field statistics."""
+    sample_keys, ...``); ``profiles`` maps (table, field) to the version's field statistics. ``gate``, when given, is the
+    proposal's sample review (api/services/rule_gate.py); it comes back under ``precision``."""
     kind, body = p.get("kind") or "", p.get("body") or {}
     det_col, dep_col = p.get("determinant"), p.get("field")
     dt, dn = split(det_col)
@@ -207,4 +208,6 @@ def review(p: dict, dictionary: Any, profiles: dict[tuple[str, str], dict], live
         "determinant_out_of_dictionary": out_of_dictionary(det_vals, det_fld, live, baseline) if det_vals else None,
         "redundant": is_red, "redundant_reason": why,
         "sample_keys": [k if isinstance(k, dict) else {"key": str(k)} for k in keys][:10],
+        "precision": None if not gate else {k: gate.get(k) for k in (
+            "status", "precision", "precision_low", "sample_size", "correct", "wrong")} | {"review_id": gate.get("id")},
     }
