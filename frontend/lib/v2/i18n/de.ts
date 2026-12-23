@@ -19946,6 +19946,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "engine build changed": "Engine-Version geändert",
   "records erased since": "Datensätze seither gelöscht",
   "rules predate tracking": "Regeln stammen aus der Zeit vor der Erfassung",
+  "shared rule files changed": "gemeinsame Regeldateien geändert",
   "today's rules": "heutige Regeln",
   "{a} findings new, {b} gone, {c} records new, {d} gone": "{a} Befunde neu, {b} entfallen, {c} Datensätze neu, {d} entfallen",
   "Identical to the original run": "Identisch mit dem ursprünglichen Lauf",

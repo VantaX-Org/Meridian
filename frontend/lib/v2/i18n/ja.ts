@@ -19946,6 +19946,7 @@ export const ja: Readonly<Record<MessageKey, string>> = {
   "engine build changed": "エンジンのビルドが変わりました",
   "records erased since": "その後レコードが消去されました",
   "rules predate tracking": "ルールが記録開始前のものです",
+  "shared rule files changed": "共有ルールファイルが変わりました",
   "today's rules": "現在のルール",
   "{a} findings new, {b} gone, {c} records new, {d} gone": "検出 新規{a}件、消失{b}件、レコード 新規{c}件、消失{d}件",
   "Identical to the original run": "元の実行と同一",

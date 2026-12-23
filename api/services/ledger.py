@@ -138,7 +138,8 @@ def as_of(session, tenant_id: str, scope: str, ledger_seq: int) -> Iterator[dict
     identity and ``input_hash`` the keyed hash, both bytes."""
     res = session.connection().execution_options(stream_results=True).execute(text("""
         SELECT DISTINCT ON (check_id, key_hash) check_id, key_hash, record_key, module, grain, decision, origin,
-               input_hash, snapshot_version_id, rule_hash, ledger_seq, issue_id, decided_at
+               input_hash, snapshot_version_id, rule_hash, ledger_seq, issue_id, decided_at, actor_label,
+               approver_label
           FROM decision_ledger
          WHERE tenant_id = CAST(:t AS uuid) AND scope = :s AND ledger_seq <= :q
          ORDER BY check_id, key_hash, ledger_seq DESC"""), {"t": str(tenant_id), "s": scope, "q": int(ledger_seq)})

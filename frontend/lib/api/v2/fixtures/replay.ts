@@ -1,5 +1,5 @@
 /** Snapshot manifest, replay and source guard fixtures, shaped like api/routes/snapshots.py, replays.py and source_guard.py. */
-import type { Replay, ReplayDiffItem, ReplayRequest, SnapshotManifest, SourceGuardRun } from "../replay";
+import type { Replay, ReplayDiffItem, ReplayDiffLine, ReplayRequest, SnapshotManifest, SourceGuardRun } from "../replay";
 
 export const NONE_REPLAY = Symbol("not a replay path");
 
@@ -31,6 +31,9 @@ export const resetReplayFixture = () => { replays = seed(); serial = 2; };
 
 const GUARD: SourceGuardRun = { version_id: "b0600000-0000-4000-8000-000000000006", baseline_version_id: "b0500000-0000-4000-8000-000000000005", status: "done", decisions_checked: 120, flagged: 2, flagged_named: 1, tables_compared: 9, tables_not_compared: ["EKPO"], changedocs: true, created_at: ago(2) };
 
+const diffItem = (change: ReplayDiffItem["change"], key: string[], line: ReplayDiffLine): ReplayDiffItem =>
+  ({ change, key, original: change === "new" ? null : line, replay: change === "gone" ? null : line });
+
 export function replayRead(path: string, params: Record<string, unknown> = {}): unknown {
   const man = /^\/snapshots\/([^/]+)\/manifest$/.exec(path);
   if (man) { const id = stored(decodeURIComponent(man[1])); return id ? manifest(id) : fail404(); }
@@ -38,8 +41,8 @@ export function replayRead(path: string, params: Record<string, unknown> = {}): 
   const diff = /^\/replays\/([^/]+)\/diff$/.exec(path);
   if (diff) {
     const items: ReplayDiffItem[] = params.kind === "records"
-      ? [{ module: "material_master", check_id: "MM-BUOM-001", record_key: "MATNR=100300", change: params.change as ReplayDiffItem["change"] }]
-      : [{ module: "material_master", check_id: "MM-GRP-002", change: params.change as ReplayDiffItem["change"] }];
+      ? [diffItem(params.change as ReplayDiffItem["change"], ["MM-BUOM-001", "MATNR=100300"], { module: "material_master", check_id: "MM-BUOM-001", record_key: "MATNR=100300" })]
+      : [diffItem(params.change as ReplayDiffItem["change"], ["material_master", "MM-GRP-002"], { module: "material_master", check_id: "MM-GRP-002" })];
     return { items, next: null };
   }
   const one = /^\/replays\/([^/]+)$/.exec(path);
