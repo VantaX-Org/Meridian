@@ -28,7 +28,6 @@ logger = logging.getLogger("meridian.process_evidence")
 router = APIRouter(prefix="/api/v1", tags=["process-evidence"], dependencies=[Depends(licensed_module())])
 
 VIEW = [Depends(require_permission("view", scope=scope_from_path))]
-RUN = [Depends(require_permission("run_process_discovery", scope=scope_from_path))]
 
 
 class Run(BaseModel):
@@ -83,7 +82,8 @@ def _model(run: dict) -> Run:
     return Run(**{k: run.get(k) for k in Run.model_fields if k in run})
 
 
-@router.post("/systems/{system_id}/process-evidence/runs", dependencies=RUN, response_model=Started, status_code=202)
+@router.post("/systems/{system_id}/process-evidence/runs", response_model=Started, status_code=202,
+             dependencies=[Depends(require_permission("run_process_discovery", scope=scope_from_path))])
 async def start_run(system_id: str, request: Request, tenant: Tenant = Depends(get_tenant),
                     db: AsyncSession = Depends(get_db)) -> Started:
     sid = _uuid(system_id, "System")

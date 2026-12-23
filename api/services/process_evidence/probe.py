@@ -82,6 +82,7 @@ def probe_open_items(connector, dictionary, system_type: str, rows: int = 10) ->
     from sap.extraction_plan import EVIDENCE_DATA, WIDE_READ_CELLS
 
     counts: dict[str, Optional[int]] = {}
+    counts_error: Optional[str] = None
     try:
         counts = dict(connector.count_rows(list(OPEN_ITEM_TABLES + ("MARD", "MBEW"))) or {})
     except Exception as e:  # noqa: BLE001
@@ -96,7 +97,7 @@ def probe_open_items(connector, dictionary, system_type: str, rows: int = 10) ->
         entry: dict[str, Any] = {"in_dictionary": t is not None, "category": getattr(t, "category", None),
                                  "source_rows": counts.get(tb)}
         if counts.get(tb):
-            entry["cells"] = counts[tb] * len(cols)
+            entry["cells"] = int(counts[tb] or 0) * len(cols)
             entry["over_cell_limit"] = entry["cells"] > WIDE_READ_CELLS
         try:
             df = connector.read_table(tb, cols[:20], where=None, max_rows=rows) if cols else None

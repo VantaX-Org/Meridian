@@ -85,7 +85,7 @@ def evaluate(session, tenant_id: str, mode: str) -> dict:
     evs = rp.all_evidence(session, tid, pol)
     live, holds = _live(session, tid), _holds(session, tid)
     cur = rule_identity.current(session, tid)
-    out = {"status": "ok", "mode": mode, "opened": 0, "proposed": 0, "shadow": 0, "restored": 0, "notified": 0}
+    out: dict[str, Any] = {"status": "ok", "mode": mode, "opened": 0, "proposed": 0, "shadow": 0, "restored": 0, "notified": 0}
     notify: list[str] = []
 
     def judged(ev: dict) -> bool:
@@ -109,6 +109,7 @@ def evaluate(session, tenant_id: str, mode: str) -> dict:
         else:
             if not (cid in todo and row["state"] == "shadow"):
                 continue
+            assert ev is not None  # a live row that reached here was in todo, so it has evidence
             state, because = verdict(ev)
             session.execute(text("UPDATE rule_demotions SET state = :s, proposed_because = :b, updated_at = now() "
                                  "WHERE id = CAST(:i AS uuid)"), {"s": state, "b": because, "i": row["id"]})
@@ -234,7 +235,7 @@ def _recipients(session, tenant_id: str, check_id: str, module: str) -> list[str
             return sorted(ids)
     from api.services.rbac import has_permission
     return sorted(str(r.id) for r in session.execute(text(
-        "SELECT id, role FROM users WHERE tenant_id = CAST(:t AS uuid) AND is_active")) if
+        "SELECT id, role FROM users WHERE tenant_id = CAST(:t AS uuid) AND is_active"), {"t": tenant_id}) if
         has_permission(r.role, "manage_rules"))
 
 

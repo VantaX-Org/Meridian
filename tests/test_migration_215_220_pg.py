@@ -97,8 +97,8 @@ def test_run_delete_cascades(eng):
         run = _run(c, t, s)
         _seed_aggregates(c, t, s, run)
         c.execute(text("DELETE FROM process_evidence_runs WHERE id = :r"), {"r": run})
-        for table in RUN_TABLES:
-            assert c.execute(text(f"SELECT count(*) FROM {table}")).scalar() == 0, table
+        for table in RUN_TABLES:  # the table owner bypasses RLS, so count this tenant's rows only
+            assert c.execute(text(f"SELECT count(*) FROM {table} WHERE tenant_id = :t"), {"t": t}).scalar() == 0, table
 
 
 def test_no_user_name_column(eng):

@@ -21,7 +21,9 @@ pytestmark = pytest.mark.skipif(not os.getenv("MERIDIAN_TEST_DB_URL"), reason="r
 def world(monkeypatch):
     eng = seed.engine()
     w = seed.seed_tenant(eng)
-    ev = bs.evidence(eng, w)
+    from api.services import blast
+    e = blast.entry("ecc", "vendor", "ap_open_item")  # only payables are read: the other kinds have no row
+    ev = bs.evidence(eng, w, covered=tuple({*e["tables"], *e["amount_tables"]}))
     bs.fake_evidence(monkeypatch, ev, w["tid"])
     vid = str(uuid.uuid4())
     with seed.tenant_conn(eng, w["tid"]) as c:

@@ -632,12 +632,13 @@ def test_tenant_catalogues_seeded_and_kept_in_step(app_engine):
         c.execute(text("INSERT INTO tenants (id, name) VALUES (:a, 'T10')"), {"a": tid})
     with app_eng.begin() as c:
         got = seed_tenant(c, tid)
-    assert got == {"rules": len(rule_catalogue()), "field_mappings": len(standard_fields())} and got["rules"] > 1000
+    assert got == {"rules": len(rule_catalogue()), "field_mappings": len(standard_fields()), "terms": got["terms"]}
+    assert got["rules"] > 1000 and got["terms"] > 0
     with app_eng.begin() as c:
         c.execute(text("SET LOCAL app.tenant_id = :t"), {"t": tid})
         c.execute(text("UPDATE rules SET enabled = false WHERE name LIKE 'AP016:%'"))
     with app_eng.begin() as c:
-        assert seed_tenant(c, tid) == {"rules": 0, "field_mappings": 0}
+        assert seed_tenant(c, tid) == {"rules": 0, "field_mappings": 0, "terms": 0}
         c.execute(text("SET LOCAL app.tenant_id = :t"), {"t": tid})
         assert c.execute(text("SELECT enabled FROM rules WHERE name LIKE 'AP016:%'")).scalar() is False
 

@@ -170,6 +170,8 @@ def test_migration_075_downgrades_cleanly(app_engine):
         assert "role" not in cols and "target_system_id" not in cols
         assert c.execute(text("SELECT 1 FROM pg_constraint WHERE conname = 'uq_transfer_value_mappings'")).scalar()
     _alembic("upgrade", "head")
+    with owner.begin() as c:  # the tables dropped and made again by the round trip need the app role's grants again
+        c.execute(text(f"GRANT ALL ON ALL TABLES IN SCHEMA public TO {_ROLE}"))
 
 
 def _session(app, tid: str):
@@ -285,9 +287,9 @@ def test_propose_scopes_to_the_pair_and_queues_once(app_engine):
     _load(app, tid, src, [("T077K", "KTOKK=0001", {"KTOKK": "0001"})])
     _load(app, tid, tgt, [("T077K", "KTOKK=1", {"KTOKK": "1"})])
     with _session(app, tid) as s:
-        assert propose(s, tid, src) == {"proposed": 1, "skipped": 0, "target": "S4D"}
+        assert propose(s, tid, src) == {"proposed": 1, "skipped": 0, "conflicts": 0, "target": "S4D"}
         s.commit()
-        assert propose(s, tid, src) == {"proposed": 0, "skipped": 1, "target": "S4D"}
+        assert propose(s, tid, src) == {"proposed": 0, "skipped": 1, "conflicts": 0, "target": "S4D"}
         s.commit()
         m = s.execute(text("SELECT target_field, source_value, target_value, status, source_system_id::text, "
                            "target_system_id::text FROM transfer_value_mappings")).fetchone()
@@ -893,7 +895,7 @@ def test_config_pairing_routes(app_engine, monkeypatch):
     cmp_, missing, prop, ctx = _client_run(app, tid, router, calls, monkeypatch)
     assert cmp_.status_code == 200 and cmp_.json()["rows"][0]["status"] == "key_match"
     assert missing.status_code == 404 and missing.json()["detail"] == "System not found"
-    assert prop.json() == {"proposed": 1, "skipped": 0, "target": "S4D"}
+    assert prop.json() == {"proposed": 1, "skipped": 0, "conflicts": 0, "target": "S4D"}
     assert ctx.status_code == 200 and ctx.json()["source"] == []
 
 
@@ -921,7 +923,7 @@ def test_steward_approve_confirms_a_config_match(app_engine):
         try:
             async with async_sessionmaker(aeng, expire_on_commit=False)() as db:
                 await db.execute(text(f"SET app.tenant_id = '{tid}'"))
-                item = SimpleNamespace(item_type="config_value_match", source_id=mid, tenant_id=tid)
+                item = SimpleNamespace(item_type="config_value_match", source_id=mid, tenant_id=tid, ai_recommendation=None)
                 await _apply_source_action(db, item, "approve", None, None)
                 await db.commit()
                 return (await db.execute(text("SELECT status FROM transfer_value_mappings WHERE id = :i"),
@@ -951,7 +953,7 @@ def test_steward_resolve_on_a_missing_mapping_is_409(app_engine):
         try:
             async with async_sessionmaker(aeng, expire_on_commit=False)() as db:
                 await db.execute(text(f"SET app.tenant_id = '{tid}'"))
-                item = SimpleNamespace(item_type="config_value_match", source_id=str(uuid.uuid4()), tenant_id=tid)
+                item = SimpleNamespace(item_type="config_value_match", source_id=str(uuid.uuid4()), tenant_id=tid, ai_recommendation=None)
                 try:
                     await _apply_source_action(db, item, action, None, None)
                 except HTTPException as e:

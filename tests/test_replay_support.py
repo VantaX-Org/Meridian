@@ -207,6 +207,7 @@ def no_celery(monkeypatch) -> list:
 # --- routes ---------------------------------------------------------------------------------------------------
 
 _AUTH_ORIG: dict = {}  # the middleware globals route_app replaces; go() puts them back
+_USERS: dict[str, str] = {}  # every token route_app has been given since go(): a second app must not unseat the first's
 
 
 def route_app(eng, tid: str, routers: list, users: dict[str, str]):
@@ -233,8 +234,9 @@ def route_app(eng, tid: str, routers: list, users: dict[str, str]):
     api.dependency_overrides[get_tenant] = lambda: Tenant(uuid.UUID(tid), "T", [])
     _AUTH_ORIG.update({k: getattr(local_auth, k) for k in ("_load_jwt_secret", "decode_access_token") if k not in _AUTH_ORIG})
     local_auth._load_jwt_secret = lambda: "test-secret"
+    _USERS.update(users)
     local_auth.decode_access_token = lambda token, secret: (
-        {"sub": token, "email": f"{users[token]}@example.test"} if token in users else None)
+        {"sub": token, "email": f"{_USERS[token]}@example.test"} if token in _USERS else None)
     return api, aeng
 
 
@@ -256,3 +258,4 @@ def go(coro, aeng):
         for k, v in _AUTH_ORIG.items():
             setattr(local_auth, k, v)
         _AUTH_ORIG.clear()
+        _USERS.clear()

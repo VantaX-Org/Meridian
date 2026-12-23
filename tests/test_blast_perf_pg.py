@@ -51,7 +51,7 @@ def test_five_thousand_records_one_assessment(world):
         took = time.monotonic() - t0
         s.commit()
     assert a["records"] == N and a["level"] == "second_approver"
-    assert sum(int(r["documents"] or 0) for r in a["risks"]) == 2 * WITH_DOCS
+    assert sum(int(r["documents"] or 0) for r in a["risks"]) == 2 * (WITH_DOCS // 2)  # the rule fires on the merged records only: half of them, two documents each
     assert took < 30, took
     # totals are read per object in one statement, not per record: a few dozen statements, never thousands
     assert len(queries) < 60, len(queries)

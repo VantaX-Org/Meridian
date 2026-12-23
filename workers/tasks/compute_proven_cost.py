@@ -50,6 +50,8 @@ def compute_exposure(session: Session, version_id: str, tenant_id: str, system_i
     if not rows:
         return {}
     run = pe.current(session, tenant_id, str(system_id))
+    if run is None:
+        return {}
     con = duckdb.connect()
     try:
         for r in rows:

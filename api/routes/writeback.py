@@ -340,7 +340,7 @@ class PendingApproval(BaseModel):
     blast: Optional[dict] = None       # open documents of the records it touches (api/services/blast.py)
 
 
-async def _blasts(db: AsyncSession, tenant_id: str, ids: list) -> dict[str, dict]:
+async def _blasts(db: AsyncSession, tenant_id: str, ids: list) -> dict[str, dict | None]:
     if not ids:
         return {}
     from api.services import blast

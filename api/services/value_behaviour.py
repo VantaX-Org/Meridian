@@ -17,7 +17,7 @@ logger = logging.getLogger(__name__)
 
 MIN_ATTRIBUTES = 5
 TOP_SHARES = 5
-FLOW_OF = {  # profile flow -> (item table, header table, item key, header key, value column, followers)
+FLOW_OF: dict[str, Any] = {  # profile flow -> (item table, header table, item key, header key, value column, followers)
     "sales": ("VBAP", "VBAK", ("VBELN", "POSNR"), "VBELN", ("VBAK", "AUART"),
               {"delivered": ("LIPS", ("VGBEL", "VGPOS"), None), "billed": ("VBRP", ("AUBEL", "AUPOS"), None)}),
     "sales_item": ("VBAP", "VBAK", ("VBELN", "POSNR"), "VBELN", ("VBAP", "PSTYV"),
@@ -96,7 +96,8 @@ def _norm(v: Any) -> str:
 def configured_detail(a: dict, b: dict, skip: set[str]) -> tuple[float, int, list[str], list[str]]:
     """(score, attributes compared, names that agree, names that differ) over the attributes present on both sides."""
     skip = {s.upper() for s in skip}
-    agree, differ = [], []
+    agree: list[str] = []
+    differ: list[str] = []
     for k in sorted(set(a) & set(b)):
         if k.upper() in skip:
             continue
