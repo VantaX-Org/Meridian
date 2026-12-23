@@ -64,6 +64,7 @@ class TableChange:
     deleted: int | None = None
     unchanged: int | None = None
     duration_s: float | None = None
+    method: str | None = None  # 'hash' (row hashes in Postgres), 'columnar' (DuckDB between two snapshots) or None
 
     @property
     def changed(self) -> int | None:
@@ -151,6 +152,7 @@ def track_table(session, tenant_id: str, version_id: str, module: str, table: st
         previous = previous_hashes(session, tenant_id, module, table)
         change.inserted, change.updated, change.deleted, change.unchanged = diff(previous, current)
         keys = diff_keys(previous, current) if key_cols else None  # positional keys ("row:N") name no record
+        change.method = "hash"
     store_hashes(session, tenant_id, version_id, module, table, current)
     return change, keys
 
@@ -159,10 +161,117 @@ def record_changes(session, tenant_id: str, version_id: str, changes: list[Table
     for c in changes:
         session.execute(text("""
             INSERT INTO extraction_changes (tenant_id, version_id, table_name, mode, rows_read, rows_total, inserted,
-                                            updated, deleted, unchanged, duration_s)
-            VALUES (:t, CAST(:v AS uuid), :tbl, :mode, :read, :total, :ins, :upd, :del, :same, :dur)
+                                            updated, deleted, unchanged, duration_s, method)
+            VALUES (:t, CAST(:v AS uuid), :tbl, :mode, :read, :total, :ins, :upd, :del, :same, :dur, :method)
             ON CONFLICT (version_id, table_name) DO UPDATE SET mode = EXCLUDED.mode, rows_read = EXCLUDED.rows_read,
                 rows_total = EXCLUDED.rows_total, inserted = EXCLUDED.inserted, updated = EXCLUDED.updated,
-                deleted = EXCLUDED.deleted, unchanged = EXCLUDED.unchanged, duration_s = EXCLUDED.duration_s"""),
+                deleted = EXCLUDED.deleted, unchanged = EXCLUDED.unchanged, duration_s = EXCLUDED.duration_s,
+                method = EXCLUDED.method"""),
             {"t": tenant_id, "v": version_id, "tbl": c.table, "mode": c.mode, "read": c.rows_read, "total": c.rows_total,
-             "ins": c.inserted, "upd": c.updated, "del": c.deleted, "same": c.unchanged, "dur": c.duration_s})
+             "ins": c.inserted, "upd": c.updated, "del": c.deleted, "same": c.unchanged, "dur": c.duration_s,
+             "method": c.method})
+
+
+# ── columnar delta for tables above HASH_ROW_LIMIT (docs/phase2/W5-scale-aletheia-spec.md section 7.1) ────────────
+
+_US = "chr(31)"
+
+
+def connect_slot():
+    """``columnar.connect`` holding a DuckDB slot once the scale step adds the ``slot`` argument (spec 13.3); until
+    then a plain connection."""
+    import inspect
+
+    from api.services import columnar
+
+    return columnar.connect(**({"slot": True} if "slot" in inspect.signature(columnar.connect).parameters else {}))
+
+
+def _q(ident: str) -> str:
+    return '"' + ident.replace('"', '""') + '"'
+
+
+def _digest_sql(cols: list[str], have: set[str]) -> str:
+    """md5 over the non-key columns joined with U+001F; a column the side lacks reads as blank."""
+    parts = [f"coalesce(CAST({_q(c)} AS VARCHAR), '')" if c in have else "''" for c in cols]
+    return f"md5(concat_ws({_US}, {', '.join(parts)}))" if parts else "md5('')"
+
+
+def _side_sql(view: str, keys: list[str], cols: list[str], have: set[str]) -> str:
+    """One row per record key (a duplicate key keeps the greatest digest), with the bare key fields."""
+    rk = " || '|' || ".join(f"'{k.rpartition('.')[2]}=' || trim(coalesce(CAST({_q(k)} AS VARCHAR), ''))" for k in keys)
+    kcols = ", ".join(f"any_value(trim(coalesce(CAST({_q(k)} AS VARCHAR), ''))) AS k{i}" for i, k in enumerate(keys))
+    return (f"SELECT rk, {kcols}, max(h) AS h FROM (SELECT {rk} AS rk, "
+            + ", ".join(f"{_q(k)}" for k in keys) + f", {_digest_sql(cols, have)} AS h FROM {_q(view)}) GROUP BY rk")
+
+
+def diff_columnar(session, tenant_id: str, version_id: str, baseline_version_id: str, table: str,
+                  key_fields: list[str], *, new_object_key: str) -> dict:
+    """The change set of a table too large for the Postgres hash comparison, computed in DuckDB between the baseline's
+    sealed table and the object just stored for this version (not in the manifest yet: the seal comes after, and it
+    cannot add objects later). Returns ``{inserted, updated, deleted, object, reason}``; ``object`` is the delta set
+    (exactly the Wave 1 schema, uploaded, described) for the caller to append to what it seals. ``inserted`` is None and
+    ``object`` None, with a ``reason``, when the table was not compared. The digest is an md5 of the non-key columns,
+    not the 16-hex row hash of ``record_hashes``; ``extraction_changes.method`` says which was used."""
+    import pyarrow as pa
+    import pyarrow.dataset as ds
+    import pyarrow.parquet as pq
+
+    from api.config import settings
+    from api.services import columnar, snapshot_store, suppression
+    from api.services.storage import upload_file
+
+    none = {"inserted": None, "updated": None, "deleted": None, "object": None}
+    if not settings.delta_columnar:
+        return {**none, "reason": "columnar comparison is turned off"}
+    if not key_fields:
+        return {**none, "reason": "the table has no key"}
+    keys = [k if "." in k else f"{table}.{k}" for k in key_fields]
+    fs = columnar.filesystem()
+    bucket_key = f"{settings.minio_bucket_uploads}/{new_object_key}"
+    new = ds.dataset(bucket_key, format="parquet", filesystem=fs)
+    rows = new.count_rows()
+    if rows > settings.delta_columnar_max_rows:
+        return {**none, "reason": f"{rows:,} rows is above the columnar ceiling"}
+    out_key = f"{snapshot_store.delta_prefix(tenant_id, version_id)}{_parquet_name(table)}"
+    with connect_slot() as con:
+        try:
+            columnar.table_view(con, session, tenant_id, baseline_version_id, table, view="d_base")
+        except LookupError:
+            return {**none, "reason": "the baseline has no sealed copy of the table"}
+        con.register("d_new", new)
+        have_n = {d[0] for d in con.execute('SELECT * FROM "d_new" LIMIT 0').description}
+        have_b = {d[0] for d in con.execute('SELECT * FROM "d_base" LIMIT 0').description}
+        if not set(keys) <= have_n & have_b:
+            return {**none, "reason": "a key column is missing from one of the two versions"}
+        cols = sorted((have_n & have_b) - set(keys))  # a column on one side only is a schema change, not a record change
+        sql = (f"SELECT coalesce(n.rk, b.rk) AS record_key, "
+               + ", ".join(f"coalesce(n.k{i}, b.k{i}) AS k{i}" for i in range(len(keys)))
+               + ", CASE WHEN b.rk IS NULL THEN 'I' WHEN n.rk IS NULL THEN 'D' ELSE 'U' END AS op, "
+                 "coalesce(b.h, '') AS hash_before, coalesce(n.h, '') AS hash_after "
+               f"FROM ({_side_sql('d_new', keys, cols, have_n)}) n FULL OUTER JOIN "
+               f"({_side_sql('d_base', keys, cols, have_b)}) b ON n.rk = b.rk "
+               "WHERE b.rk IS NULL OR n.rk IS NULL OR b.h <> n.h ORDER BY record_key")
+        names = [k.rpartition(".")[2] for k in keys] + ["record_key", "op", "hash_before", "hash_after"]
+        order = [f"k{i}" for i in range(len(keys))] + ["record_key", "op", "hash_before", "hash_after"]
+        schema = pa.schema([(n, pa.large_string()) for n in names])
+        buf = pa.BufferOutputStream()
+        counts = {"I": 0, "U": 0, "D": 0}
+        with pq.ParquetWriter(buf, schema) as w:
+            for batch in columnar.stream(con, sql):
+                t = pa.Table.from_batches([batch]).select(order)
+                for op in t["op"].to_pylist():
+                    counts[op] += 1
+                w.write_table(pa.Table.from_arrays([c.cast(pa.large_string()) for c in t.columns], schema=schema))
+    # ponytail: the delta set (changed rows only) is built in memory; stream to a temp file if one outgrows the worker
+    data, dropped, _ = suppression.filter_parquet(out_key, buf.getvalue().to_pybytes())
+    suppression.record_dropped(tenant_id, dropped)
+    upload_file(settings.minio_bucket_uploads, out_key, data, suppress=False)
+    return {"inserted": counts["I"], "updated": counts["U"], "deleted": counts["D"], "rows": rows,
+            "object": snapshot_store.describe(table, "delta", out_key, data), "reason": None}
+
+
+def _parquet_name(table: str) -> str:
+    from workers.dataset import parquet_name
+
+    return parquet_name(table)
