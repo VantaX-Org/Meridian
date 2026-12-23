@@ -5,7 +5,8 @@ import { labelText, moduleText } from "@/lib/v2/labels";
 import { useQueryClient } from "@tanstack/react-query";
 import { getGlossary, getObjectOwners, populateGlossary } from "@/lib/api/v2/mdm";
 import { t } from "@/lib/v2/i18n";
-import { Button, Card, Chip, Code, DataTable, Field, Search, Select, Split, useToast } from "@/ui/kit";
+import { Button, Card, Chip, Code, DataTable, Field, Search, Select, Split, TabPanel, Tabs, useTab, useToast } from "@/ui/kit";
+import { StandardsView, UnitsView, WordsView } from "./Wording";
 import { Async, Empty, Head, num, useRead, useScreenScope, when } from "./shared";
 import { TermDetail } from "./TermDetail";
 import { roleReason, useCan } from "@/lib/permissions";
@@ -13,7 +14,11 @@ import { roleReason, useCan } from "@/lib/permissions";
 type Term = Awaited<ReturnType<typeof getGlossary>>["terms"][number];
 const DOMAINS = ["material_master", "customer_master", "vendor_master"];
 
+const VIEWS = ["terms", "words", "standards", "units"] as const;
+const viewLabel = (v: (typeof VIEWS)[number]) => (v === "terms" ? t("Business terms") : v === "words" ? t("Description words") : v === "standards" ? t("Description standards") : t("Units"));
+
 export function GlossaryScreen() {
+  const [view, setView] = useTab(VIEWS, "terms");
   const can = useCan();
   const [domain, setDomain] = useState("material_master");
   const [search, setSearch] = useState("");
@@ -37,6 +42,12 @@ export function GlossaryScreen() {
   return (
     <>
       <Head title={t("Glossary")} context={q.data ? `${num(q.data.total)} ${t("terms")}` : undefined} actions={<Button title={can("approve") ? undefined : roleReason("approve")} disabled={!can("approve")} variant="secondary" onClick={populate}>{t("Fill from rule library")}</Button>} />
+      <Tabs idBase="mx-glossary" label={t("Glossary views")} value={view} onChange={(v) => setView(v as (typeof VIEWS)[number])} items={VIEWS.map((v) => ({ id: v, label: viewLabel(v) }))} />
+      <TabPanel idBase="mx-glossary" value={view} className="mx-col">
+      {view === "words" ? <WordsView /> : null}
+      {view === "standards" ? <StandardsView /> : null}
+      {view === "units" ? <UnitsView /> : null}
+      {view === "terms" ? (
       <Split leftLabel={t("Terms")} rightLabel={t("Term detail")}
         left={
           <>
@@ -75,6 +86,8 @@ export function GlossaryScreen() {
             </Card>
           </>
         } />
+      ) : null}
+      </TabPanel>
     </>
   );
 }

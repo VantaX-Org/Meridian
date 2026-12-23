@@ -8,6 +8,7 @@ import { getSentinel, type EngineOffReason, type SentinelBasis, type SentinelVer
 import { useFixture, withFixture } from "@/lib/api/v2/fixture";
 import { createRuleBatch, getFindings, markActed, type AletheiaFinding } from "@/lib/api/v2/insights";
 import { putOwner } from "@/lib/api/v2/mdm";
+import { getConformance } from "@/lib/api/v2/normalisation";
 import { draftTunedVersion } from "@/lib/api/v2/pilot";
 import { getObjectMonitor, type Freshness } from "@/lib/api/v2/run-ops";
 import type { Receipt } from "@/lib/api/v2/types";
@@ -298,5 +299,22 @@ function AssignAction({ f, queryKey }: { f: AletheiaFinding; queryKey: unknown[]
       <Button variant="secondary" title={act.isPending ? t("Working on it, wait for it to finish.") : !who ? t("Pick a person first.") : t("Assign this person to the role.")} disabled={!who || act.isPending} onClick={() => act.mutate()}>{t("Assign")}</Button>
       {act.isError ? <span role="alert" className="mx-muted">{failureText(act.error)}</span> : null}
     </span>
+  );
+}
+
+/** Material only: how many descriptions follow the standard and how many units are in SAP's own codes. Hidden when nothing was measured. */
+export function NormalisationStat({ module }: { module: string }) {
+  const fx = useFixture();
+  const q = useQuery({ queryKey: ["v2", "norm-conformance", fx, module], queryFn: () => getConformance("material"), retry: false, staleTime: 60_000, enabled: module === "material_master" });
+  const d = q.data;
+  if (module !== "material_master" || !d) return null;
+  const share = (a: number, b: number) => (b ? pct1(a / b) : DASH);
+  return (
+    <Card title={t("Wording")}>
+      <dl className="mx-tiles" data-testid="normalisation-stat">
+        {d.description ? <div><dt>{t("Descriptions that follow the standard: {p}", { p: share(d.description.conforming, d.description.total) })}</dt><dd><Button variant="ghost" href={withFixture("/work/clean?group=NORM_DESC", fx)}>{t("Open the proposals")}</Button></dd></div> : null}
+        {d.units ? <div><dt>{t("Units in SAP's own codes: {p}", { p: share(d.units.normalised, d.units.total) })}</dt><dd><Button variant="ghost" href={withFixture("/work/clean?group=NORM_UOM", fx)}>{t("Open the proposals")}</Button></dd></div> : null}
+      </dl>
+    </Card>
   );
 }
