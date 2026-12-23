@@ -566,7 +566,8 @@ def import_with(session, tenant_id: str, doc: dict, actor, *, sections: list[str
             if ch == "same":
                 continue
             lid = _layer_id(session, it["layer"])
-            if _rule_for(session, it["rule_id"]) is None:
+            entry_rule = _rule_for(session, it["rule_id"])
+            if entry_rule is None:
                 unknown.append(it["rule_id"])
                 count("entries", "skipped")
                 continue
@@ -576,7 +577,7 @@ def import_with(session, tenant_id: str, doc: dict, actor, *, sections: list[str
                 continue
             from checks import layers as L
 
-            if L.rule_org_field(rule, get_dictionary("s4hana")) is None:
+            if L.rule_org_field(entry_rule, get_dictionary("s4hana")) is None:
                 refused.append({"section": "entries", "key": key, "why": "The rule's table has no company code, plant or country field."})
                 count("entries", "skipped")
                 continue
@@ -585,8 +586,8 @@ def import_with(session, tenant_id: str, doc: dict, actor, *, sections: list[str
                 continue
             if it["action"] == "body":  # a regional rewrite of a rule is a new rule for that region: gated
                 rv = rule_gate.open_review(session, str(tenant_id), rule_gate.Candidate(
-                    "lifecycle", f"{lid}:{it['rule_id']}", rule.get("module", ""), it["rule_id"],
-                    {**rule, **(it.get("body") or {})}), actor)
+                    "lifecycle", f"{lid}:{it['rule_id']}", entry_rule.get("module", ""), it["rule_id"],
+                    {**entry_rule, **(it.get("body") or {})}), actor)
                 reviews.append({"key": key, "review": (rv or {}).get("id") if isinstance(rv, dict) else rv})
                 count("entries", "reviews")
                 continue
