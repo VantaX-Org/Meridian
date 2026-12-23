@@ -1,0 +1,47 @@
+{% extends "_base.html" %}
+{% block body %}
+{% set s = sim %}
+<p>The runbook of the wave with the duration Meridian predicts from the rehearsals timed so far, against the cutover window. The predicted duration is the median of the timed rehearsals, rescaled to the cutover volume for steps that scale with records; the fast and slow cases are the quartile band of the same rehearsals.</p>
+
+<table class="meta">
+<tr><td class="k">Verdict</td><td>{{ s.verdict }}</td></tr>
+<tr><td class="k">Window</td><td>{{ hm(s.window_seconds) or "Not planned" }}</td></tr>
+<tr><td class="k">Predicted duration</td><td>{{ hm(s.duration_p50) }} (fast {{ hm(s.duration_low) }}, slow {{ hm(s.duration_high) }})</td></tr>
+<tr><td class="k">Gap to the window</td><td>{% if s.gap_p50 is none %}None{% else %}{{ hm(s.gap_p50 | abs) }} {{ "over" if s.gap_p50 > 0 else "under" }} (slow case {{ hm(s.gap_high | abs) }} {{ "over" if s.gap_high > 0 else "under" }}){% endif %}</td></tr>
+<tr><td class="k">Rehearsal basis</td><td>{{ s.basis_stage or "None" }}</td></tr>
+<tr><td class="k">Loads at once</td><td>{{ s.parallel_loads or "No limit" }}</td></tr>
+</table>
+
+{% if s.missing %}
+<h2>Steps with no duration</h2>
+<p>The verdict is incomplete until each of these has a rehearsal timing or a planned duration.</p>
+<table class="data"><tbody>{% for m in s.missing %}<tr><td>{{ m.name }}</td></tr>{% endfor %}</tbody></table>
+{% endif %}
+
+{% if s.biggest %}
+<h2>Where an hour could be won</h2>
+<table class="data">
+<thead><tr><th>Critical step</th><th class="r">Predicted</th><th class="r">Share of the critical path</th></tr></thead>
+<tbody>{% for b in s.biggest %}<tr><td>{{ b.name }}</td><td class="r">{{ hm(b.p50) }}</td><td class="r">{{ (b.share * 100) | n(0) }}%</td></tr>{% endfor %}</tbody>
+</table>
+{% endif %}
+
+<h2>Runbook</h2>
+<table class="data">
+<thead><tr><th>Step</th><th>Owner</th><th class="r">Start at</th><th class="r">End at</th><th class="r">Predicted</th><th>Basis</th><th>Critical</th></tr></thead>
+<tbody>
+{% for r in s.steps | sort(attribute="start_offset") %}
+<tr><td>{{ r.name }}</td><td>{{ owner.get(r.step_id) or "" }}</td><td class="r">{{ hm(r.start_offset) }}</td><td class="r">{{ hm(r.end_offset) }}</td>
+    <td class="r">{{ hm(r.p50) if r.p50 is not none else "Unknown" }}</td><td>{{ r.basis or "" }}</td><td>{{ "Yes" if r.critical else "" }}</td></tr>
+{% endfor %}
+</tbody>
+</table>
+
+{% if s.preparation %}
+<h2>Preparation before the window</h2>
+<table class="data">
+<thead><tr><th>Step</th><th>Owner</th><th class="r">Predicted</th></tr></thead>
+<tbody>{% for r in s.preparation %}<tr><td>{{ r.name }}</td><td>{{ owner.get(r.step_id) or "" }}</td><td class="r">{{ hm(r.p50) if r.p50 is not none else "Unknown" }}</td></tr>{% endfor %}</tbody>
+</table>
+{% endif %}
+{% endblock %}
