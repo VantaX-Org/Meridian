@@ -143,8 +143,6 @@ def test_stub_signatures(module):
 def test_stubs_raise_until_a_lane_fills_them():
     from api.services import rule_gate
 
-    with pytest.raises(NotImplementedError):
-        rule_gate.passing_rules(None)
     assert rule_gate.mode() == "enforce" and rule_gate.PASSING == ("passed", "provisional", "grandfathered")
     c = rule_gate.Candidate("learned", "p1", "material_master", None, {})
     assert rule_gate.GateRequired({"id": "r"}).review == {"id": "r"} and c.source in rule_gate.SOURCES
@@ -166,7 +164,7 @@ def test_tasks_are_registered_disabled_and_scheduled():
     for n, hard in names.items():
         t = celery_app.tasks[n]
         assert t.time_limit == hard and t.soft_time_limit < hard
-    assert celery_app.tasks["workers.tasks.rule_gate.reassess"].run() == {"status": "disabled"}
+    assert "workers.tasks.rule_gate.reassess" in celery_app.tasks  # lane A: it now reads the database, no longer a stub
     assert celery_app.conf.beat_schedule["rule-gate-reassess-0220"]["task"] == "workers.tasks.rule_gate.reassess"
 
 
@@ -174,14 +172,17 @@ def test_routers_are_registered_and_empty():
     import api.main  # noqa: F401 — the routers are included without error
     from api.routes import attributes, rule_gate, rule_packs
 
-    for m in (rule_gate, attributes, rule_packs):
+    for m in (attributes, rule_packs):  # lane A filled rule_gate's router
         assert m.router.routes == []
 
 
 def test_erasure_hook_skips_stubs_and_purge_names_the_new_tables():
     from api.services import purge, subject_requests
 
-    subject_requests._erase_w5(None, "t", ["k"])  # every stub raises NotImplementedError and is skipped
+    from types import SimpleNamespace
+
+    # every stub raises NotImplementedError and is skipped; lane A's functions run on a session that matches nothing
+    subject_requests._erase_w5(SimpleNamespace(execute=lambda *a, **k: SimpleNamespace(rowcount=0)), "t", ["k"])
     tables = {t for t, _ in purge.DELETE_ORDER}
     assert {"rule_gate_samples", "rule_tests", "attr_extractions", "attr_extraction_runs", "contract_record_runs"} <= tables
     order = [t for t, _ in purge.DELETE_ORDER]

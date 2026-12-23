@@ -15,6 +15,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from api.deps import Tenant, get_db, get_tenant
 from api.routes.record_issues import _rls
 from api.routes.rule_authoring import _dictionary, _latest
+from api.services import rule_gate
 from api.services import rule_promotion as rp
 from api.services.rbac import current_user_id, require_permission
 
@@ -85,6 +86,7 @@ class PromotionRuleOut(BaseModel):
     populated_pct: Optional[float] = None
     sample_keys: list[str]
     promoted: bool
+    gate: Optional[dict] = None  # the sample review: review_id, status, precision, precision_low, sample_size
 
 
 class PromotionDriftOut(BaseModel):
@@ -111,6 +113,7 @@ class PromotionPreviewOut(BaseModel):
 class PromotionApplyOut(BaseModel):
     enabled: list[str]
     counts: dict[str, int]
+    needs_review: list[str] = []  # rules held back until a sample review passes (api/services/rule_gate.py)
 
 
 class PromotionEnabledOut(BaseModel):
@@ -187,8 +190,16 @@ async def preview(module: str, system_id: Optional[str] = None, db: AsyncSession
     promoted = st.get("promoted") or {}
     c = rp.counts([r for r in rows if r["id"] not in promoted])
     flags = rp.drift(promoted, [r for r in rows if r["id"] in promoted], th, vid)
+    reviews = {r[0]: {"id": r[1], "status": r[2], "precision": r[3], "precision_low": r[4], "sample_size": r[5]}
+               for r in (await db.execute(text(
+                   "SELECT source_ref, id::text, status, \"precision\", precision_low, sample_size FROM rule_gate_reviews "
+                   "WHERE tenant_id = :t AND source = 'promotion' AND module = :m ORDER BY created_at"),
+                   {"t": str(tenant.id), "m": module})).fetchall()}
     for r in rows:
         r["promoted"] = r["id"] in promoted
+        r.update(rp.with_gate({}, reviews.get(f"{module}:{r['id']}")))
+        if r["gate"]:
+            r["gate"] = {k: (float(v) if hasattr(v, "as_tuple") else v) for k, v in r["gate"].items()}
     return {"module": module, "version_id": vid, "thresholds": th, "counts": c, "promoted": len(promoted),
             "drift": flags, "rules": rows, "narrative": rp.narrative(module, c, len(flags))}
 
@@ -198,6 +209,25 @@ async def _save_summary(db, tenant, request, module, st, rows):
     st["summary"] = rp.counts([r for r in rows if r["id"] not in (st.get("promoted") or {})])
     st["at"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
     await rp.save_state(db, tenant.id, current_user_id(request), module, st)
+
+
+async def _gate(db: AsyncSession, tenant: Tenant, module: str, rules: list[dict]):
+    """(held, passed): rule id -> the review that is not passing (opened when there is none), rule id -> the passing
+    review (None when the gate is off). The gate opens its own reviews; the caller commits."""
+    from fastapi.encoders import jsonable_encoder
+    held, passed = {}, {}
+    for rule in rules:
+        cand = rule_gate.Candidate("promotion", f"{module}:{rule['id']}", module, rule["id"], rp.gate_candidate(module, rule))
+        try:
+            passed[rule["id"]] = await db.run_sync(lambda s, c=cand: rule_gate.require(s, str(tenant.id), c))
+        except rule_gate.GateRequired as g:
+            held[rule["id"]] = jsonable_encoder(g.review)
+    return held, passed
+
+
+async def _bind(db: AsyncSession, tenant: Tenant, review: Optional[dict], rid: str) -> None:
+    if review:  # a provisional review puts the rule on trial (whole-rule suppression)
+        await db.run_sync(lambda s: rule_gate.bind_rule(s, str(tenant.id), review["id"], rid))
 
 
 @router.post("/apply", response_model=PromotionApplyOut)
@@ -210,11 +240,16 @@ async def apply(body: ApplyIn, request: Request, db: AsyncSession = Depends(get_
     by_id = {r["id"]: r for r in rp.generated_rules(body.module)}
     pick = [r for r in rows if r["bucket"] == "promote" and r["id"] not in (st.get("promoted") or {})
             and (body.rule_ids is None or r["id"] in body.rule_ids)]
+    held, ok = await _gate(db, tenant, body.module, [by_id[r["id"]] for r in pick])
     for r in pick:
+        if r["id"] in held:
+            continue
         await rp.enable(db, tenant.id, request, body.module, by_id[r["id"]], rp.evidence_of(r, th, vid, "auto", None), st)
+        await _bind(db, tenant, ok[r["id"]], r["id"])
     await _save_summary(db, tenant, request, body.module, st, rows)
     await db.commit()
-    return {"enabled": [r["id"] for r in pick], "counts": st["summary"]}
+    return {"enabled": [r["id"] for r in pick if r["id"] not in held], "counts": st["summary"],
+            "needs_review": sorted(held)}
 
 
 @router.post("/promote-anyway", response_model=PromotionEnabledOut)
@@ -230,9 +265,16 @@ async def promote_anyway(body: AnywayIn, request: Request, db: AsyncSession = De
         raise HTTPException(status_code=422, detail={"not_in_review": bad})
     st = await rp.state(db, tenant.id, body.module)
     by_id = {r["id"]: r for r in rp.generated_rules(body.module)}
+    held, passed = await _gate(db, tenant, body.module, [by_id[i] for i in ok])
+    if held:  # nothing is enabled until every named rule has a passing sample review
+        await db.commit()
+        from fastapi.responses import JSONResponse
+        return JSONResponse(status_code=409, content={"detail": "sample_review_required", "needs_review": sorted(held),
+                                                      "review": held[sorted(held)[0]]})
     for rid, r in ok.items():
         await rp.enable(db, tenant.id, request, body.module, by_id[rid],
                         rp.evidence_of(r, th, vid, "manual", body.reason.strip()), st)
+        await _bind(db, tenant, passed[rid], rid)
     await rp.save_state(db, tenant.id, current_user_id(request), body.module, st)
     await db.commit()
     return {"enabled": list(ok)}

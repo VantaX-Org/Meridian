@@ -508,6 +508,32 @@ async def version_diff(rule_id: str, version: int, db: AsyncSession = Depends(ge
             "diff": lifecycle.diff(rule_id, old, rows[0][1], label, f"v{version}")}
 
 
+async def _transition_gate(db: AsyncSession, tenant: Tenant, rule_id: str, version: int, row, to: str):
+    """Phase 2 wave 5. A tenant-authored rule (id not shipped) moving to ``active`` needs a passing sample review
+    (api/services/rule_gate.py, source ``lifecycle``); a version that has bound intent tests is replayed on them
+    before it moves to ``in_review``. Returns (409 response or None, the passing review or None)."""
+    from fastapi.responses import JSONResponse
+
+    from api.services import rule_gate, rule_tests
+    vbody = row[2] if isinstance(row[2], dict) else {}
+    tid = str(tenant.id)
+    if to == "in_review":
+        out = await db.run_sync(lambda s: rule_tests.replay(s, tid, rule_id, vbody))
+        if out["changed"]:
+            return (JSONResponse(status_code=409, content={"detail": "rule_tests_changed", "tests": out["changed"],
+                                                           "stale": out["stale"]}), None)
+    review = None
+    if to == "active" and rule_id not in lifecycle.shipped_rules():
+        cand = rule_gate.Candidate("lifecycle", f"{rule_id}:{version}", vbody.get("module") or "", rule_id, vbody,
+                                   {"user_id": None, "label": row[1]})
+        try:
+            review = await db.run_sync(lambda s: rule_gate.require(s, tid, cand))
+        except rule_gate.GateRequired as g:
+            await db.commit()
+            return rule_gate.conflict(g), None
+    return None, review
+
+
 @router.post("/rules/{rule_id}/versions/{version}/transition")
 async def transition_version(rule_id: str, version: int, body: VersionTransition,
                              db: AsyncSession = Depends(get_db), tenant: Tenant = Depends(get_tenant),
@@ -515,8 +541,8 @@ async def transition_version(rule_id: str, version: int, body: VersionTransition
     """draft → in_review → active (approver recorded, previous active retired) → retired;
     a reviewer can send in_review back to draft. Applies from the next analysis run."""
     await _set_rls(db, tenant.id)
-    row = (await db.execute(text("SELECT state, created_by FROM rule_versions WHERE rule_id = :r AND version = :v "
-                                 "FOR UPDATE"), {"r": rule_id, "v": version})).one_or_none()
+    row = (await db.execute(text("SELECT state, created_by, body FROM rule_versions WHERE rule_id = :r "
+                                 "AND version = :v FOR UPDATE"), {"r": rule_id, "v": version})).one_or_none()
     if not row:
         raise HTTPException(status_code=404, detail="Version not found")
     need = lifecycle.TRANSITIONS.get((row[0], body.to))
@@ -527,6 +553,9 @@ async def transition_version(rule_id: str, version: int, body: VersionTransition
     me = current_user_label()
     if body.to == "active" and me == row[1] and me != "system":
         raise HTTPException(status_code=403, detail="The author cannot approve their own version.")
+    gated, review = await _transition_gate(db, tenant, rule_id, version, row, body.to)
+    if gated is not None:
+        return gated
     if body.to == "active":
         await db.execute(text("UPDATE rule_versions SET state = 'retired', updated_at = now() "
                               "WHERE rule_id = :r AND state = 'active'"), {"r": rule_id})
@@ -537,6 +566,9 @@ async def transition_version(rule_id: str, version: int, body: VersionTransition
          WHERE rule_id = :r AND version = :v
         RETURNING {_VERSION_COLS}
     """), {"s": body.to, "n": body.note, "u": me, "r": rule_id, "v": version})).mappings().one()
+    if review and review["status"] == "provisional":  # runs, but on trial: out of the score
+        from api.services import rule_gate
+        await db.run_sync(lambda s: rule_gate.bind_rule(s, str(tenant.id), review["id"], rule_id))
     await db.commit()
     return dict(out)
 

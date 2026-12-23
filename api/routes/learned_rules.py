@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import json
 import uuid
+from decimal import Decimal
 from typing import Literal, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query
@@ -17,6 +18,7 @@ from sqlalchemy.orm import Session
 from api.deps import Tenant, get_db, get_tenant
 from api.routes.record_issues import _row, _rls
 from api.services import learned_rule_review as lrr
+from api.services import rule_gate
 from api.services.connectivity_manager import baseline_key
 from api.services.rbac import current_user_label, require_any_permission, require_permission, scope_from_path
 from api.services.source_design import dictionary_for
@@ -76,6 +78,9 @@ def approve_sync(s: Session, tenant_id: str, pid: str, severity: str, note: Opti
     be issued here. See ``_rls`` in api/routes/record_issues.py.
     """
     module, proposal_body = _pending_proposal(s, pid)
+    # Phase 2 wave 5: an induced rule goes live only with a passing sample review (GateRequired -> 409 in the route)
+    review = rule_gate.require(s, tenant_id, rule_gate.Candidate("learned", pid, module, None,
+                                                                 {**proposal_body, "module": module}))
     rid = next_rule_id(s, tenant_id)
     body = {**proposal_body, "module": module, "severity": severity}
     if err := lifecycle.validate_body(rid, body):
@@ -87,6 +92,8 @@ def approve_sync(s: Session, tenant_id: str, pid: str, severity: str, note: Opti
            "maker": MINER, "me": me})
     s.execute(text("UPDATE learned_rule_proposals SET status = 'approved', rule_id = :r, decided_by = :me, "
                    "decided_at = now(), updated_at = now() WHERE id = :id"), {"r": rid, "me": me, "id": pid})
+    if review:
+        rule_gate.bind_rule(s, tenant_id, review["id"], rid)
     return {"id": pid, "status": "approved", "rule_id": rid}
 
 
@@ -163,6 +170,7 @@ class ProposalReviewOut(BaseModel):
     redundant: bool
     redundant_reason: str
     sample_keys: list[dict]
+    precision: Optional[dict] = None   # the proposal's sample review: status, precision, precision_low, ...
 
 
 class ReviewOut(BaseModel):
@@ -215,6 +223,14 @@ async def review_learned(status: Literal["pending", "approved", "rejected"] = Qu
                 "WHERE tenant_id = :t AND source = 'live' AND CAST(system_id AS text) = ANY(:s)"),
                 {"t": tid, "s": sids})).mappings().all():
             live.setdefault(r["system_id"], {}).setdefault(r["config_table"], []).extend(_json(r["config_data"]) or [])
+    gates: dict[str, dict] = {}
+    if props:
+        for r in (await db.execute(text(
+                "SELECT DISTINCT ON (source_ref) id::text AS id, source_ref, status, \"precision\", precision_low, "
+                "sample_size, correct, wrong FROM rule_gate_reviews WHERE tenant_id = :t AND source = 'learned' "
+                "AND source_ref = ANY(:p) ORDER BY source_ref, created_at DESC"),
+                {"t": tid, "p": [str(p["id"]) for p in props]})).mappings().all():
+            gates[r["source_ref"]] = {k: (float(v) if isinstance(v, Decimal) else v) for k, v in dict(r).items()}
     dictionaries: dict[str, object] = {}
     items = []
     for p in props:
@@ -228,7 +244,7 @@ async def review_learned(status: Literal["pending", "approved", "rejected"] = Qu
         for tables in BASELINE_CONFIG.get(baseline_key(types.get(sid) or "ecc"), {}).values():
             baseline.update(tables)
         items.append(ProposalReviewOut(**lrr.review(p, dictionaries[sid], profiles.get(vid, {}),
-                                                    live.get(sid, {}), baseline)))
+                                                    live.get(sid, {}), baseline, gates.get(str(p["id"])))))
     return ReviewOut(items=items)
 
 
@@ -270,6 +286,9 @@ async def approve(pid: uuid.UUID, body: Approve, db: AsyncSession = Depends(get_
         out = await db.run_sync(lambda s: approve_sync(s, str(tenant.id), str(pid), body.severity, body.note, me))
     except LookupError:
         raise HTTPException(status_code=409, detail="This proposal was already decided or does not exist.")
+    except rule_gate.GateRequired as g:
+        await db.commit()  # keep the review the gate just opened
+        return rule_gate.conflict(g)
     except ValueError as e:
         raise HTTPException(status_code=422, detail=str(e))
     await db.commit()

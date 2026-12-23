@@ -10,6 +10,9 @@ re-enables a rule that ships disabled, but only when the id lives in a
 ships disabled, and an HQ ``rules_hq_cache`` entry for the id still wins.
 A tenant's approved (active) rule version (checks/lifecycle.py) is merged onto
 the rule as ``body``; tenant-authored rules arrive as extra rules.
+Under MERIDIAN_RULE_GATE=enforce a promoted generated rule and an active version of an id that is not shipped are
+applied only with a passing sample review (api/services/rule_gate.py); the ids held back come back under the reserved
+key ``__gate_blocked__``.
 """
 
 from __future__ import annotations
@@ -42,8 +45,13 @@ def load_overrides(session) -> dict[str, dict]:
             out.setdefault(rid, {})["enabled"] = False
         elif rid and source == "promotion":
             promoted.add(rid)
+    passing = _gate_passing(session)  # Phase 2 wave 5 backstop: None when the gate is not enforcing
+    blocked: set[str] = set()
     if promoted:
         promoted = {r for r in promoted if "enabled" not in out.get(r, {})} & generated_rule_ids()
+        if passing is not None:
+            blocked |= promoted - passing.keys()
+            promoted &= passing.keys()
         for rid in promoted:
             out.setdefault(rid, {})["enabled"] = True
     try:  # steward-approved Aletheia fix drafts (api/services/fix_drafter.py) become the rule's auto_fix
@@ -53,10 +61,31 @@ def load_overrides(session) -> dict[str, dict]:
                 out.setdefault(v["rule_id"], {})["auto_fix"] = {"steps": v["steps"], "confidence": "low"}
     except Exception:  # no tenant_settings table (older schema, unit tests)
         session.rollback()
-    from checks.lifecycle import load_active_versions
+    from checks.lifecycle import load_active_versions, shipped_rules
+    shipped = shipped_rules() if passing is not None else {}
     for rid, body in load_active_versions(session).items():
+        if passing is not None and rid not in shipped and rid not in passing:
+            blocked.add(rid)  # an induced rule with no passing sample review does not run
+            continue
         out.setdefault(rid, {})["body"] = body
+    if blocked:
+        out["__gate_blocked__"] = sorted(blocked)  # the caller records it as the run's ``gate_blocked``
     return out
+
+
+def _gate_passing(session) -> dict[str, str] | None:
+    """rule id -> gate hash of every rule with a passing sample review, or None when the precision gate is not
+    enforcing (api/services/rule_gate.py). The first run of a tenant grandfathers the rules that are live, so the
+    backstop never holds one back. A database without the gate's tables has no backstop."""
+    try:
+        from api.services import rule_gate
+        if rule_gate.mode() != "enforce":
+            return None
+        rule_gate.ensure_grandfathered(session)
+        return rule_gate.passing_rules(session)
+    except Exception:  # table absent before migration 226 or unit tests without a schema
+        session.rollback()
+        return None
 
 
 def apply(rules: list[dict], overrides: dict[str, dict] | None) -> list[dict]:

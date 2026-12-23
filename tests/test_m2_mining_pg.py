@@ -16,6 +16,12 @@ from tests.m2_step9_seed import KEYS, seed_step9
 pytestmark = pytest.mark.skipif(not os.environ.get("MERIDIAN_TEST_DB_URL"), reason="MERIDIAN_TEST_DB_URL not set")
 
 
+@pytest.fixture(autouse=True)
+def _gate_off(monkeypatch):
+    """These tests are about the approval flow itself; the precision gate has its own (tests/test_rule_gate_pg.py)."""
+    monkeypatch.setattr("api.services.rule_gate.mode", lambda: "off")
+
+
 @pytest.fixture(scope="module")
 def owner():
     eng = create_engine(os.environ["MERIDIAN_TEST_DB_URL"])

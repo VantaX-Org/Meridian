@@ -188,3 +188,241 @@ def dry_run(rule: dict, frames) -> dict:
     sample = [{k: masked(k, v) for k, v in rec.items()} for rec in result.details.get("sample_failing_records", [])]
     return {"evaluated": True, "hits": result.affected_count, "population": result.total_count,
             "pass_rate": result.pass_rate, "sample": sample}
+
+
+# ---- intent check (Phase 2, Wave 5): the rule read back in words, and real records that test it -------------------
+
+# keys every rule may carry without changing what it means in words
+_COMMON = {"id", "module", "severity", "dimension", "message", "check_class", "applies_when", "population", "enabled",
+           "grain", "auto_fix", "fix_value", "description", "source", "sap_ref", "baseline", "tags", "field",
+           "cost", "title"} | _NARRATIVE
+# class -> (sentence about the failing condition, the keys that sentence covers). A class with no entry is "not
+# templated": complete = false and the screen asks the author to read the rule text.
+_TEMPLATES = {
+    "null_check": ("{F} is empty", {"zero_is_blank"}),
+    "exists_check": ("the record that {F} points to does not exist", {"target_table", "target_field"}),
+    "domain_value_check": ("{F} is not one of the allowed values{V}", {"allowed_values", "format"}),
+    "referential_check": ("{F} does not exist in {T}", {"reference_table", "reference_field", "multi_value"}),
+    "regex_check": ("{F} does not match the pattern {P}", {"pattern"}),
+    "format_check": ("{F} does not match the format {P}", {"format"}),
+    "uniqueness_check": ("{F} repeats on another record{U}", {"unique_across", "case_insensitive", "normalize"}),
+    "freshness_check": ("{F} is older than {H} hours", {"max_age_hours", "time_field"}),
+    "cross_field_check": ("the condition {X} holds", {"fail_when", "condition", "require_populated"}),
+    "interval_check": ("the value of {F} falls outside the allowed range", set()),
+    "value_placement_check": ("the value of {F} sits in a field meant for something else",
+                              {"kind", "family", "block_fields", "countries", "fields"}),
+    "group_sum_check": ("the amounts of a group do not add up as the rule requires", set()),
+}
+_OPS = ("contains_any", "not_contains", "not_in", "populated", "blank", "gt", "startswith", "older_than_days",
+        "within_days", "open_ended")
+
+
+def _fname(q: str, dictionary) -> str:
+    f = dictionary.resolve(q) if dictionary is not None and "." in q else None
+    return f"{f.description} ({q})" if f is not None and f.description else q
+
+
+def _list(v) -> str:
+    vs = [str(x) for x in (v if isinstance(v, (list, tuple, set)) else [v])]
+    return " or ".join([", ".join(vs[:-1]), vs[-1]]) if len(vs) > 1 and len(vs) <= 10 else \
+        (vs[0] if len(vs) == 1 else f"{', '.join(vs[:10])} and {len(vs) - 10} more")
+
+
+def _when(field: str, allowed, dictionary) -> tuple[str, bool]:
+    """(clause, understood) of one applies_when entry."""
+    n = _fname(field, dictionary)
+    if not isinstance(allowed, dict):
+        return f"{n} is {_list(allowed)}", True
+    bits, ok = [], True
+    for op, v in allowed.items():
+        if op == "contains_any":
+            bits.append(f"{n} contains any of {_list(v)}")
+        elif op == "not_contains":
+            bits.append(f"{n} contains none of {_list(v)}")
+        elif op == "not_in":
+            bits.append(f"{n} is not {_list(v)}")
+        elif op == "populated" and v:
+            bits.append(f"{n} is filled")
+        elif op == "blank" and v:
+            bits.append(f"{n} is empty")
+        elif op == "gt":
+            bits.append(f"{n} is greater than {v}")
+        elif op == "startswith":
+            bits.append(f"{n} starts with {_list(v)}")
+        elif op == "older_than_days":
+            bits.append(f"{n} is more than {v} days old")
+        elif op == "within_days":
+            bits.append(f"{n} is within {v} days")
+        elif op == "open_ended" and v:
+            bits.append(f"{n} has no end date")
+        else:
+            bits.append(f"{n} satisfies {op}")
+            ok = False
+    return " and ".join(bits) or n, ok
+
+
+def paraphrase(rule: dict, dictionary) -> dict:
+    """The rule read back in words, with no model: ``{text, complete, parts: [{kind, text}]}``. ``complete`` is false
+    when the check class has no template or the rule carries a key the templates do not cover; the screen then asks
+    the author to read the rule text."""
+    cls = rule.get("check_class")
+    parts, complete = [], True
+    tpl = _TEMPLATES.get(cls)
+    fields = rule.get("fields") or []
+    f0 = rule.get("field") or (fields[0] if fields else "")
+    if tpl is None:
+        parts.append({"kind": "condition", "text": f"Flags a record by the {cls} check (no plain reading of this class)."})
+        complete = False
+    else:
+        sentence, covered = tpl
+        extra = {k for k in rule if not k.startswith("_") and k not in _COMMON and k not in covered}
+        complete = not extra
+        allowed = rule.get("allowed_values")
+        unique = rule.get("unique_across")
+        sentence = sentence.format(
+            F=_fname(f0, dictionary), T=rule.get("reference_table") or "its check table",
+            P=rule.get("pattern") or rule.get("format") or "", H=rule.get("max_age_hours"),
+            X=rule.get("fail_when") or rule.get("condition") or "",
+            V=f": {_list(allowed)}" if isinstance(allowed, (list, tuple)) and allowed else "",
+            U=f" within the same {_list([_fname(u, dictionary) for u in unique])}" if unique else "")
+        if cls == "cross_field_check":
+            complete = False  # a fail_when expression is shown as written
+        parts.append({"kind": "condition", "text": f"Flags a record when {sentence}."})
+    clauses = []
+    for field, allowed in (rule.get("applies_when") or {}).items():
+        clause, ok = _when(field, allowed, dictionary)
+        clauses.append(clause)
+        complete = complete and ok
+    if clauses:
+        parts.append({"kind": "scope", "text": "Only for records where " + ", and ".join(clauses) + "."})
+    try:
+        from checks.frames import tables_of
+        from checks.population import exclusions
+
+        cols = rule_columns(rule)
+        labels = [x.get("label") or x["id"] for x in exclusions(rule, tables_of(cols), cols)]
+    except Exception:  # noqa: BLE001 - a rule the engine cannot read has no exclusions to name
+        labels = []
+    if labels:
+        parts.append({"kind": "population", "text": "Not judged (SAP-standard exclusions): " + "; ".join(labels) + "."})
+    return {"text": " ".join(p["text"] for p in parts), "complete": complete, "parts": parts}
+
+
+def _capture(rule: dict, frames, refs=None):
+    """(rule as evaluated, result, capture) of ``run_rule`` with the frame behind the result."""
+    cap: dict = {}
+    ruled, result = run_rule({**{k: v for k, v in rule.items() if k != "auto_fix"}, "_capture": cap}, frames, refs)
+    return ruled, result, cap
+
+
+def mutate(rule: dict, row: dict) -> Optional[tuple[dict, str]]:
+    """A failing variant of a passing record and the sentence saying what changed; only for ``null_check`` (the
+    judged field is emptied) and ``domain_value_check`` (it is set to a value outside the list)."""
+    f = rule.get("field")
+    if not f or f not in row:
+        return None
+    if rule.get("check_class") == "null_check":
+        return {**row, f: ""}, f"{f} was emptied"
+    if rule.get("check_class") == "domain_value_check":
+        return {**row, f: "<not in the list>"}, f"{f} was set to a value that is not in the list"
+    return None
+
+
+def _mutated_fails(check, scoped, pos: int, variant: dict):
+    """The one-row frame of ``variant`` when the rule fails it, else None."""
+    one = scoped.iloc[[pos]].copy()
+    for k, v in variant.items():
+        if k in one.columns:
+            one[k] = v
+    ev = type(check)(check.rule).evaluate(one)
+    return one if ev is not None and bool(ev.failing.any()) else None
+
+
+def _test(kind: str, df, keys, check_cols: list[str], actual: str, note: Optional[str] = None) -> dict:
+    from checks.base import failing_values, input_digests, record_keys
+
+    cols = [c for c in dict.fromkeys(keys + check_cols) if c in df.columns]
+    _, digests = input_digests(df, check_cols)
+    return {"kind": kind, "record_key": str(record_keys(df, keys).iloc[0]), "field_values": failing_values(df, cols)[0],
+            "actual": actual, "change_note": note, "input_digest": digests[0].hex() if digests else None}
+
+
+def build_tests(rule: dict, frames, *, per_side: int, seed: int, refs=None) -> list[dict]:
+    """Real records that test a rule, chosen with a seeded generator (the model never sees them): up to ``per_side``
+    that it fails (``real_fail``) and passes (``real_pass``, filled judged field preferred), up to 2 its scope leaves
+    out (``out_of_scope``) and, only when nothing fails, up to ``per_side`` ``derived_fail`` (a passing record made to
+    fail by ``mutate``). Each test: kind, record_key, masked field_values, the engine's outcome as ``actual``
+    (fail, pass, out_of_scope), ``change_note`` for a derived one and ``input_digest`` (hex, keyed by the caller)."""
+    import numpy as np
+
+    from checks.base import find_id_field
+
+    ruled, result, cap = _capture(rule, frames, refs)
+    if result is None or result.error or "check" not in cap:
+        return []
+    check, scoped, frame = cap["check"], cap["scoped"], cap["frame"]
+    ev = check.evaluation
+    keys = [c for c in (result.details.get("record_key_fields") or []) if c in scoped.columns] or \
+           ([find_id_field(scoped)] if len(scoped.columns) else [])
+    cols = check.columns()
+    rng = np.random.default_rng(seed)
+    fail = np.flatnonzero(ev.failing.to_numpy())
+    ok = np.flatnonzero((ev.population & ~ev.failing).to_numpy())
+    f0 = rule.get("field")
+    if f0 in scoped.columns and len(ok):  # a filled judged field says more about a rule than a blank one
+        filled = scoped[f0].astype("string").fillna("").str.strip().ne("").to_numpy()[ok]
+        ok = np.concatenate([ok[filled], ok[~filled]])
+        n_fill = int(filled.sum())
+        order = np.concatenate([rng.permutation(n_fill), n_fill + rng.permutation(len(ok) - n_fill)]).astype(int)
+        ok = ok[order]
+    pick = lambda arr, n: sorted(int(i) for i in (arr if len(arr) <= n else rng.choice(arr, size=n, replace=False)))  # noqa: E731
+    out = [_test("real_fail", scoped.iloc[[p]], keys, cols, "fail") for p in pick(fail, per_side)]
+    out += [_test("real_pass", scoped.iloc[[p]], keys, cols, "pass") for p in sorted(ok[:per_side].tolist())]
+    outside = frame.loc[~frame.index.isin(scoped.index)]
+    if len(outside):
+        out += [_test("out_of_scope", outside.iloc[[p]], [k for k in keys if k in outside.columns], cols, "out_of_scope")
+                for p in pick(np.arange(len(outside)), 2)]
+    if not len(fail):
+        for p in sorted(ok[:per_side].tolist()):
+            mut = mutate(ruled, {c: scoped.iloc[p][c] for c in cols if c in scoped.columns})
+            one = _mutated_fails(check, scoped, p, mut[0]) if mut else None
+            if one is not None:
+                out.append(_test("derived_fail", one, keys, cols, "fail", mut[1]))
+    return out
+
+
+def replay_tests(rule: dict, frames, tests: list[dict], refs=None) -> list[dict]:
+    """Run ``rule`` on the records of ``tests`` (each: id, kind, record_key, expected): ``[{id, expected, actual, ok,
+    stale}]``. ``actual`` is fail, pass or out_of_scope, or ``missing`` (stale: the record is not in this frame)."""
+    from checks.base import find_id_field, input_digests, record_keys
+
+    ruled, result, cap = _capture(rule, frames, refs)
+    if result is None or result.error or "check" not in cap:
+        return [{"id": t["id"], "expected": t.get("expected"), "actual": "missing", "ok": False, "stale": True}
+                for t in tests]
+    check, scoped, frame = cap["check"], cap["scoped"], cap["frame"]
+    keys = [c for c in (result.details.get("record_key_fields") or []) if c in scoped.columns] or \
+           ([find_id_field(scoped)] if len(scoped.columns) else [])
+    state = {}
+    for k, bad, p in zip(record_keys(scoped, keys), check.evaluation.failing.to_numpy(), range(len(scoped))):
+        state.setdefault(str(k), ("fail" if bad else "pass", p))
+    fkeys = [c for c in keys if c in frame.columns]
+    outside = {str(k) for k in record_keys(frame.loc[~frame.index.isin(scoped.index)], fkeys)} if fkeys else set()
+    out = []
+    for t in tests:
+        k, hit = t["record_key"], state.get(t["record_key"])
+        if t["kind"] == "derived_fail":
+            cols = check.columns()
+            mut = mutate(ruled, {c: scoped.iloc[hit[1]][c] for c in cols if c in scoped.columns}) if hit else None
+            actual = "missing" if not hit else ("fail" if mut and _mutated_fails(check, scoped, hit[1], mut[0]) is not None
+                                                else "pass")
+        else:
+            actual = hit[0] if hit else ("out_of_scope" if k in outside else "missing")
+        want = t.get("expected") or t.get("actual")
+        digest = None
+        if hit and t["kind"] != "derived_fail":
+            _, dg = input_digests(scoped.iloc[[hit[1]]], check.columns())
+            digest = dg[0].hex() if dg else None
+        out.append({"id": t["id"], "expected": want, "actual": actual, "ok": actual == want,
+                    "stale": actual == "missing", "digest": digest})
+    return out
