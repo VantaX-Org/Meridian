@@ -19,7 +19,7 @@ PRIMARY_CASE_TYPE: dict[str, str] = {
 MODULE_OF: dict[str, str] = {l1: f"process_events_{l1.lower()}" for l1 in L1S}
 
 # Registry keys that are internal extractions, not entitlements.
-_NOT_LICENSABLE = frozenset({"process_discovery", "proven_cost", "interface_health"})
+_NOT_LICENSABLE = frozenset({"process_discovery", "proven_cost", "interface_health", "process_evidence"})
 # Event tables the registry does not extract under their home DQ module (R2R reads BKPF/BSAS, PP reads AFKO,
 # PM reads QMEL, WH reads LTAK, MDG reads USMD*), so the registry lookup alone misses the home module.
 _DOMAIN_HOME: dict[str, str] = {"R2R": "fi_gl", "PP": "production_planning", "PM": "plant_maintenance",

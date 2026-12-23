@@ -34,3 +34,22 @@ def test_process_event_edges_do_not_repeat_joins_yaml() -> None:
     grain = {(e["parent"], e["child"]) for e in _edges("joins.yaml")}
     assert [(e["parent"], e["child"]) for e in _edges("process_event_joins.yaml")
             if (e["parent"], e["child"]) in grain] == []
+
+
+def test_evidence_files_use_dictionary_fields_and_do_not_repeat_joins_yaml() -> None:
+    """evidence_joins.yaml: read edges and document-flow edges; evidence_windows.yaml: window and via fields."""
+    doc = yaml.safe_load((_DICT / "evidence_joins.yaml").read_text())
+    assert _missing(doc["edges"]) == []
+    grain = {(e["parent"], e["child"]) for e in _edges("joins.yaml")} | \
+        {(e["parent"], e["child"]) for e in _edges("process_event_joins.yaml")}
+    assert [(e["parent"], e["child"]) for e in doc["edges"] if (e["parent"], e["child"]) in grain] == []
+    for e in doc["flow"]:
+        for tbl, fields in ((e["from"], e["join"].keys()), (e["to"], e["join"].values()),
+                            (e["to"], (e.get("to_filter") or {}).keys())):
+            assert [f for f in fields if _ECC.field(tbl, f) is None] == [], e
+    for table, w in yaml.safe_load((_DICT / "evidence_windows.yaml").read_text()).items():
+        for f in (w.get("field"), w.get("in_field"), w.get("group_field")):
+            assert f is None or _ECC.field(table, f) is not None, (table, f)
+        if w.get("via"):  # every via parent is an edge the extractor can find
+            edges = {(e["parent"], e["child"]) for n in ("joins.yaml", "process_event_joins.yaml") for e in _edges(n)}
+            assert (w["via"], table) in edges, (w["via"], table)
