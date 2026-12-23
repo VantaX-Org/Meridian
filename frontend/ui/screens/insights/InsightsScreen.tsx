@@ -16,6 +16,8 @@ import { useCrumbs } from "@/ui/screens/flow";
 import { signed } from "../object/format";
 import { useFixture, withFixture } from "@/lib/api/v2/fixture";
 import { InsightsBoard } from "./InsightsBoard";
+import { Exposure } from "./Exposure";
+import { useWorkSummary } from "@/lib/v2/work-queries";
 import { MoneyCard } from "./MoneyCard";
 import { Briefing, ConfigImpact } from "./InsightsD";
 import { WhereFrom } from "../work/WhereFrom";
@@ -207,6 +209,7 @@ function Impact() {
 
 function Cost() {
   const q = useQ("cost", getProvenCost);
+  const version = useWorkSummary().data?.version_id;
   const ruleText = useRuleText();
   const p = q.data;
   const [area, setArea] = useState<string | null>(null);
@@ -217,6 +220,7 @@ function Cost() {
       {p ? (
         <div className="b8-stack">
         <CostTiles p={p} />
+        <Exposure versionId={version} />
         <div className="b8-grid">
           <Card title={t("Proven cost by area")}><BarList label={t("Cost by area")} onSelect={pickArea} selected={area} items={p.cost_by_l1.map((r) => ({ id: r.l1, label: r.l1, value: r.amount, display: money(r.amount, p.currency) }))} /></Card>
           <Card title={t("Value at risk by area")}><BarList label={t("Value at risk by area")} onSelect={pickArea} selected={area} items={p.value_at_risk_by_l1.map((r) => ({ id: r.l1, label: r.l1, value: r.value_at_risk, display: money(r.value_at_risk, p.currency) }))} /></Card>

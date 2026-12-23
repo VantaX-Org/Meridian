@@ -1,0 +1,17 @@
+/** Exposure fixtures, shaped like api/routes/exposure.py. */
+export const NONE_EXPOSURE = Symbol("not an exposure path");
+
+export function exposureRead(path: string): unknown {
+  if (path === "/insights/exposure") {
+    return {
+      evidence: { run_id: "ev-1", date: "2026-12-21", from: "2024-12-18" },
+      rows: [
+        { metric: "exposure_open_payables", kind: "ap_open_item", documents: 214, by_currency: { EUR: 188_400.75, ZAR: 2_400_000 }, amount: null, currency: null, check_ids: ["BP-BANK-001", "BP-ADDR-004"], reason: null },
+        { metric: "exposure_open_receivables", kind: "ar_open_item", documents: 0, by_currency: null, amount: null, currency: null, check_ids: [], reason: "not_read" },
+        { metric: "exposure_open_purchase_orders", kind: "po_open_item", documents: 90, by_currency: { EUR: 61_000 }, amount: 61_000, currency: "EUR", check_ids: ["MM-BUOM-001"], reason: null },
+      ],
+    };
+  }
+  if (/^\/insights\/exposure\/[^/]+\/documents$/.test(path)) return { items: [{ doc_key: "5100000007", master_key: "LIFNR=0000100001", amount: 4_200.25, currency: "EUR", date: "2026-10-03", check_ids: ["BP-BANK-001"] }], next: null };
+  return NONE_EXPOSURE;
+}

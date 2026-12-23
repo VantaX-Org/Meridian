@@ -6,8 +6,9 @@ import { getGuards, getLineageModel, getRuleLineage, type GuardStep } from "@/li
 import { t } from "@/lib/v2/i18n";
 import { moduleText } from "@/lib/v2/labels";
 import { Card, Code, DataTable, Field, Input, Select, StatTile, TabPanel, Tabs } from "@/ui/kit";
-import { Async, Empty, Head, num, useRead, useScreenScope } from "./shared";
+import { Async, Empty, Head, num, useRead, useScreenScope, useSystemPick } from "./shared";
 import { LineageGraph } from "./LineageGraph";
+import { FieldUsage } from "./FieldUsage";
 
 const MODULES = ["material_master", "customer_master", "vendor_master"];
 
@@ -22,6 +23,7 @@ export function LineageScreen() {
   const [rule, setRule] = useState("MM142");
   const [node, setNode] = useState("");
   const [mod, setMod] = useState(MODULES[0]);
+  const sys = useSystemPick();
   const model = useRead(["lineage", "model"], getLineageModel);
   const graph = useRead(["lineage", "graph", rule], () => getRuleLineage(rule), tab === "graph" && !!rule);
   const kpi = node || model.data?.kpis[0]?.id || "";
@@ -41,7 +43,7 @@ export function LineageScreen() {
         )}
       </Async>
       <Tabs idBase="lineage" label={t("Lineage views")} value={tab} onChange={setTab}
-        items={[{ id: "graph", label: t("Rule graph") }, { id: "guards", label: t("Guards") }, { id: "fields", label: t("Fields") }]} />
+        items={[{ id: "graph", label: t("Rule graph") }, { id: "guards", label: t("Guards") }, { id: "fields", label: t("Fields") }, { id: "usage", label: t("Field usage") }]} />
       <TabPanel idBase="lineage" value={tab} className="mx-col">
       {tab === "graph" ? (
         <Card title={t("What a rule touches")} sub={t("Upstream on the left, downstream on the right")}>
@@ -84,6 +86,13 @@ export function LineageScreen() {
               ) : <Empty heading={t("No fields")} />;
             }}
           </Async>
+        </>
+      ) : null}
+      {tab === "usage" ? (
+        <>
+          {sys.control}
+          <Field label={t("Object")}><Select value={mod} onChange={(e) => setMod(e.target.value)} options={MODULES.map((m) => ({ value: m, label: moduleText(m) }))} /></Field>
+          <FieldUsage key={`${sys.id}|${mod}`} systemId={sys.id} module={mod} />
         </>
       ) : null}
       </TabPanel>

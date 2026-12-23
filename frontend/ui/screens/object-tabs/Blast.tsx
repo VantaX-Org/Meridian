@@ -3,6 +3,9 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { getBlastRadius, type BlastTarget } from "@/lib/api/v2/lineage";
+import { getExposure } from "@/lib/api/v2/exposure";
+import { amountsText } from "@/lib/v2/amounts";
+import { EvidenceLine } from "@/ui/screens/mdm/catalogue/EvidenceLine";
 import { useFixture } from "@/lib/api/v2/fixture";
 import type { RuleRow } from "@/lib/api/v2/types";
 import { whole } from "@/lib/v2/format";
@@ -13,8 +16,14 @@ const STATUS: Record<BlastTarget["status"], () => string> = {
   ok: () => t("Counted"), not_joinable: () => t("Cannot be joined"), not_extracted: () => t("Not extracted"),
 };
 
+/** The table each open-document kind of the catalogue is read from (spec W3 section 5.4). */
+const KIND_TABLE: Record<string, string> = { ap_open_item: "BSIK", ar_open_item: "BSID", po_open_item: "EKPO", so_open_item: "VBAP", invoice_in_process: "RBKP", billing_not_posted: "VBRK" };
+
 function Radius({ runId, checkId }: { runId: string; checkId: string }) {
   const fx = useFixture();
+  // The open documents behind this rule's failing records, from the exposure totals of the run; blank where they were not read.
+  const exp = useQuery({ queryKey: ["v2", "blast-exposure", fx, runId], queryFn: () => getExposure(runId), retry: false });
+  const open = (table: string) => exp.data?.rows.find((r) => r.check_ids.includes(checkId) && KIND_TABLE[r.kind] === table);
   const q = useQuery({ queryKey: ["v2", "blast", fx, runId, checkId] as const, queryFn: () => getBlastRadius(runId, checkId), retry: false });
   if (q.isLoading) return <Skeleton lines={4} label={t("Loading")} />;
   if (q.isError || !q.data) return <ErrorState heading={t("The blast radius could not be loaded.")} retryLabel={t("Try again")} onRetry={() => void q.refetch()} />;
@@ -38,7 +47,10 @@ function Radius({ runId, checkId }: { runId: string; checkId: string }) {
           { key: "r", label: t("Rows"), align: "end", sort: (x) => x.rows, render: (x) => (x.status === "ok" ? whole(x.rows) : t("n/a")) },
           { key: "o", label: t("Objects"), align: "end", render: (x) => (x.status === "ok" ? whole(x.objects_touched) : t("n/a")) },
           { key: "j", label: t("Joined on"), render: (x) => x.joined_on.join(", ") },
+          { key: "od", label: t("Open documents"), align: "end", sort: (x) => open(x.table)?.documents ?? -1, render: (x) => { const r = open(x.table); return r ? (r.reason ? t("Not read") : whole(r.documents)) : ""; } },
+          { key: "oa", label: t("Amounts"), render: (x) => { const r = open(x.table); return r && !r.reason ? (amountsText(r.by_currency) ?? t("Count only")) : ""; } },
         ]} />
+      {exp.data ? <EvidenceLine evidence={exp.data.evidence} /> : null}
       {b.processes_touched.length ? <p className="mx-muted">{t("Processes touched")}{": "}{b.processes_touched.map((p) => p.replace(/^process:/, "")).join(", ")}</p> : null}
     </div>
   );

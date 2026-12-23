@@ -58,6 +58,12 @@ import { extensionsRead, NONE_EXTENSIONS } from "./extensions";
 import { issuesRead, issuesWrite, NONE_ISSUES, resetIssuesFixture } from "./issues";
 import { exceptionsRead, exceptionsWrite, NONE_EXCEPTIONS, resetExceptionsFixture } from "./exceptions";
 import { NONE_TRIAGE, resetTriageFixture, triageRead, triageWrite } from "./triage";
+import { NONE_EVIDENCE, evidenceRead, evidenceWrite, resetEvidenceFixture } from "./process-evidence";
+import { NONE_FIELD_USAGE, fieldUsageRead, fieldUsageWrite, resetFieldUsageFixture } from "./field-usage";
+import { NONE_BLAST, blastRead, blastWrite, resetBlastFixture } from "./blast";
+import { NONE_PRUNING, pruningRead, pruningWrite, resetPruningFixture } from "./pruning";
+import { NONE_BEHAVIOUR, behaviourRead, behaviourWrite } from "./value-behaviour";
+import { NONE_EXPOSURE, exposureRead } from "./exposure";
 import { NONE_STEWARD, resetStewardFixture, stewardRead, stewardWrite } from "./stewardship";
 import { automationRead, NONE_AUTOMATION } from "./automation";
 import { NONE_MAINTENANCE, maintenanceRead, maintenanceWrite, resetMaintenanceFixture } from "./maintenance";
@@ -209,6 +215,9 @@ const fxWritebacks = [
   { id: "wb-2", finding_id: "f-2", version_id: null, requested_by: "u-me", records_updated: 4, sap_host: "sap-ecc.example.com", created_at: "2026-07-31T09:00:00Z", check_id: "MM031", module: "material_master", rule_message: "Base unit is blank.", requested_by_name: "Demo user" },
 ];
 export function fixtureWrite<T>(method: string, path: string, body: unknown, params: Params): T {
+  const w3 = [evidenceWrite(method, path), fieldUsageWrite(method, path, (body ?? {}) as Record<string, unknown>), blastWrite(method, path, (body ?? {}) as Record<string, unknown>), pruningWrite(method, path, (body ?? {}) as Record<string, unknown>), behaviourWrite(method, path)]
+    .find((x) => x !== NONE_EVIDENCE && x !== NONE_FIELD_USAGE && x !== NONE_BLAST && x !== NONE_PRUNING && x !== NONE_BEHAVIOUR);
+  if (w3 !== undefined) return w3 as T;
   const sdw = setupDWrite(method, path, body);
   if (sdw !== NONE_SETUP_D) return sdw as T;
   const recw = recordsWrite(method, path, body);
@@ -407,6 +416,10 @@ export const resetWorkFixture = (): void => {
   resetNormalisationFixture();
   resetFindingsFixture();
   resetDiscoveryFixture();
+  resetEvidenceFixture();
+  resetFieldUsageFixture();
+  resetBlastFixture();
+  resetPruningFixture();
 };
 export { resetStep9Fixture, resetStep10Fixture };
 
@@ -540,6 +553,9 @@ export function fixtureResponse<T>(path: string, params: Params): T {
 }
 
 function fixtureResponseRaw<T>(path: string, params: Params): T {
+  const r3 = [evidenceRead(path), fieldUsageRead(path, params), blastRead(path, params), pruningRead(path, params), behaviourRead(path), exposureRead(path)]
+    .find((x) => x !== NONE_EVIDENCE && x !== NONE_FIELD_USAGE && x !== NONE_BLAST && x !== NONE_PRUNING && x !== NONE_BEHAVIOUR && x !== NONE_EXPOSURE);
+  if (r3 !== undefined) return live(r3) as T;
   const sd = setupDRead(path, params);
   if (sd !== NONE_SETUP_D) return sd as T;
   const ext = extensionsRead(path, params);

@@ -12,6 +12,7 @@ import { Comments } from "./Comments";
 import { DecisionTrail, ReviewBanner } from "./DecisionTrail";
 import { sevLabel, sevOf, fieldText, day, suggestedHint, useDo } from "./shared";
 import { UndoBar } from "./UndoBar";
+import { OpenDocumentsChip } from "./OpenDocuments";
 
 /** One record's decide panel: Overview, Fix and Why. Used beside the list and inside the record sheet. */
 export function RecordDetail({ module, recordKey, version }: { module: string; recordKey: string; version?: string }) {
@@ -46,7 +47,7 @@ export function RecordDetail({ module, recordKey, version }: { module: string; r
               <StatTile label={t("Open issues")} value={d.issues.length} note={t("Rule findings still open on this record")} />
               <StatTile label={t("Owner")} value={d.assignee_email ?? t("Not assigned")} note={t("Person who fixes this record")} />
             </dl>
-            <p className="mx-cap">{t("Object")} <FieldChip code={module} description={formatModuleName(module)} /></p>
+            <p className="mx-cap">{t("Object")} <FieldChip code={module} description={formatModuleName(module)} /> <OpenDocumentsChip module={module} recordKey={recordKey} /></p>
             {d.events.length ? (
               <ul className="mx-list" aria-label={t("History")}>
                 {d.events.map((e, i) => <li key={i}>{day(e.created_at)} {e.user_label ?? ""} {labelText(e.action)}{e.to_value ? ` ${e.to_value}` : ""}</li>)}

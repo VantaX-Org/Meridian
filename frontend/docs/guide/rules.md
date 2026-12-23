@@ -84,6 +84,10 @@ Name the object and the rule, switched on or off. To test an edit, give the fiel
 
 The page shows how many records were checked and how many fail, the failure rate, the projected object score before and after with the same scoring a run uses, and the failing values grouped by shape, never as values. For an edit it also shows how many records start to fail and how many start to pass against the current rule. When the row cap cut a table, the page says so and the counts are scaled to the full table. A strict rule can leave the score unchanged when a critical breach already caps it.
 
+## Rules from fixes made in SAP
+
+A proposal marked **From fixes made in SAP after creation** is mined from change documents. Its review shows "{n} of {m} records created in the last {k} months had this field changed within {d} days", the old and new value when SAP stores them, the median days to the fix, who fixed it (by user group, never by name), the transactions used to create and to change, and how many records still hold the old value. It states when it was seen and the window of the evidence.
+
 ## Aletheia verified fixes
 
 Many rules can tell you a value is wrong but cannot say how to correct it. A rule has an automatic fix only when it carries `auto_fix` steps. The Aletheia verified fixes page, under Fix, Aletheia verified fixes, or at `/fix-drafts`, closes that gap for one rule at a time and never applies anything by itself.

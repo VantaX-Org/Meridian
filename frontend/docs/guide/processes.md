@@ -36,6 +36,12 @@ Open a step for its transaction, its activities and fields, the rules failing on
 - **Health** shows how the fitness of each process moved since the run before. **Schedules** re-mines a process on a cron schedule; pause, resume or remove a schedule there.
 - **Exports** writes the run as a Signavio file, and a selected step as BPMN. Both need the export process permission.
 
+## Field and document evidence
+
+The card **Field and document evidence** (top of Discovery health) reads the change documents and open documents of one system. **Read now** starts a read; while it runs the card shows progress and refreshes itself. The table **Coverage by table family** says for each family whether it was read in full, **Read in part**, **Not read**, **Not in the dictionary** or **Not licensed**, how many rows were read and **Window starts**. Every answer built on it says "From SAP data read on {date}. Documents created before {from} were not read." An **Old** chip marks evidence that is too old to trust. A table that was not read shows **Not read** and no amount.
+
+On the run's **Steps and fields** tab, and on a step in the object's Processes tab, each step opens to **Field actions**: which field it changes, what happens, the transaction, how often, on how many records and by which user groups. SAP logs a creation per record, not per field. **Written outside the modelled process** lists changes no step of the model explains.
+
 ## The numbers and where they come from
 
 - Step states come from the fields mapped to each activity and the rules that failed on those fields in the run.

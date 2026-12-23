@@ -142,6 +142,8 @@ export interface ValueEntry {
   updated_at: string | null;
   /** proposed waits for a second person; the load reads confirmed entries only. */
   status?: "proposed" | "confirmed";
+  /** How the pair was found: same key, same name, same behaviour, or typed by a person. Null or absent reads as manual. */
+  match_basis?: "key" | "name" | "behaviour" | "manual" | null;
   proposed_by?: string | null;
   decided_by?: string | null;
 }

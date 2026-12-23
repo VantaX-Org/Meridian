@@ -1,7 +1,10 @@
 import apiClient from "./client";
 import { downloadBlob } from "./download";
 
-export type MatchStatus = "exists" | "key_match" | "desc_match" | "missing";
+export type MatchStatus = "exists" | "key_match" | "behaviour_match" | "desc_match" | "missing";
+export type MatchBasis = "key" | "name" | "behaviour";
+/** The attributes that agree and differ, by name, and the observed features when both systems were read (spec W3 section 11.3). */
+export interface BehaviourDetail { agree?: string[]; differ?: string[]; observed?: boolean; features?: { feature: string; source: number | null; target: number | null; similarity: number | null }[] }
 
 export interface MatchRow {
   object: string;
@@ -14,6 +17,11 @@ export interface MatchRow {
   target_value: string | null;
   description: string | null;
   proposable: boolean;
+  /** Wave 3: how the pair was found, how alike the two behave, and whether the same name hides a different behaviour. */
+  basis?: MatchBasis | null;
+  behaviour_score?: number | null;
+  behaviour_detail?: BehaviourDetail | null;
+  conflict?: boolean;
 }
 
 export interface CompareObject {
@@ -21,6 +29,7 @@ export interface CompareObject {
   exists: number;
   key_match: number;
   desc_match: number;
+  behaviour_match?: number;
   missing: number;
   proposable: number;
 }
