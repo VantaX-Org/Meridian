@@ -28,6 +28,9 @@ This map lists every place in Meridian that can hold a data subject's record, an
 | notifications | Delete | Any notification whose title, body or link names the key. |
 | undo_actions | Delete | An undo entry would write the subject's values back, so it goes. |
 | webhook_deliveries | Scrub | The delivery row stays for the webhook's history. The payload is cleared. The export leaves the payload out. |
+| open_document_totals, dormant_candidates, blast_assessments | Delete | Process evidence aggregates of a vendor, customer or material, and the blast assessment of a record. The row is found by the key value and the object. |
+| merge_requests, fix_after_create_patterns | Scrub | The request or pattern stays for its counts. The keys, overrides and reason go, and the subject leaves the sample keys. |
+| Process evidence snapshots (`staging/<tenant>/<version>/`) | Rows hidden, then compacted | CDHDR and CDPOS rows carry a derived key column (`MATNR`, `KUNNR`, `LIFNR`, added by Meridian, never requested from SAP), so the same suppression filter and scan that cover every extract hide and remove an erased record's change documents. Sensitive old and new values are masked before they are stored. |
 | field_dependencies, learned_rule_proposals, exceptions | Scrub | These keep up to 20 sample keys across many subjects. Only the subject's keys leave the sample lists. The export leaves the sample lists out, so it shows no other subject's key. |
 | exception_comments | Delete | Comments on exceptions whose text names the key. |
 | audit_log | Scrub | Kept for audit retention. Rows that carry the full key lose their before and after values. |
