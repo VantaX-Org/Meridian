@@ -19,7 +19,7 @@ def reopened(owner, s):
     """R1 signed off, then its judged value changed: the issue is open and one review waits."""
     sign_off(owner, s, R1)
     carry(owner, s, new_run(owner, s, {(R1, "MM014"): (H2, CHANGED)}))
-    return q(owner, s["tid"], "SELECT id::text FROM decision_reviews WHERE record_key = :k", k=R1)[0][0]
+    return q(owner, s["tid"], "SELECT id::text FROM decision_reviews WHERE record_key = :k AND tenant_id = :tt", k=R1, tt=s["tid"])[0][0]
 
 
 def resolve(owner, s, rid, action, note="ok"):
@@ -55,7 +55,7 @@ def test_one_live_review_per_decision(s, owner):
     from api.services import decision_reviews
 
     sign_off(owner, s, R3)
-    lid = q(owner, s["tid"], "SELECT id::text FROM decision_ledger WHERE record_key = :k", k=R3)[0][0]
+    lid = q(owner, s["tid"], "SELECT id::text FROM decision_ledger WHERE record_key = :k AND tenant_id = :tt", k=R3, tt=s["tid"])[0][0]
     with session(owner, s["tid"]) as ses:
         first = decision_reviews.open_review(ses, s["tid"], lid, "source_edit", str(uuid.uuid4()),
                                              timing="after_decision", match="record", changed_by="JSMITH")

@@ -101,7 +101,7 @@ def test_backfill_is_idempotent_and_unanchored(s, owner):
         ses.commit()
     assert first["issues"] == 1 and second["issues"] == 0 and second["items"] == 0
     rows = q(owner, s["tid"], "SELECT decision, origin, source_table, input_hash FROM decision_ledger "
-                              "WHERE record_key = :k", k=R3)
+                              "WHERE record_key = :k AND tenant_id = :t", k=R3, t=s["tid"])
     assert rows == [("waive", "backfill", "backfill", None)]
     assert q(owner, s["tid"], "SELECT count(*) FROM audit_log WHERE tenant_id = :t AND action = 'ledger.backfill'",
              t=s["tid"])[0][0] == 1

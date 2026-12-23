@@ -62,6 +62,7 @@ def _parquet(**cols) -> bytes:
 
 
 def test_snapshot_routes(app_engine, tmp_path, monkeypatch):
+    monkeypatch.setenv("MERIDIAN_DEV_ROLE_HEADER", "1")  # the X-User-Role header stands in for a login below
     import asyncio
 
     from fastapi import FastAPI

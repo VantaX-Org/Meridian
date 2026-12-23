@@ -34,8 +34,8 @@ async def test_sign_off_not_an_issue_writes_reject(s, owner, monkeypatch):
         r = await client.post("/api/v1/work/decide", headers=headers(), json=decide(R1, "not_an_issue"))
         assert r.status_code == 200, r.text
     rows = q(owner, s["tid"], "SELECT decision, origin, note, input_hash, judged_values, actor_label, field_set, "
-                              "snapshot_version_id::text FROM decision_ledger WHERE record_key = :k AND check_id = 'MM014'",
-             k=R1)
+                              "snapshot_version_id::text FROM decision_ledger WHERE record_key = :k AND check_id = 'MM014' AND tenant_id = :tt",
+             k=R1, tt=s["tid"])
     assert len(rows) == 1
     d, origin, note, ih, jv, actor, fields, snap = rows[0]
     assert (d, origin, note) == ("reject", "steward", "checked with the plant")
@@ -54,9 +54,10 @@ async def test_accept_risk_writes_waive(s, owner, monkeypatch):
 
 @pytest.mark.anyio
 async def test_bulk_status_writes_one_row_per_issue(s, owner, monkeypatch):
-    q(owner, s["tid"], "INSERT INTO record_issues (tenant_id, scope, module, check_id, record_key, severity, status) "
-                       "SELECT :t, :sc, 'material_master', 'MMB01', 'MATNR=B' || g, 'low', 'open' "
-                       "FROM generate_series(1, 50) g", t=s["tid"], sc=s["ecc"])
+    q(owner, s["tid"], "INSERT INTO record_issues (tenant_id, scope, module, check_id, record_key, severity, status, "
+                       "first_seen_version, last_seen_version) "
+                       "SELECT :t, :sc, 'material_master', 'MMB01', 'MATNR=B' || g, 'low', 'open', :v, :v "
+                       "FROM generate_series(1, 50) g", t=s["tid"], sc=s["ecc"], v=s["run"])
     ids = [r[0] for r in q(owner, s["tid"], "SELECT id::text FROM record_issues WHERE check_id = 'MMB01'")]
     client = await start(monkeypatch, s)
     async with client:
@@ -123,8 +124,9 @@ def test_event_before_update_order_is_irrelevant(s, owner):
 
 def test_sandbox_scope_is_not_captured(s, owner):
     iid = q(owner, s["tid"], "INSERT INTO record_issues (tenant_id, scope, module, check_id, record_key, severity, "
-                             "status, resolution) VALUES (:t, 'sandbox:x', 'material_master', 'MM014', 'MATNR=S', "
-                             "'low', 'accepted', 'false_positive') RETURNING id::text", t=s["tid"])[0][0]
+                             "status, resolution, first_seen_version, last_seen_version) VALUES (:t, 'sandbox:x', "
+                             "'material_master', 'MM014', 'MATNR=S', 'low', 'accepted', 'false_positive', :v, :v) "
+                             "RETURNING id::text", t=s["tid"], v=s["run"])[0][0]
     q(owner, s["tid"], "INSERT INTO record_issue_events (tenant_id, issue_id, user_label, action, to_value) "
                        "VALUES (:t, :i, 'bob', 'status', 'accepted')", t=s["tid"], i=iid)
     assert ledger(owner, s["tid"], "MATNR=S") == []
@@ -134,8 +136,8 @@ def test_capture_is_idempotent_per_source(s, owner):
     from sqlalchemy import text
 
     sign_off(owner, s, R3, h=None)
-    row = q(owner, s["tid"], "SELECT id::text FROM decision_ledger WHERE record_key = :k AND source_id IS NOT NULL",
-            k=R3)
+    row = q(owner, s["tid"], "SELECT id::text FROM decision_ledger WHERE record_key = :k AND source_id IS NOT NULL AND tenant_id = :tt",
+            k=R3, tt=s["tid"])
     assert len(row) == 1
     with pytest.raises(IntegrityError):  # the unique index (tenant, source table, source id, decision, origin)
         with owner.begin() as c:
@@ -150,9 +152,10 @@ def test_capture_is_idempotent_per_source(s, owner):
 def test_5000_decisions_commit_within_budget(s, owner):
     from sqlalchemy import text
 
-    q(owner, s["tid"], "INSERT INTO record_issues (tenant_id, scope, module, check_id, record_key, severity, status) "
-                       "SELECT :t, :sc, 'material_master', 'MMP01', 'MATNR=P' || g, 'low', 'open' "
-                       "FROM generate_series(1, 5000) g", t=s["tid"], sc=s["ecc"])
+    q(owner, s["tid"], "INSERT INTO record_issues (tenant_id, scope, module, check_id, record_key, severity, status, "
+                       "first_seen_version, last_seen_version) "
+                       "SELECT :t, :sc, 'material_master', 'MMP01', 'MATNR=P' || g, 'low', 'open', :v, :v "
+                       "FROM generate_series(1, 5000) g", t=s["tid"], sc=s["ecc"], v=s["run"])
     c = owner.connect()
     tx = c.begin()
     c.execute(text("SELECT set_config('app.tenant_id', :t, true)"), {"t": s["tid"]})

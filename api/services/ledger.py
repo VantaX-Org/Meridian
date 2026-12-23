@@ -135,13 +135,14 @@ def as_of(session, tenant_id: str, scope: str, ledger_seq: int) -> Iterator[dict
     """The newest ledger row per (check_id, key) up to and including ``ledger_seq``: the current decision of each
     key at that position (``decision`` may be withdraw or reopen: filter on ACTIVE). Streamed; ``key_hash`` is the
     identity and ``input_hash`` the keyed hash, both bytes."""
-    res = session.connection().execution_options(stream_results=True).execute(text("""
+    res = session.execute(text("""
         SELECT DISTINCT ON (check_id, key_hash) check_id, key_hash, record_key, module, grain, decision, origin,
                input_hash, snapshot_version_id, rule_hash, ledger_seq, issue_id, decided_at, actor_label,
                approver_label
           FROM decision_ledger
          WHERE tenant_id = CAST(:t AS uuid) AND scope = :s AND ledger_seq <= :q
-         ORDER BY check_id, key_hash, ledger_seq DESC"""), {"t": str(tenant_id), "s": scope, "q": int(ledger_seq)})
+         ORDER BY check_id, key_hash, ledger_seq DESC""").execution_options(stream_results=True),
+        {"t": str(tenant_id), "s": scope, "q": int(ledger_seq)})
     for r in res:
         yield {**dict(r._mapping), "scope": scope}
 
