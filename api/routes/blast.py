@@ -156,7 +156,7 @@ async def blast_documents(system_id: uuid.UUID, object: Literal["vendor", "custo
         raise HTTPException(status_code=e.status, detail=e.detail)
 
 
-@router.post("/blast/assess", response_model=Assessment, dependencies=[Depends(require_permission("view"))],
+@router.post("/blast/assess", response_model=Assessment, dependencies=[Depends(require_permission("analyse"))],
              responses={202: {"description": "A large batch is assessed by a worker: {job_id}"}})
 async def assess_subject(body: AssessBody, request: Request, db: AsyncSession = Depends(get_db),
                          tenant: Tenant = Depends(get_tenant)):

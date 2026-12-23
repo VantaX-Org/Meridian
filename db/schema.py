@@ -3481,7 +3481,7 @@ class WorkflowDefinition(Base):
     activated_by_label = Column(Text, nullable=True)
 
     __table_args__ = (
-        CheckConstraint("object_kind IN ('fix_batch', 'change_request')", name="ck_workflow_definitions_kind"),
+        CheckConstraint("object_kind IN ('fix_batch', 'change_request', 'merge')", name="ck_workflow_definitions_kind"),
         UniqueConstraint("tenant_id", "key", "version", name="uq_workflow_definitions_version"),
         Index("uq_workflow_definitions_active", "tenant_id", "object_kind", unique=True,
               postgresql_where=text("active")),

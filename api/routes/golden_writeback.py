@@ -198,6 +198,27 @@ async def submit_writeback_request(
     return {**gw.request_out(row), "blast": _blast_out(a)}
 
 
+async def blast_confirm_gate(db: AsyncSession, tid: str, record_id: str, actor: str, confirmed: bool) -> None:
+    """Under MERIDIAN_BLAST_GATE=enforce a pending write-back of a record with open documents (or documents that could
+    not be checked) needs ``confirmed``; 409 with the assessment otherwise. Every approval path (this route and the
+    stewardship inbox) goes through here."""
+    from api.services import blast
+
+    if blast.gate() != "enforce" or confirmed:
+        return
+    rec = await _record(db, tid, record_id)
+    pend = (await db.execute(text(
+        "SELECT id, targets FROM golden_writeback_requests WHERE tenant_id = :t AND master_record_id = :r "
+        "AND status = 'pending_approval'"), {"t": tid, "r": record_id})).fetchone()
+    if pend:
+        a = await _assess(db, tid, rec, str(pend[0]), pend[1], actor)
+        await db.commit()
+        if a and a["level"] in ("second_approver", "unknown"):
+            raise HTTPException(status_code=409, detail={
+                "detail": "Open documents were found (or could not be checked) for this record. Read them, then "
+                          "approve again with confirm_open_documents.", "blast": _blast_out(a)})
+
+
 async def _decide(record_id: str, action: str, request: Request, db: AsyncSession, tenant: Tenant) -> dict:
     tid = str(tenant.id)
     user = _require_user(request)
@@ -227,21 +248,8 @@ async def approve_writeback_request(
 ) -> dict:
     """Second person approves: the worker then writes the approved changes to SAP. Under MERIDIAN_BLAST_GATE=enforce a
     record with open documents (or documents that could not be checked) needs ``confirm_open_documents``."""
-    from api.services import blast
-
-    if blast.gate() == "enforce" and not (body and body.confirm_open_documents):
-        tid = str(tenant.id)
-        rec = await _record(db, tid, record_id)
-        pend = (await db.execute(text(
-            "SELECT id, targets FROM golden_writeback_requests WHERE tenant_id = :t AND master_record_id = :r "
-            "AND status = 'pending_approval'"), {"t": tid, "r": record_id})).fetchone()
-        if pend:
-            a = await _assess(db, tid, rec, str(pend[0]), pend[1], _require_user(request))
-            await db.commit()
-            if a and a["level"] in ("second_approver", "unknown"):
-                raise HTTPException(status_code=409, detail={
-                    "detail": "Open documents were found (or could not be checked) for this record. Read them, then "
-                              "approve again with confirm_open_documents.", "blast": _blast_out(a)})
+    await blast_confirm_gate(db, str(tenant.id), record_id, _require_user(request),
+                             bool(body and body.confirm_open_documents))
     return await _decide(record_id, "approve", request, db, tenant)
 
 
