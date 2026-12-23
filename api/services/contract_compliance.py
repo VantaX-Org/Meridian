@@ -184,3 +184,31 @@ def evaluate_freshness(session, tenant_id: str, now: datetime | None = None) -> 
             _record(session, tenant_id, c, str(match.id) if match else None, {}, violations)
         results.append({"contract_id": str(c["id"]), "fresh": not violations})
     return results
+
+
+def evaluate_records(session, tenant_id: str, version_id: str) -> list[dict]:
+    """Judge the changed records of a delta extraction against the record contracts
+    (api/services/record_contracts.evaluate), then, for each contract's first evaluation of the run, record one
+    compliance history row, update its open exception (violations of ``type = 'record'``) and alert the owners. A
+    rerun of the same run writes none of those twice. Commits."""
+    from api.services import drift_alerts, record_contracts
+
+    out = record_contracts.evaluate(session, str(tenant_id), str(version_id))
+    results = []
+    for r in out.get("contracts", []):
+        violations = []
+        if r["breached"]:
+            for k, n in sorted(r["counts"].items()):
+                if n:
+                    violations.append({"type": "record", "dimension": "record", "clause": k, "count": n,
+                                       "reason": f"{n} changed record(s) break clause {k}" if k not in ("stream", "schema")
+                                       else f"the {k} term of the contract is broken"})
+        if r.get("first"):
+            contract = session.execute(text("SELECT * FROM contracts WHERE id = CAST(:c AS uuid) AND tenant_id = :t"),
+                                       {"c": r["contract_id"], "t": str(tenant_id)}).mappings().one()
+            _record(session, str(tenant_id), dict(contract), str(version_id), {}, violations)
+            if r["breached"]:
+                drift_alerts.record_contract_alert(session, str(tenant_id), dict(contract), r)
+            session.commit()
+        results.append({"contract_id": r["contract_id"], "compliant": not r["breached"], "violations": r["violations"]})
+    return results
