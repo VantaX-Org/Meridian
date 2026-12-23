@@ -138,7 +138,8 @@ def test_match_review_queue(app_engine, monkeypatch):  # noqa: F811
                                  json={"min_score": 0.2, "reason": "x"})).status_code == 422
             bulk = (await c.post("/api/v1/match-scores/bulk-merge", headers=steward,
                                  json={"min_score": 0.95, "reason": "clear duplicates"})).json()
-            assert bulk == {"considered": 2, "merged": 2, "already_together": 0, "blocked": 0, "missing_record": 0}
+            assert bulk == {"considered": 2, "merged": 2, "already_together": 0, "blocked": 0, "missing_record": 0,
+                            "held_for_approval": 0}
             assert (await c.get("/api/v1/match-scores", headers=analyst)).json()["total"] == 0
             assert (await c.get("/api/v1/match-scores", headers=analyst,
                                 params={"include_decided": True})).json()["total"] == 4

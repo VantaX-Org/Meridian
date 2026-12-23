@@ -15,6 +15,7 @@ from __future__ import annotations
 import hashlib
 import json
 import logging
+import uuid
 from datetime import date, timedelta
 from typing import Any
 
@@ -610,6 +611,10 @@ def assess(session, tenant_id: str, subject_kind: str, subject_id: str, changes:
             summary.setdefault(kind, {"status": st, "records": 0, "documents": None, "by_currency": None})
     ev_date = (run or {}).get("evidence_date")
     uid = getattr(actor, "id", actor)
+    try:  # an actor that is not a user id (a local or service login) is not recorded
+        uid = str(uuid.UUID(str(uid))) if uid else None
+    except ValueError:
+        uid = None
     row = session.execute(text(
         "INSERT INTO blast_assessments (tenant_id, system_id, subject_kind, subject_id, content_sha256, evidence_run_id, "
         "evidence_date, records, kinds, risks, level, gate, computed_by) VALUES (CAST(:t AS uuid), CAST(:s AS uuid), "
