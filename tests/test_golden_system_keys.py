@@ -99,3 +99,60 @@ def test_build_uses_qualified_key_for_second_system():
     db.execute = execute
     assert asyncio.run(_master_key(db, "tid", "business_partner", "1000", "sys-s4")) == "1000@@sys-s4"
     assert asyncio.run(_master_key(db, "tid", "business_partner", "1000", "sys-ecc")) == "1000"
+
+
+# --- wave 2, lane B: key objects, shift and target_key (docs/phase2/W2-semantic-spec.md section 8.9) -------------------
+
+def test_existing_functions_unchanged():
+    from api.services.golden_keys import contribution_systems, pick_key, plain, qualify
+
+    assert qualify("1000", "s") == "1000@@s" and plain("1000@@s") == "1000" and plain("1000") == "1000"
+    assert contribution_systems({"A": {"source_system_id": "x"}, "B": {"value": 1}, "C": 3}) == {"x"}
+    assert pick_key("1000", None, {"1000": {}}) == "1000"
+    assert pick_key("1000", "b", {"1000": {"N": {"source_system_id": "a"}}}) == "1000@@b"
+
+
+def test_split_round_trips_qualify():
+    from api.services.golden_keys import qualify, split
+
+    assert split(qualify("0000001000", "sys-1")) == ("0000001000", "sys-1")
+    assert split("1000") == ("1000", None)
+
+
+def test_shift_offset_keeps_padding_and_length():
+    from api.services.golden_keys import shift
+
+    assert shift("0000001000", "offset", {"offset": 9000000}, 10) == "0009001000"
+    assert shift("0000001000", "offset", {"offset": 10**10}, 10) is None  # longer than the field
+    assert shift("AB1000", "offset", {"offset": 5}, 10) is None  # letters
+    assert shift("AB1000", "keep", {}, 10) == "AB1000"
+    assert shift("0000001000", "renumber_internal", {}, 10) is None  # SAP assigns it
+    assert shift("0000001000", "external_range", {"range": "05", "offset": 1}, 10) == "0000001001"
+
+
+def test_target_key_override_wins_over_rule():
+    from api.services.golden_keys import target_key
+
+    rules = {"s1": {"": {"strategy": "offset", "params": {"offset": 10000}}}}
+    assert target_key("0000000042@@s1", None, rules, {}, length=10) == ("0000010042", "rule:offset")
+    ov = {("s1", "0000000042"): {"action": "map_to_existing", "target_key": "0000000007"}}
+    assert target_key("0000000042@@s1", None, rules, ov, length=10) == ("0000000007", "override:map_to_existing")
+    assert target_key("0000000042", "s1", rules, {("s1", "0000000042"): {"action": "exclude"}}) == (None, "override:exclude")
+    assert target_key("5", "s2", rules, {}) == (None, "none")
+
+
+def test_key_objects_cite_only_dictionary_fields():
+    from api.services.golden_keys import KEY_OBJECTS
+    from sap.ddic import get_dictionary
+
+    d = get_dictionary("ecc6")
+    for o in KEY_OBJECTS.values():
+        cited = [f"{o.table}.{o.key}", f"{o.table}.{o.group}", f"{o.table}.{o.created}",
+                 f"{o.range_table}.{o.range_group}", f"{o.range_table}.{o.range_internal}", *o.identity]
+        if o.range_external:
+            cited.append(f"{o.range_table}.{o.range_external}")
+        for seg, keys in o.segments.items():
+            cited += [f"{seg}.{k}" for k in keys]
+            cited.append(f"{seg}.{o.org_field[seg]}")
+        for c in cited:
+            assert d.resolve(c) is not None, c
