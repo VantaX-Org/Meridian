@@ -575,6 +575,18 @@ def _extract(self, tenant_id, system_id, modules, include_config, sync_type, sco
                     if keys is not None and len(keys) and settings.snapshot_manifest:
                         sealed.append(store_side_object(tenant_id, version_id, "delta", table,
                                                         delta_set_bytes([c.split(".")[-1] for c in key_cols], keys)))
+                    elif (keys is None and change.rows_total > delta_extraction.HASH_ROW_LIMIT and key_cols and baseline
+                          and settings.snapshot_manifest):
+                        # a table too large for the hash comparison: compared in DuckDB against the baseline's sealed
+                        # copy, and its delta set built now because the manifest cannot take an object after the seal
+                        # (docs/phase2/W5-scale-aletheia-spec.md section 7.1)
+                        res = _columnar_delta(session, tenant_id, version_id, baseline["id"], table,
+                                              [c.split(".")[-1] for c in key_cols], f"{prefix}{parquet_name(table)}")
+                        if res.get("inserted") is not None:
+                            change.inserted, change.updated, change.deleted = res["inserted"], res["updated"], res["deleted"]
+                            change.unchanged = max(res["rows"] - res["inserted"] - res["updated"], 0)
+                            change.method = "columnar"
+                            sealed.append(res["object"])
                     session.commit()
                     jobs.update_job(tenant_id, job_id, stage="read", rows_done=sum(stored_rows.values()),
                                     rows_read=sum(c.rows_read for c in changes),
@@ -696,6 +708,7 @@ def _extract(self, tenant_id, system_id, modules, include_config, sync_type, sco
                 _seal(session, tenant_id, version_id, system_id, sealed, fell_back, baseline, jobs, job_id)
             if delta and not purpose and not fell_back:
                 _send_source_guard(tenant_id, version_id)
+                _send_record_contracts(tenant_id, version_id)
 
             if changes:  # the version row exists now
                 delta_extraction.record_changes(session, tenant_id, version_id, changes)
@@ -769,6 +782,27 @@ def _send_source_guard(tenant_id, version_id) -> None:
         celery_app.send_task("workers.tasks.decision_guard.run_source_guard", args=[str(tenant_id), str(version_id)])
     except Exception as e:  # noqa: BLE001 - a broker hiccup must not fail a stored extraction
         logger.warning("source guard of %s not queued: %s", version_id, e)
+
+
+def _columnar_delta(session, tenant_id, version_id, baseline_id, table, key_fields, object_key) -> dict:
+    """``delta_extraction.diff_columnar``; a failure leaves the table not compared and costs the extraction nothing."""
+    from api.services import delta_extraction
+
+    try:
+        return delta_extraction.diff_columnar(session, tenant_id, version_id, baseline_id, table, key_fields,
+                                              new_object_key=object_key)
+    except Exception as e:  # noqa: BLE001 - the table is then reported as not compared, never as unchanged
+        session.rollback()
+        logger.warning("columnar delta of %s in %s failed: %s", table, version_id, e)
+        return {"inserted": None, "object": None, "reason": str(e)[:200]}
+
+
+def _send_record_contracts(tenant_id, version_id) -> None:
+    """Hand the delta to the record contract evaluation by task name, never by import. Best effort."""
+    try:
+        celery_app.send_task("workers.tasks.record_contracts.evaluate", args=[str(tenant_id), str(version_id)])
+    except Exception as e:  # noqa: BLE001 - a broker hiccup must not fail a stored extraction
+        logger.warning("record contracts of %s not queued: %s", version_id, e)
 
 
 def _mark_failed(engine, tenant_id, system_id, modules, purpose) -> None:

@@ -30,11 +30,23 @@ KEYS: dict[str, Callable[[Mapping[str, Any]], str]] = {
     "escalation": lambda i: str(i.get("level")),
 }
 SECTIONS: tuple[str, ...] = tuple(KEYS)
+# rule pack sections (api/services/rule_pack.py): same diff, a separate tuple so the tenant bundle is unchanged
+KEYS.update({
+    "layers": lambda i: f"{i.get('kind')}:{i.get('code')}",
+    "toggles": lambda i: f"{i.get('module')}:{i.get('rule_id')}",
+    "promotions": lambda i: f"{i.get('module')}:{i.get('rule_id')}",
+    "authored_rules": lambda i: str(i.get("rule_id")),
+    "entries": lambda i: f"{i.get('layer')}:{i.get('rule_id')}",
+    "record_contracts": lambda i: str(i.get("name")),
+    "policy": lambda _i: "policy",
+})
+PACK_SECTIONS: tuple[str, ...] = ("layers", "toggles", "promotions", "authored_rules", "entries", "policy", "record_contracts")
+_SINGLE = ("settings", "policy")  # one object, not a list
 _IGNORED = {"id", "updated_at", "created_at"}
 
 
 def _items(section: str, value: Any) -> list[Mapping[str, Any]]:
-    if section == "settings":
+    if section in _SINGLE:
         return [value] if isinstance(value, Mapping) and value else []
     return [v for v in value if isinstance(v, Mapping)] if isinstance(value, list) else []
 
@@ -62,12 +74,12 @@ def validate(bundle: Any) -> list[str]:
     return errors
 
 
-def diff(current: Mapping[str, Any], incoming: Mapping[str, Any]) -> dict[str, Any]:
+def diff(current: Mapping[str, Any], incoming: Mapping[str, Any], sections: tuple[str, ...] | None = None) -> dict[str, Any]:
     """{sections: {name: {add, change, same, kept, items: [{key, change, before, after}]}}, totals: {...}} for the
     sections the incoming bundle carries."""
     out: dict[str, Any] = {}
     totals = {"add": 0, "change": 0, "same": 0, "kept": 0}
-    for section in SECTIONS:
+    for section in sections or SECTIONS:
         if section not in incoming:
             continue
         key = KEYS[section]
@@ -82,7 +94,7 @@ def diff(current: Mapping[str, Any], incoming: Mapping[str, Any]) -> dict[str, A
             old = have.get(k)
             if old is None:
                 change = "add"
-            elif section == "settings":
+            elif section in _SINGLE:
                 change = "same" if all(old.get(f) == v for f, v in new.items()) else "change"
             else:
                 change = "same" if {f: old.get(f) for f in new} == new else "change"

@@ -209,3 +209,38 @@ def list_alerts(session, tenant_id: str, limit: int = 50) -> list[dict]:
           FROM config_drift_alerts a LEFT JOIN sap_systems s ON s.id = a.system_id AND s.tenant_id = a.tenant_id
          WHERE a.tenant_id = :t ORDER BY a.created_at DESC LIMIT :n"""), {"t": tenant_id, "n": limit}).mappings().all()
     return [{**dict(r), "rules": list(r["rules"] or []), "objects": list(r["objects"] or [])} for r in rows]
+
+
+# ── record contract breaches (docs/phase2/W5-scale-aletheia-spec.md section 7.3) ──────────────────────────────
+
+def record_contract_alert(session, tenant_id: str, contract: dict, run: dict) -> dict | None:
+    """Tell the owners of the contract's object that a delta extraction broke its record contract: one in-app
+    notification per owner (type ``contract_breach``, link to the contract) and a ``contract.record_breach`` webhook
+    event. Counts and names of clauses only: no record key, value or user name leaves the deployment. None when the
+    tenant turned alerts off, the contract does not ask for ``notify`` or the run did not breach. Does not commit."""
+    from api.services import automation_settings, webhooks
+    from api.services.notifications import create_notification_sync
+
+    rc = contract.get("record_contract") or {}
+    if not run.get("breached") or "notify" not in (rc.get("on_breach") or ["notify"]):
+        return None
+    if not automation_settings.load_sync(session, tenant_id)["drift_alerts"]["enabled"]:
+        return None
+    module = rc.get("module") or ""
+    counts = {k: int(n) for k, n in (run.get("counts") or {}).items() if n}
+    total = sum(n for k, n in counts.items() if k not in ("stream", "schema"))
+    notified = 0
+    for uid in _owners(session, tenant_id, [module]):
+        create_notification_sync(
+            tenant_id=tenant_id, user_id=uid, type="contract_breach",
+            title=f"Contract broken by changed records: {contract.get('name')}",
+            body=(f"{total} changed record(s) on {module} break {len([k for k in counts if k not in ('stream', 'schema')])} "
+                  "clause(s) of the contract." + (" The stream term is broken." if "stream" in counts else "")
+                  + (" The schema changed." if "schema" in counts else "")),
+            link=app_links.CONTRACTS, session=session)
+        notified += 1
+    webhooks.emit_safe(session, tenant_id, "contract.record_breach", {
+        "contract_id": str(contract["id"]), "contract_name": contract.get("name"), "module": module,
+        "version_id": run.get("version_id"),
+        "clauses": [{"id": k, "count": n} for k, n in sorted(counts.items())]})
+    return {"notified": notified, "counts": counts}
