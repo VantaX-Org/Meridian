@@ -122,6 +122,27 @@ def history_key(tenant_id: str, file_id: str, file_name: str) -> str:
 
 # ── storing and reading files ────────────────────────────────────────────────
 
+def _provenance(session: Session, tenant_id: str, version_id: Optional[str]) -> dict:
+    """What a stored run report was built from: the sealed snapshot's digest, the ledger position and the rule set
+    (docs/phase2 section 9.1), so a later wave can rebuild it from a replay. Best effort: a report is never lost
+    because its provenance could not be read."""
+    empty = {"manifest_sha256": None, "ledger_seq": None, "rule_set": None}
+    if not version_id:
+        return empty
+    try:
+        from api.services import ledger, snapshot_store
+        with session.begin_nested():
+            man = snapshot_store.manifest(session, str(tenant_id), str(version_id))
+            rule_set = session.execute(text(
+                "SELECT metadata->>'rule_set' FROM analysis_versions WHERE id = CAST(:v AS uuid) "
+                "AND tenant_id = CAST(:t AS uuid)"), {"v": str(version_id), "t": str(tenant_id)}).scalar()
+            seq = (ledger.head(session, str(tenant_id)) or {}).get("last_seq")
+        return {"manifest_sha256": (man or {}).get("manifest_sha256"), "ledger_seq": seq, "rule_set": rule_set}
+    except Exception as e:  # includes a snapshot or ledger service that is not installed yet
+        logger.warning("report provenance not read: %s", e)
+        return empty
+
+
 def store_report_file(
     session: Session, tenant_id: str, *, kind: str, data: bytes, file_name: str,
     content_type: Optional[str] = None, version_id: Optional[str] = None, params: Optional[dict] = None,
@@ -158,10 +179,12 @@ def store_report_file(
     session.execute(text("""
         INSERT INTO report_files (id, tenant_id, kind, name, version_id, format, file_name, content_type,
                                   size_bytes, sha256, storage_key, content, params, source, schedule_id,
-                                  created_by, created_by_email)
+                                  created_by, created_by_email, manifest_sha256, ledger_seq, rule_set)
         VALUES (:id, :t, :kind, :name, CAST(:v AS uuid), :fmt, :fn, :ct, :size, :sha, :key, :content,
-                CAST(:params AS jsonb), :source, CAST(:sid AS uuid), CAST(:by AS uuid), :email)
+                CAST(:params AS jsonb), :source, CAST(:sid AS uuid), CAST(:by AS uuid), :email,
+                :manifest_sha256, :ledger_seq, :rule_set)
     """), {
+        **_provenance(session, str(tenant_id), version_id),
         "id": file_id, "t": str(tenant_id), "kind": kind, "name": name or report_name(kind),
         "v": str(version_id) if version_id else None, "fmt": fmt, "fn": file_name, "ct": mime, "size": size,
         "sha": hashlib.sha256(data).hexdigest(), "key": key, "content": content,

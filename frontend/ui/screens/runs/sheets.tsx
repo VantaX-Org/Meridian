@@ -16,7 +16,11 @@ import { describeField } from "@/lib/v2/sap-fields";
 import type { ColumnMapping } from "@/lib/api/upload";
 import { validationOf } from "@/lib/api/v2/upload-checks";
 import { getRunExtractTarget, openExtractTargetFile, refillExtractTarget } from "@/lib/api/v2/extract-target";
-import { Button, Chip, DataTable, EmptyState, Field, FieldChip, Select, Skeleton, Toggle, useSheet, useToast, type Column, type SheetDef, ExportMenu, ImportSheet } from "@/ui/kit";
+import { formatDate } from "@/lib/format";
+import { Button, Chip, DataTable, EmptyState, ErrorState, Field, FieldChip, Select, Skeleton, Toggle, useSheet, useToast, type Column, type SheetDef, ExportMenu, ImportSheet } from "@/ui/kit";
+import { getLedgerHead } from "@/lib/api/v2/ledger";
+import { getSnapshotManifest, postReplay, type ReplayRules } from "@/lib/api/v2/replay";
+import { errorSentence } from "@/lib/api/v2/client";
 import { runPath, runTitle } from "./util";
 import { PullMode, usePullMode } from "./PullMode";
 import "./runs.css";
@@ -172,9 +176,48 @@ function ExtractTarget({ arg }: { arg: unknown }) {
   return <DataTable columns={cols} rows={rows} rowKey={(r) => r.module} label={t("Target files")} height={320} />;
 }
 
+/** Starts a replay of one run: which rules, which decisions, and the digest of the stored data it will read. */
+function ReplayRun({ arg }: { arg: unknown }) {
+  const id = ((arg ?? {}) as { run?: string }).run ?? "";
+  const fx = useFixture();
+  const toast = useToast();
+  const qc = useQueryClient();
+  const sheet = useSheet();
+  const [rules, setRules] = useState<ReplayRules>("as_run");
+  const [decisions, setDecisions] = useState<"run" | "now">("run");
+  const [busy, setBusy] = useState(false);
+  const man = useQuery({ queryKey: ["v2", "manifest", id, fx], queryFn: () => getSnapshotManifest(id), enabled: !!id, retry: false });
+  if (man.isPending) return <Skeleton lines={4} label={t("Loading the stored data")} />;
+  const missing = (man.error as { response?: { status?: number } } | null)?.response?.status === 404;
+  if (missing) return <EmptyState heading={t("This run cannot be replayed")} body={t("It was stored before digests were kept, so there is nothing to prove the result against.")} />;
+  if (man.isError || !man.data) return <ErrorState heading={t("The stored data could not be read")} retryLabel={t("Try again")} onRetry={() => void man.refetch()} />;
+  const m = man.data;
+  if (m.purged) return <EmptyState heading={t("This run cannot be replayed")} body={t("The data of this run was purged, so it cannot be replayed.")} />;
+  const go = async () => {
+    setBusy(true);
+    try {
+      const seq = decisions === "now" ? (await getLedgerHead()).last_seq : null;
+      await postReplay({ version_id: id, rules, ledger_seq: seq, modules: null });
+      void qc.invalidateQueries({ queryKey: ["v2", "replays", id] });
+      toast(t("Replay started"), "good");
+      sheet.close();
+    } catch (e) { toast(errorSentence(e, t("The replay could not start.")), "bad"); } finally { setBusy(false); }
+  };
+  return (
+    <div className="rn-stack">
+      <Field label={t("Rules")}><Select value={rules} onChange={(e) => setRules(e.target.value as ReplayRules)} options={[{ value: "as_run", label: t("As they were in this run") }, { value: "current", label: t("Today's rules") }]} /></Field>
+      <Field label={t("Decisions")}><Select value={decisions} onChange={(e) => setDecisions(e.target.value as "run" | "now")} options={[{ value: "run", label: t("As they stood when the run finished") }, { value: "now", label: t("As they stand now") }]} /></Field>
+      <p>{t("Stored data")} <code className="mx-code" title={m.manifest_sha256}>{m.manifest_sha256.slice(0, 12)}</code>{", "}{m.last_verified ? (m.last_verified.ok ? t("verified {date}, unchanged", { date: formatDate(m.last_verified.at, "date") }) : t("a stored table no longer matches its digest")) : t("not verified yet")}</p>
+      {rules === "current" ? <p className="mx-muted" role="status">{t("Today's rules give a different result by design, so this replay cannot be byte for byte.")}</p> : null}
+      <Button variant="primary" disabled={busy} onClick={() => void go()}>{t("Start the replay")}</Button>
+    </div>
+  );
+}
+
 export const RUN_SHEETS: Record<string, SheetDef> = {
   cycle: { label: t("Start a run"), render: () => <Cycle /> },
   upload: { label: t("Upload a cleaned file"), render: (arg) => <Upload arg={arg} /> },
   compare: { label: t("Compare runs"), render: (arg) => <Compare arg={arg} /> },
+  "run-replay": { label: t("Replay this run"), render: (arg) => <ReplayRun arg={arg} /> },
   "extract-target": { label: t("Target files"), render: (arg) => <ExtractTarget arg={arg} /> },
 };

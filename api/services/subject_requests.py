@@ -464,9 +464,18 @@ def scan_snapshots(session: Any, tenant_id: str, keys: list[str], *, rewrite: bo
     return out
 
 
-def scan_all(session: Any, tenant_id: str, keys: list[str], *, rewrite: bool, collect: bool = False) -> dict[str, Any]:
-    """Staging extracts and export snapshots, merged into one scan result."""
-    a = scan_extracts(tenant_id, keys, rewrite=rewrite, collect=collect)
+def sealed_objects(session: Any, tenant_id: str) -> frozenset[str]:
+    """Object names a snapshot manifest vouches for (api/services/snapshot_store.py). Only ``snapshot_store.compact``
+    may rewrite one, because it appends a generation instead of leaving a stale digest."""
+    return frozenset(r[0] for r in session.execute(text(
+        "SELECT DISTINCT object_key FROM snapshot_objects WHERE tenant_id = CAST(:t AS uuid)"), {"t": str(tenant_id)}))
+
+
+def scan_all(session: Any, tenant_id: str, keys: list[str], *, rewrite: bool, collect: bool = False,
+             sealed: frozenset[str] = frozenset()) -> dict[str, Any]:
+    """Staging extracts and export snapshots, merged into one scan result. ``sealed`` objects are found but never
+    rewritten here (see ``erase``)."""
+    a = scan_extracts(tenant_id, keys, rewrite=rewrite, collect=collect, sealed=sealed)
     b = scan_snapshots(session, tenant_id, keys, rewrite=rewrite, collect=collect)
     out = {"files": {**a["files"], **b["files"]}, "rows": a["rows"] + b["rows"],
            "scanned_bytes": a["scanned_bytes"] + b["scanned_bytes"], "skipped": a["skipped"] + b["skipped"],
@@ -478,7 +487,8 @@ def scan_all(session: Any, tenant_id: str, keys: list[str], *, rewrite: bool, co
 
 # ponytail: runs inside the request and holds one file in memory, bounded by MAX_OBJECT_BYTES and MAX_SCAN_BYTES;
 # move it to a Celery task if extract files outgrow a request.
-def scan_extracts(tenant_id: str, keys: list[str], *, rewrite: bool, collect: bool = False) -> dict[str, Any]:
+def scan_extracts(tenant_id: str, keys: list[str], *, rewrite: bool, collect: bool = False,
+                  sealed: frozenset[str] = frozenset()) -> dict[str, Any]:
     """Look in every ``staging/<tenant>/`` parquet file for rows of the subject; with ``rewrite`` remove them.
     Returns ``{files: {name: rows}, rows, scanned_bytes, skipped: [..], errors: [..], complete}`` and, with
     ``collect``, ``samples: {name: [row, ..]}``. ``complete`` is False when a file was too large to read or the
@@ -522,12 +532,13 @@ def scan_extracts(tenant_id: str, keys: list[str], *, rewrite: bool, collect: bo
                 continue
             out["files"][name] = hit
             out["rows"] += hit
-            if not (collect or rewrite):
+            rewrite_it = rewrite and name not in sealed  # a sealed object is compacted by snapshot_store, not here
+            if not (collect or rewrite_it):
                 continue
             table = pf.read()
             if collect:
                 out["samples"][name] = table.filter(mask).slice(0, EXPORT_ROWS_PER_FILE).to_pylist()
-            if rewrite:
+            if rewrite_it:
                 kept = table.filter(pc.invert(mask))
                 buf = io.BytesIO()
                 pq.write_table(kept, buf)
@@ -657,6 +668,32 @@ def _require_no_open_change(session: Any, tenant_id: str, keys: list[str]) -> No
                                                   "it, then run the erasure again.", 409)
 
 
+def _tombstone_and_compact(session: Any, tenant_id: str, scan: dict[str, Any], request_id: str, *,
+                           compact: bool) -> None:
+    """Tell every sealed snapshot the subject's rows were hidden (a ``tombstone`` event each), then rewrite the
+    sealed objects as a new generation when ``compact``. A failure is reported as an incomplete erasure."""
+    from api.services import snapshot_store
+
+    try:
+        snapshot_store.record_tombstones(session, tenant_id, scan["files"], request_id)
+        session.commit()
+    except Exception as e:  # noqa: BLE001 - the overlay already hides the rows; say the record is incomplete
+        session.rollback()
+        scan["errors"].append(f"tombstone: {type(e).__name__}")
+        scan["complete"] = False
+        return
+    if not compact:
+        return
+    for name in scan["files"]:
+        try:
+            snapshot_store.compact_files(session, tenant_id, {name: scan["files"][name]})
+        except Exception as e:  # noqa: BLE001
+            session.rollback()
+            logger.warning("snapshot compaction failed on %s: %s", name, type(e).__name__)
+            scan["errors"].append(f"{name}: {type(e).__name__}")
+            scan["complete"] = False
+
+
 def erase(session: Any, tenant_id: str, subject: str, actor: Actor, *, dry_run: bool, confirm: Optional[str] = None,
           reason: Optional[str] = None, dry_run_id: Optional[str] = None) -> dict[str, Any]:
     keys, shmac, kmac = _resolve(session, tenant_id, subject)
@@ -712,6 +749,16 @@ def erase(session: Any, tenant_id: str, subject: str, actor: Actor, *, dry_run: 
             raise SubjectError("already_executed", "That dry run was already executed. Run a new one.", 409) from e
         raise
     suppressed = _suppress(session, tenant_id, keys, rid, actor)
+    try:  # the decision ledger keeps what was decided and drops what it was decided about (lane B)
+        from api.services import ledger
+        ledger.erase_subject(session, tenant_id, keys)
+    except NotImplementedError:  # spine stub until the ledger lane lands
+        pass
+    try:  # key mapping overrides name the subject's keys (wave 2, lane B)
+        from api.services import semantic_erasure
+        semantic_erasure.erase_subject(session, tenant_id, keys)
+    except NotImplementedError:  # spine stub until the key forecast lane lands
+        pass
     _audit(session, tenant_id, actor, "subject_erase", rid, shmac, done,
            {"dry_run_id": dry_run_id, "suppressed_keys": suppressed})
     session.commit()  # database half is final; extracts follow and may fail without undoing it
@@ -720,7 +767,9 @@ def erase(session: Any, tenant_id: str, subject: str, actor: Actor, *, dry_run: 
     # a run may have started during the database half; a rewrite now could lose its writes or race its reads
     try:
         _require_quiet(session, tenant_id)
-        scan = scan_all(session, tenant_id, keys, rewrite=True)
+        now = settings.snapshot_erasure_compact_days == 0  # >0: the nightly task compacts; -1: overlay only
+        scan = scan_all(session, tenant_id, keys, rewrite=now, sealed=sealed_objects(session, tenant_id))
+        _tombstone_and_compact(session, tenant_id, scan, rid, compact=now)
     except SubjectError as e:
         scan = {**_blank_scan(), "errors": [e.code], "complete": False}
     doc = _storage_doc(scan)

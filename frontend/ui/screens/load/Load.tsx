@@ -44,6 +44,7 @@ export function Load() {
     { to: "/load/templates", title: t("Load templates"), note: t("The workbooks the new system gave.") },
     { to: "/load/maps", title: t("Field and value maps"), note: t("How each source value becomes a target value.") },
     { to: "/load/compare", title: t("Paired systems"), note: t("Source against target, object by object.") },
+    { to: "/load/keys", title: t("Key forecast"), note: t("Number collisions before systems, company codes or plants are merged.") },
   ];
 
   return (

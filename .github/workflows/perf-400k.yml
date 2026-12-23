@@ -17,6 +17,11 @@ on:
       - "sap/dictionaries/joins.yaml"
       - "checks/types/**"
       - "tests/checks/test_perf_400k.py"
+      - "tests/checks/test_perf_input_hash.py"
+      - "tests/test_key_forecast_perf.py"
+      - "tests/test_normalisation_perf.py"
+      - "api/services/key_forecast.py"
+      - "api/services/normalisation.py"
       - ".github/workflows/perf-400k.yml"
 
 jobs:
@@ -49,13 +54,16 @@ jobs:
             "pydantic-settings>=2.7.0" \
             "jellyfish>=1.0.0" \
             "thefuzz>=0.22.0" \
+            "duckdb" \
+            "sqlalchemy" \
             -c requirements.lock
 
       - name: Run perf test (400k rows)
         # -s so the print() line with the timings shows up in the log.
         # -m perf opts into the marker the perf test uses.
         run: |
-          pytest -v -s -m perf tests/checks/test_perf_400k.py
+          pytest -v -s -m perf tests/checks/test_perf_400k.py tests/checks/test_perf_input_hash.py \
+            tests/test_key_forecast_perf.py tests/test_normalisation_perf.py
 
       - name: Summary
         if: success()

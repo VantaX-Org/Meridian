@@ -640,7 +640,7 @@ async def score_delta(a: uuid.UUID, b: uuid.UUID, module: str = Query(..., min_l
     for v in (a, b):
         rows.append([dict(r) for r in (await db.execute(text(
             "SELECT check_id, severity, dimension, affected_count, total_count, COALESCE(pass_rate, 100) AS pass_rate, "
-            "details->>'rule_hash' AS rule_hash, COALESCE(details->>'field_checked', rule_context->>'field') AS field "
+            "COALESCE(rule_hash, details->>'rule_hash') AS rule_hash, COALESCE(details->>'field_checked', rule_context->>'field') AS field "
             "FROM findings WHERE tenant_id = CAST(:t AS uuid) AND version_id = CAST(:v AS uuid) AND module = :m "
             "AND finding_type = 'rule' AND details->>'error' IS NULL"), {"t": t, "v": str(v), "m": module})).mappings().all()])
     # each run weighted under the scoring config it was scored with; today's config only for a run stored before that

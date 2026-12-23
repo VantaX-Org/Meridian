@@ -77,8 +77,28 @@ def standard_fields() -> tuple[tuple[str, str, str, str], ...]:
     return tuple(mod._STANDARD_FIELDS)
 
 
+@lru_cache(maxsize=1)
+def _m213():
+    path = next((_ROOT / "db" / "migrations" / "versions").glob("213_*.py"))
+    spec = importlib.util.spec_from_file_location("_m213_normalisation", path)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def seed_terms(conn, tenant_id: str) -> int:
+    """The built-in material description abbreviations and unit words as active seed rows, from the lists of
+    migration 213. Only for a tenant with no seed row at all: a word a customer retired stays retired."""
+    conn.execute(text("SELECT set_config('app.tenant_id', :t, true)"), {"t": tenant_id})
+    if conn.execute(text("SELECT 1 FROM normalisation_terms WHERE tenant_id = CAST(:t AS uuid) AND origin = 'seed' "
+                         "LIMIT 1"), {"t": tenant_id}).fetchone():
+        return 0
+    _m213().seed_tenant(conn, tenant_id)
+    return len(_m213()._ABBREVIATIONS) + len(_m213()._UNITS)
+
+
 def seed_tenant(conn, tenant_id: str) -> dict[str, int]:
-    """Add the release's missing rules and standard fields for one tenant (one transaction)."""
+    """Add the release's missing rules, standard fields and built-in words for one tenant (one transaction)."""
     conn.execute(text("SELECT set_config('app.tenant_id', :t, true)"), {"t": tenant_id})
     have = {(rid, m) for rid, m in conn.execute(text(
         "SELECT split_part(name, ':', 1), module FROM rules WHERE tenant_id = :t"), {"t": tenant_id})}
@@ -98,7 +118,7 @@ def seed_tenant(conn, tenant_id: str) -> dict[str, int]:
           FROM unnest(CAST(:m AS text[]), CAST(:f AS text[]), CAST(:l AS text[]), CAST(:d AS text[])) AS x(m, f, l, d)
         ON CONFLICT (tenant_id, module, standard_field) DO NOTHING
     """), {"tid": tenant_id, **{k: [row[i] for row in standard_fields()] for i, k in enumerate("mfld")}}).rowcount
-    return {"rules": len(rules), "field_mappings": fields}
+    return {"rules": len(rules), "field_mappings": fields, "terms": seed_terms(conn, tenant_id)}
 
 
 def seed_all(engine) -> dict[str, dict[str, int]]:

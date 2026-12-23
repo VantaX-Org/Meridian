@@ -69,6 +69,19 @@ target: the cap holds them." Clear the critical rules first.
 comment with `@` on the certificate; the committee gets **Share and export**, **Share this page as a link** (read-only,
 expires), or the board pack from Reports.
 
+## 6. Key forecast before a merge
+
+When the wave merges systems, company codes or plants, the numbers are checked first.
+
+| # | Role | Address | Control | Result |
+|---|---|---|---|---|
+| 6.1 | Lead | `/load/keys` | **New forecast**: name, target, sources, objects | The forecast is created, `/load/keys/{id}` |
+| 6.2 | Lead | `/load/keys/{id}` | **Run forecast** | Summary of keys compared, free, same object, different object and what needs a decision |
+| 6.3 | Steward | same, **Collisions** | **Decide** on a key, a number in the target | "The decision was saved. Someone else confirms it." |
+| 6.4 | Owner | same, **Mapping** | Confirm the proposed rules and decisions | A second person confirms what the first proposed |
+| 6.5 | Lead | same | **Check mapping**, then **Agree** | "The mapping is complete and safe", then "The mapping is agreed." Agree is disabled with the first problem as its tip until the check passes |
+| 6.6 | Lead | same | **Download mapping** | The agreed mapping per object, as a file |
+
 ## Hand-offs at a glance
 
 | From | To | What | How they hear today |

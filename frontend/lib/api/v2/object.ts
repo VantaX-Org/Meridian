@@ -235,6 +235,8 @@ export interface RuleRun {
   pass_rate: number | null;
   hit_rate: number;
   suppressed: boolean;
+  /** The revision of the rule this run used; null before revisions were tracked. */
+  rule_revision?: number | null;
 }
 
 export async function getRuleHistory(checkId: string, limit = 12): Promise<RuleRun[]> {

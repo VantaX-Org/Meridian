@@ -23,6 +23,8 @@ Record states, in order: **To fix**, **Fix proposed**, **Waiting for approval**,
 |---|---|---|---|
 | 1.1 | `/` | **Accept the suggested values** (next-step button) | `/work`, all objects, ranked by value at risk ([F11](friction-audit.md#findings)) |
 | 1.2 | `/work` | Read the sentence ("25,712 records to fix, 3,418 with a suggested value.") and the top rows; or **By rule** to decide a whole rule | The rows to decide |
+| 1.3 | `/work/queues` | **Decisions to review** card; chips **Values changed**, **Edited in SAP**, **Mine** | Signed-off records whose values changed in a run, or that were edited in SAP after the decision (user and transaction named) |
+| 1.4 | same | A row | Sheet: values before and after, the decision's note; **Keep the decision** (with a reason), **Take the decision back** (opens the record), **Not relevant** (edits in SAP) |
 
 Alternatives: an inbox notice (**Open the ledger**), the object's **Records** tab
 (`/o/{system}/{object}/records`), or the rule canvas **Failing records** (`/r/{id}?tab=failing`).
@@ -106,15 +108,29 @@ the product ([F08](friction-audit.md#findings)).
 | 5.1 | Scheduler | (no screen) | The object's schedule extracts and analyses again | A new run |
 | 5.2 | Steward | `/runs`, then the run, then **Compare** | **Runs** in the map, the run's date, **Compare** | `/run/{a}/vs/{b}`: per object New, Fixed, Worse, Better |
 | 5.3 | Steward | `/o/{system}/{object}/runs`, or a record's **History** | The object's **Runs** tab | Fixed counts per run; per record every run and decision |
+| 5.4 | Steward | `/run/{id}` | The carried, reopened and untied counts under the score | Reopened decisions link to **Decisions to review**; in shadow mode the row reads "Shadow: nothing was changed" |
 
 **Decision**: a record that still fails is back in **To fix**. Check the load reached the right client, then decide
 again. The batch itself does not say how many of its records were confirmed ([F09](friction-audit.md#findings)).
+
+## 6. Records to judge
+
+Some records are queued only to teach a rule, and a normalisation proposal is approved like any other change.
+
+| # | Role | Address | Control | Result |
+|---|---|---|---|---|
+| 6.1 | Steward | `/work/clean` | **To judge: n** | `/work/queues?teach=all`: the records, each with why it was chosen |
+| 6.2 | Steward | `/work/queues` | **Real issue** on one record | "1 record judged" and the record stays open to fix |
+| 6.3 | Steward | same | **Not an issue** on another, with a reason | The record is signed off as not an issue and counts against the rule's precision |
+| 6.4 | Steward | `/mdm/glossary` | **Words**, a proposed word or **Description standards**, a draft | The proposal with its support and how many descriptions it would change |
+| 6.5 | Owner | same | Approve the proposal | Someone other than the author approves; the cleaning queue then shows the grouped changes under "Description standard: name" |
 
 ## Hand-offs at a glance
 
 | From | To | What | How they hear today |
 |---|---|---|---|
 | Run | Steward | Records to fix | Next-step button; SLA and data-quality notices; weekly digest |
+| Carry-forward, source guard | Steward | A signed-off record changed | Inbox notice and the **Decisions to review** count on Queues and the Clean board |
 | Steward | Owner | A batch waits | Owner's start-screen line and next step on next sign-in; weekly digest |
 | Owner | Steward | Sent back, with a reason | Nothing; the steward finds it in the batch inspector |
 | Owner | SAP load team | A load file | Outside Meridian |

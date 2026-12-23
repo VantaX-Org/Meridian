@@ -60,6 +60,8 @@ class _Session:
             return _Result([])
         if sql.startswith("SELECT pdf_path FROM reports"):
             return _Result([(p,) for p in self.pdf_paths])
+        if sql.startswith(("SELECT result_prefix FROM replay_runs", "SELECT id::text FROM snapshot_manifests")):
+            return _Result([])  # no replays, no sealed manifest (api/services/snapshot_store.py)
         if sql.startswith("INSERT INTO purge_log"):
             self.logs.append(params)
             return _Result([])
@@ -198,6 +200,7 @@ def test_storage_targets_include_the_raw_upload(monkeypatch):
     meta = {"dataset_path": f"staging/{TENANT}/{fid}.parquet", "upload_path": f"uploads/{TENANT}/{fid}.csv"}
     t = _storage_targets(s, TENANT, VID, meta)
     assert t["prefixes"] == [(settings.minio_bucket_uploads, f"staging/{TENANT}/{VID}/"),
+                             (settings.minio_bucket_uploads, f"staging/{TENANT}/_delta/{VID}/"),
                              (settings.minio_bucket_uploads, f"uploads/{TENANT}/{fid}.")]
     # the parquet is a named object; the raw file is covered by the derived prefix
     assert t["objects"] == [(settings.minio_bucket_uploads, f"staging/{TENANT}/{fid}.parquet")]
@@ -211,7 +214,7 @@ def test_storage_targets_derive_the_upload_prefix_for_versions_without_upload_pa
     assert any(p == f"uploads/{TENANT}/{fid}." for _, p in t["prefixes"])
     # an extraction's dataset is the version prefix itself: no upload to derive
     t = _storage_targets(s, TENANT, VID, {"dataset_path": f"staging/{TENANT}/{VID}/"})
-    assert len(t["prefixes"]) == 1 and t["objects"] == []
+    assert len(t["prefixes"]) == 2 and t["objects"] == []  # the version prefix and its _delta prefix
 
 
 def test_storage_targets_skip_keys_outside_the_tenant(monkeypatch):
@@ -229,7 +232,8 @@ def test_storage_targets_skip_keys_outside_the_tenant(monkeypatch):
     assert t["objects"] == [(settings.minio_bucket_reports, f"reports/{TENANT}/{VID}.pdf")]
     assert set(t["skipped"]) == {f"reports/{other}/{VID}.pdf", "/etc/passwd", "s3://bucket/reports/x.pdf",
                                  hostile["dataset_path"], hostile["upload_path"], hostile["findings_archive"]}
-    assert t["prefixes"] == [(settings.minio_bucket_uploads, f"staging/{TENANT}/{VID}/")]
+    assert t["prefixes"] == [(settings.minio_bucket_uploads, f"staging/{TENANT}/{VID}/"),
+                             (settings.minio_bucket_uploads, f"staging/{TENANT}/_delta/{VID}/")]
 
 
 def test_untrusted_keys_are_recorded_on_the_purge_log_row(monkeypatch):

@@ -104,3 +104,4 @@ export { RailIcon } from "./RailIcon";
 export { ScoreWaterfall, type ScoreStep } from "./ScoreWaterfall";
 export { MobileTabBar, type MobileTab } from "./MobileTabBar";
 export { StageScore, type StageDot, type StageTone } from "./StageScore";
+export { IntervalBar, type IntervalTone } from "./IntervalBar";

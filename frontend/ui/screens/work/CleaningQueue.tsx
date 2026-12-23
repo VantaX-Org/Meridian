@@ -1,5 +1,8 @@
 "use client";
 
+import { getTemplates } from "@/lib/api/v2/normalisation";
+import { useUrlParam } from "@/lib/v2/hooks";
+import { groupRule, groupTitle } from "./normGroup";
 import { formatInt } from "@/lib/format";
 import { useState } from "react";
 import { displayKey } from "@/lib/v2/work";
@@ -46,6 +49,7 @@ export function CleaningQueue() {
   const run = useDo();
   const can = useCan();
   const [tab, setTab] = useState("waiting");
+  const [groupFilter] = useUrlParam<string>("group", "");
   const [g, setG] = useState<CleaningGroup | null>(null);
   const [reject, setReject] = useState<{ id?: string; domain?: string; group?: CleaningGroup } | null>(null);
   const [also, setAlso] = useState<{ name: string; p: BatchPropagation } | null>(null);
@@ -60,7 +64,9 @@ export function CleaningQueue() {
   const audit = useQuery({ queryKey: q(fx, "audit"), queryFn: getCleaningAudit, enabled: tab === "audit", retry: false });
   const opts = useQuery({ queryKey: q(fx, "opts"), queryFn: getExportOptions, enabled: tab === "export", retry: false });
   const done = () => { void groups.refetch(); void props.refetch(); void applied.refetch(); };
-  const gl = groups.data?.groups ?? [];
+  const gl = (groups.data?.groups ?? []).filter((x) => !groupFilter || groupRule(x).startsWith(groupFilter));
+  const templates = useQuery({ queryKey: q(fx, "norm-templates"), queryFn: () => getTemplates(), enabled: gl.some((x) => groupRule(x).startsWith("NORM_DESC:")), retry: false });
+  const templateName = (id: string) => templates.data?.items.find((x) => x.id === id)?.name;
 
   const body = () => {
     if (tab === "waiting" && !g) {
@@ -71,7 +77,7 @@ export function CleaningQueue() {
         <DataTable label={t("Proposed fixes by rule")} rows={gl} rowKey={(x) => `${x.version_id}|${x.object_type}|${x.kind}`} onSelect={setG}
           columns={[
             { key: "o", label: t("Object"), render: (x) => <ObjChip code={x.object_type} /> },
-            { key: "k", label: t("What it does"), render: (x) => x.rule_name ?? x.kind, sort: (x) => x.kind },
+            { key: "k", label: t("What it does"), render: (x) => groupTitle(x, templateName), sort: (x) => x.kind },
             { key: "n", label: t("Records"), render: (x) => x.records, sort: (x) => x.records, align: "end" },
             { key: "c", label: t("Confident"), render: (x) => `${x.confident}`, sort: (x) => x.confident, align: "end" },
             { key: "a", label: t("Confidence"), render: (x) => pct(x.avg_confidence), sort: (x) => x.avg_confidence, align: "end" },
