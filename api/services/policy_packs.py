@@ -92,6 +92,38 @@ async def applied_state(db, tenant_id: str) -> dict[str, dict]:
     return {r["pack_id"]: dict(r) for r in rows}
 
 
+async def export_state(db, tenant_id: str) -> dict:
+    """The applied policy packs and the submit gates, for a rule pack file: ``{applied: [pack id], gates: [{pack_id,
+    class_id, min_severity}]}``."""
+    st = await applied_state(db, tenant_id)
+    gs = await gates(db, tenant_id)
+    return {"applied": sorted(p for p, v in st.items() if v.get("applied")),
+            "gates": [{"pack_id": p, "class_id": c, "min_severity": g["min_severity"]} for (p, c), g in sorted(gs.items())]}
+
+
+async def import_state(db, tenant_id: str, state: dict, user_id: Optional[str], user_label: str) -> dict:
+    """Apply an exported state: packs the catalogue knows are applied, their gates set; an unknown pack or class is
+    skipped and named. Additive: nothing is unapplied or cleared."""
+    out = {"applied": [], "gates": 0, "unknown": []}
+    known = {}
+    for pid in state.get("applied") or []:
+        p = pack(pid)
+        if p is None:
+            out["unknown"].append(pid)
+            continue
+        await apply(db, tenant_id, p, user_id, user_label)
+        known[pid] = p
+        out["applied"].append(pid)
+    for g in state.get("gates") or []:
+        p = known.get(g.get("pack_id")) or pack(g.get("pack_id"))
+        if p is None or g.get("class_id") not in {c["id"] for c in p["classes"]} or g.get("min_severity") not in SEVERITY_RANK:
+            out["unknown"].append(f"{g.get('pack_id')}:{g.get('class_id')}")
+            continue
+        await set_gate(db, tenant_id, g["pack_id"], g["class_id"], g["min_severity"], user_id, user_label)
+        out["gates"] += 1
+    return out
+
+
 # ── reading findings ───────────────────────────────────────────────────────────────────────────────────────────
 
 _FINDINGS_SQL = """

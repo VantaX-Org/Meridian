@@ -174,14 +174,18 @@ def test_routers_are_registered_and_empty():
     import api.main  # noqa: F401 — the routers are included without error
     from api.routes import attributes, rule_gate, rule_packs
 
-    for m in (rule_gate, attributes, rule_packs):
+    for m in (rule_gate, attributes):  # rule_packs is filled by lane C
         assert m.router.routes == []
+    assert rule_packs.router.routes
 
 
 def test_erasure_hook_skips_stubs_and_purge_names_the_new_tables():
     from api.services import purge, subject_requests
 
-    subject_requests._erase_w5(None, "t", ["k"])  # every stub raises NotImplementedError and is skipped
+    from unittest.mock import MagicMock
+
+    # every stub raises NotImplementedError and is skipped; a built lane runs against the mock session (rowcount 0)
+    subject_requests._erase_w5(MagicMock(**{"execute.return_value.rowcount": 0}), "t", ["k"])
     tables = {t for t, _ in purge.DELETE_ORDER}
     assert {"rule_gate_samples", "rule_tests", "attr_extractions", "attr_extraction_runs", "contract_record_runs"} <= tables
     order = [t for t, _ in purge.DELETE_ORDER]
