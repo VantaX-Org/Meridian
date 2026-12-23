@@ -792,16 +792,10 @@ def erase(session: Any, tenant_id: str, subject: str, actor: Actor, *, dry_run: 
             raise SubjectError("already_executed", "That dry run was already executed. Run a new one.", 409) from e
         raise
     suppressed = _suppress(session, tenant_id, keys, rid, actor)
-    try:  # the decision ledger keeps what was decided and drops what it was decided about (lane B)
-        from api.services import ledger
-        ledger.erase_subject(session, tenant_id, keys)
-    except NotImplementedError:  # spine stub until the ledger lane lands
-        pass
-    try:  # key mapping overrides name the subject's keys (wave 2, lane B)
-        from api.services import semantic_erasure
-        semantic_erasure.erase_subject(session, tenant_id, keys)
-    except NotImplementedError:  # spine stub until the key forecast lane lands
-        pass
+    from api.services import ledger  # the decision ledger keeps what was decided and drops what it was decided about
+    ledger.erase_subject(session, tenant_id, keys)
+    from api.services import semantic_erasure  # key mapping overrides name the subject's keys
+    semantic_erasure.erase_subject(session, tenant_id, keys)
     _audit(session, tenant_id, actor, "subject_erase", rid, shmac, done,
            {"dry_run_id": dry_run_id, "suppressed_keys": suppressed})
     session.commit()  # database half is final; extracts follow and may fail without undoing it

@@ -206,6 +206,9 @@ def no_celery(monkeypatch) -> list:
 
 # --- routes ---------------------------------------------------------------------------------------------------
 
+_AUTH_ORIG: dict = {}  # the middleware globals route_app replaces; go() puts them back
+
+
 def route_app(eng, tid: str, routers: list, users: dict[str, str]):
     """An app with ``routers`` over LocalAuthMiddleware; the bearer token is the user id. Returns (app, async engine)."""
     from fastapi import FastAPI
@@ -228,6 +231,7 @@ def route_app(eng, tid: str, routers: list, users: dict[str, str]):
         api.include_router(r)
     api.dependency_overrides[get_db] = _db
     api.dependency_overrides[get_tenant] = lambda: Tenant(uuid.UUID(tid), "T", [])
+    _AUTH_ORIG.update({k: getattr(local_auth, k) for k in ("_load_jwt_secret", "decode_access_token") if k not in _AUTH_ORIG})
     local_auth._load_jwt_secret = lambda: "test-secret"
     local_auth.decode_access_token = lambda token, secret: (
         {"sub": token, "email": f"{users[token]}@example.test"} if token in users else None)
@@ -245,4 +249,10 @@ def go(coro, aeng):
         finally:
             await aeng.dispose()
 
-    return asyncio.run(main())
+    try:
+        return asyncio.run(main())
+    finally:
+        import api.middleware.local_auth as local_auth
+        for k, v in _AUTH_ORIG.items():
+            setattr(local_auth, k, v)
+        _AUTH_ORIG.clear()

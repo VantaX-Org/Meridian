@@ -102,7 +102,7 @@ def test_store_side_object_digests_what_it_stored(monkeypatch):
 def test_changedocs_object_holds_only_dictionary_fields(monkeypatch):
     """The CDHDR request names only fields the dictionary table holds; a missing table gives no object."""
     from api.services.connectivity_manager import ConnectivityManager, DeltaRequest
-    from sap.change_documents import CDHDR_FIELDS, cdhdr_fields
+    from sap.change_documents import DELTA_CDHDR_FIELDS as CDHDR_FIELDS, cdhdr_fields
     from sap.ddic import Dictionary, Field, Table
     from workers.tasks.run_extraction import changedocs_bytes
 

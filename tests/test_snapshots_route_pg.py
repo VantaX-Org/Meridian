@@ -62,6 +62,7 @@ def _parquet(**cols) -> bytes:
 
 
 def test_snapshot_routes(app_engine, tmp_path, monkeypatch):
+    monkeypatch.setenv("MERIDIAN_DEV_ROLE_HEADER", "1")  # the X-User-Role header stands in for a login below
     import asyncio
 
     from fastapi import FastAPI
@@ -160,7 +161,7 @@ def test_snapshot_routes(app_engine, tmp_path, monkeypatch):
             assert (await c.post(f"/api/v1/snapshots/{v_other}/verify", headers=admin)).status_code == 404
 
             who["tenant"] = t2  # tenant two cannot see tenant one's snapshot
-            for path in (f"/manifest", "/delta", "/delta/KNA1"):
+            for path in ("/manifest", "/delta", "/delta/KNA1"):
                 assert (await c.get(f"/api/v1/snapshots/{v}{path}", headers=view)).status_code == 404, path
             assert (await c.post(f"/api/v1/snapshots/{v}/verify", headers=admin)).status_code == 404
 

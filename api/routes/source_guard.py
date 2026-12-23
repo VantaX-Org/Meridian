@@ -3,7 +3,7 @@
 GET  /api/v1/source-guard/runs   what the guard checked after each delta extraction, and what it could not check
 POST /api/v1/source-guard/run    run it again for one version (idempotent: no second review for the same decision)
 
-Permissions view and admin; RLS; every query carries the tenant id.
+Permissions view and manage_settings (administrators); RLS; every query carries the tenant id.
 """
 from __future__ import annotations
 
@@ -57,7 +57,7 @@ async def list_runs(system_id: Optional[str] = Query(None, max_length=100, descr
     return {"items": await db.run_sync(lambda s: source_guard.last_runs(s, str(tenant.id), system_id, limit))}
 
 
-@router.post("/run", response_model=JobOut, status_code=202, dependencies=[Depends(require_permission("admin"))])
+@router.post("/run", response_model=JobOut, status_code=202, dependencies=[Depends(require_permission("manage_settings"))])
 async def run_guard(body: GuardRunIn, db: AsyncSession = Depends(get_db), tenant: Tenant = Depends(get_tenant)):
     from api.config import settings
     if not settings.source_guard:

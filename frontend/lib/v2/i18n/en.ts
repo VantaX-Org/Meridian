@@ -19945,6 +19945,7 @@ export const en = {
   "engine build changed": "engine build changed",
   "records erased since": "records erased since",
   "rules predate tracking": "rules predate tracking",
+  "shared rule files changed": "shared rule files changed",
   "today's rules": "today's rules",
   "{a} findings new, {b} gone, {c} records new, {d} gone": "{a} findings new, {b} gone, {c} records new, {d} gone",
   "Identical to the original run": "Identical to the original run",

@@ -77,7 +77,7 @@ def _keyed_values(r, attr: str = "failing_record_values") -> dict[str, dict | No
     """record_key → the rule's (masked) column values, or with ``attr="failing_record_context"``
     its classification codes; first occurrence of a key wins."""
     values = getattr(r, attr, None) or []
-    out: dict[str, object] = {}
+    out: dict[str, dict | None] = {}
     for i, k in enumerate(r.failing_record_keys):
         out.setdefault(k, values[i] if i < len(values) else None)
     return out

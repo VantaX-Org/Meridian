@@ -48,7 +48,7 @@ export interface CarryForward {
   anchored: number;
   unanchored: number;
   rule_changed: number;
-  ledger_seq_at: number;
+  ledger_seq_at: number | null;
 }
 
 export type ReviewKind = "input_changed" | "source_edit";

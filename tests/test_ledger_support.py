@@ -120,4 +120,4 @@ def put_ledger(owner, tid, key="K1", decision="reject", origin="steward", **extr
     cols.update(extra)
     marks = ", ".join(f"CAST(:{k} AS jsonb)" if k == "judged_values" else f":{k}" for k in cols)
     return q(owner, tid, f"INSERT INTO decision_ledger (tenant_id, decided_at, {', '.join(cols)}) "
-                         f"VALUES (:tid, now(), {marks}) RETURNING id::text", tid=str(tid), **cols)[0][0]
+                         f"VALUES (:tnt, now(), {marks}) RETURNING id::text", tnt=str(tid), **cols)[0][0]
