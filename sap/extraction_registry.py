@@ -1815,6 +1815,20 @@ BTP_EXTRACTIONS: dict[str, list[ExtractionTarget]] = {
 }
 
 
+# Process evidence (docs/phase2/W3-process-spec.md section 5.1): an internal extraction, planned by
+# sap/extraction_plan._plan_evidence and sealed as a kept snapshot. The registry lists its tables so the preview and
+# the licence derivation see them; the fields are the plan's (EVIDENCE_DATA), never a second list.
+def _evidence_targets() -> list[ExtractionTarget]:
+    from sap.extraction_plan import EVIDENCE_DATA
+
+    return [ExtractionTarget(source=t, fields=sorted(f), description="Process evidence",
+                             is_config=(t == "USR02"))
+            for t, f in sorted(EVIDENCE_DATA.items())]
+
+
+ECC_EXTRACTIONS["process_evidence"] = _evidence_targets()
+
+
 # ============================================================================
 # Master mapping: system_type -> extraction dict
 # ============================================================================

@@ -106,6 +106,8 @@ DELETE_ORDER: tuple[tuple[str, str], ...] = (
     # replays of the version (migration 199); their result files go with it (_storage_targets). The snapshot manifest
     # (migration 196) is not here on purpose: it stays as evidence that the version existed, and says "purged".
     ("replay_runs", "tenant_id = :t AND version_id = :v"),
+    # a process evidence version (Wave 3): its run goes with it and takes every aggregate of the run (ON DELETE CASCADE)
+    ("process_evidence_runs", "tenant_id = :t AND version_id = :v"),
 )
 
 # Tenant assets that point at the version: the pointer is cleared, the row stays.

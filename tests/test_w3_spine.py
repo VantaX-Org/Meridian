@@ -24,10 +24,9 @@ def test_stages_resolve_to_build_signature():
 
 
 def test_stubs_raise_not_implemented():
-    from api.services import blast, process_evidence
+    from api.services import blast
 
-    with pytest.raises(NotImplementedError):
-        process_evidence.current(None, "t", "s")
+    # process_evidence is lane A's and is built (tests/test_evidence_build.py, test_process_evidence_route_pg.py)
     with pytest.raises(NotImplementedError):
         blast.latest(None, "t", "fix_batch", "b")
 
