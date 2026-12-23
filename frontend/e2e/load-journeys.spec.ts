@@ -168,3 +168,21 @@ test("load board: source, projected and actual target with a reconciliation expo
   await expect(board.getByText("Actual target").first()).toBeVisible();
   await exportVia(page, "Export reconciliation");
 });
+
+test("key forecast: run, decide one collision, check the mapping", async ({ page }) => {
+  await open(page, "/load/keys", "Key forecast");
+  await page.getByRole("link", { name: /Plant merge wave 1/ }).first().click();
+  await expect(page.getByRole("heading", { level: 1, name: "Plant merge wave 1" })).toBeVisible(NAV);
+
+  await page.getByRole("button", { name: "Run forecast" }).first().click();
+  await toast(page, "The forecast was started.");
+
+  await page.getByRole("tab", { name: "Collisions" }).click();
+  await page.getByRole("button", { name: "Decide" }).first().click();
+  await page.getByLabel("Number in the target").fill("555555");
+  await page.getByRole("button", { name: "Save the decision" }).click();
+  await toast(page, /The decision was saved/);
+
+  await page.getByRole("button", { name: "Check mapping" }).click();
+  await expect(page.getByRole("tab", { name: "Mapping" })).toBeVisible();
+});
