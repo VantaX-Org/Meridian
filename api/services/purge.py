@@ -114,6 +114,18 @@ DELETE_ORDER: tuple[tuple[str, str], ...] = (
     ("load_shadow_matches", f"tenant_id = :t AND run_id IN {_VERSION_RUNS}"),
     ("load_logs", f"tenant_id = :t AND run_id IN {_VERSION_RUNS}"),
     ("load_shadow_runs", f"tenant_id = :t AND run_id IN {_VERSION_RUNS}"),
+    # Phase 2 wave 5 (migrations 226 to 229): what a version's records were read into. Gate samples and intent tests
+    # hold masked record values of the version they were drawn from; the review and the check stay as the record of the
+    # decision. Attribute rows go with the run (the Parquet with _storage_targets). Violations of a record contract keep
+    # their rows: they are the standing list of open work, not a copy of the snapshot.
+    ("rule_gate_samples", "tenant_id = :t AND review_id IN (SELECT id FROM rule_gate_reviews "
+                          "WHERE tenant_id = :t AND version_id = :v)"),
+    ("rule_tests", "tenant_id = :t AND intent_id IN (SELECT id FROM rule_intent_checks "
+                   "WHERE tenant_id = :t AND version_id = :v)"),
+    ("attr_extractions", "tenant_id = :t AND run_id IN (SELECT id FROM attr_extraction_runs "
+                         "WHERE tenant_id = :t AND version_id = :v)"),
+    ("attr_extraction_runs", "tenant_id = :t AND version_id = :v"),
+    ("contract_record_runs", "tenant_id = :t AND version_id = :v"),
 )
 
 # Tenant assets that point at the version: the pointer is cleared, the row stays.
@@ -283,6 +295,10 @@ def _storage_targets(session: Any, tenant_id: str, version_id: str, metadata: Op
             {"t": str(tenant_id), "v": str(version_id)}).fetchall():
         prefixes.append((uploads, snapshot.run_prefix(tenant_id, run_id)))
         prefixes.append((uploads, shadow_store.run_prefix(tenant_id, run_id)))  # Wave 4: predictions and load logs
+    for (run_id,) in session.execute(text(  # Wave 5: attribute proposals, attrs/<tenant>/<run id>/proposals.parquet
+            "SELECT id FROM attr_extraction_runs WHERE tenant_id = :t AND version_id = :v"),
+            {"t": str(tenant_id), "v": str(version_id)}).fetchall():
+        prefixes.append((uploads, f"attrs/{tenant_id}/{run_id}/"))
 
     pdf_paths = session.execute(text(
         "SELECT pdf_path FROM reports WHERE tenant_id = :t AND version_id = :v AND pdf_path IS NOT NULL"),
