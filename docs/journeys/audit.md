@@ -77,6 +77,18 @@ the audit log targets or the inbox links.
 **Decision**: complete or not. If an export is partial or a filter is missing, the auditor asks the administrator for
 the full export (for example an audit log export filtered by person, which needs manage users).
 
+## 7. Prove a run and the decisions behind it
+
+| # | Address | Control | Result |
+|---|---|---|---|
+| 7.1 | `/runs?view=extract` | **Stored data** card | When the latest pull was sealed, its digest, "Last verified {date}: unchanged" or "A stored table no longer matches its digest", and each erasure on request |
+| 7.2 | `/run/{id}` | **More actions**, **Replay this run** | A sheet: rules as run or today's, decisions as they stood or as they stand now, the stored data's digest and whether it was verified |
+| 7.3 | `/run/{id}` | **Replays** card, **See differences**, **Download** | "Identical to the original run" with the result digest and "Byte for byte", or the counts that differ, or "Not comparable" with the reason; the findings, records and work list files |
+| 7.4 | `/work/queues` or a record | **Decisions to review**; **Decisions on this record** | Every decision with who made it, who approved it, when, and the old and new value of a fix; the SAP user and transaction behind an edit after sign-off |
+
+**Decision**: a replay that is not byte for byte is not proof. Read the reason it gives (engine build changed, records
+erased since, rules predate tracking, today's rules) and replay again with the rules as they were in the run.
+
 ## Hand-offs at a glance
 
 | From | To | What | How they hear today |

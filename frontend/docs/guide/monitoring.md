@@ -295,6 +295,16 @@ Score lens, under Migration on the rail, scores every run two ways. The first is
 3. **Executive insights**: open Insights as an executive for the score, the trend, the money at risk and the objects that most need a decision, in a form you can read in a minute.
 4. **Owner insights**: open Insights as an owner for your own objects: what failed, who is working on it and what is overdue.
 
+## Decisions to review
+
+Signed-off work stays signed off only while it is still true. **Decisions to review** on Work, then Queues, lists every decision that needs a second look, in two kinds: **Values changed** (a new run found different values on a record that was signed off or fixed) and **Edited in SAP** (someone changed the record in SAP after the decision, shown with the user and the transaction from SAP's change documents).
+
+- **Open one.** A row opens the values before and after side by side, with the changed fields marked, and the note left with the decision.
+- **Keep the decision** needs a reason and leaves the decision standing. **Take the decision back** withdraws it and opens the record. **Not relevant** (edits in SAP only) records that the edit does not matter. All three need the approve permission; you can pick several rows and keep or dismiss them together.
+- **Shadow mode.** Carry-forward starts in shadow mode: it works out what it would reopen and reports it, but changes nothing. The line on the queue says how many decisions would have been reopened in the last run. An administrator turns it on once two runs have been read.
+- **On the record.** A record shows its decisions under its history, oldest first, and a banner while a review is open. A decision marked **Not tied to values** was made before values were tracked; it is tied to the record's values at the next run.
+- **Counts.** The Clean board shows **Decisions to review** with the count, hidden at zero. A run shows how many decisions it carried, reopened and left untied.
+
 ## What is on it
 
 - **The banner.** One sentence at the top: how many records failed a rule again since the last run and how many were fixed, with both figures beside it. Aletheia is docked on the right, as on every main screen.

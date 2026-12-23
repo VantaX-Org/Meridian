@@ -38,6 +38,16 @@ Above the object table, the **Why the score moved** panel explains one object at
 
 On an object's Trend tab the same comparison appears as **Why the score moved**, and ends with what the cap did, for example "The shown score moved only 69.8 to 70.0, because the cap holds it at 70.0."
 
+## Replay a run
+
+A replay runs the rules again on the stored data of a run and proves whether the result is the same. Open **More actions**, then **Replay this run**, and choose the rules (as they were in this run, or today's) and the decisions (as they stood when the run finished, or as they stand now). The sheet shows the first characters of the stored data's digest and whether it was verified.
+
+- **Identical to the original run** with the result digest means the findings, the failing records and the work list match byte for byte. The badge says so.
+- **Differs from the original run** gives the counts: findings new and gone, records new and gone. **See differences** lists them; **Download** saves the findings, records or work list file.
+- **Not comparable** names why: the engine build changed, records were erased since, the run's rules predate tracking, or you chose today's rules.
+- A run whose data was purged cannot be replayed, and a run stored before digests were kept says so.
+- **Stored data** on Extract shows when each pull was sealed, its digest, whether it still matches, any erasure on request, and, for a pull of changes only, how many signed-off records were edited in SAP since their decision.
+
 ## The numbers and where they come from
 
 - Measured and shown scores are as stored with each run; nothing is recomputed when rules change later.
