@@ -1072,7 +1072,7 @@ After the last merge: set `MERIDIAN_LEDGER_CARRY_FORWARD=shadow` on the first cu
 | # | Question | Choice made in this specification |
 |---|---|---|
 | 1 | Erasure: overlay only, or also remove the bytes? | Overlay at once (digests stay valid), and physical removal kept as an audited new generation, default inside the request as today. A pure overlay would leave erased personal data in object storage for good, which weakens what the platform does now. `MERIDIAN_SNAPSHOT_ERASURE_COMPACT_DAYS=-1` gives the pure overlay if the owner wants it. |
-| 2 | DuckDB version | `duckdb>=1.4,<1.5` (the long-term-support line). Not verified against the package index from the design session; the spine verifies and may move to the newest long-term-support line that has a Python 3.12 wheel. |
+| 2 | DuckDB version | `duckdb>=1.4,<1.5` (the long-term-support line). Verified by the spine (2026-12-23): duckdb 1.4.5 installs on Python 3.12 (macOS arm64) beside the locked pandas 3.0.6 and pyarrow 26.0.0, and `tests/test_columnar_engine.py` passes. Locked at `duckdb==1.4.5`. Linux amd64 wheel not exercised here; CI covers it. |
 | 3 | How DuckDB reaches object storage | Through pyarrow's S3 filesystem, no DuckDB extension, because an extension download is network egress. |
 | 4 | Where delta sets live | Parquet objects under `staging/<tenant>/_delta/<version>/`, listed in the manifest. Not Postgres rows. |
 | 5 | How decisions reach the ledger | Deferred database triggers on `record_issue_events` and `remediation_batches`, because ten modules write decisions and a helper call would be missed by one of them sooner or later. |
