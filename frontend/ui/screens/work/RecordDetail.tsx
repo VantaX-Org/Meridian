@@ -9,6 +9,7 @@ import { t } from "@/lib/v2/i18n";
 import { labelText } from "@/lib/v2/labels";
 import { Button, DetailPanel, useSheet, EmptyState, ErrorState, FieldChip, Field, Input, Skeleton, StatTile } from "@/ui/kit";
 import { Comments } from "./Comments";
+import { DecisionTrail, ReviewBanner } from "./DecisionTrail";
 import { sevLabel, sevOf, fieldText, day, suggestedHint, useDo } from "./shared";
 import { UndoBar } from "./UndoBar";
 
@@ -30,6 +31,7 @@ export function RecordDetail({ module, recordKey, version }: { module: string; r
   };
   return (
     <>
+      <ReviewBanner module={module} recordKey={recordKey} />
       <DetailPanel idBase="mx-work" label={t("Record detail")} tabsLabel={t("Record detail views")}
         header={<>
           <span className="mx-sev" data-sev={sevOf(top?.severity ?? "info")}><i className="mx-dot" aria-hidden="true" />{sevLabel(top?.severity ?? "info")}</span>
@@ -50,6 +52,7 @@ export function RecordDetail({ module, recordKey, version }: { module: string; r
                 {d.events.map((e, i) => <li key={i}>{day(e.created_at)} {e.user_label ?? ""} {labelText(e.action)}{e.to_value ? ` ${e.to_value}` : ""}</li>)}
               </ul>
             ) : null}
+            <DecisionTrail module={module} recordKey={recordKey} />
             <Button title={t("See every decision made on this record")} onClick={() => sheets.open("decisions", { module, recordKey })}>{t("Decisions")}</Button>
             <Comments kind="record" id={`${module}|${recordKey}`} />
           </>

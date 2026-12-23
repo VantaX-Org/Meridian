@@ -212,6 +212,33 @@ class Settings(BaseSettings):
     openapi_public: bool = Field(default=False, validation_alias=AliasChoices("MERIDIAN_OPENAPI_PUBLIC",
                                                                               "OPENAPI_PUBLIC"))
 
+    # Phase 2 wave 1 (docs/phase2/W1-foundation-spec.md section 3): sealed snapshots, the columnar engine, the
+    # decision ledger, carry-forward, the source edit guard and replay. Workers read the same variables.
+    snapshot_manifest: bool = Field(default=True, validation_alias="MERIDIAN_SNAPSHOT_MANIFEST")
+    # Days after an erasure before affected objects are rewritten: 0 inside the request, -1 never (pure overlay).
+    snapshot_erasure_compact_days: int = Field(default=0, validation_alias="MERIDIAN_SNAPSHOT_ERASURE_COMPACT_DAYS")
+    snapshot_verify_gb_per_night: int = Field(default=50, validation_alias="MERIDIAN_SNAPSHOT_VERIFY_GB_PER_NIGHT")
+    # DuckDB: memory_limit in MB (0 = the smaller of 1024 and one eighth of the container limit), threads, a
+    # spill directory that must be on disk and never a tmpfs, and the spill ceiling in GB.
+    duckdb_memory_mb: int = Field(default=0, validation_alias="MERIDIAN_DUCKDB_MEMORY_MB")
+    duckdb_threads: int = Field(default=2, validation_alias="MERIDIAN_DUCKDB_THREADS")
+    duckdb_temp_dir: str = Field(default="/var/tmp/meridian-duckdb", validation_alias="MERIDIAN_DUCKDB_TEMP_DIR")
+    duckdb_temp_max_gb: int = Field(default=20, validation_alias="MERIDIAN_DUCKDB_TEMP_MAX_GB")
+    ledger_input_hash: bool = Field(default=True, validation_alias="MERIDIAN_LEDGER_INPUT_HASH")
+    # off | shadow (compute and report, change nothing) | on. Shadow first: reopening signed-off work is visible.
+    ledger_carry_forward: str = Field(default="shadow", validation_alias="MERIDIAN_LEDGER_CARRY_FORWARD")
+    source_guard: bool = Field(default=True, validation_alias="MERIDIAN_SOURCE_GUARD")
+    source_guard_notify: bool = Field(default=True, validation_alias="MERIDIAN_SOURCE_GUARD_NOTIFY")
+    replay: bool = Field(default=True, validation_alias="MERIDIAN_REPLAY")
+
+    @field_validator("ledger_carry_forward", mode="before")
+    @classmethod
+    def _carry_forward_mode(cls, v: object) -> str:
+        mode = str(v or "shadow").strip().lower()
+        if mode not in ("off", "shadow", "on"):
+            raise ValueError("MERIDIAN_LEDGER_CARRY_FORWARD must be off, shadow or on")
+        return mode
+
     def api_docs_enabled(self) -> bool:
         """Whether to serve /docs, /redoc and /openapi.json (see ``openapi_public``)."""
         return self.openapi_public or self.env == "development"

@@ -13,6 +13,8 @@ import type { SheetDef } from "@/ui/kit/SheetHost";
 import { Button, Confirm, DataTable, EmptyState, Field, FieldChip, Input, Skeleton, StatTile } from "@/ui/kit";
 import { BatchDetail } from "./Approvals";
 import { RecordDetail } from "./RecordDetail";
+import { DecisionReviewSheet } from "./DecisionReviewSheet";
+import type { Review } from "@/lib/api/v2/ledger";
 import { day, useDo } from "./shared";
 
 type RecArg = { module: string; recordKey: string; version?: string };
@@ -122,5 +124,6 @@ export const workSheets: Record<string, SheetDef> = {
   record: { get label() { return t("Record"); }, render: (a) => <RecordSheet arg={a} /> },
   decisions: { get label() { return t("Decisions"); }, render: (a) => <Decisions {...(a as RecArg)} /> },
   approve: { get label() { return t("Approve a batch"); }, render: (a) => <Approve id={String((a as { id: string }).id)} /> },
+  "decision-review": { get label() { return t("Decision to review"); }, render: (a) => <DecisionReviewSheet review={(a as { review: Review }).review} /> },
   whatif: { get label() { return t("What if"); }, render: () => <WhatIf /> },
 };

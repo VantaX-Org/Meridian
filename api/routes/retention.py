@@ -103,6 +103,10 @@ def _tenant_storage_prefixes(tenant_id: str) -> list[tuple[str, str]]:
     return [(settings.minio_bucket_uploads, f"uploads/{tenant_id}/"),
             (settings.minio_bucket_uploads, f"staging/{tenant_id}/"),
             (settings.minio_bucket_uploads, f"migration-snapshots/{tenant_id}/"),
+            # Phase 2 wave 1: delta sets sit under staging/<tenant>/_delta/ (swept above), rule bundles and replay
+            # results have prefixes of their own
+            (settings.minio_bucket_uploads, f"rulepacks/{tenant_id}/"),
+            (settings.minio_bucket_reports, f"replays/{tenant_id}/"),
             (settings.minio_bucket_reports, f"reports/{tenant_id}/"),
             (settings.minio_bucket_reports, f"archive/{tenant_id}/")]
 
@@ -148,6 +152,13 @@ def _purge_tenant(tenant_id: str, actor: Actor) -> dict[str, Any]:
         n = session.execute(text("DELETE FROM reports WHERE tenant_id = :t"), {"t": tenant_id}).rowcount or 0
         if n:
             totals["reports"] = totals.get("reports", 0) + n
+        # the sealed manifests outlive their versions (migration 196); a tenant purge is the one place they go
+        session.execute(text("SET LOCAL app.snapshot_purge = 'on'"))
+        for table in ("snapshot_events", "snapshot_objects", "snapshot_manifests"):  # children first
+            n = session.execute(text(f"DELETE FROM {table} WHERE tenant_id = :t"), {"t": tenant_id}).rowcount or 0
+            if n:
+                totals[table] = totals.get(table, 0) + n
+        session.execute(text("SET LOCAL app.snapshot_purge = 'off'"))
         from api.services.audit_chain import purge_prefix
 
         n = purge_prefix(session, tenant_id, None, actor)  # leaves one checkpoint row so the chain still verifies
