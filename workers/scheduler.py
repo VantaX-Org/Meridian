@@ -1181,6 +1181,14 @@ celery_app.conf.beat_schedule = {
         "task": "workers.tasks.snapshots.nightly",
         "schedule": crontab(hour=1, minute=30),  # 01:30 UTC: seal unsealed versions, compact due tombstones, verify
     },
+    "rule-tuning-nightly-0210": {
+        "task": "workers.tasks.rule_tuning.nightly",
+        "schedule": crontab(hour=2, minute=10),  # 02:10 UTC: rule identity back-fill, precision, demotions, review queue
+    },
+    "normalisation-nightly-0240": {
+        "task": "workers.tasks.normalisation.nightly",
+        "schedule": crontab(hour=2, minute=40),  # 02:40 UTC: learn the word list from steward decisions
+    },
     "reconcile-work-counts-0340": {
         "task": "workers.tasks.reconcile_work_counts.reconcile_work_counts",
         "schedule": crontab(hour=3, minute=40),  # 03:40 UTC: work_counts vs a live count, drift logged and repaired

@@ -754,6 +754,11 @@ def erase(session: Any, tenant_id: str, subject: str, actor: Actor, *, dry_run: 
         ledger.erase_subject(session, tenant_id, keys)
     except NotImplementedError:  # spine stub until the ledger lane lands
         pass
+    try:  # key mapping overrides name the subject's keys (wave 2, lane B)
+        from api.services import semantic_erasure
+        semantic_erasure.erase_subject(session, tenant_id, keys)
+    except NotImplementedError:  # spine stub until the key forecast lane lands
+        pass
     _audit(session, tenant_id, actor, "subject_erase", rid, shmac, done,
            {"dry_run_id": dry_run_id, "suppressed_keys": suppressed})
     session.commit()  # database half is final; extracts follow and may fail without undoing it

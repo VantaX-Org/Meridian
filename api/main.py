@@ -105,6 +105,9 @@ from api.routes.ledger import router as ledger_router
 from api.routes.decision_reviews import router as decision_reviews_router
 from api.routes.source_guard import router as source_guard_router
 from api.routes.replays import router as replays_router
+from api.routes.rule_precision import router as rule_precision_router
+from api.routes.key_forecasts import router as key_forecasts_router
+from api.routes.normalisation import router as normalisation_router
 from api.routes.simulation import router as simulation_router
 from api.routes.simulate import router as simulate_router
 from api.routes.depth import router as depth_router
@@ -608,6 +611,9 @@ app.include_router(ledger_router)
 app.include_router(decision_reviews_router)
 app.include_router(source_guard_router)
 app.include_router(replays_router)
+app.include_router(rule_precision_router)
+app.include_router(key_forecasts_router)
+app.include_router(normalisation_router)
 
 from api.openapi_meta import install as _install_openapi
 
