@@ -117,3 +117,12 @@ The course for the administrator and the SAP Basis colleague (install and first 
 - **A digest shows Held back**: the tenant is in sandbox mode, so nothing was sent; the delivery log keeps the attempt.
 - **The interactive API documentation answers 404**: `/docs` and `/openapi.json` are served only on a development deployment or with `MERIDIAN_OPENAPI_PUBLIC=1`.
 - **A purge request**: purges are irreversible. The token only works after 24 hours so a mistake can be caught; the purge log keeps the record.
+
+## Rule packs
+
+Under access settings, **Rule packs** moves rules and settings between tenants as one signed file. A pack holds rules and settings only; no record, key or sample goes into it, and value lists that hold record values are left out (the page counts them).
+
+- **Export and sign.** Choose the id, version and what to include. The file is signed with your tenant key; the key id is shown. Give that key id to the other tenant outside this system.
+- **Import.** Drop a file. You see the signature result (signed by Meridian, signed by a named trusted key, signed by a key you have not trusted, not signed, or changed after it was signed), the key fingerprint and every change: added, changed, same, kept and conflict. A conflict needs your choice: **Keep what you have** or **Take from the pack**. A file changed after signing cannot be applied. Run the check first; nothing changes until you apply.
+- **Keys and history.** Trust a key by pasting it and confirming its key id with its owner. History lists every export and import with its hash.
+- **Regions and countries.** Add region or country layers here. They stay off until switched on.

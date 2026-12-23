@@ -86,6 +86,15 @@ Each month the lead and an owner decide what SAP shows nobody uses.
 
 **Decision**: leaving a field or record out is a statement for the load, not a change in SAP. Keep what a rule or a document still needs.
 
+## Rules and packs each month
+
+| Step | Who | Where | What happens |
+|---|---|---|---|
+| R.1 | Lead | Rules, start page | The line **Sample reviews waiting: {n}** counts rules that cannot go live yet. Queues shows the same count for the steward. |
+| R.2 | Lead | Rules, **Overrides** | See every rule that differs in a region or country, and which imported pack set it. |
+| R.3 | Administrator | Administration, access, **Rule packs** | Export the rules and settings as one signed file, or load a file from another tenant. The check shows the signature, the key fingerprint and every change before anything is applied. A file changed after signing cannot be applied. |
+| R.4 | Administrator | same, **Keys** | Trust a key only after its key id is confirmed with the other tenant outside this system. |
+
 ## Hand-offs at a glance
 
 | From | To | What | How they hear today |
@@ -93,3 +102,4 @@ Each month the lead and an owner decide what SAP shows nobody uses.
 | Lead | Overdue steward or owner | Catch up | SLA at risk and SLA breached notices go to them automatically; nothing from the lead in the product |
 | Lead | Administrator | Set up a digest | Outside Meridian |
 | Schedule | Steering committee | Board pack | Email or channel delivery |
+| Administrator | Another tenant | A rule pack | The file and its key id, outside Meridian |

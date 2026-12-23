@@ -11,6 +11,7 @@ import { labelText } from "@/lib/v2/labels";
 import { Button, Card, Chip, DataTable, EmptyState, Field, Input, PageHeader, Split, StatTile, useAletheiaScope, useToast } from "@/ui/kit";
 import { CommentsPanel } from "./Comments";
 import { Gate, day, refreshV2, useQ } from "./common";
+import { ContractRecords } from "./ContractRecords";
 import { ContractEditor, ObjectContractFlow, TermsEditor } from "./ContractTerms";
 import { roleReason, useCan } from "@/lib/permissions";
 
@@ -98,6 +99,7 @@ function ContractDetailPane({ id }: { id: string }) {
                 )}
               </Gate>
             </Card>
+            <ContractRecords id={id} module={(c.quality_contract as { module?: string } | null)?.module ?? c.producer} />
             <Card title={t("Compliance over time")}>
               <Gate q={compliance} label={t("Loading compliance")}>
                 {(cm) => cm.compliance_history.length === 0 ? <EmptyState heading={t("No checks yet")} body={t("Compliance is recorded each time the contract is checked.")} /> : (

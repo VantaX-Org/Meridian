@@ -9,6 +9,7 @@ import type { AlertThresholds, CostModel, PlannerConfig } from "@/types/api";
 import { t } from "@/lib/v2/i18n";
 import { SandboxPanel } from "./SandboxPanel";
 import { BundlePanel, DqsWeightsPanel } from "./SettingsPanels";
+import { RulePackPanel } from "./RulePackPanel";
 
 const SEVERITIES = ["critical", "high", "medium", "low"] as const;
 const sevLabel = (s: string) => (s === "critical" ? t("Critical") : s === "high" ? t("High") : s === "medium" ? t("Medium") : t("Low"));
@@ -89,6 +90,7 @@ export function Settings() {
           </Card>
           <DqsWeightsPanel saved={s.dqs_weights} edit={edit} />
           <BundlePanel edit={edit} />
+          <RulePackPanel edit={edit} />
           <SandboxPanel />
         </>
       )}

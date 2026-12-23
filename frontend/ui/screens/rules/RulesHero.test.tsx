@@ -4,6 +4,12 @@ import { formatModuleName } from "@/lib/format";
 import { RulesHero } from "./RulesHero";
 
 const s = vi.hoisted(() => ({ q: {} as Record<string, unknown> }));
+vi.mock("./gateQueries", () => ({
+  useGateReviews: () => ({ items: [], open: 0, available: false, find: () => null, q: {} }),
+  useGate: () => ({ items: [], open: 0, available: false, find: () => null, mode: "enforce", blocks: () => false }),
+  useGateMode: () => ({ data: undefined }),
+  useGateReview: () => ({ data: undefined }),
+}));
 vi.mock("./queries", () => ({ useRuleCoverageMatrix: () => s.q }));
 
 describe("RulesHero", () => {

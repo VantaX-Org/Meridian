@@ -14,6 +14,8 @@ import type { RuleRun, RuleScope } from "@/lib/api/v2/object";
 import { BarList, Button, Card, DataTable, EmptyState, ErrorState, FieldChip, Select, Skeleton, StatTile, YamlView, type Column, ExportMenu } from "@/ui/kit";
 import { compactCount, pct, sevLabel } from "./format";
 import { FailedReads } from "./FailedReads";
+import { useGateReviews } from "./gateQueries";
+import { GateChip } from "./GateChip";
 import { useAct, useRuleReads } from "./queries";
 import { formatDate } from "@/lib/format";
 
@@ -88,6 +90,7 @@ export function RuleBoard({ id, scope }: { id: string; scope: RuleScope }) {
   const by = byQ.data;
   const readsQ = useRuleReads(id);
   const reads = readsQ.data;
+  const gateRev = useGateReviews().items.find((r) => r.rule_id === id && (r.status === "provisional" || r.status === "grandfathered")) ?? null;
 
   const latest = hist[0];
   const prev = hist[1];
@@ -114,6 +117,7 @@ export function RuleBoard({ id, scope }: { id: string; scope: RuleScope }) {
   return (
     <div className="mx-rule-stack">
       <FailedReads qs={[rulesQ, receiptQ, groupsQ, impactQ, byQ, readsQ]} />
+      {gateRev ? <p><GateChip review={gateRev} /></p> : null}
       <dl className="mx-tiles" aria-label={t("Rule in this run")}>
         <StatTile
           label={t("Records failing in this run")}

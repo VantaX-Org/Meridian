@@ -12,6 +12,7 @@ import { compactCount, pct, sevLabel } from "./format";
 import { useRuleReads } from "./queries";
 import { formatDate } from "@/lib/format";
 import { exportRuleHistory } from "@/lib/api/v2/setup-d";
+import { RuleLayersCard, RuleTestsCard } from "./RuleW5Cards";
 
 const fieldCode = (f: string | null | undefined) => (f ? <FieldChip code={f} description={describeField(f) ?? ""} /> : <span className="mx-muted">{t("n/a")}</span>);
 
@@ -35,6 +36,8 @@ export function OverviewTab({ id, scope }: { id: string; scope: RuleScope }) {
       ) : <EmptyState heading={t("This rule fails nowhere")} body={t("Every record passes this rule in this run.")} />}
       {scope.contracts.length ? <p className="mx-muted">{t("Named in {n} data contracts", { n: scope.contracts.length })}</p> : null}
       <Button variant="ghost" href="/admin/scoring">{t("Scoring weights and thresholds")}</Button>
+      <RuleLayersCard id={id} />
+      <RuleTestsCard id={id} />
       <span hidden>{id}</span>
     </div>
   );

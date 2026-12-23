@@ -148,6 +148,8 @@ export interface Contract {
   version: number;
   quality_contract: Record<string, unknown> | null;
   freshness_contract: Record<string, unknown> | null;
+  /** Rules judged on each changed record (Wave 5). Absent on a server from before it. */
+  record_contract?: Record<string, unknown> | null;
   created_by: string | null;
   latest_compliant: boolean | null;
   last_checked: string | null;
@@ -162,7 +164,7 @@ export const listContracts = () => v2Get<{ contracts: Contract[]; total: number 
 export const getContractDetail = (id: string) => v2Get<ContractDetail>(`/contracts/${encodeURIComponent(id)}/detail`);
 export const createContract = (body: { name: string; producer: string; consumer: string; description?: string; quality_contract?: Record<string, unknown> }) =>
   v2Send<{ id: string; status: string }>("POST", "/contracts", body);
-export const updateContract = (id: string, body: Partial<Pick<Contract, "name" | "description" | "producer" | "consumer" | "quality_contract">> & { status?: "draft" | "pending_approval" }) =>
+export const updateContract = (id: string, body: Partial<Pick<Contract, "name" | "description" | "producer" | "consumer" | "quality_contract" | "record_contract">> & { status?: "draft" | "pending_approval" }) =>
   v2Send<Contract>("PUT", `/contracts/${encodeURIComponent(id)}`, body);
 export const activateContract = (id: string) => v2Send<{ id: string; status: string }>("PUT", `/contracts/${encodeURIComponent(id)}/activate`);
 export const reviseContract = (id: string, note?: string) => v2Send<{ id: string; version: number; status: string }>("POST", `/contracts/${encodeURIComponent(id)}/revise`, { note });

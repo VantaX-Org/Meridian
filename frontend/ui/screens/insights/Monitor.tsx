@@ -1,5 +1,6 @@
 "use client";
 
+import { RecordBreachCount } from "@/ui/screens/people/ContractRecords";
 import { useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -302,7 +303,7 @@ function Contracts() {
             { key: "p", label: t("Producer"), render: (r) => r.producer },
             { key: "c", label: t("Consumer"), render: (r) => r.consumer },
             { key: "e", label: t("Enforced"), render: (r) => (r.enforce ? t("Yes") : t("No")) },
-            { key: "b", label: t("Breaches"), render: (r) => (r.breaches.length ? r.breaches.map((b) => `${b.metric} ${n1(b.actual)} / ${n1(b.threshold)}`).join(", ") : t("None")) },
+            { key: "b", label: t("Breaches"), render: (r) => <span>{r.breaches.length ? r.breaches.map((b) => `${b.metric} ${n1(b.actual)} / ${n1(b.threshold)}`).join(", ") : t("None")} <RecordBreachCount id={r.contract_id} /></span> },
           ]} />
         </Gate>
       ) : <EmptyState heading={t("No object to show")} body={t("Contracts appear once an object has run.")} />}

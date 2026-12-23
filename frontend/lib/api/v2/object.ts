@@ -537,6 +537,8 @@ export interface ProposalReview {
   redundant: boolean;
   redundant_reason: string;
   sample_keys: Record<string, unknown>[];
+  /** The sample review of the rule (Wave 5): absent on a server from before it, null when none has started. */
+  precision?: { status: string; precision: number | null; precision_low: number | null; sample_size: number; correct: number; wrong: number; review_id: string } | null;
 }
 
 export async function getLearnedReview(module: string): Promise<ProposalReview[]> {

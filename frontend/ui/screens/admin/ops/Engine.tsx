@@ -1,5 +1,6 @@
 "use client";
 
+import { ReadingTextCard } from "@/ui/screens/object-tabs/AttributesCard";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -64,6 +65,7 @@ export function Engine() {
             ]} />
         </Card>
       )}
+      <ReadingTextCard />
       <FactGraphCards />
     </Sec>
   );
