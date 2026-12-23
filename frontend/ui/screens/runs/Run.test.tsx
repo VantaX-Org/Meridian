@@ -25,4 +25,11 @@ describe("Run", () => {
     wrap(<Run id={id(499)} />);
     expect(await screen.findByRole("button", { name: "Export configuration matches" }, { timeout: 5000 })).toBeTruthy();
   });
+  it("shows the carried decisions in shadow mode and the replays card, and offers Replay this run", async () => {
+    wrap(<Run id={id(499)} />);
+    expect(await screen.findByText("Shadow: nothing was changed", {}, { timeout: 5000 })).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "Replays" }, { timeout: 5000 })).toBeTruthy();
+    expect(await screen.findByText("Identical to the original run", {}, { timeout: 5000 })).toBeTruthy();
+    expect(screen.getByRole("menuitem", { name: "Replay this run", hidden: true })).toBeTruthy();
+  });
 });
