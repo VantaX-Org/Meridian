@@ -177,6 +177,8 @@ ECC_EXTRACTIONS: dict[str, list[ExtractionTarget]] = {
                 "MATNR", "MTART", "MBRSH", "MATKL", "MEINS", "BRGEW",
                 "NTGEW", "GEWEI", "VOLUM", "VOLEH", "BISMT", "PRDHA",
                 "LVORM", "ERNAM", "ERSDA", "LAEDA", "VPSTA",
+                # free-text fields and measures read by attribute extraction (W5 spec 6.1, 6.2)
+                "GROES", "WRKST", "NORMT", "FERTH", "ZEINR", "LAENG", "BREIT", "HOEHE", "MEABM",
             ],
             description="Material general data",
         ),
@@ -185,6 +187,42 @@ ECC_EXTRACTIONS: dict[str, list[ExtractionTarget]] = {
             fields=["MATNR", "SPRAS", "MAKTX"],
             filter="SPRAS = 'EN'",
             description="Material descriptions (English)",
+        ),
+        # Classification, read by attribute extraction to find gaps (W5 spec 6.2). Class type 001 is the
+        # MERIDIAN_ATTR_CLASS_TYPES default; CABN and CAWN have no class type.
+        ExtractionTarget(
+            source="CABN",
+            fields=["ATINN", "ATNAM", "ATFOR", "ANZST", "ANZDZ", "MSEHI", "ATEIN", "ATSON", "ATINT"],
+            description="Characteristics",
+        ),
+        ExtractionTarget(
+            source="CAWN",
+            fields=["ATINN", "ATZHL", "ATWRT", "ATFLV", "ATFLB"],
+            description="Characteristic allowed values",
+        ),
+        ExtractionTarget(
+            source="AUSP",
+            fields=["OBJEK", "ATINN", "ATZHL", "MAFID", "KLART", "ATWRT", "ATFLV", "ATFLB"],
+            filter="KLART = '001'",
+            description="Characteristic values of objects",
+        ),
+        ExtractionTarget(
+            source="KSSK",
+            fields=["OBJEK", "MAFID", "KLART", "CLINT"],
+            filter="KLART = '001'",
+            description="Object to class assignments",
+        ),
+        ExtractionTarget(
+            source="KLAH",
+            fields=["CLINT", "KLART", "CLASS"],
+            filter="KLART = '001'",
+            description="Classes",
+        ),
+        ExtractionTarget(
+            source="INOB",
+            fields=["CUOBJ", "KLART", "OBTAB", "OBJEK"],
+            filter="KLART = '001' AND OBTAB = 'MARA'",
+            description="Internal object numbers of materials",
         ),
         ExtractionTarget(
             source="MARC",
