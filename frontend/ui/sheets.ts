@@ -9,6 +9,7 @@ import { ADMIN_SHEETS } from "./screens/admin/sheets";
 import { RUN_SHEETS } from "./screens/runs/sheets";
 import { LibraryRuleSheet, PolicySheet, RuleSheet } from "./screens/rules/RuleSheet";
 import { workSheets } from "./screens/work/sheets";
+import { OverrideSheet, RuleSheet2, ScenarioSheet } from "./screens/load/KeySheets";
 
 /** The sheets any screen can open with useSheet().open(id, arg). Add one entry per sheet; keep its body in the screen's own folder. */
 export const SHEETS: Record<string, SheetDef> = {
@@ -30,6 +31,9 @@ export const SHEETS: Record<string, SheetDef> = {
   rule: { get label() { return t("Rule"); }, render: (arg) => createElement(RuleSheet, { arg: arg as { id: string } }) },
   "library-rule": { get label() { return t("Rule"); }, render: (arg) => createElement(LibraryRuleSheet, { arg: arg as { id: string } }) },
   "precision-policy": { get label() { return t("Precision floor"); }, render: () => createElement(PolicySheet) },
+  "key-scenario": { get label() { return t("New key forecast"); }, render: (a) => createElement(ScenarioSheet, { arg: a as { target?: string; source?: string } | null }) },
+  "key-override": { get label() { return t("Decide a number"); }, render: (a) => createElement(OverrideSheet, { arg: a as Parameters<typeof OverrideSheet>[0]["arg"] }) },
+  "key-rule": { get label() { return t("Change a mapping rule"); }, render: (a) => createElement(RuleSheet2, { arg: a as Parameters<typeof RuleSheet2>[0]["arg"] }) },
   // batch 4
   ...workSheets,
 };

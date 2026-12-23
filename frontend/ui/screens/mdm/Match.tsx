@@ -11,6 +11,7 @@ import { bulkMergePairs, clearPairConstraint, getPairConstraints, matchTuningDry
 import { describeField, describeTable } from "@/lib/v2/sap-fields";
 import { t, useInterfaceLang } from "@/lib/v2/i18n";
 import { useAcrossSystems, useConsolidationPack, useMatchCalibration, useMatchPairs } from "@/lib/v2/mdm-queries";
+import { MergeImpact } from "./MergeImpact";
 import { Button, Card, Confirm, DAsk, DGrid, DataTable, EmptyState, ErrorState, Field, FieldChip, Input, KpiStrip, PageHeader, PairCompare, SeverityPill, Skeleton, StatTile, TabPanel, Tabs, useAletheiaScope, ExportMenu } from "@/ui/kit";
 import type { Survivor } from "@/ui/kit/PairCompare";
 import { alphaOut, whole } from "@/lib/v2/format";
@@ -351,6 +352,7 @@ export function Match() {
         onConfirm={run}
         onCancel={close}
       >
+        {pending?.kind === "merge" ? <MergeImpact domain={domain} survivor={pending.pair.a} merged={pending.pair.b} /> : null}
         <Field label={t("Reason")}><Input value={reason} onChange={(e) => setReason(e.target.value)} /></Field>
       </Confirm>
     </>
