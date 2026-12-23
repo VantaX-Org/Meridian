@@ -80,7 +80,6 @@ def env(monkeypatch):
              "events": [], "orig_engine": "2.0", "bundle": "b" * 64}
     row = {"id": "r-1", "version_id": V, "kind": "replay", "rules": "as_run", "bundle_sha256": state["bundle"],
            "ledger_seq": 5, "modules": ["material_master"]}
-    orig_sha = {}
 
     def original():
         findings = rp._Sink().write(rp.canonical_findings(reversed(FINDINGS)))      # the stored run: other row order
