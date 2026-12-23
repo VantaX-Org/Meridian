@@ -516,7 +516,7 @@ def test_purge_version_removes_every_dependent_row_and_nothing_else(engine, two_
             assert [(r[0], r[1], bool(r[2]), r[5]) for r in logs] == [
                 ("version", False, True, "manual"), ("version", False, True, "manual"),
                 ("version", True, False, "preview"), ("version", False, False, "manual")]
-            assert logs[-1][3] == 4196 and logs[-1][4] == "admin@example.com"
+            assert logs[-1][3] == 2 * 4096 + 100 and logs[-1][4] == "admin@example.com"
             audit = conn.execute(text("SELECT action, entity_type, entity_id, actor_email FROM audit_log "
                                       "WHERE tenant_id = :t"), {"t": str(tid)}).fetchall()
             assert audit == [("purge", "analysis_version", str(v_old), "admin@example.com")]

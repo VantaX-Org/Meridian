@@ -51,7 +51,7 @@ def upgrade() -> None:
                     dec := CASE i.resolution WHEN 'false_positive' THEN 'reject' WHEN 'accepted_risk' THEN 'waive' END;
                     org := CASE WHEN coalesce(NEW.note, '') LIKE '[review]%' THEN 'review' ELSE 'steward' END;
                 ELSIF NEW.from_value = 'accepted' AND NEW.to_value IS DISTINCT FROM 'accepted'
-                      AND cur.decision IN ('reject', 'waive') THEN
+                      AND cur.decision IN ('reject', 'waive', 'reopen') THEN
                     dec := 'withdraw';
                     org := CASE WHEN NEW.note = 'Decision undone' THEN 'undo' ELSE 'steward' END;
                 END IF;

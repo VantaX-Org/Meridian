@@ -61,7 +61,7 @@ async def test_bulk_status_writes_one_row_per_issue(s, owner, monkeypatch):
     ids = [r[0] for r in q(owner, s["tid"], "SELECT id::text FROM record_issues WHERE check_id = 'MMB01'")]
     client = await start(monkeypatch, s)
     async with client:
-        r = await client.post("/api/v1/record-issues/bulk", headers=headers(),
+        r = await client.post("/api/v1/issues/bulk", headers=headers(),
                               json={"ids": ids, "status": "accepted", "resolution": "accepted_risk"})
         assert r.status_code == 200, r.text
     assert ledger(owner, s["tid"], check="MMB01", cols="decision") == [("waive",)] * 50
