@@ -1,0 +1,17 @@
+/* Wave 4 programme: shadow load, forecast, cutover timeline, evidence. Tokens only. */
+.mx-root .w4-notice { margin: 0 0 var(--mx-s3); padding: var(--mx-s3); border: 1px solid var(--mx-line); border-radius: var(--mx-r-chip); color: var(--mx-ink-2); }
+.mx-root .w4-mono { font-family: var(--mx-font-mono); overflow-wrap: anywhere; }
+.mx-root .w4-open { display: inline-flex; flex-wrap: wrap; gap: var(--mx-s2); }
+.mx-root .w4-matrix { border-collapse: collapse; }
+.mx-root .w4-matrix th, .mx-root .w4-matrix td { padding: var(--mx-s2) var(--mx-s3); border: 1px solid var(--mx-line); text-align: end; }
+.mx-root .w4-matrix th:first-child { text-align: start; }
+.mx-root .w4-tl { position: relative; display: grid; gap: var(--mx-s1); margin: 0; padding: 0; list-style: none; }
+.mx-root .w4-tl li { display: grid; grid-template-columns: minmax(6rem, 14rem) minmax(0, 1fr); gap: var(--mx-s2); align-items: center; }
+.mx-root .w4-track { position: relative; block-size: 10px; background: var(--mx-line); border-radius: var(--mx-r-chip); }
+.mx-root .w4-bar { position: absolute; inset-block: 0; inset-inline-start: var(--w4-from); inline-size: var(--w4-len); min-inline-size: 2px; border-radius: var(--mx-r-chip); background: var(--mx-ink-2); }
+.mx-root .w4-bar[data-critical="true"] { background: var(--mx-accent); }
+.mx-root .w4-end { position: absolute; inset-block: -3px; inset-inline-start: var(--w4-end); inline-size: 2px; background: var(--mx-bad-ink); }
+@media (max-width: 40rem) {
+  .mx-root .w4-tl li { grid-template-columns: minmax(0, 1fr); }
+  .mx-root .w4-mono, .mx-root .w4-notice { overflow-wrap: anywhere; }
+}

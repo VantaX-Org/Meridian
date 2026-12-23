@@ -34,6 +34,10 @@ import { cleaningRead, cleaningWrite, NONE_CLEANING, resetCleaningFixture } from
 import { NONE_FINDINGS, findingsRead, findingsWrite, resetFindingsFixture } from "./findings";
 import { ledgerRead, ledgerWrite, NONE_LEDGER, resetLedgerFixture } from "./ledger";
 import { NONE_RULE_PRECISION, resetRulePrecisionFixture, rulePrecisionRead, rulePrecisionWrite } from "./rule-precision";
+import { NONE_SHADOW, resetShadowFixture, shadowRead, shadowWrite } from "./shadow-load";
+import { NONE_READINESS, readinessRead, readinessWrite, resetReadinessFixture } from "./readiness-forecast";
+import { NONE_CUTOVER, cutoverDownload, cutoverRead, cutoverWrite, resetCutoverFixture } from "./cutover";
+import { NONE_EVIDENCE_PACK, evidencePackDownload, evidencePackRead, evidencePackWrite, resetEvidencePackFixture } from "./evidence-pack";
 import { keyForecastDownload, keyForecastRead, keyForecastWrite, NONE_KEY_FORECAST, resetKeyForecastFixture } from "./key-forecast";
 import { NONE_NORMALISATION, normalisationRead, normalisationWrite, resetNormalisationFixture } from "./normalisation";
 import { NONE_REPLAY, replayDownload, replayRead, replayWrite, resetReplayFixture } from "./replay";
@@ -256,6 +260,9 @@ export function fixtureWrite<T>(method: string, path: string, body: unknown, par
   if (rplw !== NONE_REPLAY) return rplw as T;
   const rprw = rulePrecisionWrite(method, path, (body ?? {}) as Record<string, unknown>);
   if (rprw !== NONE_RULE_PRECISION) return rprw as T;
+  const w4 = [shadowWrite(method, path), readinessWrite(method, path, (body ?? {}) as Record<string, unknown>), cutoverWrite(method, path, (body ?? {}) as Record<string, unknown>), evidencePackWrite(method, path)]
+    .filter((x) => x !== NONE_SHADOW && x !== NONE_READINESS && x !== NONE_CUTOVER && x !== NONE_EVIDENCE_PACK);
+  if (w4.length) return w4[0] as T;
   const kfw = keyForecastWrite(method, path, (body ?? {}) as Record<string, unknown>);
   if (kfw !== NONE_KEY_FORECAST) return kfw as T;
   const nmw = normalisationWrite(method, path, (body ?? {}) as Record<string, unknown>);
@@ -384,7 +391,7 @@ export { resetEnterpriseFixture } from "./enterprise";
 
 /** A file in fixture mode: the step 9 certificate PDF, the enterprise stand-ins, then the admin area's. */
 export function fixtureDownload(path: string, params: Record<string, unknown>, fallback: string): { name: string; text: string } {
-  return replayDownload(path) ?? keyForecastDownload(path) ?? requestsDownload(path) ?? configDownload(path) ?? discoveryDownload(path) ?? step9Download(path) ?? enterpriseFixtureDownload(path) ?? adminFixtureDownload(path, params, fallback);
+  return cutoverDownload(path) ?? evidencePackDownload(path) ?? replayDownload(path) ?? keyForecastDownload(path) ?? requestsDownload(path) ?? configDownload(path) ?? discoveryDownload(path) ?? step9Download(path) ?? enterpriseFixtureDownload(path) ?? adminFixtureDownload(path, params, fallback);
 }
 export const fixtureExport = wf.exportFixture;
 export const fixtureImport = wf.importFixture;
@@ -413,6 +420,10 @@ export const resetWorkFixture = (): void => {
   resetReplayFixture();
   resetRulePrecisionFixture();
   resetKeyForecastFixture();
+  resetShadowFixture();
+  resetReadinessFixture();
+  resetCutoverFixture();
+  resetEvidencePackFixture();
   resetNormalisationFixture();
   resetFindingsFixture();
   resetDiscoveryFixture();
@@ -596,6 +607,9 @@ function fixtureResponseRaw<T>(path: string, params: Params): T {
   if (rpl !== NONE_REPLAY) return live(rpl) as T;
   const rp = rulePrecisionRead(path, params);
   if (rp !== NONE_RULE_PRECISION) return live(rp) as T;
+  const w4r = [shadowRead(path, params), readinessRead(path, params), cutoverRead(path), evidencePackRead(path, params)]
+    .find((x) => x !== NONE_SHADOW && x !== NONE_READINESS && x !== NONE_CUTOVER && x !== NONE_EVIDENCE_PACK);
+  if (w4r !== undefined) return live(w4r) as T;
   const kf = keyForecastRead(path, params);
   if (kf !== NONE_KEY_FORECAST) return live(kf) as T;
   const nm = normalisationRead(path, params);

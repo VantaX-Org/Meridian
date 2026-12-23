@@ -8,6 +8,7 @@ import { formatModuleName as humanize } from "@/lib/format";
 import { Gate, Verdict, useBack } from "./common";
 import { useLoadPlan } from "./hooks";
 import { useCrumbs, Flow, LOAD_STEPS } from "@/ui/screens/flow";
+import { StagePlan } from "./StagePlan";
 
 /** The order to load objects in, with the reason for each wait: the check tables the fields point at. */
 export function Plan() {
@@ -105,6 +106,7 @@ export function Plan() {
         </div>
         {stacked ? <Sheet open={cur !== null} onClose={() => setSel(null)} label={t("Object detail")} closeLabel={t("Close")}>{detail}</Sheet> : <div className="mx-col">{detail}</div>}
       </div>
+      <StagePlan />
       </div>
     </>
   );

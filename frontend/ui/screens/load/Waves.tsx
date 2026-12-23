@@ -8,7 +8,9 @@ import { createWave, type MigrationWave } from "@/lib/api/v2/reports";
 import { sortWaves } from "@/lib/v2/waves";
 import { Button, Card, Chip, StatTile, DataTable, EmptyState, Field, FieldChips, Input, PageHeader, Select, Sheet, TrendArea, useAletheiaScope, useToast } from "@/ui/kit";
 import { Gate, humanize, pct, useHref, Verdict, verdictLabel, when, useBack } from "./common";
-import { invalidateLoad, usePairs, useLoadPlan, useWaves } from "./hooks";
+import { invalidateLoad, usePairs, useLoadPlan, useReadinessInsights, useWaves } from "./hooks";
+import { Badge } from "@/ui/kit";
+import { stageName } from "./forecastText";
 import { useCrumbs } from "@/ui/screens/flow";
 
 const STAGES = ["plan", "mock1", "mock2", "dress", "cutover"] as const;
@@ -21,6 +23,8 @@ export function Waves() {
   const q = useWaves();
   const plan = useLoadPlan();
   const pairs = usePairs();
+  const ins = useReadinessInsights();
+  const missing = (id: string) => ins.data?.waves.find((w) => w.wave_id === id);
   const href = useHref();
   const qc = useQueryClient();
   const toast = useToast();
@@ -73,6 +77,7 @@ export function Waves() {
                 { key: "st", label: t("Stage"), sort: (w) => STAGES.indexOf(w.stage), render: (w) => stageLabel(w.stage) },
                 { key: "d", label: t("Target date"), sort: (w) => w.target_date ?? "", render: (w) => (w.target_date ? when(w.target_date) : t("Not set")) },
                 { key: "v", label: t("Verdict"), render: (w) => <Verdict v={w.last_verdict ?? null} /> },
+                { key: "fc", label: t("Forecast"), render: (w) => { const m = missing(w.id); return m?.missing.length ? <Link href={href(`/load/waves/${w.id}`)}><Badge tone="stop">{t("{n} objects will miss {stage}", { n: m.missing.length, stage: stageName(m.deadline?.stage) || t("the next mock") })}</Badge></Link> : ""; } },
                 { key: "sc", label: t("Score"), align: "end", sort: (w) => w.last_score ?? -1, render: (w) => pct(w.last_score) },
                 { key: "tr", label: t("Trend"), render: (w) => (w.trend?.length ? <TrendArea label={t("Score trend of {wave}", { wave: w.name })} emptyLabel={t("No trend")} height={32} points={w.trend.map((v, i) => ({ axis: String(i + 1), title: String(i + 1), value: v }))} /> : t("No runs yet")) },
                 { key: "so", label: t("Signed off"), render: (w) => (w.signed_off_at ? when(w.signed_off_at) : t("No")) },
