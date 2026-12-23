@@ -38,6 +38,10 @@ export interface SimGroup {
   check_table: string | null;
   values: SimValue[];
   samples: string[];
+  /** Wave 4: the shadow predictor behind the group, the message learned for it (class and number from a real log only) and its measured precision. */
+  predictor?: string | null;
+  expected_message?: { class: string; number: string; text: string | null; support: number } | null;
+  measured_precision?: number | null;
 }
 
 export interface SimTransport {

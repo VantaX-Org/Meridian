@@ -10,6 +10,7 @@ import { putScimGroupRoles, revokeScimToken, rotateScimToken } from "@/lib/api/v
 import { roleText } from "@/lib/v2/labels";
 import { t, tx } from "@/lib/v2/i18n";
 import { apiErrorMessage } from "@/lib/error";
+import { SigningKey } from "./SigningKey";
 
 type Map = { group: string; role: string };
 
@@ -112,6 +113,8 @@ export function SignIn() {
           )}
         </form>
       </Card>
+
+      <SigningKey />
 
       <Confirm open={ask === "sso"} danger title={t("Remove single sign-on?")} confirmLabel={t("Remove")} cancelLabel={t("Cancel")}
         onCancel={() => setAsk(null)} onConfirm={() => { setAsk(null); void run(() => removeSso(), t("Single sign-on removed."), ["sso"]); }}>

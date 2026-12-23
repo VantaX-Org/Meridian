@@ -96,6 +96,21 @@ When the wave merges systems, company codes or plants, the numbers are checked f
 | 6.5 | Lead | same | **Check mapping**, then **Agree** | "The mapping is complete and safe", then "The mapping is agreed." Agree is disabled with the first problem as its tip until the check passes |
 | 6.6 | Lead | same | **Download mapping** | The agreed mapping per object, as a file |
 
+## 7. Predicted load errors, forecast, cutover and evidence
+
+Before and after each mock, four questions are answered where they are asked.
+
+| # | Role | Address | Control | Result |
+|---|---|---|---|---|
+| 7.1 | Steward | `/load/runs/{id}`, tab **Load simulation** | **Predicted errors** | Each cause in words, the field, the records and the expected SAP message, or "Not learned yet" until a log has shown it. On the baseline a notice says the predictions are provisional |
+| 7.2 | Lead | same tab, **After the mock** | **Upload a load log**, check the mapping, **Upload the log** | The match rate, precision and recall. With no reconciliation the card says the successes are inferred |
+| 7.3 | Steward | same card | **Failures we did not predict**, **What was learned**, **Dismiss** | The misses by message with sample records; a learned rule can be dismissed by a person who may manage rules |
+| 7.4 | Lead | `/load/waves/{id}` | **Objects** card, switch **Object**, **Organisational unit**, **Process**; select a **Status** | Readiness, open work, exit date and status; the forecast sheet gives the weekly rates and the reasons. Rates are per week, never per person |
+| 7.5 | Lead | `/load/plan` | **Stage plan** | Planned start, end, posting date and parallel loads per stage; the next mock sets the deadline |
+| 7.6 | Lead | `/load/go-live`, tab **Cutover runbook** | **Build from the load order**, **Try a change** | The predicted duration against the window and a verdict; a trial replaces the strip until you go back |
+| 7.7 | Load lead | `/load/runs/{id}`, tab **Load files** | Column **Evidence**, **Verify now**, **Download** | Each check of the pack; a failed check is named and nothing else is shown as trusted |
+| 7.8 | Admin | `/admin/signin` | **Signing key**, **Rotate** | The fingerprint to record outside the system; older packs still verify |
+
 ## Hand-offs at a glance
 
 | From | To | What | How they hear today |

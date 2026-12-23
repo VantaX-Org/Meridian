@@ -82,6 +82,18 @@ The S/4HANA readiness page, under Migration, groups the conversion-readiness rul
 
 A failing blocking rule always makes its area red, whatever its pass rate.
 
+## Readiness forecast, stage plan and cutover runbook
+
+**Readiness forecast.** The **Objects** card of a wave shows, beside each object's scores, its **Readiness**, what is **Open** (rule results, decisions and predicted load errors), its **Exit date** and a **Status**. Group the rows by **Object**, **Organisational unit** or **Process** with the switch on the card. A record is ready when it has no open blocking rule result, no open decision and no predicted load error. Select a status to read the forecast: for each kind of work, what remains, what was closed and what arrived per week, the rate needed to meet the deadline, and the reasons in words.
+
+The dates come from records closed per calendar week, net of what arrived, taken from the decision ledger. They are never measured or shown per person, and carried-forward decisions do not count. Statuses: **Ready**, **On track**, **At risk**, **Will miss** the next mock, **More work is arriving than is being closed** (not converging), **No history** (shown as "No throughput measured yet"; it appears after the first week of decisions) and **No deadline** (the dates are shown; plan the next mock to see who will miss it). The **Readiness trend** card also draws the forecast exit date by day against the next deadline, so a date that keeps moving out is visible. The waves list shows "2 objects will miss Mock load 2" on a wave, and Insights, Forecast lists the objects that will miss the next mock.
+
+**Stage plan.** In **Load order**, the **Stage plan** has one row for each of mock load 1, mock load 2, the dress rehearsal and the cutover: planned start and end, posting date, how many loads may run at once and a note. The dates when each stage was really entered appear beside it. The next mock's start less the freeze days is the deadline of the forecast. The cutover row sets the downtime window.
+
+**Cutover runbook.** In **Go-live readiness**, the **Cutover runbook** tab holds the technical sequence of the cutover. **Build from the load order** makes the first runbook; add, edit or remove steps, set what each waits for (a loop is refused and its steps are named) and enter a timing by hand for a step Meridian cannot time. The strip shows the predicted duration with its low and high, the window, the gap and a verdict: **Fits**, **Tight**, **Over**, **No window planned** or **Incomplete** (a step has no duration; it reads "Not rehearsed" and is listed). Each step shows its basis, "Measured in Mock load 2" or "Planned, not measured", and its measured duration in every stage. The timeline marks the critical path and the end of the window, and **Where an hour could be won** names the three largest critical steps. **Try a change** changes the loads at the same time, one step's duration or leaves a step out; the result replaces the strip until you go back, and it is saved only if you save it. The runbook exports as a workbook or a PDF. Nothing in the runbook runs a step on SAP.
+
+**Evidence for this wave.** Under the certificates on the **Gate and certificate** tab, the signed packs of the wave's load files are listed by stage with the fingerprint of the active key and **Download public key**.
+
 ## What you can do, by role
 
 - **Programme lead** (analyse): plan waves, set gates, assign objects.
