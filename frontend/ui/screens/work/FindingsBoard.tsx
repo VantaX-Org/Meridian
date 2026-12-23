@@ -1,5 +1,6 @@
 "use client";
 
+import { AdvisoryChip } from "../rules/Advisory";
 import { useEffect, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { deleteSavedView, exportFindings, getFindings, getFindingsAggregate, getRunCauseClusters, getSavedViews, postSavedView, searchWork, type FindingRow } from "@/lib/api/v2/findings";
@@ -36,8 +37,9 @@ export function FindingsBoard() {
   const [name, setName] = useState("");
   const [ask, setAsk] = useState<Ask | null>(null);
   const [undo, setUndo] = useState<string | null>(null);
+  const [showAdvisory, setShowAdvisory] = useState(false);
   const filter = { module: module || undefined, severity: severity || undefined };
-  const findings = useQ(["findings", module, severity], () => getFindings(filter));
+  const findings = useQ(["findings", module, severity, showAdvisory], () => getFindings({ ...filter, advisory: showAdvisory ? "include" : undefined }));
   const groups = useQ(["findings-groups", module, severity], () => getGroups(filter));
   const agg = useQ(["findings-agg", module, severity], () => getFindingsAggregate(filter));
   const views = useQ(["findings-views"], () => getSavedViews(ROUTE));
@@ -104,6 +106,7 @@ export function FindingsBoard() {
       <Field label={t("Severity")}>
         <Select value={severity} onChange={(e) => setSeverity(e.target.value)} options={[{ value: "", label: t("All severities") }, ...SEVS.map((s) => ({ value: s, label: sevLabel(s) }))]} />
       </Field>
+      <Chip selected={showAdvisory} onClick={() => setShowAdvisory(!showAdvisory)}>{t("Advisory")}</Chip>
       <Field label={t("Find a record")}><Input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("Record key or name")} /></Field>
       <Field label={t("Save these filters as")}><Input value={name} onChange={(e) => setName(e.target.value)} /></Field>
       <Button variant="secondary" disabled={!name.trim() || save.isPending} title={!name.trim() ? t("Type a name for the view first") : t("Save these filters as a view")} onClick={() => save.mutate()}>{t("Save view")}</Button>
@@ -210,7 +213,7 @@ export function FindingsBoard() {
                 onSelect={(r) => setOpen(r.id)}
                 bulkActions={[{ id: "accept", label: t("Accept proposed fixes"), run: () => chosen.length > 0 && setAsk({ kind: "bulk", rules: chosen }) }]}
                 columns={[
-                  { key: "rule", label: t("Rule"), sort: (r) => r.check_id, render: (r) => <span title={`${r.check_id} ${r.business_name ?? ""}`}><span className="mx-rule-id">{r.check_id}</span><span className="mx-rule-text">{r.business_name ?? ""}</span><SeverityPill sev={sevOf(r.severity)} label={sevLabel(r.severity)} /></span> },
+                  { key: "rule", label: t("Rule"), sort: (r) => r.check_id, render: (r) => <span title={`${r.check_id} ${r.business_name ?? ""}`}><span className="mx-rule-id">{r.check_id}</span><span className="mx-rule-text">{r.business_name ?? ""}</span><SeverityPill sev={sevOf(r.severity)} label={sevLabel(r.severity)} />{r.advisory ? <AdvisoryChip /> : null}</span> },
                   { key: "field", label: t("Field"), sort: (r) => r.group?.field ?? "", render: (r) => r.group?.field ? <FieldChip code={r.group.field} description={fieldText(r.group.field, null)} /> : "" },
                   { key: "n", label: t("Failing rows"), align: "end", sort: (r) => r.affected_count, render: (r) => whole(r.affected_count) },
                   { key: "src", label: t("Fix source"), sort: (r) => r.group?.suggestion_basis ?? "", render: (r) => (r.group?.suggestion_basis ? BASIS[r.group.suggestion_basis] : t("None")) },

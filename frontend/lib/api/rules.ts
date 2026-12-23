@@ -343,6 +343,7 @@ export interface RuleHistoryRun {
   pass_rate: number | null;
   suppressed: boolean;
   hit_rate: number | null;
+  rule_revision?: number | null;
 }
 
 /** GET /api/v1/rules/{ruleId}/history — this rule's run-over-run finding history, newest first. */

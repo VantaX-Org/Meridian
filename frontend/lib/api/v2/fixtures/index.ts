@@ -33,6 +33,9 @@ import { NONE_SETUP_D, setupDRead, setupDWrite } from "./setup-d";
 import { cleaningRead, cleaningWrite, NONE_CLEANING, resetCleaningFixture } from "./cleaning";
 import { NONE_FINDINGS, findingsRead, findingsWrite, resetFindingsFixture } from "./findings";
 import { ledgerRead, ledgerWrite, NONE_LEDGER, resetLedgerFixture } from "./ledger";
+import { NONE_RULE_PRECISION, resetRulePrecisionFixture, rulePrecisionRead, rulePrecisionWrite } from "./rule-precision";
+import { keyForecastDownload, keyForecastRead, keyForecastWrite, NONE_KEY_FORECAST, resetKeyForecastFixture } from "./key-forecast";
+import { NONE_NORMALISATION, normalisationRead, normalisationWrite, resetNormalisationFixture } from "./normalisation";
 import { NONE_REPLAY, replayDownload, replayRead, replayWrite, resetReplayFixture } from "./replay";
 import { NONE_STEWARDQ, resetStewardQueueFixture, stewardQueueRead, stewardQueueWrite } from "./steward-queue";
 import { matchRead, matchWrite, NONE_MATCH } from "./match-rules";
@@ -242,6 +245,12 @@ export function fixtureWrite<T>(method: string, path: string, body: unknown, par
   if (lgw !== NONE_LEDGER) return lgw as T;
   const rplw = replayWrite(method, path, (body ?? {}) as Record<string, unknown>);
   if (rplw !== NONE_REPLAY) return rplw as T;
+  const rprw = rulePrecisionWrite(method, path, (body ?? {}) as Record<string, unknown>);
+  if (rprw !== NONE_RULE_PRECISION) return rprw as T;
+  const kfw = keyForecastWrite(method, path, (body ?? {}) as Record<string, unknown>);
+  if (kfw !== NONE_KEY_FORECAST) return kfw as T;
+  const nmw = normalisationWrite(method, path, (body ?? {}) as Record<string, unknown>);
+  if (nmw !== NONE_NORMALISATION) return nmw as T;
   const sq = stewardQueueWrite(method, path, (body ?? {}) as Record<string, unknown>);
   if (sq !== NONE_STEWARDQ) return sq as T;
   const fnw = findingsWrite(method, path, (body ?? {}) as Record<string, unknown>);
@@ -366,7 +375,7 @@ export { resetEnterpriseFixture } from "./enterprise";
 
 /** A file in fixture mode: the step 9 certificate PDF, the enterprise stand-ins, then the admin area's. */
 export function fixtureDownload(path: string, params: Record<string, unknown>, fallback: string): { name: string; text: string } {
-  return replayDownload(path) ?? requestsDownload(path) ?? configDownload(path) ?? discoveryDownload(path) ?? step9Download(path) ?? enterpriseFixtureDownload(path) ?? adminFixtureDownload(path, params, fallback);
+  return replayDownload(path) ?? keyForecastDownload(path) ?? requestsDownload(path) ?? configDownload(path) ?? discoveryDownload(path) ?? step9Download(path) ?? enterpriseFixtureDownload(path) ?? adminFixtureDownload(path, params, fallback);
 }
 export const fixtureExport = wf.exportFixture;
 export const fixtureImport = wf.importFixture;
@@ -393,6 +402,9 @@ export const resetWorkFixture = (): void => {
   resetStewardQueueFixture();
   resetLedgerFixture();
   resetReplayFixture();
+  resetRulePrecisionFixture();
+  resetKeyForecastFixture();
+  resetNormalisationFixture();
   resetFindingsFixture();
   resetDiscoveryFixture();
 };
@@ -566,6 +578,12 @@ function fixtureResponseRaw<T>(path: string, params: Params): T {
   if (lg !== NONE_LEDGER) return lg as T;
   const rpl = replayRead(path, params);
   if (rpl !== NONE_REPLAY) return live(rpl) as T;
+  const rp = rulePrecisionRead(path, params);
+  if (rp !== NONE_RULE_PRECISION) return live(rp) as T;
+  const kf = keyForecastRead(path, params);
+  if (kf !== NONE_KEY_FORECAST) return live(kf) as T;
+  const nm = normalisationRead(path, params);
+  if (nm !== NONE_NORMALISATION) return live(nm) as T;
   const sq = stewardQueueRead(path, params);
   if (sq !== NONE_STEWARDQ) return live(sq) as T;
   const fnr = findingsRead(path, params);
