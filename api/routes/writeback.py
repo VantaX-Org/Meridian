@@ -384,7 +384,7 @@ async def list_pending_writebacks(
     )
     from api.config import settings
     rows = result.fetchall()
-    blasts = await _blasts(db, tenant_id, [r[12] for r in rows if r[12]])
+    blasts = await _blasts(db, tenant_id, [r[12] for r in rows if len(r) > 12 and r[12]])
     return PendingApprovalList(
         approvals=[
             PendingApproval(
@@ -392,7 +392,7 @@ async def list_pending_writebacks(
                 requested_by=str(r[3]) if r[3] else None, records_updated=r[4] or 0, sap_host=r[5],
                 created_at=r[6].isoformat() if r[6] else None,
                 check_id=r[7], module=r[8], rule_message=r[9] or None, requested_by_name=r[10] or None,
-                expires_at=r[11].isoformat() if r[11] else None, blast=blasts.get(str(r[12])) if r[12] else None,
+                expires_at=r[11].isoformat() if r[11] else None, blast=blasts.get(str(r[12])) if len(r) > 12 and r[12] else None,
             )
             for r in rows
         ],
