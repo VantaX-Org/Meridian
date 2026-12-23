@@ -3,7 +3,7 @@
 Author: NXT Meridian
 Date: 2026-12-23
 Branch: `feat/phase2-w5` (from the Wave 1 specification commit; built after Waves 1 to 4 are merged)
-Status: ready to build. This document is the contract for the build lanes in section 17. It contains no production code.
+Status: spine built (migrations 226 to 230); bindings verified in section 1.1. This document is the contract for the build lanes in section 17. It contains no production code.
 
 Wave 5 closes Phase 2. It adds five features and one proof:
 
@@ -35,7 +35,7 @@ Every statement in the first table was read in the worktree. Builders must re-ch
 | Kept failing keys | `checks/base.MAX_FAILING_KEYS = 100_000`. A rule keeps the first 100,000 failing records in frame order. |
 | Contracts | `contract_compliance.evaluate_run` judges quality by dimension scores, volume by module row counts, and schema terms against `master_records` with `status = 'golden'`. `contract_enforcement.object_breaches` judges a run's stored `dqs_summary` per object. Neither looks at a changed record. `drift_alerts.py` is about configuration drift (`config_drift_log`), not data. |
 | Packs and bundles | `policy_packs.py` reads the static `sap/policy_packs.yaml` and materialises classes per tenant. `config_bundle.py` is a pure diff over six sections (`KEYS`); `api/routes/admin_tools.py` exports and imports it, additive, with a dry run. The bundle is not signed and has no layers. |
-| Signing | `api/middleware/licence_keys.py` verifies Ed25519 signatures with `cryptography` against vendor public keys compiled into the image (`public_keys()`, `verify(message, signature)`). `api/utils/crypto.py` holds the Fernet helper that encrypts stored secrets. |
+| Signing | `api/middleware/licence_keys.py` verifies Ed25519 signatures with `cryptography` against vendor public keys compiled into the image (`public_keys()`, `verify(signature, message)`). `api/utils/crypto.py` holds the Fernet helper that encrypts stored secrets. |
 | Aletheia sidecar | `api/services/aletheia_engine.py` calls `/health`, `/license`, `/api/tenants`, `/learn`, `/model-insights` and the fact graph routes. It has no extraction route. `docs/project/aletheia-capability-map.md` records that Meridian holds no contract for the sidecar's question answering or chat-completion surface. `aletheia_records.py` records the owner's decision that a run's records may go to the self-hosted sidecar and never to an external model. |
 | Language model | `llm/provider.get_llm()` returns whatever the tenant configured, which can be a cloud provider. `build_llm_from_config(provider, model, base_url, ...)` builds a client for one named endpoint. |
 | Classification tables | Present in `sap/dictionaries/ecc6/tables`: `CABN`, `CAWN`, `AUSP`, `KSSK`, `KLAH`, `INOB`, `MAKT`, `MARA`, `T001`, `T001W`, `T001K`. `sap/extraction_registry.py` extracts `MARA` and `MAKT` (English only, `SPRAS = 'EN'`) for `material_master`; it does not extract the classification tables. `api/services/material_360.py` knows `AUSP`, `KSSK`, `INOB` by object key `OBJEK`. |
@@ -45,16 +45,62 @@ Every statement in the first table was read in the worktree. Builders must re-ch
 | Perf harness | `pytest.ini` marker `perf` (opt-in), `tests/checks/test_perf_400k.py`, workflow `.github/workflows/perf-400k.yml`. |
 | Frontend | Rules live in `frontend/ui/screens/rules` (`Rules.tsx` has six views already; `RulesViews.tsx`, `LearnedReview.tsx`, `DraftReview.tsx`, `DryRun.tsx`, `Promotion.tsx`, `RuleSheet.tsx`, `RuleTabs.tsx`). Contracts are `frontend/ui/screens/people/Contracts.tsx` and `ContractTerms.tsx` (route `/people/contracts`). The configuration bundle panel is `BundlePanel` in `frontend/ui/screens/admin/access/SettingsPanels.tsx`. The material view is `frontend/ui/screens/object-tabs/Material360.tsx`. |
 
-### 1.1 Waves 2 to 4: what this document assumes
+### 1.1 Bindings to Waves 1 to 4
 
-The specifications of Waves 2, 3 and 4 were not in the worktree (only `W1-foundation-spec.md` exists on any `feat/phase2-*` branch). Wave 5 therefore depends on them through four narrow points only. The integrator confirms each name before the spine starts; where a name differs, only the one call changes.
+This section was first written before Waves 2 to 4 existed. Every name below was read in the code of the worktree
+(branch `feat/phase2-w5`, stacked on W4 at migration 225) on 2026-12-23 and corrected where the first text was wrong.
+Corrections to the first text are marked **corrected**; names the first text did not give are marked **added**. A
+lane that finds a name that has moved changes only the adapter call that uses it.
 
-| Wave | What Wave 5 needs | How Wave 5 is isolated from it |
+#### Wave 1
+
+| Used for | Real name | Bound in |
 |---|---|---|
-| W2 (per-rule precision from the ledger, demotion) | When W2 demotes a rule, the gate must ask for a new review. W2's estimator may start from the gate's counts. | W5 exposes `rule_gate.revoke(session, tenant_id, rule_id, reason)` and `rule_gate.evidence(session, tenant_id, rule_id)`. W5 calls nothing in W2. One line in W2's demotion calls `revoke`; that line is added by the integrator, not by a W5 lane. |
-| W3 (L6, fix-after-create mining) | Rules mined from fix-after-create arrive as `learned_rule_proposals` rows. | They pass through `approve_sync`, so the gate covers them with no further change. If W3 added a new writer of active rules, the engine backstop (section 4.6) still holds the rule back. |
-| W4 (shadow load, evidence pack) | Accepted attribute values (feature 14) should be loadable; gate reviews and contract violations should appear in the evidence pack. | W5 writes accepted values as remediation items when the item model can carry them (section 6.8) and otherwise as a load file. W5 exposes read functions (`rule_gate.list_reviews`, `record_contracts.list_violations`) and edits no W4 file. |
-| W1 | Snapshot manifests, delta sets, change documents, DuckDB (`columnar`), `input_digests`, the ledger, the replay input bundle. | Used exactly through the signatures of `W1-foundation-spec.md` sections 4.6, 5.4, 6.5 and 9.2. |
+| Reading a sealed table in DuckDB | `columnar.table_view(con, session, tenant_id, version_id, table, *, kind="table", columns=None, view=None) -> view name`, `columnar.connect(*, memory_mb=None, threads=None)`, `register_rows`, `stream(con, sql, params=None, batch_rows=50_000)`, `copy_to(con, sql, params, path, fmt)`, `filesystem()`. `connect` has no `slot` argument yet: the scale step adds it (section 13.3). The setting `MERIDIAN_DUCKDB_SLOTS` already exists (spine) | lanes B, C |
+| Manifest, sealing a delta | **corrected:** `snapshot_store.seal(...)` is idempotent per version: a second call returns the first manifest id and adds nothing. A delta object is therefore created **before** the seal and appended to the `sealed` list of `run_extraction` (`store_side_object(tenant_id, version_id, "delta", table, bytes)` at `run_extraction.py` line 576 is the W1 pattern). The new version's table object is not in the manifest yet at that point, so `diff_columnar` cannot read it through `table_view`. Its signature is `diff_columnar(session, tenant_id, version_id, baseline_version_id, table, key_fields, *, new_object_key) -> {"inserted", "updated", "deleted", "object": SealedObject or None}`: it reads the baseline through `table_view` and the new table straight from `new_object_key` (`pyarrow.dataset` on `columnar.filesystem()`), and the caller appends `object` to `sealed`. A streaming describe for a large delta object needs a public wrapper over `snapshot_store._stream_describe`; lane C adds it | lane C, section 7.1 |
+| Per-table change log | **corrected:** `extraction_changes` has `mode` (check: `full`, `change_documents`, `change_date`), the counts and `duration_s`, and no method column. Migration 229 adds `extraction_changes.method text NULL` (`'hash'` or `'columnar'`); `mode` is not touched. `track_table` skips a table above `delta_extraction.HASH_ROW_LIMIT` (line 146); that is where `diff_columnar` is called from | lane C |
+| Keyed hash of a record | **corrected:** the key hash is the SQL function `ledger_key_hash(t uuid, s text, k text) -> bytea` (migration 200): `sha256(tenants.ledger_hash_key || convert_to(scope || E'\x1f' || coalesce(record_key, ''), 'UTF8'))`. Python has no twin: call it in SQL (`SELECT ledger_key_hash(CAST(:t AS uuid), :scope, :key)`) or build the same bytes from `ledger.tenant_key(session, tenant_id)`. `ledger.keyed(key, digest)` is an HMAC and is **not** the same value; do not use it for `key_hash` columns | lanes A, B, C |
+| Ledger and erasure | `ledger.erase_subject(session, tenant_id, record_keys, user_names=None)`; the caller is `subject_requests.py` around line 844. The spine adds `_erase_w5`, called next to `semantic_erasure.erase_subject`, which calls the four `erase_subject` functions and skips a stub that raises `NotImplementedError`. Each lane implements its own `erase_subject` and the skip then never fires | all |
+| Source edit guard | **corrected:** the task is `workers.tasks.decision_guard.run_source_guard(tenant_id, version_id)`, sent by `run_extraction._send_source_guard` (line 766, called at line 698). The record contract `send_task` goes next to that call | lane C |
+| Rule suppressions, kept keys | `rule_suppressions` (model at `db/schema.py`), `checks.lifecycle.for_scoring`, `checks.base.MAX_FAILING_KEYS = 100_000`: as the first text | lane A |
+| Retention and purge | `api/routes/retention._tenant_storage_prefixes` (the spine adds `attrs/<tenant>/` and `rule-packs/<tenant>/`), `api/services/purge.DELETE_ORDER` and `_storage_targets` (the spine adds the samples, tests, attribute and contract run rows of a version, and `attrs/<tenant>/<run>/`). Violations, reviews and checks outlive a version on purpose | spine |
+
+#### Wave 2
+
+| Used for | Real name | Bound in |
+|---|---|---|
+| Rule identity | **corrected:** a rule id is `findings.check_id`. `findings` also holds `rule_hash`, `rule_revision`, `snapshot_id`, `advisory` (migration 210); `rule_revisions (tenant_id, check_id, rule_hash, revision, module, source, ...)`; `rule_identity.register/current/history/backfill`. The gate's own `rule_hash` column is **not** W2's: W2's is `checks.runner.logic_hash(rule)` (the whole rule without `_` keys, severity and message included); the gate's is `checks.lifecycle.rule_hash` of the body with severity, message and narrative keys removed, 16 hex characters, so a severity edit keeps a review valid. Never compare the two; the gate compares only gate hashes | lane A |
+| Precision of a live rule | **added:** `api/services/rule_precision.py` already estimates per-rule precision from ledger decisions: `interval(real, n, confidence)`, `measure`, `evidence(session, tenant_id, check_id)`, `policy`. `rule_gate.evidence` is a different thing (a sample review, before the rule runs) and keeps its name; the two modules do not import each other. The gate's Wilson bound is `fix_calibration.wilson(k, n, z)[0]` with `z = 1.959964` (W2's `interval` rounds z to 1.96; the three-place golden values of section 14 are the same either way) | lane A |
+| Demotion | **corrected:** W2 demotes through `rule_tuning` (`rule_demotions.state` in `shadow`, `proposed`, `advisory`, `restored`, `dismissed`; `confirm` at line 187 sets `advisory` and writes the audit `rule.demoted`). A demoted rule keeps running and is out of the score. The one integrator line that asks the gate for a new review is in `rule_tuning.confirm` after the state change: `rule_gate.revoke(session, tenant_id, check_id, "demoted")`. The gate's provisional state uses `rule_suppressions`, not W2's advisory, so the two never touch the same flag | integrator |
+| Induced-rule writers | `api/routes/learned_rules.approve_sync(s, tenant_id, pid, severity, note, me)` is sync and takes a SQLAlchemy `Session`; `api/routes/rule_promotion.preview/apply/promote_anyway` and `rule_authoring.publish_draft` are async routes on `AsyncSession`. The gate functions take a sync `Session`; an async route calls them through `await db.run_sync(lambda s: ...)` | lane A |
+
+#### Wave 3
+
+| Used for | Real name | Bound in |
+|---|---|---|
+| Fix-after-create rules | `fix_mining` (and `workers/tasks/mining/house_rules.py`) write `learned_rule_proposals` rows (kinds `null`, `invalid_value`, ...). They reach activation only through `approve_sync`, so the gate covers them with no further change, as the first text said | lane A |
+| Blast and its gate | `api/services/blast.py` and the setting `MERIDIAN_BLAST_GATE` (`off`, `warn`, `enforce`) are about batch size, not rules. **added:** the names are close (`MERIDIAN_RULE_GATE` and `MERIDIAN_BLAST_GATE`); both stay, and the UI says "sample review" for this wave | none |
+| Process evidence | Not used by Wave 5. `process_evidence` tables are read by no W5 function | none |
+
+#### Wave 4
+
+| Used for | Real name | Bound in |
+|---|---|---|
+| Signing | **corrected:** `api/services/signing.py` (per-tenant Ed25519, table `signing_keys` whose `purpose` check admits only `'evidence'`, seed sealed by `signing._seal`). Wave 5 does **not** use it: a pack key is a public key a peer tenant must trust out of band and rotate separately, so migration 230 adds `pack_signing_keys` and `pack_trusted_keys`. `api/services/signing.sign_with/verify` are a pattern, not a dependency. The vendor path is `api.middleware.licence_keys.verify(signature: bytes, message: bytes)` (**corrected:** the first text had the arguments the other way round) | lane C |
+| Policy packs | **corrected:** `policy_packs.apply(db, tenant_id, p, user_id, user_label)` and `set_gate(db, tenant_id, pack_id, class_id, min_severity, user_id, ...)` are `async` over an `AsyncSession`. `export_state` and `import_state` (section 8.5) are therefore `async` as well, and `import_pack` (sync `Session`) leaves the policy section to the route, which awaits `policy_packs.import_state` after `import_pack` returns | lane C |
+| Evidence pack content | Wave 5 edits no W4 file. Gate reviews and record contract violations are exposed by `rule_gate.list_reviews` and `record_contracts.list_violations`; adding them to `evidence.build_handover` is an integrator change after W4 merges | integrator |
+| Shadow load, readiness, cutover | Not used by Wave 5 code. The scale step re-runs their budgets (section 13.2) | scale step |
+
+#### Corrections to other sections found while building the spine
+
+| Where | Correction |
+|---|---|
+| 4.7 back-fill | `grandfather` must not wait for the daily task: between the merge of lane A and the first beat tick the backstop would hold back every active induced rule. `checks.overrides.load_overrides` calls `rule_gate.grandfather` for the tenant when the tenant has no review row and no tenant setting `rule_gate.grandfathered_at` (idempotent, one query on the fast path), and sets that setting. The daily task keeps its own call as a safety net |
+| 3 settings | `MERIDIAN_DUCKDB_SLOTS` is the only new DuckDB setting; `MERIDIAN_DUCKDB_MEMORY_MB`, `MERIDIAN_DUCKDB_THREADS` and `MERIDIAN_DUCKDB_TEMP_MAX_GB` already exist (`api/config.py`) with the defaults of 13.3 |
+| 7.4 `contract_breaches` | The table's unique key is `(contract_id, version_id, module, metric)`; a record breach row per clause fits it with `metric = 'records:<clause id>'` and `module` = the contract's module |
+| 10 beat | The daily task is registered as `rule-gate-reassess-0220` at 02:20 UTC, not 02:10: three tasks already run at 02:10 |
+| 6.8 acceptance | `remediation_items.proposal_source` has a check constraint. Migration 228 adds the value `attribute_extraction`; without it the insert in section 6.8 fails |
+| 17.1 | Built by the spine beyond the first list: the three catalogue files of section 6 (`sap/attr_sources.yaml`, `sap/attr_targets.yaml`, `sap/attr_units.yaml`) and `tests/test_attr_catalogue.py`, so lane B starts on a checked catalogue. `CABN` has no `KLART` column: only `AUSP`, `KSSK`, `KLAH` and `INOB` are filtered by class type |
 
 ---
 
@@ -124,7 +170,7 @@ Tenant-level overrides of the five gate thresholds live in the tenant setting `r
 
 Hand-written shipped rules and a tenant's severity or on/off change to a shipped rule are not induced and are not gated.
 
-### 4.2 Tables (migration 240)
+### 4.2 Tables (migration 226)
 
 Both tables: `tenant_id uuid NOT NULL REFERENCES tenants(id)`, `ENABLE` and `FORCE ROW LEVEL SECURITY`, policy `<table>_rls`, as in migration 071.
 
@@ -138,7 +184,7 @@ Both tables: `tenant_id uuid NOT NULL REFERENCES tenants(id)`, `ENABLE` and `FOR
 | `source_ref` | text NOT NULL | Proposal id, `<module>:<rule id>`, draft id, rule version id, `<import id>:<rule id>`, or `<target>:<method>` |
 | `module` | text NOT NULL | |
 | `rule_id` | text NULL | Known for promotion and lifecycle; set at activation for the others |
-| `rule_hash` | text NOT NULL | `checks.lifecycle.rule_hash` of the candidate body with severity, message and narrative keys removed |
+| `rule_hash` | text NOT NULL | `checks.lifecycle.rule_hash` of the candidate body with severity, message and narrative keys removed (not W2's `findings.rule_hash`, section 1.1) |
 | `rule_body` | jsonb NOT NULL | The body that was sampled |
 | `version_id` | uuid NULL | The snapshot sampled. No foreign key |
 | `manifest_sha256` | text NULL | From the Wave 1 manifest |
@@ -173,7 +219,7 @@ Both tables: `tenant_id uuid NOT NULL REFERENCES tenants(id)`, `ENABLE` and `FOR
 | `ordinal` | integer NOT NULL | Order in the sample |
 | `grain` | text NULL | |
 | `record_key` | text NULL | Nulled by a subject erasure |
-| `key_hash` | bytea NOT NULL | As the ledger: `sha256(ledger_hash_key || scope || U+001F || record_key)` |
+| `key_hash` | bytea NOT NULL | `ledger_key_hash(tenant, scope, record_key)` (SQL function, migration 200) |
 | `field_values` | jsonb NULL | The rule's columns, masked by `checks.base.failing_values` |
 | `origin` | text NOT NULL DEFAULT 'sample' | `CHECK IN ('sample','intent_test','top_up')` |
 | `verdict` | text NULL | `CHECK IN ('correct','wrong','unsure')` |
@@ -254,7 +300,7 @@ class GateRequired(Exception):            # carries the review dict; routes answ
 
 def mode() -> str                                                     # off | advise | enforce
 def candidate_hash(body: dict) -> str
-def wilson_low(correct: int, judged: int) -> float
+def wilson_low(correct: int, judged: int) -> float                    # fix_calibration.wilson(correct, judged, 1.959964)[0]
 def decide(correct: int, wrong: int, unsure: int, hits: int, census: bool, th: dict) -> tuple[str, str | None]
 def thresholds(session, tenant_id: str) -> dict
 def open_review(session, tenant_id: str, cand: Candidate, actor=None, intent_id: str | None = None) -> dict   # idempotent; queues draw_sample
@@ -284,7 +330,7 @@ Changes to existing files, all additive:
 | `api/services/learned_rule_review.py` | `review(...)` gains an optional keyword `gate: dict | None = None` and returns it under the new key `precision` (`{status, precision, precision_low, sample_size, correct, wrong, review_id}` or None). Callers that do not pass it are unchanged. |
 | `api/routes/rule_authoring.py` | `publish_draft` calls `require` (section 5.5). |
 | `api/routes/rules.py` | The `in_review` to `active` move of a rule id that is not shipped calls `require` with source `lifecycle`. |
-| `checks/overrides.py` | Backstop, behind `MERIDIAN_RULE_GATE = enforce`: `load_overrides` reads `rule_gate.passing_rules(session)` once. A promoted generated id, or an active `rule_versions` body for an id that is not shipped, is applied only when its id is in that map. Ids held back are returned under the reserved key `"__gate_blocked__"` and written to the run's metadata as `gate_blocked` by the caller. A missing table (before migration 240) means no backstop, as the neighbouring `try` blocks do. |
+| `checks/overrides.py` | Backstop, behind `MERIDIAN_RULE_GATE = enforce`: `load_overrides` reads `rule_gate.passing_rules(session)` once. A promoted generated id, or an active `rule_versions` body for an id that is not shipped, is applied only when its id is in that map. Ids held back are returned under the reserved key `"__gate_blocked__"` and written to the run's metadata as `gate_blocked` by the caller. A missing table (before migration 226) means no backstop, as the neighbouring `try` blocks do. |
 
 `rules` rows with `source = 'custom'` (published authored drafts) are gated at `publish_draft`. Lane A must trace how those rows reach the runner and, if they do not pass through `load_overrides`, add the same one-line check at the place they are loaded.
 
@@ -338,7 +384,7 @@ def replay_tests(rule: dict, frames, tests: list[dict]) -> list[dict]   # [{id, 
 
 Each test carries the record key, the rule's columns masked as `rule_authoring._mask` does today, the kind, the engine's outcome (`fail`, `pass`, `out_of_scope`), and for a derived test the sentence describing the change. Test records are built in the worker from the stored snapshot and are never placed in a prompt; `generate` is not called again after tests exist.
 
-### 5.4 Tables (migration 241)
+### 5.4 Tables (migration 227)
 
 **`rule_intent_checks`**: `id`, `tenant_id`, `draft_id uuid NOT NULL` (the `ai_proposed_rules` row; no foreign key so the record outlives the draft), `module`, `description text` (what the author asked for), `paraphrase text`, `paraphrase_complete boolean`, `rule_body jsonb`, `rule_hash text`, `version_id uuid`, `status text CHECK IN ('building','open','approved','mismatch','stale','error')`, `gate_review_id uuid NULL`, `created_by`, `created_by_label`, `approved_by`, `approved_by_label`, `created_at`, `approved_at`. `UNIQUE (tenant_id, draft_id, rule_hash)`.
 
@@ -447,7 +493,7 @@ def spans(texts: list[dict], targets: list[dict]) -> list[list[dict]]     # per 
 - Audit: one `llm_audit_log` row per batch through `api.utils.llm_logger.log_llm_call`, with the prompt replaced by `attr_extract: <n> texts, <chars> characters, sha256 <digest>`. Text is not written to the audit log.
 - A sensitive source field (`checks.profiling.is_sensitive`) is never sent to stage 3.
 
-### 6.7 Storage (migration 242)
+### 6.7 Storage (migration 228)
 
 Proposals are a Parquet artefact, not Postgres rows: a run over millions of materials can produce millions of values. `attrs/<tenant>/<run id>/proposals.parquet` in the uploads bucket holds one row per proposed value: `object_key`, `target_kind`, `target`, `target_name`, `value`, `value_num`, `unit`, `source`, `language`, `span_start`, `span_end`, `span_text`, `method`, `confidence`, `outcome`, `existing_value`. It is read through `columnar`.
 
@@ -490,16 +536,16 @@ Record contracts read the Wave 1 delta sets. Wave 1 writes none for a table abov
 ```python
 # api/services/delta_extraction.py
 def diff_columnar(session, tenant_id: str, version_id: str, baseline_version_id: str, table: str,
-                  key_fields: list[str]) -> dict     # {"inserted", "updated", "deleted", "object": SealedObject | None}
+                  key_fields: list[str], *, new_object_key: str) -> dict     # {"inserted", "updated", "deleted", "object": SealedObject | None}
 ```
 
-With `MERIDIAN_DELTA_COLUMNAR` true and a table above `HASH_ROW_LIMIT` (and at or under `MERIDIAN_DELTA_COLUMNAR_MAX_ROWS`): register both snapshots' objects with `columnar.table_view`, compute per row `md5` of the non-key columns joined with U+001F inside DuckDB, full outer join on the key fields, and `COPY` the rows where one side is missing or the digests differ into a delta object of exactly the Wave 1 schema (key columns, `record_key`, `op`, `hash_before`, `hash_after`). The object is described and added to the manifest as kind `delta`. `record_hashes` in Postgres is not written for these tables. The digest differs from the 16-hex hash of `record_hashes`; that is recorded in `extraction_changes` as `method = 'columnar'` so nobody compares the two.
+With `MERIDIAN_DELTA_COLUMNAR` true and a table above `HASH_ROW_LIMIT` (and at or under `MERIDIAN_DELTA_COLUMNAR_MAX_ROWS`): register both snapshots' objects with `columnar.table_view`, compute per row `md5` of the non-key columns joined with U+001F inside DuckDB, full outer join on the key fields, and `COPY` the rows where one side is missing or the digests differ into a delta object of exactly the Wave 1 schema (key columns, `record_key`, `op`, `hash_before`, `hash_after`). The object is described and returned for the caller to append to the list `run_extraction` seals (kind `delta`; the manifest cannot be added to after the seal, section 1.1). `record_hashes` in Postgres is not written for these tables. The digest differs from the 16-hex hash of `record_hashes`; that is recorded in `extraction_changes.method` (added by migration 229) as `'columnar'` so nobody compares the two.
 
 Called from `run_extraction` where `track_table` is skipped for size today. The source edit guard and carry-forward of Wave 1 then cover large tables with no change of their own.
 
 ### 7.2 The contract term
 
-`contracts` gains `record_contract jsonb NULL` (migration 243). Shape:
+`contracts` gains `record_contract jsonb NULL` (migration 229). Shape:
 
 ```json
 {
@@ -570,7 +616,7 @@ Additions to existing files:
 | `api/routes/contracts.py` | Accept, validate and version `record_contract` in create and update; refuse activation when `validate` returns errors. |
 | `workers/tasks/run_extraction.py` | Next to the Wave 1 line that sends the source guard task: send `workers.tasks.record_contracts.evaluate` for a delta extraction. One line. |
 
-### 7.4 Tables (migration 243)
+### 7.4 Tables (migration 229)
 
 **`contract_record_runs`**: `id`, `tenant_id`, `contract_id`, `contract_version int`, `version_id`, `baseline_version_id`, `status CHECK IN ('done','skipped','failed')`, `changed_records bigint`, `judged bigint`, `violations bigint`, `stored bigint`, `new_violations`, `resolved`, `by_clause jsonb`, `stream jsonb`, `schema_changes jsonb`, `tables_not_compared text[]`, `breached boolean`, `duration_s`, `created_at`. `UNIQUE (tenant_id, contract_id, version_id)`.
 
@@ -586,7 +632,7 @@ A layer is one of `global` (exactly one per tenant, implicit), `region` (a tenan
 
 Which layer a record belongs to is decided by an organisational field of the rule's own table: `BUKRS` (country from `T001.LAND1`), `WERKS` (country from `T001W.LAND1`) or `LAND1` itself. A rule on a table with none of the three, such as `MARA`, can only be set globally; saving a regional or country entry for it is refused with that reason. Other organisational fields are left for a later wave.
 
-### 8.2 Tables (migration 244)
+### 8.2 Tables (migration 230)
 
 **`rule_layers`**: `id`, `tenant_id`, `kind CHECK IN ('region','country')`, `code text` (region code chosen by the tenant, or the country key), `name`, `countries text[]` (region only), `created_by_label`, `created_at`, `updated_at`. `UNIQUE (tenant_id, kind, code)`. A country may sit in at most one region (checked in the service).
 
@@ -778,7 +824,7 @@ All: `bind=True`, `soft_time_limit` and `time_limit`, idempotent, `workers.db.ge
 |---|---|---|---|
 | `workers.tasks.rule_gate.draw_sample(tenant_id, review_id)` | `workers/tasks/rule_gate.py` | `rule_gate.open_review`, top-up | 30 min, 35 min |
 | `workers.tasks.rule_gate.build_intent(tenant_id, intent_id)` | same | `rule_tests.open_check` | 30 min, 35 min |
-| `workers.tasks.rule_gate.reassess()` | same | Beat, daily 02:10 UTC: grandfather once, reassess provisional rules, renew suppressions | 1 h, 1 h 5 min |
+| `workers.tasks.rule_gate.reassess()` | same | Beat, daily 02:20 UTC: grandfather once, reassess provisional rules, renew suppressions | 1 h, 1 h 5 min |
 | `workers.tasks.attributes.run_extraction(tenant_id, run_id)` | `workers/tasks/attributes.py` | `POST /attributes/runs`; holds a DuckDB slot | 4 h, 4 h 10 min; resumable by distinct-text checkpoint |
 | `workers.tasks.record_contracts.evaluate(tenant_id, version_id)` | `workers/tasks/record_contracts.py` | Sent from `run_extraction` after the seal, for a delta extraction; holds a DuckDB slot | 30 min, 35 min |
 | `workers.tasks.record_contracts.backfill(tenant_id, contract_id, version_id)` | same | `POST /contracts/{id}/records/backfill` | 2 h, 2 h 5 min |
@@ -945,7 +991,7 @@ Postgres tests end in `_pg.py`. Each lane's tests live in its own files.
 
 | Test | Asserts |
 |---|---|
-| `tests/test_migration_240_244_pg.py::test_tables_have_forced_rls` | Every new table has forced row security and a second tenant reads no row |
+| `tests/test_migration_226_230_pg.py::test_tables_have_forced_rls` | Every new table has forced row security and a second tenant reads no row |
 | `::test_unique_and_check_constraints` | Each `UNIQUE` and `CHECK` named in sections 4.2, 5.4, 6.7, 7.4, 8.2 refuses a bad row |
 | `tests/test_migration_round_trip_pg.py` (existing) | Upgrade to head and downgrade to the Wave 4 head leave the schema as before |
 
@@ -1106,7 +1152,7 @@ The large tenant budgets are in section 13.2. For today's 8 GiB worker:
 | Columnar delta | `MERIDIAN_DELTA_COLUMNAR=false` | Large tables are again not compared, and are reported as such. |
 | Layers | `MERIDIAN_RULE_LAYERS=false` | Only the global layer is applied from the next run. Findings of earlier runs keep their layer details. |
 | Packs | Nothing to turn off; an import is undone by importing the pack exported before it, or item by item. Take an export before every import; the import screen offers it. | |
-| Schema | `alembic downgrade` to the Wave 4 head | Drops 244 to 240 in reverse. `contracts.record_contract` is dropped. Objects under `attrs/` and pack files are left for the tenant storage sweep. |
+| Schema | `alembic downgrade` to the Wave 4 head | Drops 230 to 226 in reverse (and the remediation source value, `contracts.record_contract` and `extraction_changes.method`). `contracts.record_contract` is dropped. Objects under `attrs/` and pack files are left for the tenant storage sweep. |
 
 A rule that a failed review switched off stays off after a rollback; it is switched on again by its normal path.
 
@@ -1121,12 +1167,12 @@ One short serial step, four parallel lanes in separate worktrees, then one seria
 Owns:
 
 - `api/config.py`, `.env.example` (section 3), `pytest.ini` (marker `perf_scale`)
-- `db/migrations/versions/240_rule_gate.py`, `241_rule_intent.py`, `242_attr_extraction.py`, `243_record_contracts.py`, `244_rule_layers_packs.py`. Numbers are provisional: the integrator renumbers to follow the Wave 4 head, each revising the one before.
+- `db/migrations/versions/226_rule_gate.py`, `227_rule_intent.py`, `228_attr_extraction.py`, `229_record_contracts.py`, `230_rule_layers_packs.py` (renumbered from 240 to 244 to follow the Wave 4 head 225; each revises the one before). Built by the spine.
 - `db/schema.py` (models for the new tables and `contracts.record_contract`)
 - `api/main.py` (register `rule_gate`, `attributes`, `rule_packs` routers), `workers/celery_app.py`, `workers/scheduler.py` (task imports and the one beat entry)
 - Interface stubs with the exact signatures of this document, bodies raising `NotImplementedError`, routers empty, tasks returning `{"status": "disabled"}`: `api/services/rule_gate.py`, `api/services/rule_tests.py`, `api/services/attr_extraction.py`, `api/services/aletheia_extract.py`, `api/services/record_contracts.py`, `api/services/rule_pack.py`, `checks/layers.py`, `api/routes/rule_gate.py`, `api/routes/attributes.py`, `api/routes/rule_packs.py`, `workers/tasks/rule_gate.py`, `workers/tasks/attributes.py`, `workers/tasks/record_contracts.py`
 - `api/services/subject_requests.py`, `api/routes/retention.py`, `api/services/purge.py` (the erasure calls and storage prefixes of section 12)
-- `tests/test_migration_240_244_pg.py`
+- `tests/test_migration_226_230_pg.py`
 - `CLAUDE.md` (migration head and counts)
 
 After the spine merges, the stub files belong to the lanes below.
@@ -1187,7 +1233,7 @@ Owns `scripts/perf/**`, `tests/perf/**`, `.github/workflows/perf-scale.yml`, and
 5. Lane D
 6. Scale step, S and M profiles green before the release; L run and recorded
 
-A, B and C do not depend on each other's implementations, only on the spine's stubs; B and C can merge in either order. No lane other than the spine adds a migration. A schema change found later is added as the next number after 244.
+A, B and C do not depend on each other's implementations, only on the spine's stubs; B and C can merge in either order. No lane other than the spine adds a migration. A schema change found later is added as the next number after 230.
 
 After the last merge, on the first customer box: leave `MERIDIAN_RULE_GATE=enforce` (nothing running is affected, because existing rules are grandfathered), keep `MERIDIAN_RULE_LAYERS=false` and `MERIDIAN_ATTR_EXTRACT=false` until their screens have been walked with the customer, and read two delta extractions' record contract runs before turning `enforce` on for any contract.
 
