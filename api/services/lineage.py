@@ -43,6 +43,7 @@ class Graph:
     steps: dict[str, dict] = field(default_factory=dict)
     table_object: dict[str, str] = field(default_factory=dict)
     blast: dict[str, list[dict]] = field(default_factory=dict)
+    open_docs: dict[str, list[dict]] = field(default_factory=dict)  # wave 3: every blast_radius entry, with its open-document keys
     warnings: list[str] = field(default_factory=list)
 
     def node(self, nid: str, type_: str, label: str, **meta) -> str:
@@ -64,6 +65,47 @@ def slug(name: str) -> str:
 
 def _known_field(tf: str):
     return get_dictionary("ecc6").resolve(tf) or get_dictionary("s4hana").resolve(tf)
+
+
+def _known_field_in(tf: str, system: str | None):
+    """``system`` is ``ecc`` or ``s4hana`` for a condition that only holds on that system; None accepts either."""
+    if system is None:
+        return _known_field(tf)
+    return get_dictionary({"ecc": "ecc6", "s4hana": "s4hana"}[system]).resolve(tf)
+
+
+def blast_refs(spec: dict) -> list[tuple[str, str, str | None]]:
+    """Every (table, field, system) a blast_radius entry names. A dotted ``TABLE.FIELD`` points at a joined table
+    (``joins``); a bare name is a field of the entry's own table. Wave 3 keys (docs/phase2/W3-process-spec.md 5.4):
+    id, open, amount, sign, currency, date, blocked, due, joins, blocks_prune."""
+    t = spec["table"]
+    out: list[tuple[str, str, str | None]] = []
+
+    def ref(name: str, system: str | None = None) -> None:
+        tab, _, fld = name.rpartition(".")
+        out.append((tab or t, fld, system))
+
+    for f in [*spec["join"], *(spec.get("where") or {}), *(spec.get("doc_key") or [])]:
+        ref(f)
+    for jt, on in (spec.get("joins") or {}).items():
+        for left, right in on.items():
+            if left == "systems":
+                continue
+            ref(left)
+            out.append((jt, right, None))
+    for c in spec.get("open") or []:
+        for f in ([c["f"]] if isinstance(c["f"], str) else c["f"]):
+            ref(f, c.get("system"))
+    for key in ("amount", "currency", "date", "blocked"):
+        if spec.get(key):
+            ref(spec[key])
+    if spec.get("sign"):
+        ref(spec["sign"]["field"])
+    if spec.get("due"):
+        ref(spec["due"]["base"])
+        for f in spec["due"]["days"]:
+            ref(f)
+    return out
 
 
 def _known_table(t: str):
@@ -238,13 +280,15 @@ def build_graph(model: dict, rules: list[tuple[str, dict]] | None = None) -> Gra
         _require(f"object:{oid}" in g.nodes, f"blast_radius: unknown object {oid}")
         key_fields = {f for t, o in g.table_object.items() if o == oid for f in _known_table(t).fields}
         for s in specs:
-            t = s["table"]
-            for f in [*s["join"], *(s.get("where") or {}), *(s.get("doc_key") or [])]:
-                _require(bool(_known_field(f"{t}.{f}")), f"blast_radius {oid}: field {t}.{f} is not in the SAP dictionary")
+            for t, f, sysid in blast_refs(s):
+                _require(bool(_known_field_in(f"{t}.{f}", sysid)),
+                         f"blast_radius {oid}: field {t}.{f} is not in the SAP dictionary")
             for k in s["join"].values():
                 _require(k in key_fields, f"blast_radius {oid}: key field {k} is not on any {oid} table")
             _require(s.get("step") is None or s["step"] in g.steps, f"blast_radius {oid}: unknown step {s.get('step')}")
-        g.blast[oid] = specs
+        # the route of /lineage/blast-radius reads plain joins only; entries that need a joined table are catalogue only
+        g.blast[oid] = [s for s in specs if not s.get("open_only")]
+        g.open_docs[oid] = specs
     return g
 
 
