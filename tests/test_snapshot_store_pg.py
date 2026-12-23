@@ -71,6 +71,7 @@ def snap(world, monkeypatch, tmp_path):
         c.execute(text("SET LOCAL app.snapshot_purge = 'on'"))
         for table in ("snapshot_events", "snapshot_objects", "snapshot_manifests"):
             c.execute(text(f"DELETE FROM {table} WHERE tenant_id IN (:a, :b)"), {"a": a, "b": b})
+        c.execute(text("DELETE FROM purge_log WHERE tenant_id IN (:a, :b)"), {"a": a, "b": b})  # a tenant purge leaves its row
 
 
 def _drop(store, prefix):

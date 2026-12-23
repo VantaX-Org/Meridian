@@ -15,23 +15,24 @@ export type BlastGate = "off" | "warn" | "enforce";
 export type SubjectKind = "fix_batch" | "merge" | "writeback_request" | "golden_writeback" | "dormant" | "record";
 export type ByCurrency = Record<string, number> | null;
 export interface BlastKind {
-  kind: string; label: string; status: CoverageStatus; records?: number; documents: number; by_currency: ByCurrency;
+  kind: string; label: string; status: CoverageStatus | "stale"; records?: number; documents: number | null; by_currency: ByCurrency;
   oldest_date?: string | null; next_due_date?: string | null; flags?: Record<string, number>;
 }
 export interface RecordBlast { evidence: EvidenceRef | null; level: BlastLevel; kinds: BlastKind[]; not_checked: string[] }
-export interface BlastDocument { doc_key: string; item: string | null; date: string | null; amount: number | null; currency: string | null; status: Record<string, string>; follow_on: number }
+/** One row per document and currency (items: how many item lines it has). `cursor` is the `after` of the next page. */
+export interface BlastDocument { doc_key: string; currency: string | null; items: number; date: string | null; due_date: string | null; amount: number | null; follow_on: number | null; cursor: string }
 export interface BlastDocumentList { evidence: EvidenceRef | null; items: BlastDocument[]; next: string | null }
-export interface BlastRisk { code: string; level: BlastLevel; records: number; documents: number; by_currency: ByCurrency; sample: string[] }
+export interface BlastRisk { code: string; level: BlastLevel; records: number; documents: number; by_currency: ByCurrency; by_kind?: Record<string, unknown>; sample: string[] }
 /** `kinds` arrives as a list or, as stored, a map from kind id to its figures; `kindsOf` reads both. */
 export interface Assessment {
   id: string; system_id?: string | null; subject_kind: SubjectKind; subject_id: string; level: BlastLevel; gate: BlastGate; second_approver_required: boolean; records: number;
   kinds: BlastKind[] | Record<string, Omit<BlastKind, "kind" | "label"> & { label?: string }>; risks: BlastRisk[]; evidence: EvidenceRef | null; computed_at: string;
-  /** Why the level is unknown, when it is. */
+  /** Not sent by the API today: the screen falls back to a plain sentence. */
   reason?: string | null;
 }
 export type AssessResult = Assessment | { job_id: string };
 export interface MergeRequest {
-  id: string; match_score_id: string; domain: string; survivor_key: string; merged_key: string; reason: string;
+  id: string; match_score_id: string; domain: string; survivor_key: string; merged_key: string; reason: string | null;
   status: "pending" | "approved" | "rejected" | "expired" | "merged" | "failed"; requested_by_label: string | null; decided_by_label: string | null;
   decision_note: string | null; created_at: string; decided_at: string | null; expires_at: string | null; assessment: Assessment | null;
 }

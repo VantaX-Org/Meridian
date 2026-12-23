@@ -103,6 +103,8 @@ class EscalateOut(BaseModel):
 class ResolveBody(BaseModel):
     action: str = Field(..., description="approve | reject")
     notes: Optional[str] = None
+    confirm_open_documents: bool = Field(False, description="Under MERIDIAN_BLAST_GATE=enforce: the approver has read the "
+                                         "open documents of a golden-record write-back (or that they could not be checked).")
 
 
 class BulkApproveBody(BaseModel):
@@ -752,6 +754,9 @@ async def resolve_queue_item(
         from api.routes.writeback import _require_user
         from api.services import golden_writeback as gw
         decider = _require_user(request)
+        if body.action == "approve":
+            from api.routes.golden_writeback import blast_confirm_gate
+            await blast_confirm_gate(db, str(tenant.id), item.source_id, decider, body.confirm_open_documents)
         try:
             rid = await gw.decide(db, str(tenant.id), item.source_id, body.action, decider)
         except gw.DecisionError as e:
@@ -865,6 +870,11 @@ async def _apply_source_action(
                  "AND tenant_id = CAST(current_setting('app.tenant_id') AS uuid)"),
             {"st": "confirmed" if action == "approve" else "rejected", "uid": user_id, "sid": item.source_id})
         if res.rowcount == 0:
+            from api.services.config_pairing import CONFLICT_RECOMMENDATION
+            if CONFLICT_RECOMMENDATION in (item.ai_recommendation or ""):
+                # A same-name, different-behaviour pair has no mapping (its source id is a stable id of the pair):
+                # the steward has looked at it, and nothing is mapped either way.
+                return
             # The mapping was deleted (or belongs to another tenant) after the item was queued.
             raise HTTPException(status_code=409, detail="The value mapping for this item no longer exists.")
 
@@ -890,7 +900,8 @@ async def _execute_merge(
     ).fetchone()
 
     if ms is not None:
-        from api.services.mdm_merge import PairConstraintError, merge_master_records, record_pair_decision
+        from api.services import blast
+        from api.services.mdm_merge import MergeHeld, PairConstraintError, merge_master_records, record_pair_decision
 
         a_key, b_key, domain = ms[0], ms[1], ms[2]
         conf = dict((await db.execute(
@@ -900,7 +911,14 @@ async def _execute_merge(
         if len(conf) == 2:
             survivor, merged = sorted((a_key, b_key), key=lambda k: conf[k] or 0.0, reverse=True)
             try:
-                await merge_master_records(db, item.tenant_id, domain, survivor, merged, user_id, reason=notes)
+                await merge_master_records(db, item.tenant_id, domain, survivor, merged, user_id, reason=notes,
+                                           match_score_id=item.source_id)
+            except MergeHeld as h:
+                # Open documents: no merge. One request for a second person (the workflow engine's merge task).
+                req = await blast.hold_merge(db, item.tenant_id, h, user_id, None, notes)
+                raise HTTPException(status_code=409, detail={
+                    "detail": "These records have open documents; the merge waits for a second approver.",
+                    "pending_approval": True, "request_id": req["id"]})
             except PairConstraintError as e:
                 raise HTTPException(status_code=409, detail=str(e))
         await record_pair_decision(db, item.tenant_id, item.source_id, "accept", notes, user_id)
@@ -993,6 +1011,8 @@ async def bulk_approve(
         try:
             await _apply_source_action(db, item, "approve", user_id, "Bulk approved via stewardship workbench")
         except HTTPException as e:
+            if e.status_code == 409 and isinstance(e.detail, dict) and e.detail.get("pending_approval"):
+                continue  # held for a second approver (open documents): not approved here, not an error
             if e.status_code != 409 or item.item_type != "writeback_approval":
                 raise
             # The fix moved on (applied/rejected on Fix): close the stale task, don't count it.

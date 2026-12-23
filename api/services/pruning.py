@@ -29,9 +29,8 @@ WINDOW_GAP = "document_window"
 CREATED_GAP = "creation_date"
 WINDOW_SLACK_DAYS = 31  # a document window that starts within a month of the dormancy cut-off still covers it
 INSERT_CHUNK = 1000
-# remediation_items.ck_remediation_items_source (migration 194) does not allow 'dormant' and lane D adds no
-# migration, so the draft items carry 'manual'; the batch filter and the check id say where they came from.
-PROPOSAL_SOURCE = "manual"
+# remediation_items.ck_remediation_items_source allows 'dormant' since migration 221.
+PROPOSAL_SOURCE = "dormant"
 CHECK_ID = "DORMANT_DELETION_FLAG"
 FLAG_VALUE = "X"
 
@@ -130,17 +129,6 @@ ACTIVITY: dict[str, tuple[dict[str, Any], ...]] = {
     ),
 }
 
-# Open-document kinds of spec 5.4, used when the catalogue (lane C, blast.catalogue) is not available: id -> (objects,
-# tables the kind needs read).
-FALLBACK_KINDS: dict[str, tuple[tuple[str, ...], tuple[str, ...]]] = {
-    "ap_open_item": (("vendor",), ("BSIK",)), "ar_open_item": (("customer",), ("BSID",)),
-    "po_open_item": (("vendor", "material"), ("EKPO", "EKKO")), "pr_open_item": (("material",), ("EBAN",)),
-    "invoice_in_process": (("vendor",), ("RBKP",)), "so_open_item": (("customer", "material"), ("VBAP", "VBAK")),
-    "delivery_open": (("customer", "material"), ("LIKP", "LIPS")), "billing_not_posted": (("customer",), ("VBRK",)),
-    "prod_order_open": (("material",), ("AUFK", "AFKO")), "stock": (("material",), ("MARD",)),
-    "stock_value": (("material",), ("MBEW",)),
-}
-
 # Configuration values (level config_value): the document type fields the evidence holds. open: how a document of
 # the type is still open, as DuckDB over the views; need: the tables that must have been read.
 CONFIG_FIELDS: dict[str, dict[str, Any]] = {
@@ -202,31 +190,14 @@ def _blockers(totals: list[dict], ext_org: Optional[dict[str, str]]) -> dict[str
     return out
 
 
-def _tables_of(entry: dict) -> list[str]:
-    out = [str(entry["table"])] if entry.get("table") else []
-    h = entry.get("header")
-    if isinstance(h, dict):
-        h = h.get("table")
-    return out + ([str(h)] if h else [])
-
-
 def _kinds_for(system_type: str) -> dict[str, dict[str, tuple[str, ...]]]:
-    """object -> {kind id: tables}, from the catalogue of lane C or, until it is built, the fallback of spec 5.4."""
+    """object -> {kind id: tables the kind reads}, from the open-document catalogue (blast.catalogue, spec 5.4)."""
     from api.services import blast
 
-    try:
-        entries = [e for e in blast.catalogue(system_type) if e.get("id")]
-        out: dict[str, dict[str, tuple[str, ...]]] = {}
-        for e in entries:
-            for o in e.get("objects") or [e.get("object")]:
-                out.setdefault(str(o), {})[str(e["id"])] = tuple(_tables_of(e))
-        return out
-    except NotImplementedError:
-        out = {}
-        for kid, (objs, tabs) in FALLBACK_KINDS.items():
-            for o in objs:
-                out.setdefault(o, {})[kid] = tabs
-        return out
+    out: dict[str, dict[str, tuple[str, ...]]] = {}
+    for e in blast.catalogue(system_type):
+        out.setdefault(str(e["object"]), {})[str(e["id"])] = tuple(e["tables"])
+    return out
 
 
 def _ok(coverage: dict, table: str) -> bool:
@@ -566,12 +537,16 @@ def candidates(session, tenant_id: str, system_id: str, *, object: str | None, l
     counts = session.execute(text(
         f"SELECT object, level, status, eligible, count(*) AS n FROM dormant_candidates WHERE {where} "
         "GROUP BY object, level, status, eligible"), p).mappings().all()
-    summary = {"total": 0, "eligible": 0, "blocked": 0, "by_object": {}, "by_level": {}, "by_status": {}}
+    summary: dict = {"total": 0, "eligible": 0, "blocked": 0, "months": evidence["dormant_months"] if evidence else None,
+                     "by_object": {}, "by_level": {}, "by_status": {}}
     for c in counts:
         n = int(c["n"])
         summary["total"] += n
         summary["eligible" if c["eligible"] else "blocked"] += n
-        for k, v in (("by_object", c["object"]), ("by_level", c["level"]), ("by_status", c["status"])):
+        o = summary["by_object"].setdefault(c["object"], {"total": 0, "eligible": 0, "blocked": 0})
+        o["total"] += n
+        o["eligible" if c["eligible"] else "blocked"] += n
+        for k, v in (("by_level", c["level"]), ("by_status", c["status"])):
             summary[k][v] = summary[k].get(v, 0) + n
     return {"evidence": evidence, "items": items, "next": nxt, "counts": summary}
 

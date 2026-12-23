@@ -41,7 +41,7 @@ export function FieldUsage({ systemId, module }: { systemId: string; module?: st
   const [open, setOpen] = useState<string | null>(null);
   const [ask, setAsk] = useState<{ row: Usage; decision: "approve" | "reject" } | null>(null);
   const [note, setNote] = useState("");
-  const q = useQuery({ queryKey: ["v2", "field-usage", fx, systemId, module ?? "", state], queryFn: () => getFieldUsage(systemId, { module, state: state || undefined, limit: 500 }), enabled: !!systemId, retry: false });
+  const q = useQuery({ queryKey: ["v2", "field-usage", fx, systemId, module ?? "", state], queryFn: () => getFieldUsage(systemId, { module: module ?? "", state: state || undefined, limit: 500 }), enabled: !!systemId && !!module, retry: false });
   const decide = useMutation({
     mutationFn: (v: { id: string; decision: "approve" | "reject"; note: string }) => decideExclusions({ ids: [v.id], decision: v.decision, note: v.note }),
     onSuccess: (r) => { setAsk(null); setNote(""); toast(r.skipped.length ? r.skipped[0].reason : t("Your decision is saved."), r.skipped.length ? "info" : "good"); void qc.invalidateQueries({ queryKey: ["v2"] }); },

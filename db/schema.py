@@ -3485,7 +3485,7 @@ class WorkflowDefinition(Base):
     activated_by_label = Column(Text, nullable=True)
 
     __table_args__ = (
-        CheckConstraint("object_kind IN ('fix_batch', 'change_request')", name="ck_workflow_definitions_kind"),
+        CheckConstraint("object_kind IN ('fix_batch', 'change_request', 'merge')", name="ck_workflow_definitions_kind"),
         UniqueConstraint("tenant_id", "key", "version", name="uq_workflow_definitions_version"),
         Index("uq_workflow_definitions_active", "tenant_id", "object_kind", unique=True,
               postgresql_where=text("active")),
@@ -4907,6 +4907,8 @@ class FixAfterCreatePattern(Base):
     tcode_create = Column(Text, nullable=True)
     tcode_change = Column(Text, nullable=True)
     sample_keys = Column(ARRAY(Text), nullable=False, server_default=text("'{}'"))
+    first_at = Column(Date, nullable=True)  # migration 221
+    last_at = Column(Date, nullable=True)
     proposal_id = Column(UUID(as_uuid=True), ForeignKey("learned_rule_proposals.id", ondelete="SET NULL"),
                          nullable=True)
     __table_args__ = (

@@ -813,6 +813,17 @@ def create_merge_request(session, tenant_id: str, payload: dict, assessment: dic
     return merge_request(session, tenant_id, row)  # type: ignore[return-value]
 
 
+async def hold_merge(db, tenant_id: str, held: Any, requester_id: str | None, requester_label: str | None,
+                     reason: str | None) -> dict:
+    """A merge that raised mdm_merge.MergeHeld becomes (or reuses) one pending request for a second person; commits."""
+    payload = held.payload
+    req = await db.run_sync(lambda s: pending_merge_request(s, tenant_id, payload["match_score_id"])
+                            or create_merge_request(s, tenant_id, payload, held.assessment, requester_id,
+                                                    requester_label, reason))
+    await db.commit()
+    return req
+
+
 def expire_merge_requests(session, tenant_id: str) -> int:
     from api.services import workflow
 

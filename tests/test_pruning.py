@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from datetime import date
 
+import inspect
 import duckdb
 import pytest
 
@@ -14,14 +15,7 @@ from tests import w3d_support as w
 def _compute(object_: str, *, totals=None, skip=(), partial=(), rows=None, run_over=None):
     con = duckdb.connect()
     views, masters = w.world(con, rows=rows, skip=skip)
-    from api.services import blast
-
-    kinds = {}
-    try:
-        kinds = pruning._kinds_for("ecc").get(object_, {})
-    except Exception:  # pragma: no cover
-        pass
-    assert blast  # the real catalogue is a spine stub until lane C is merged: the fallback table is used
+    kinds = pruning._kinds_for("ecc").get(object_, {})
     by_oid: dict[str, list[dict]] = {}
     for t in totals or []:
         by_oid.setdefault(t["object_id"], []).append(t)
@@ -155,6 +149,25 @@ def test_objects_and_activity_fields_are_in_the_dictionary():
                               for t in [s["record"], *s["extensions"]]}
 
 
-def test_fallback_kinds_name_dictionary_tables():
+def test_catalogue_kinds_name_dictionary_tables():
     ddic = dictionary_for_system("ecc")
-    assert all(ddic.table(t) for _, tabs in pruning.FALLBACK_KINDS.values() for t in tabs)
+    kinds = pruning._kinds_for("ecc")
+    assert kinds["vendor"]["ap_open_item"] and kinds["customer"]["so_open_item"]
+    assert all(ddic.table(t) for k in kinds.values() for tabs in k.values() for t in tabs)
+
+
+def test_config_value_open_conditions_agree_with_the_catalogue():
+    """The header-grain conditions of the document type checks name the same fields as blast.catalogue (spec 5.4);
+    sales orders and POs are counted per header here, the catalogue per item."""
+    from api.services import blast
+
+    def fields(object_, kind):
+        e = blast.entry("ecc", object_, kind)
+        return {c["f"] for c in e["open"]}
+
+    assert fields("customer", "delivery_open") == {"WADAT_IST"}
+    assert fields("customer", "billing_not_posted") == {"RFBSK", "FKSTO"}
+    assert {"LOEKZ", "ELIKZ", "EKKO.LOEKZ", "EKKO.BSTYP"} == fields("vendor", "po_open_item")
+    src = inspect.getsource(pruning._open_of_type)
+    for f in ("WADAT_IST", "RFBSK", "FKSTO", "ELIKZ", "BSTYP", "GBSTK"):
+        assert f in src

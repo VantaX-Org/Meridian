@@ -14,7 +14,7 @@ import { DataTable, EmptyState, ErrorState, FieldChip, Skeleton } from "@/ui/kit
 import { EvidenceLine } from "./EvidenceLine";
 
 const ACTION: Record<FieldActionKind, () => string> = { create: () => t("Created"), change: () => t("Changed"), delete: () => t("Deleted") };
-const months = (from: string | null, to: string | null): number => {
+const months = (from: string | null | undefined, to: string | null): number => {
   if (!from || !to) return 12;
   const a = new Date(from), b = new Date(to);
   return Math.max(1, (b.getFullYear() - a.getFullYear()) * 12 + b.getMonth() - a.getMonth());
@@ -37,7 +37,7 @@ export function FieldActions({ systemId, query }: { systemId: string; query: Pic
           { key: "t", label: t("Transaction"), sort: (a) => a.tcode, render: (a) => (a.tcode ? <FieldChip code={a.tcode} /> : t("None logged")) },
           { key: "e", label: t("Times"), align: "end", sort: (a) => a.events, render: (a) => whole(a.events) },
           { key: "r", label: t("Records"), align: "end", sort: (a) => a.records, render: (a) => whole(a.records) },
-          { key: "g", label: t("User groups"), render: (a) => a.roles.join(", ") },
+          { key: "g", label: t("User groups"), render: (a) => a.roles.map((r) => r.role_class).join(", ") },
           { key: "l", label: t("Last time"), sort: (a) => a.last_at ?? "", render: (a) => (a.last_at ? formatDate(a.last_at, "date") : t("n/a")) },
         ]} />
       {items.some((a) => a.action === "create") ? <p className="mx-muted">{t("SAP logs a creation per record, not per field.")}</p> : null}

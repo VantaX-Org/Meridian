@@ -1,5 +1,5 @@
 """Wave 3 spine (docs/phase2/W3-process-spec.md section 19.1): STAGES resolve to callables with the build signature,
-the tasks and beat entries are registered, the migrations chain 215 to 220, the settings validate. No Postgres."""
+the tasks and beat entries are registered, the migrations chain 215 to 221, the settings validate. No Postgres."""
 from __future__ import annotations
 
 import importlib
@@ -23,16 +23,11 @@ def test_stages_resolve_to_build_signature():
         assert list(sig.parameters) == ["con", "session", "run"], ref
 
 
-def test_stubs_raise_not_implemented():
-    from api.services import blast
-
-    # process_evidence is lane A's and is built (tests/test_evidence_build.py, test_process_evidence_route_pg.py)
-    with pytest.raises(NotImplementedError):
-        blast.latest(None, "t", "fix_batch", "b")
-
-
-def test_tasks_registered_and_disabled():
+def test_tasks_registered_and_disabled(monkeypatch):
+    from api.config import settings
     from workers.celery_app import celery_app
+
+    monkeypatch.setattr(settings, "process_evidence", False)  # the flag is checked before any database is opened
 
     names = {"workers.tasks.process_evidence.build_evidence", "workers.tasks.process_evidence.abort",
              "workers.tasks.process_evidence.schedule_tick", "workers.tasks.process_evidence.prune_evidence",
@@ -50,13 +45,13 @@ def test_beat_entries():
             "workers.tasks.blast.expire_merge_requests"} <= tasks
 
 
-def test_migrations_chain_215_to_220():
-    for n in range(215, 221):
+def test_migrations_chain_215_to_221():
+    for n in range(215, 222):
         (f,) = (ROOT / "db/migrations/versions").glob(f"{n}_*.py")
         src = f.read_text()
         assert re.search(rf'^revision: str = "{n}"', src, re.M), f
         assert re.search(rf'^down_revision: str \| None = "{n - 1}"', src, re.M), f
-        assert "def downgrade" in src and "_rls(" in src
+        assert "def downgrade" in src and (n == 221 or "_rls(" in src)
 
 
 def test_models_match_migrations():
@@ -78,6 +73,17 @@ def test_settings_validate_and_defaults():
         Settings(MERIDIAN_BLAST_GATE="maybe")
     with pytest.raises(ValueError):
         Settings(MERIDIAN_EVIDENCE_VALUES="all")
+    with pytest.raises(ValueError):
+        Settings(MERIDIAN_EVIDENCE_CDPOS_SCOPE="some")
     d = automation_settings.merged(None)
     assert d["process_evidence"]["schedule"] == "off" and d["blast"]["payment_window_days"] == 14
     assert automation_settings.merged({"blast": {"min_users": 5, "junk": 1}})["blast"] == {"payment_window_days": 14, "min_users": 5}
+
+
+def test_extract_honours_evidence_caps():
+    """The pre-read wide-table refusal and the per-table CDPOS cap are wired into the extraction loop."""
+    from api.services.connectivity_manager import ConnectivityManager
+
+    src = inspect.getsource(ConnectivityManager.extract)
+    assert "refuse_wide(plans, counts)" in src and "plan.max_rows or base_max_rows" in src
+    assert '"evidence": {"status": "not_read"' in src

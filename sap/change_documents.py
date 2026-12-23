@@ -23,14 +23,16 @@ CLASS_TABLES: dict[str, tuple[str, frozenset[str]]] = {
     "DEBI": ("KUNNR", frozenset({"KNA1", "KNB1", "KNVV", "KNVP", "KNBK", "KNVI"})),
     "KRED": ("LIFNR", frozenset({"LFA1", "LFB1", "LFM1", "LFBK", "LFBW"})),
 }
-CDHDR_FIELDS = ["OBJECTCLAS", "OBJECTID", "CHANGENR", "USERNAME", "UDATE", "UTIME", "TCODE", "CHANGE_IND"]
+CDHDR_FIELDS = ["OBJECTCLAS", "OBJECTID", "CHANGENR", "USERNAME", "UDATE", "TCODE", "CHANGE_IND"]
+# what a delta extraction stores (the source edit guard needs the time of day); root-cause reads CDHDR_FIELDS
+DELTA_CDHDR_FIELDS = ["OBJECTCLAS", "OBJECTID", "CHANGENR", "USERNAME", "UDATE", "UTIME", "TCODE", "CHANGE_IND"]
 CDPOS_FIELDS = ["OBJECTCLAS", "OBJECTID", "CHANGENR", "TABNAME", "TABKEY", "FNAME", "CHNGIND"]
 
 
 def cdhdr_fields(table) -> list[str]:
-    """The CDHDR fields a delta reads: those of ``CDHDR_FIELDS`` the data dictionary table holds (never a field the
+    """The CDHDR fields a delta reads: those of ``DELTA_CDHDR_FIELDS`` the data dictionary table holds (never a field the
     system's dictionary does not know), the three that identify a change document always first."""
-    return [f for f in CDHDR_FIELDS if f in table.fields]
+    return [f for f in DELTA_CDHDR_FIELDS if f in table.fields]
 
 
 def class_of(table: str) -> Optional[tuple[str, str]]:

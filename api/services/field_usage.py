@@ -55,10 +55,7 @@ def _hard_fields() -> frozenset[str]:
 
 
 def _coverage(session, tenant_id: str, run: dict) -> dict:
-    if run.get("coverage") is not None:
-        return run["coverage"] or {}
-    return session.execute(text("SELECT coverage FROM process_evidence_runs WHERE id = CAST(:r AS uuid)"),
-                           {"r": str(run["id"])}).scalar() or {}
+    return run.get("coverage") or {}
 
 
 def _model_fields(session, tenant_id: str) -> dict[tuple[str, str], list[str]]:
@@ -77,7 +74,7 @@ def _model_fields(session, tenant_id: str) -> dict[tuple[str, str], list[str]]:
 
 def build(con, session, run: dict) -> dict:
     """Stage "field_usage"."""
-    from api.services import field_lineage, process_evidence
+    from api.services import field_lineage
     from sap.change_documents import CLASS_TABLES
     from sap.ddic import dictionary_for_system
     from sap.extraction_registry import SYSTEM_EXTRACTIONS

@@ -32,7 +32,7 @@ export function evidenceRead(path: string): unknown {
   }
   if (/^\/systems\/[^/]+\/process-evidence\/runs$/.test(path)) return { items: none ? [] : [run("partial")] };
   if (/^\/process-evidence\/runs\/[^/]+$/.test(path)) return run("partial");
-  if (/^\/process-evidence\/runs\/[^/]+\/flow$/.test(path)) return { items: [{ from: "PO 4500000001", to: "GR 5000000001", type: "goods_receipt", date: "2026-11-02" }, { from: "GR 5000000001", to: "IR 5100000001", type: "invoice_receipt", date: "2026-11-09" }] };
+  if (/^\/process-evidence\/runs\/[^/]+\/flow$/.test(path)) return { items: [{ from: { table: "EKKO", key: "4500000001" }, to: { table: "MKPF", key: "5000000001" }, type: "goods_receipt", date: "2026-11-02" }, { from: { table: "MKPF", key: "5000000001" }, to: { table: "RBKP", key: "5100000001" }, type: "invoice_receipt", date: "2026-11-09" }] };
   return NONE_EVIDENCE;
 }
 export function evidenceWrite(method: string, path: string): unknown {

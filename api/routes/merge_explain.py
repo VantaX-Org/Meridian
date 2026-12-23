@@ -746,7 +746,8 @@ async def _merge_pair(db: AsyncSession, tid: str, row: Any, survivor: Optional[s
     survivor = (await _pair_payload(db, tid, row, survivor, overrides))["survivor_key"]
     merged = row.b if survivor == row.a else row.a
     res = await mdm_merge.merge_master_records(db, tid, row.domain, survivor, merged, current_user_id(),
-                                               overrides or None, reason=reason)
+                                               overrides or None, reason=reason,
+                                               gate_cleared=True)
     if res is None:
         return None
     surv = (await db.execute(text("SELECT survivorship_explanation FROM master_records WHERE tenant_id = :tid "

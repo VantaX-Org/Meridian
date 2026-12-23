@@ -4,20 +4,24 @@ import type { Assessment, BlastKind, MergeRequest } from "../blast";
 export const NONE_BLAST = Symbol("not a blast path");
 
 const EV = { run_id: "ev-1", date: "2026-12-21", from: "2024-12-18" };
+/** The evidence of a record view and a document page: the window start is `doc_from`. */
+const REC_EV = { run_id: EV.run_id, date: EV.date, doc_from: EV.from, stale: false };
 const kinds = (): BlastKind[] => [
   { kind: "ap_open_item", label: "Open payables", status: "ok", documents: 12, by_currency: { EUR: 48_250.5, ZAR: 120_000 }, oldest_date: "2026-09-01", next_due_date: "2026-12-30", flags: { due_in_window: 7 } },
   { kind: "po_open_item", label: "Open purchase orders", status: "ok", documents: 5, by_currency: { EUR: 9_900 }, oldest_date: "2026-10-12", next_due_date: null },
   { kind: "stock", label: "Stock", status: "ok", documents: 3, by_currency: null, oldest_date: null, next_due_date: null },
 ];
-const risks = () => [{ code: "bank_change_before_payment", level: "second_approver" as const, records: 3, documents: 12, by_currency: { EUR: 48_250.5 }, sample: ["LIFNR=0000100001"] }];
+const risks = () => [{ code: "bank_change_before_payment", level: "second_approver" as const, records: 3, documents: 12, by_currency: { EUR: 48_250.5 }, by_kind: { ap_open_item: { documents: 12 } }, sample: ["LIFNR=0000100001"] }];
+/** As the API stores it: a map from kind id to its figures (a record view returns the list). */
+const kindMap = (): Assessment["kinds"] => Object.fromEntries(kinds().map(({ kind, ...v }) => [kind, v]));
 const assessment = (subjectKind: Assessment["subject_kind"], id: string): Assessment => {
   const none = id.includes("NONE");
   const unknown = id.includes("UNKNOWN");
   const enforce = id.includes("ENFORCE") || id === "B-238";
   return {
     id: `as-${id}`, subject_kind: subjectKind, subject_id: id, level: none ? "none" : unknown ? "unknown" : "second_approver", gate: enforce ? "enforce" : "warn",
-    second_approver_required: !none && !unknown && enforce, records: 14, kinds: none || unknown ? [] : kinds(), risks: none || unknown ? [] : risks(), evidence: unknown ? null : EV,
-    computed_at: "2026-12-22T08:00:00Z", reason: unknown ? "No evidence was read for this system." : null,
+    second_approver_required: !none && !unknown && enforce, records: 14, kinds: none || unknown ? {} : kindMap(), risks: none || unknown ? [] : risks(), evidence: unknown ? null : EV,
+    computed_at: "2026-12-22T08:00:00Z",
   };
 };
 const request = (id: string): MergeRequest => ({
@@ -31,11 +35,11 @@ export function blastRead(path: string, p: Record<string, unknown> = {}): unknow
   const rec = /^\/blast\/records\/(.+)$/.exec(path);
   if (rec) {
     const none = decodeURIComponent(rec[1]).includes("NONE");
-    return { evidence: EV, level: none ? "none" : "second_approver", kinds: none ? [] : kinds(), not_checked: none ? [] : ["goods_movements"] };
+    return { evidence: REC_EV, level: none ? "none" : "second_approver", kinds: none ? [] : kinds(), not_checked: none ? [] : ["goods_movements"] };
   }
   if (path === "/blast/documents") {
     const after = p.after ? 1 : 0;
-    return { evidence: EV, items: [{ doc_key: "5100000007", item: "1", date: "2026-10-03", amount: 4_200.25, currency: "EUR", status: { payment_block: "" }, follow_on: 0 }, { doc_key: "5100000008", item: "1", date: "2026-10-09", amount: 880, currency: "ZAR", status: {}, follow_on: 1 }], next: after ? null : "2" };
+    return { evidence: REC_EV, items: [{ doc_key: "5100000007", currency: "EUR", items: 1, date: "2026-10-03", due_date: "2026-11-02", amount: 4_200.25, follow_on: null, cursor: "5100000007\u001fEUR" }, { doc_key: "5100000008", currency: "ZAR", items: 2, date: "2026-10-09", due_date: null, amount: 880, follow_on: null, cursor: "5100000008\u001fZAR" }], next: after ? null : "2" };
   }
   const a = /^\/blast\/assessments\/([^/]+)\/(.+)$/.exec(path);
   if (a) return assessment(decodeURIComponent(a[1]) as Assessment["subject_kind"], decodeURIComponent(a[2]));

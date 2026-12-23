@@ -13,7 +13,7 @@ from api.deps import Tenant, get_db, get_tenant
 from api.middleware.licence import licensed_module
 from api.services import normalisation as svc
 from api.services.purge import Actor
-from api.services.rbac import current_user_id, current_user_label, has_permission, require_permission
+from api.services.rbac import current_user_id, current_user_label, has_permission, require_any_permission, require_permission
 
 router = APIRouter(prefix="/api/v1/normalisation", tags=["normalisation"], dependencies=[Depends(licensed_module())])
 
@@ -141,7 +141,7 @@ async def update_template(template_id: str, body: TemplatePatch, _r: str = Depen
 
 
 @router.post("/templates/{template_id}/transition")
-async def transition(template_id: str, body: TransitionIn, role: str = Depends(require_permission("view")),
+async def transition(template_id: str, body: TransitionIn, role: str = Depends(require_any_permission("manage_rules", "approve", "review_ai_rules")),
                      db: AsyncSession = Depends(get_db), tenant: Tenant = Depends(get_tenant)):
     from checks.lifecycle import may_transition
     actor = _actor()

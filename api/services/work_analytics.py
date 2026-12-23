@@ -138,7 +138,7 @@ _RUNS_SQL = f"""
            EXISTS (SELECT 1 FROM work_groups g WHERE g.version_id = v.id) AS built
       FROM analysis_versions v
      WHERE v.tenant_id = CAST(:t AS uuid) AND {finished_sql("v.status")}
-       AND v.metadata->>'purpose' IS DISTINCT FROM 'process_discovery'
+       AND COALESCE(v.metadata->>'purpose', '') NOT IN ('process_discovery', 'process_evidence')
        AND v.metadata->>'archived' IS DISTINCT FROM 'true'
        AND {same_lineage_as("v", "v")}
      ORDER BY v.run_at DESC LIMIT :runs
@@ -454,7 +454,7 @@ async def proposal_quality(db: AsyncSession, tenant_id: Any, module: str | None)
 _PREVIOUS_SQL = f"""
     SELECT p.id::text AS id, p.label, p.run_at FROM analysis_versions p
      WHERE p.tenant_id = CAST(:t AS uuid) AND {finished_sql("p.status")}
-       AND p.metadata->>'purpose' IS DISTINCT FROM 'process_discovery'
+       AND COALESCE(p.metadata->>'purpose', '') NOT IN ('process_discovery', 'process_evidence')
        AND p.id <> CAST(:v AS uuid) AND {same_lineage_as("v", "p")}
        AND p.run_at < (SELECT run_at FROM analysis_versions WHERE id = CAST(:v AS uuid))
      ORDER BY p.run_at DESC LIMIT 1

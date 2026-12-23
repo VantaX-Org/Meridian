@@ -30,7 +30,7 @@ _RUNS_SQL = f"""
     SELECT id::text, run_at, metadata->>'system_id' AS sid FROM analysis_versions
      WHERE tenant_id = CAST(:t AS uuid) AND {finished_sql()}
        AND metadata->>'system_id' = ANY(:sids)
-       AND metadata->>'purpose' IS DISTINCT FROM 'process_discovery'
+       AND COALESCE(metadata->>'purpose', '') NOT IN ('process_discovery', 'process_evidence')
        AND metadata->>'archived' IS DISTINCT FROM 'true'
      ORDER BY run_at, id"""
 

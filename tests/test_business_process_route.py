@@ -16,6 +16,9 @@ class _Res:
     def fetchall(self):
         return []
 
+    def scalar(self):
+        return None  # the version has no system id: no evidence is looked up
+
 
 class _FakeDB:
     async def execute(self, stmt, params=None):
@@ -58,6 +61,9 @@ async def test_a_passing_or_errored_critical_rule_does_not_colour_its_field_red(
         def fetchall(self):
             return self.rows
 
+        def scalar(self):
+            return None
+
     class _DB:
         async def execute(self, stmt, params=None):
             if "FROM findings" in str(stmt):
@@ -71,3 +77,39 @@ async def test_a_passing_or_errored_critical_rule_does_not_colour_its_field_red(
               for l4 in l3["l4_subprocesses"] for a in l4["activities"] for f in a["fields"]]
     ours = [f for f in fields if f["check_id"] in ("AP018", "AP019")]
     assert ours and all(f["dq_status"] == "green" for f in ours)
+
+
+@pytest.mark.asyncio
+async def test_l6_comes_from_the_current_evidence_run(monkeypatch):
+    """With a system and an evidence run the route hands field_actions.by_l5 to the writer; without, l6 stays empty."""
+    from api.services.process_discovery import field_actions as fa
+
+    seen = {}
+
+    def by_l5(session, tenant_id, system_id):
+        seen["args"] = (tenant_id, system_id)
+        return {"OTC-SO-VA01-01": [{"field": "VBAK.AUART"}]}, {"run_id": "r1"}
+
+    class _R(_Res):
+        def scalar(self):
+            return "sys-1"
+
+    class _DB(_FakeDB):
+        async def execute(self, stmt, params=None):
+            return _R()
+
+        async def run_sync(self, fn):
+            return fn(None)
+
+    got = {}
+
+    def gen(module, f, s, c, field_actions=None, l6_evidence=None):
+        got.update(field_actions=field_actions, l6_evidence=l6_evidence)
+        return [{"x": 1}]
+
+    monkeypatch.setattr(fa, "by_l5", by_l5)
+    monkeypatch.setattr("api.services.process_writer.generate_process_document", gen)
+    tid = uuid.uuid4()
+    await bp.get_business_process(str(uuid.uuid4()), "customer", None, db=_DB(), tenant=SimpleNamespace(id=tid))
+    assert seen["args"] == (str(tid), "sys-1") and got["l6_evidence"] == {"run_id": "r1"}
+    assert got["field_actions"] == {"OTC-SO-VA01-01": [{"field": "VBAK.AUART"}]}

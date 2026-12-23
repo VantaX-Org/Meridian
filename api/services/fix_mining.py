@@ -196,7 +196,7 @@ def build_patterns(con, session, run: dict) -> dict:
         QUALIFY row_number() OVER (PARTITION BY oc, oid ORDER BY dt, cn) = 1""")
     con.execute(f"""
         CREATE OR REPLACE TEMP TABLE fa_fix AS
-        SELECT c.oc, c.oid, p.tab, p.tk, p.fld, p.vo, p.vn, date_diff('day', c.dt, h.dt) AS days,
+        SELECT c.oc, c.oid, p.tab, p.tk, p.fld, p.vo, p.vn, date_diff('day', c.dt, h.dt) AS days, h.dt AS fdt,
                (h.usr = c.usr) AS same, h.usr AS fusr, h.tcode AS ftc, c.tcode AS ctc,
                CASE WHEN p.vo = '' THEN 'blank_then_filled' ELSE 'value_corrected' END AS pat
           FROM fa_create c
@@ -242,7 +242,7 @@ def build_patterns(con, session, run: dict) -> dict:
     groups = con.execute("""
         SELECT min(oc), tab, fld, pat, vk, any_value(CASE WHEN vk <> '' THEN vo END), any_value(CASE WHEN vk <> '' THEN vn END),
                count(DISTINCT oid || chr(31) || tk), median(days), avg(CASE WHEN same THEN 1.0 ELSE 0.0 END),
-               mode(NULLIF(ctc, '')), mode(NULLIF(ftc, '')), list_slice(list_sort(list(DISTINCT oid)), 1, 5)
+               mode(NULLIF(ctc, '')), mode(NULLIF(ftc, '')), list_slice(list_sort(list(DISTINCT oid)), 1, 5), min(fdt), max(fdt)
           FROM fa_keyed GROUP BY tab, fld, pat, vk""").fetchall()
 
     left_cache: dict[tuple, int | None] = {}
@@ -276,20 +276,24 @@ def build_patterns(con, session, run: dict) -> dict:
     ins = text("""
         INSERT INTO fix_after_create_patterns (tenant_id, system_id, evidence_run_id, objectclas, table_name, field, pattern,
                value_old, value_new, value_key, records, created_in_window, left_unfixed, median_days, same_user_share,
-               by_role, tcode_create, tcode_change, sample_keys)
+               by_role, tcode_create, tcode_change, sample_keys, first_at, last_at)
         VALUES (CAST(:t AS uuid), CAST(:s AS uuid), CAST(:r AS uuid), :oc, :tab, :fld, :pat, :vo, :vn, :vk, :n, :cw, :lu,
-                :md, :su, CAST(:br AS jsonb), :tc, :tf, CAST(:sk AS text[]))""")
+                :md, :su, CAST(:br AS jsonb), :tc, :tf, CAST(:sk AS text[]), :fa, :la)""")
     batch = []
-    for oc, tab, fld, pat, vk, vo, vn, n, md, su, tc, tf, sk in groups:
+    for oc, tab, fld, pat, vk, vo, vn, n, md, su, tc, tf, sk, fa, la in groups:
         old = "" if pat == "blank_then_filled" else vo
         batch.append({"t": tenant_id, "s": system_id, "r": run_id, "oc": oc, "tab": tab, "fld": fld, "pat": pat,
                       "vo": vo, "vn": vn, "vk": vk, "n": int(n), "cw": int(created.get(oc, 0)),
                       "lu": left_unfixed(tab, fld, oc, old), "md": md, "su": su,
-                      "br": json.dumps(roles.get((tab, fld, pat, vk), {})), "tc": tc, "tf": tf, "sk": list(sk or [])})
+                      "br": json.dumps(roles.get((tab, fld, pat, vk), {})), "tc": tc, "tf": tf, "sk": list(sk or []), "fa": fa, "la": la})
     for i in range(0, len(batch), 5000):
         session.execute(ins, batch[i:i + 5000])
     return {"status": "ok", "rows": len(batch), "creates": int(sum(created.values())),
             "snapshot": any(b["lu"] is not None for b in batch)}
+
+
+def _iso(d) -> str | None:
+    return d.isoformat() if hasattr(d, "isoformat") else (str(d) if d else None)
 
 
 def _wavg(rows: list[dict], key: str) -> float | None:
@@ -311,7 +315,9 @@ def _pooled(rows: list[dict], total: int, base: dict, owner_fp_bad: str | None, 
           "median_days": _wavg(rows, "median_days"), "days_window": base.get("days_window"), "by_role": roles,
           "same_user_share": _wavg(rows, "same_user_share"), "tcode_create": top.get("tcode_create"),
           "tcode_change": top.get("tcode_change"), "sample_keys": keys, "evidence_run_id": top.get("evidence_run_id"),
-          "snapshot_version_id": top.get("snapshot_version_id"), "first_at": None, "last_at": None}
+          "snapshot_version_id": top.get("snapshot_version_id"),
+          "first_at": _iso(min((r["first_at"] for r in rows if r.get("first_at")), default=None)),
+          "last_at": _iso(max((r["last_at"] for r in rows if r.get("last_at")), default=None))}
     return {"kind": kind, "field": q, "table_name": q.split(".", 1)[0],
             "fingerprint": f"{SOURCE}:{fingerprint(kind, q, owner_fp_bad)}", "body": body, "support_rows": total,
             "confidence": round(total / (total + lu), 4) if lu is not None else None, "sample_keys": keys,

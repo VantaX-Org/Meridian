@@ -35,7 +35,7 @@ def test_changed_value_reopens_with_before_and_after(s, owner):
     assert events(owner, s) == [("decision_reopened", "accepted", "open")]
     assert [d for d, *_ in ledger(owner, s["tid"], R1)] == ["reject", "reopen"]
     rv = q(owner, s["tid"], "SELECT status, kind, before_values, after_values, changed_fields FROM decision_reviews "
-                            "WHERE record_key = :k", k=R1)
+                            "WHERE record_key = :k AND tenant_id = :tt", k=R1, tt=s["tid"])
     assert rv == [("open", "input_changed", SAME, CHANGED, ["MEINS"])]
 
 
@@ -66,9 +66,9 @@ def test_backfilled_decision_is_anchored_on_first_run(s, owner):
         ses.commit()
     out = carry(owner, s, new_run(owner, s, {(R1, "MM014"): (H1, SAME)}))
     assert out["anchored"] == 1 and issue(owner, s, R1)[0] == "accepted"
-    assert q(owner, s["tid"], "SELECT origin FROM decision_ledger WHERE record_key = :k ORDER BY ledger_seq",
-             k=R1) == [("backfill",), ("anchor",)]
-    assert bytes(q(owner, s["tid"], "SELECT input_hash FROM decision_current WHERE record_key = :k", k=R1)[0][0]) == H1
+    assert q(owner, s["tid"], "SELECT origin FROM decision_ledger WHERE record_key = :k AND tenant_id = :tt ORDER BY ledger_seq",
+             k=R1, tt=s["tid"]) == [("backfill",), ("anchor",)]
+    assert bytes(q(owner, s["tid"], "SELECT input_hash FROM decision_current WHERE record_key = :k AND tenant_id = :tt", k=R1, tt=s["tid"])[0][0]) == H1
     # the next run, with a changed value, reopens it
     out = carry(owner, s, new_run(owner, s, {(R1, "MM014"): (H2, CHANGED)}, days=2))
     assert out["reopened"] == 1 and issue(owner, s, R1)[0] == "open"
@@ -79,7 +79,7 @@ def test_shadow_mode_changes_no_issue(s, owner):
     vid = new_run(owner, s, {(R1, "MM014"): (H2, CHANGED)})
     out = carry(owner, s, vid, mode="shadow")
     assert out["reopened"] == 1 and issue(owner, s, R1)[0] == "accepted" and events(owner, s) == []
-    assert q(owner, s["tid"], "SELECT status FROM decision_reviews WHERE record_key = :k", k=R1) == [("shadow",)]
+    assert q(owner, s["tid"], "SELECT status FROM decision_reviews WHERE record_key = :k AND tenant_id = :tt", k=R1, tt=s["tid"]) == [("shadow",)]
     from api.services import ledger_carry
     with session(owner, s["tid"]) as ses:
         sm = ledger_carry.summary(ses, s["tid"], vid)

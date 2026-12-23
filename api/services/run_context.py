@@ -13,7 +13,7 @@ from api.services.version_status import finished_sql
 LATEST_RUN_SQL = f"""
     SELECT id::text FROM analysis_versions
      WHERE tenant_id = CAST(:t AS uuid) AND {finished_sql()}
-       AND metadata->>'purpose' IS DISTINCT FROM 'process_discovery'
+       AND COALESCE(metadata->>'purpose', '') NOT IN ('process_discovery', 'process_evidence')
        AND metadata->>'archived' IS DISTINCT FROM 'true'
        AND (CAST(:sid AS text) IS NULL OR metadata->>'system_id' = CAST(:sid AS text))
        AND (CAST(:m AS text) IS NULL OR metadata->'modules' @> to_jsonb(CAST(:m AS text))

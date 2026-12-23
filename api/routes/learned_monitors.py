@@ -187,7 +187,7 @@ async def monitors(version_id: Optional[uuid.UUID] = None, limit: int = Query(30
     t = str(tenant.id)
     run = (await db.execute(text(f"""
         SELECT id::text, run_number, run_at, metadata->>'system_id' FROM analysis_versions
-         WHERE tenant_id = :t AND {finished_sql()} AND metadata->>'purpose' IS DISTINCT FROM 'process_discovery'
+         WHERE tenant_id = :t AND {finished_sql()} AND COALESCE(metadata->>'purpose', '') NOT IN ('process_discovery', 'process_evidence')
            AND metadata->>'archived' IS DISTINCT FROM 'true'
            AND (CAST(:vid AS uuid) IS NULL OR id = CAST(:vid AS uuid))
          ORDER BY run_at DESC LIMIT 1"""), {"t": t, "vid": str(version_id) if version_id else None})).fetchone()
@@ -200,7 +200,7 @@ async def monitors(version_id: Optional[uuid.UUID] = None, limit: int = Query(30
     for m in sorted(mods):
         n = (await db.execute(text(f"""
             SELECT count(*) FROM analysis_versions WHERE tenant_id = :t AND {finished_sql()} AND run_at < :at
-               AND metadata->>'purpose' IS DISTINCT FROM 'process_discovery'
+               AND COALESCE(metadata->>'purpose', '') NOT IN ('process_discovery', 'process_evidence')
                AND metadata->>'archived' IS DISTINCT FROM 'true'
                AND metadata->>'system_id' IS NOT DISTINCT FROM CAST(:sid AS text) AND dqs_summary ? :m"""),
             {"t": t, "at": run[2], "sid": run[3], "m": m})).scalar() or 0

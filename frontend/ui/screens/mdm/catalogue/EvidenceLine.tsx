@@ -13,7 +13,8 @@ import { Badge } from "@/ui/kit";
 export function EvidenceLine({ evidence, stale = false, empty = null }: { evidence: EvidenceRef | null | undefined; stale?: boolean; empty?: ReactNode }) {
   if (!evidence) return <>{empty}</>;
   const read = evidence.date ? formatDate(evidence.date, "date") : t("n/a");
-  const from = evidence.from ? formatDate(evidence.from, "date") : null;
+  const start = evidence.from ?? evidence.doc_from;
+  const from = start ? formatDate(start, "date") : null;
   return (
     <p className="mx-muted" data-tone={stale ? "warn" : undefined} data-testid="evidence-line">
       {stale ? <><Badge tone="watch">{t("Old")}</Badge>{" "}</> : null}

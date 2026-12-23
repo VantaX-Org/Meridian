@@ -1,18 +1,19 @@
 /** Field actions, usage, exclusions and fix-after-create fixtures, shaped like api/routes/field_usage.py. */
-import type { Exclusion, FieldAction, FieldUsage, FixPattern } from "../field-usage";
+import type { Exclusion, FieldAction, FieldRole, FieldUsage, FixPattern } from "../field-usage";
 
 export const NONE_FIELD_USAGE = Symbol("not a field usage path");
 
+const R = (...c: string[]): FieldRole[] => c.map((role_class, i) => ({ role_class, user_type: "dialog", events: 100 - i * 40 }));
 const EV = { run_id: "ev-1", date: "2026-12-21", from: "2024-12-18" };
-const act = (o: Partial<FieldAction>): FieldAction => ({ tcode: "MM02", table: "MARA", field: "MEINS", action: "change", l5_id: "L5-MM-020", l4_id: "L4-MM-02", events: 410, records: 380, users: 6, roles: ["MM_CLERK", "(small group)"], first_at: "2026-01-12", last_at: "2026-12-14", in_dictionary: true, ...o });
+const act = (o: Partial<FieldAction>): FieldAction => ({ tcode: "MM02", table: "MARA", field: "MEINS", action: "change", l5_id: "L5-MM-020", l4_id: "L4-MM-02", events: 410, records: 380, users: 6, roles: R("MM_CLERK", "(small group)"), first_at: "2026-01-12", last_at: "2026-12-14", in_dictionary: true, ...o });
 const seedActions = (): FieldAction[] => [
-  act({}), act({ field: "MATKL", events: 1_900, records: 1_500, users: 11, roles: ["MM_CLERK", "MM_LEAD"] }),
-  act({ tcode: "MM01", field: "KEY", action: "create", events: 640, records: 640, users: 8, roles: ["MM_CLERK"] }),
-  act({ tcode: "SE16N", field: "BRGEW", l5_id: null, l4_id: null, events: 12, records: 12, users: 1, roles: ["(unknown)"] }),
-  act({ tcode: "MM06", field: "KEY", action: "delete", events: 4, records: 4, users: 1, roles: ["(small group)"], l5_id: "L5-MM-030" }),
+  act({}), act({ field: "MATKL", events: 1_900, records: 1_500, users: 11, roles: R("MM_CLERK", "MM_LEAD") }),
+  act({ tcode: "MM01", field: "KEY", action: "create", events: 640, records: 640, users: 8, roles: R("MM_CLERK") }),
+  act({ tcode: "SE16N", field: "BRGEW", l5_id: null, l4_id: null, events: 12, records: 12, users: 1, roles: R("(unknown)") }),
+  act({ tcode: "MM06", field: "KEY", action: "delete", events: 4, records: 4, users: 1, roles: R("(small group)"), l5_id: "L5-MM-030" }),
 ];
 const usage = (field: string, o: Partial<FieldUsage>): FieldUsage => ({
-  module: "material_master", table: "MARA", field, state: "used", write_events: 410, write_steps: 2, read_steps: 3, last_write_at: "2026-12-14", total_rows: 120_000, filled_rows: 118_000, fill_rate: 0.98,
+  module: "material_master", table: "MARA", field, state: "used", write_events: 410, write_objects: 380, writers: [{ tcode: "MM02", l5_id: "L5-MM-020", events: 410, last_at: "2026-12-14" }], readers: ["L5-MM-020"], write_steps: 2, read_steps: 3, last_write_at: "2026-12-14", total_rows: 120_000, filled_rows: 118_000, fill_rate: 0.98,
   distinct_values: 40, rule_count: 4, excluded: false, exclusion: null, ...o,
 });
 const exclusion = (id: string, table: string, field: string, reason: Exclusion["reason"], status: Exclusion["status"] = "pending"): Exclusion => ({
@@ -25,7 +26,7 @@ const seedUsage = (): FieldUsage[] => [
   usage("ZZNEW02", { state: "unknown", total_rows: null, filled_rows: null, fill_rate: null, distinct_values: null }),
 ];
 const pattern = (o: Partial<FixPattern>): FixPattern => ({
-  table: "LFA1", field: "SPRAS", pattern: "blank_then_filled", value_old: null, value_new: "E", records: 214, created_in_window: 900, left_unfixed: 37, median_days: 3, same_user_share: 0.2,
+  objectclas: "KRED", table: "LFA1", field: "SPRAS", pattern: "blank_then_filled", value_old: null, value_new: "E", records: 214, created_in_window: 900, left_unfixed: 37, median_days: 3, same_user_share: 0.2,
   by_role: { AP_CLERK: 150, "(small group)": 64 }, tcode_create: "XK01", tcode_change: "XK02", sample_keys: ["LIFNR=0000100001", "LIFNR=0000100002"], proposal_id: "lp-1", days_window: 14, window_months: 12, ...o,
 });
 

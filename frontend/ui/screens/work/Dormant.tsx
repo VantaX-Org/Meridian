@@ -6,7 +6,8 @@
  */
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { decideDormant, draftDormantBatch, getDormant, proposeDormant, type DormantCandidate, type DormantLevel } from "@/lib/api/v2/pruning";
+import { decideDormant, draftDormantBatch, getDormant, proposeDormant, type DormantCandidate, type DormantEvidence, type DormantLevel } from "@/lib/api/v2/pruning";
+import type { EvidenceRef } from "@/lib/api/v2/process-evidence";
 import { errorSentence } from "@/lib/api/v2/client";
 import { useFixture } from "@/lib/api/v2/fixture";
 import { formatDate } from "@/lib/format";
@@ -20,6 +21,9 @@ import { EvidenceLine } from "@/ui/screens/mdm/catalogue/EvidenceLine";
 
 const LEVEL: Record<DormantLevel, () => string> = { record: () => t("Record"), extension: () => t("Extension"), config_value: () => t("Configuration value") };
 const STATE: Record<DormantCandidate["status"], () => string> = { candidate: () => t("Candidate"), proposed: () => t("Proposed"), approved: () => t("Left out"), rejected: () => t("Kept"), superseded: () => t("Replaced") };
+
+/** The evidence line reads `date` and `from`; the dormant list names them evidence_date and doc_from. */
+const ref = (e: DormantEvidence | null): EvidenceRef | null => (e ? { run_id: e.run_id, date: e.evidence_date, from: e.doc_from } : null);
 
 function useDormant(systemId: string, eligible?: boolean) {
   const fx = useFixture();
@@ -44,7 +48,7 @@ export function DormantCard() {
             <ul className="mx-list" aria-label={t("Dormant records by object")}>
               {by.map(([o, n]) => <li key={o}>{labelText(o)}: {t("{n} can be left out, {m} are blocked by open documents", { n: whole(n.eligible), m: whole(n.blocked) })}</li>)}
             </ul>
-            <EvidenceLine evidence={q.data.evidence} />
+            <EvidenceLine evidence={ref(q.data.evidence)} />
           </div>
         )}
     </Card>
@@ -65,7 +69,7 @@ export function DormantSheet({ arg }: { arg: { systemId: string } }) {
   const fail = (e: unknown) => { setAsk(null); toast(errorSentence(e, t("That did not work. Try again.")), "bad"); };
   const propose = useMutation({ mutationFn: (ids: string[]) => proposeDormant(ids), onSuccess: (r) => done(t("{n, plural, one {# record proposed} other {# records proposed}}", { n: r.proposed })), onError: fail });
   const decide = useMutation({ mutationFn: (v: { ids: string[]; decision: "approve" | "reject"; note: string }) => decideDormant(v.ids, v.decision, v.note), onSuccess: (r) => done(r.skipped.length ? t("{n} updated, {m} skipped", { n: r.updated, m: r.skipped.length }) : t("{n, plural, one {# record decided} other {# records decided}}", { n: r.updated })), onError: fail });
-  const draft = useMutation({ mutationFn: (ids: string[]) => draftDormantBatch(ids), onSuccess: (r) => done(t("Draft batch {id} holds {n} fixes.", { id: r.batch_id, n: r.items })), onError: fail });
+  const draft = useMutation({ mutationFn: (ids: string[]) => draftDormantBatch(ids), onSuccess: (r) => done(t("Draft batch {id} holds {n} fixes.", { id: r.batch_id, n: r.items.length })), onError: fail });
   const rows = q.data?.items ?? [];
   const sel = rows.filter((r) => picked.includes(r.id));
   const busy = propose.isPending || decide.isPending || draft.isPending;
@@ -98,7 +102,7 @@ export function DormantSheet({ arg }: { arg: { systemId: string } }) {
           { key: "n", label: t("Not checked"), render: (r) => r.not_checked.map((k) => (k === "goods_movements" ? t("Goods movements were not checked. Stock is zero and no order, requisition or production order is open.") : k)).join(" ") },
           { key: "s", label: t("Status"), render: (r) => (r.eligible ? STATE[r.status]() : t("Blocked by open documents")) },
         ]} />
-      <EvidenceLine evidence={q.data.evidence} />
+      <EvidenceLine evidence={ref(q.data.evidence)} />
       <Confirm open={ask !== null} danger={ask?.kind === "reject"} title={ask?.kind === "approve" ? t("Leave these records out?") : t("Keep these records in use?")} confirmLabel={ask?.kind === "approve" ? t("Approve") : t("Keep")} cancelLabel={t("Cancel")} onCancel={() => { setAsk(null); setNote(""); }} onConfirm={go}>
         <Field label={t("Note")}><Input value={note} onChange={(e) => setNote(e.target.value)} /></Field>
         {!note.trim() ? <p className="mx-muted" role="status">{t("A note is required.")}</p> : null}

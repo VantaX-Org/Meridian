@@ -53,7 +53,7 @@ async def by_country(db: Any, tenant_id: Any, version_id: str, module: Optional[
 CYCLE_SQL = f"""
     SELECT
       (SELECT run_at FROM analysis_versions WHERE tenant_id = CAST(:t AS uuid) AND {finished_sql()}
-          AND metadata->>'purpose' IS DISTINCT FROM 'process_discovery'
+          AND COALESCE(metadata->>'purpose', '') NOT IN ('process_discovery', 'process_evidence')
           AND metadata->>'archived' IS DISTINCT FROM 'true' ORDER BY run_at DESC LIMIT 1) AS pulled_at,
       (SELECT MAX(created_at) FROM audit_log WHERE tenant_id = CAST(:t AS uuid) AND method = 'POST'
           AND path LIKE '/api/v1/work/import%%') AS imported_at,
@@ -63,7 +63,7 @@ CYCLE_SQL = f"""
           WHERE it.tenant_id = CAST(:t AS uuid) AND b.status = 'draft' AND it.accepted) AS fixed,
       (SELECT MAX(created_at) FROM migration_export_files WHERE tenant_id = CAST(:t AS uuid)) AS loaded_at,
       (SELECT MAX(run_at) FROM analysis_versions WHERE tenant_id = CAST(:t AS uuid) AND {finished_sql()}
-          AND metadata->>'purpose' IS DISTINCT FROM 'process_discovery') AS scored_at""".replace("%%", "%")
+          AND COALESCE(metadata->>'purpose', '') NOT IN ('process_discovery', 'process_evidence')) AS scored_at""".replace("%%", "%")
 
 STEPS = ("pull", "export", "fix", "import", "rescore", "load")
 

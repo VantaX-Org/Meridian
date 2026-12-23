@@ -4,7 +4,7 @@
  *   GET  /systems/{id}/process-evidence/runs            { items: Run[] } newest first
  *   GET  /process-evidence/runs/{run_id}                Run
  *   GET  /systems/{id}/process-evidence/current         { run: Run | null, stale, age_days }
- *   GET  /process-evidence/runs/{run_id}/flow           { items: [{ from, to, type, date }] }
+ *   GET  /process-evidence/runs/{run_id}/flow           { items: [{ from: {table, key}, to: {table, key}, type, date }] }
  * Every answer built on a run carries `evidence`: the run, the day SAP was read and the start of the document window.
  */
 import { v2Get, v2Send } from "./client";
@@ -19,10 +19,12 @@ export interface EvidenceRun {
   coverage: Record<string, TableCoverage>; stages: Record<string, StageState>; manifest_sha256: string | null; error: string | null;
   requested_by_label: string | null; created_at: string; finished_at: string | null;
 }
-/** The reference every evidence answer carries. `from` is the start of the window: documents created before it were not read. */
-export interface EvidenceRef { run_id: string; date: string | null; from: string | null }
+/** The reference every evidence answer carries. `from` is the start of the window: documents created before it were not read.
+ *  Blast answers name it `doc_from` and add `stale`; exposure adds `purged`. */
+export interface EvidenceRef { run_id: string; date: string | null; from?: string | null; doc_from?: string | null; stale?: boolean; purged?: boolean }
 export interface CurrentEvidence { run: EvidenceRun | null; stale: boolean; age_days: number | null }
-export interface FlowEdge { from: string; to: string; type: string; date: string | null }
+export interface FlowRef { table: string; key: string }
+export interface FlowEdge { from: FlowRef; to: FlowRef; type: string; date: string | null }
 
 const seg = (v: string) => encodeURIComponent(v);
 export const OPEN_EVIDENCE: RunStatus[] = ["queued", "extracting", "building"];
