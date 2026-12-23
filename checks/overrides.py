@@ -81,10 +81,10 @@ def _gate_passing(session) -> dict[str, str] | None:
         from api.services import rule_gate
         if rule_gate.mode() != "enforce":
             return None
-        rule_gate.ensure_grandfathered(session)
-        return rule_gate.passing_rules(session)
+        with session.begin_nested():  # a missing table undoes only this read, not the caller's pending work
+            rule_gate.ensure_grandfathered(session)
+            return rule_gate.passing_rules(session)
     except Exception:  # table absent before migration 226 or unit tests without a schema
-        session.rollback()
         return None
 
 
