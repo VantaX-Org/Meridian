@@ -21,7 +21,6 @@ from api.services.rbac import current_user_id, current_user_label, require_any_p
 
 router = APIRouter(prefix="/api/v1", tags=["rule-gate"], dependencies=[Depends(licensed_module())])
 
-_CHECKER = require_any_permission("approve", "review_ai_rules")
 
 
 class GateReview(BaseModel):
@@ -235,28 +234,28 @@ async def start_review(body: StartIn, request: Request, db: AsyncSession = Depen
 
 @router.post("/rule-gate/reviews/{review_id}/answers", response_model=AnsweredOut)
 async def answer(review_id: uuid.UUID, body: AnswersIn, request: Request, db: AsyncSession = Depends(get_db),
-                 tenant: Tenant = Depends(get_tenant), _perm: str = Depends(_CHECKER)):
+                 tenant: Tenant = Depends(get_tenant), _perm: str = Depends(require_any_permission("approve", "review_ai_rules"))):
     answers = [{"sample_id": str(a.sample_id), "verdict": a.verdict, "note": a.note} for a in body.answers]
     return await _write(db, tenant, rule_gate.answer, str(review_id), answers, _actor(request))
 
 
 @router.post("/rule-gate/reviews/{review_id}/top-up", response_model=GateReview, status_code=202)
 async def top_up(review_id: uuid.UUID, request: Request, db: AsyncSession = Depends(get_db),
-                 tenant: Tenant = Depends(get_tenant), _perm: str = Depends(_CHECKER)):
+                 tenant: Tenant = Depends(get_tenant), _perm: str = Depends(require_any_permission("approve", "review_ai_rules"))):
     """One more sample on a failed review, once; the verdict is recomputed over all rows when it is closed."""
     return await _write(db, tenant, rule_gate.top_up, str(review_id), _actor(request))
 
 
 @router.post("/rule-gate/reviews/{review_id}/close", response_model=GateReview)
 async def close(review_id: uuid.UUID, request: Request, db: AsyncSession = Depends(get_db),
-                tenant: Tenant = Depends(get_tenant), _perm: str = Depends(_CHECKER)):
+                tenant: Tenant = Depends(get_tenant), _perm: str = Depends(require_any_permission("approve", "review_ai_rules"))):
     """409 with the reason when rows are open, more than 20% are unsure, or the closer made the rule."""
     return await _write(db, tenant, rule_gate.close, str(review_id), _actor(request))
 
 
 @router.post("/rule-gate/reviews/{review_id}/switch-off", response_model=GateReview)
 async def switch_off(review_id: uuid.UUID, request: Request, db: AsyncSession = Depends(get_db),
-                     tenant: Tenant = Depends(get_tenant), _perm: str = Depends(_CHECKER)):
+                     tenant: Tenant = Depends(get_tenant), _perm: str = Depends(require_any_permission("approve", "review_ai_rules"))):
     """Confirm that a rule that was live before the gate, and failed its first sample review, is switched off."""
     return await _write(db, tenant, rule_gate.switch_off, str(review_id), _actor(request))
 

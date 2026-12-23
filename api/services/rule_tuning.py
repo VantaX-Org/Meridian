@@ -240,7 +240,7 @@ def _recipients(session, tenant_id: str, check_id: str, module: str) -> list[str
             return sorted(ids)
     from api.services.rbac import has_permission
     return sorted(str(r.id) for r in session.execute(text(
-        "SELECT id, role FROM users WHERE tenant_id = CAST(:t AS uuid) AND is_active")) if
+        "SELECT id, role FROM users WHERE tenant_id = CAST(:t AS uuid) AND is_active"), {"t": tenant_id}) if
         has_permission(r.role, "manage_rules"))
 
 

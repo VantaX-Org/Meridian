@@ -102,7 +102,7 @@ def one(eng, tid, sql, **p):
 
 
 def test_only_changed_records_are_judged(eng, tid, monkeypatch):
-    contract(eng, tid, TERM)
+    cid = contract(eng, tid, TERM)
     rows = [("M1", "", "FERT", ""), ("M2", "", "FERT", ""), ("M3", "G1", "FERT", "")]  # M1 and M2 fail; only M1 changed
     vid, _, _ = delta_version(eng, tid, monkeypatch, rows, [("M1", "U"), ("M3", "I")])
     out = evaluate(eng, tid, vid)
@@ -113,7 +113,7 @@ def test_only_changed_records_are_judged(eng, tid, monkeypatch):
 
 
 def test_violation_names_who_changed_it(eng, tid, monkeypatch):
-    contract(eng, tid, TERM)
+    cid = contract(eng, tid, TERM)
     docs = [("MATERIAL", "M1", "0000000001", "JSMITH", "20261201", "101500", "MM02", "U"),
             ("MATERIAL", "M1", "0000000002", "ALATER", "20261202", "090000", "MM02", "U")]
     vid, _, _ = delta_version(eng, tid, monkeypatch, [("M1", "", "FERT", "")], [("M1", "U")], offset=7200, cdhdr=docs)
@@ -125,7 +125,7 @@ def test_violation_names_who_changed_it(eng, tid, monkeypatch):
 
 
 def test_violation_resolves_when_a_later_delta_fixes_it(eng, tid, monkeypatch):
-    contract(eng, tid, TERM)
+    cid = contract(eng, tid, TERM)
     v2, _, _ = delta_version(eng, tid, monkeypatch, [("M1", "", "FERT", "")], [("M1", "U")])
     evaluate(eng, tid, v2)
     assert [v["status"] for v in violations(eng, tid, cid)] == ["open"]
@@ -208,7 +208,7 @@ def test_schema_change_and_stream_limits(eng, tid, monkeypatch):
 
 
 def test_table_without_delta_is_listed_never_passed(eng, tid, monkeypatch):
-    contract(eng, tid, TERM)
+    cid = contract(eng, tid, TERM)
     vid, _, _ = delta_version(eng, tid, monkeypatch, [("M1", "", "FERT", "")], None, changes=())  # no delta set, never compared
     out = evaluate(eng, tid, vid)
     (r,) = out["contracts"]
@@ -223,7 +223,7 @@ def test_storage_cap_keeps_exact_counts(eng, tid, monkeypatch):
     from api.config import settings
 
     monkeypatch.setattr(settings, "contract_max_violations", 2)
-    contract(eng, tid, TERM)
+    cid = contract(eng, tid, TERM)
     rows = [(f"M{i}", "", "FERT", "") for i in range(5)]
     vid, _, _ = delta_version(eng, tid, monkeypatch, rows, [(r[0], "U") for r in rows])
     evaluate(eng, tid, vid)
@@ -268,7 +268,7 @@ def test_rerun_is_idempotent(eng, tid, monkeypatch):
         sup.as_tenant(c, tid)
         c.execute(text("INSERT INTO data_owners (tenant_id, kind, ref, owner_user_id) VALUES (:t, 'object', 'material_master', :u)"),
                   {"t": tid, "u": uid})
-    contract(eng, tid, TERM)
+    cid = contract(eng, tid, TERM)
     vid, _, _ = delta_version(eng, tid, monkeypatch, [("M1", "", "FERT", ""), ("M2", "", "FERT", "")], [("M1", "U"), ("M2", "U")])
     for _ in range(2):
         with sup.session(eng, tid) as s:
@@ -287,7 +287,7 @@ def test_waive_needs_a_note_and_reopen_restores(eng, tid, monkeypatch):
     from api.services import record_contracts
     from api.services.purge import Actor
 
-    contract(eng, tid, TERM)
+    cid = contract(eng, tid, TERM)
     vid, _, _ = delta_version(eng, tid, monkeypatch, [("M1", "", "FERT", "")], [("M1", "U")])
     evaluate(eng, tid, vid)
     with sup.session(eng, tid) as s:
@@ -309,7 +309,7 @@ def test_waive_needs_a_note_and_reopen_restores(eng, tid, monkeypatch):
 def test_erasure_deletes_the_records_and_clears_the_user(eng, tid, monkeypatch):
     from api.services import record_contracts
 
-    contract(eng, tid, TERM)
+    cid = contract(eng, tid, TERM)
     docs = [("MATERIAL", "M1", "0000000001", "JSMITH", "20261201", "101500", "MM02", "U")]
     vid, _, _ = delta_version(eng, tid, monkeypatch, [("M1", "", "FERT", ""), ("M2", "", "FERT", "")], [("M1", "U"), ("M2", "U")], cdhdr=docs)
     evaluate(eng, tid, vid)
