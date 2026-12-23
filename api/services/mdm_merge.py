@@ -32,6 +32,14 @@ class PairConstraintError(Exception):
     """A steward do_not_match pair spans the two clusters being merged."""
 
 
+class MergeHeld(Exception):
+    """Open documents (api/services/blast.py) need a second approver before this merge may run."""
+
+    def __init__(self, assessment: dict, payload: dict):
+        super().__init__("open documents need a second approver")
+        self.assessment, self.payload = assessment, payload
+
+
 class MergeStateError(Exception):
     """The requested unmerge / undo / revert does not fit the current cluster state."""
 
@@ -321,8 +329,12 @@ async def _upsert_constraint(db: AsyncSession, tid: str, domain: str, a: str, b:
 async def merge_master_records(db: AsyncSession, tenant_id: str, domain: str, survivor_key: str, merged_key: str,
                                user_id: Optional[str], overrides: Optional[dict] = None, *,
                                reason: Optional[str] = None, event_type: str = "merge",
-                               reverses: Optional[str] = None) -> Optional[dict]:
+                               reverses: Optional[str] = None, gate_cleared: bool = False,
+                               match_score_id: Optional[str] = None) -> Optional[dict]:
     """Merge the cluster of ``merged_key`` into the cluster of ``survivor_key``.
+
+    Under MERIDIAN_BLAST_GATE=enforce a new merge (event_type "merge") of records with open documents raises MergeHeld
+    unless the caller already passed the gate (``gate_cleared``: the match-pair route, or a second approver's approval).
 
     Returns None when either key has no master record in ``domain``, a key is a legacy
     superseded record outside any cluster, or both keys are already in one cluster.
@@ -335,6 +347,16 @@ async def merge_master_records(db: AsyncSession, tenant_id: str, domain: str, su
     s, m = await _head(db, tenant_id, s_row), await _head(db, tenant_id, m_row)
     if s is None or m is None or s.id == m.id or "superseded" in (s.status, m.status):
         return None
+    if not gate_cleared and event_type == "merge":
+        from api.services import blast
+
+        if blast.gate() != "off":
+            import uuid
+            msid = match_score_id or str(uuid.uuid5(uuid.NAMESPACE_URL, f"{domain}|{survivor_key}|{merged_key}"))
+            payload = blast.merge_payload(msid, domain, survivor_key, merged_key, overrides)
+            a = await db.run_sync(lambda sess: blast.assess_merge(sess, tenant_id, payload, user_id))
+            if blast.needs_second_approver(a, blast.gate()):
+                raise MergeHeld(a, payload)
     s_members, m_members = await _members(db, tenant_id, s.id), await _members(db, tenant_id, m.id)
     s_keys = [s.sap_object_key, *(r.sap_object_key for r in s_members)]
     m_keys = [m.sap_object_key, *(r.sap_object_key for r in m_members)]

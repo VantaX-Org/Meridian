@@ -114,6 +114,8 @@ import workers.tasks.replay  # noqa: F401 — original run digests and replays
 import workers.tasks.rule_tuning  # noqa: F401 — rule precision, demotions and the review queue
 import workers.tasks.key_forecast  # noqa: F401 — key and number collision forecast
 import workers.tasks.normalisation  # noqa: F401 — word list learning and term impact
+import workers.tasks.process_evidence  # noqa: F401 — process evidence runs, schedule and pruning
+import workers.tasks.blast  # noqa: F401 — blast assessments of large batches, merge request expiry
 import workers.scheduler  # noqa: F401, E402 — registers beat schedule
 
 

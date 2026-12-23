@@ -70,6 +70,8 @@ nobody; a batch drafted through the fix-batch API tells only the people who watc
 **Decision**: approve or **Send back** with a reason the steward reads in the batch inspector. A sent-back batch does
 not notify the steward ([F07](friction-audit.md#findings)).
 
+**Open documents (wave 3)**: under the facts the inspector lists the open documents the batch touches: open payables, purchase orders, sales orders, invoices in process and stock, by kind, each with its count and amounts per currency (never converted or added). Every answer says when SAP was read and where the document window starts ("Documents created before 18 Dec 2024 were not read."). The **gate** is shown: **Gate: warn** adds the sentence "This would need a second approver once the gate is on."; **Gate: enforce** says "A second person must approve this because of open documents", and the batch needs a second approver before it can be sent. When SAP refuses the send, the sentence of the refusal shows with **Send back**, which returns the batch to its owner with that reason. A merge of two records that touch open documents is held as a **merge request**: the card **Merges waiting for approval** under the batch list shows it, and a second person approves or rejects it (a reason is required to reject).
+
 **Proposed fixes from the cleaning engine** are approved one by one in the cleaning queue (on **Fix records**,
 **More tools**, **Cleaning queue**). The box **Value to approve** is prefilled with the proposal. If the approver
 changes it, the button reads **Approve edited value**, and **Reset to suggestion** restores the proposal. **Reject**

@@ -55,7 +55,7 @@ async def test_definitions_lifecycle_and_permissions(world, monkeypatch):
     listed = await _call(monkeypatch, w, "dave", "viewer", "GET", "/definitions")
     assert listed.status_code == 200, listed.text
     defaults = {d["key"]: d for d in listed.json()["items"]}
-    assert set(defaults) == {"default-fix-batch", "default-change-request"}
+    assert set(defaults) == {"default-fix-batch", "default-change-request", "default-merge"}
     assert all(d["active"] and d["version"] == 1 for d in defaults.values())
 
     body = {"name": "GxP materials", "object_kind": "change_request", "definition": GXP}

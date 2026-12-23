@@ -165,6 +165,16 @@ test("approvals sheet: batches, send to SAP and a refused write-back shows the r
   expect(errs).toEqual([]);
 });
 
+test("approvals sheet: a draft batch with open documents needs a second approver", async ({ page }) => {
+  const errs = await go(page, "/work?open=approvals");
+  const sheet = page.getByRole("dialog").last();
+  await sheet.getByText("Purchasing and MRP data").first().click();
+  await expect(sheet.getByText("Gate: enforce")).toBeVisible(NAV);
+  await expect(sheet.getByText("A second person must approve this because of open documents")).toBeVisible(NAV);
+  await expect(sheet.getByTestId("evidence-line")).toContainText("Documents created before");
+  expect(errs).toEqual([]);
+});
+
 test("work analytics and work requests", async ({ page }) => {
   let errs = await go(page, "/work/analytics");
   await page.getByRole("button", { name: "Show as table" }).first().click();

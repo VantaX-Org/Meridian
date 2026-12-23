@@ -1189,6 +1189,18 @@ celery_app.conf.beat_schedule = {
         "task": "workers.tasks.normalisation.nightly",
         "schedule": crontab(hour=2, minute=40),  # 02:40 UTC: learn the word list from steward decisions
     },
+    "process-evidence-weekly": {
+        "task": "workers.tasks.process_evidence.schedule_tick",
+        "schedule": crontab(hour=2, minute=0, day_of_week="sunday"),  # Sunday 02:00 UTC: tenants set to weekly (default off)
+    },
+    "process-evidence-prune-0330": {
+        "task": "workers.tasks.process_evidence.prune_evidence",
+        "schedule": crontab(hour=3, minute=30),  # 03:30 UTC: keep MERIDIAN_EVIDENCE_KEEP evidence snapshots per system
+    },
+    "merge-requests-expire-hourly": {
+        "task": "workers.tasks.blast.expire_merge_requests",
+        "schedule": crontab(minute=0),  # hourly: pending merge requests past their expiry
+    },
     "reconcile-work-counts-0340": {
         "task": "workers.tasks.reconcile_work_counts.reconcile_work_counts",
         "schedule": crontab(hour=3, minute=40),  # 03:40 UTC: work_counts vs a live count, drift logged and repaired

@@ -287,6 +287,8 @@ def collect(build: Callable[[Frames, BuildContext], Iterable[Optional[EventRow]]
 
 CDHDR_COLS = ["OBJECTCLAS", "OBJECTID", "CHANGENR", "USERNAME", "UDATE", "UTIME", "TCODE", "CHANGE_IND"]
 CDPOS_COLS = ["OBJECTCLAS", "OBJECTID", "CHANGENR", "TABNAME", "TABKEY", "FNAME", "CHNGIND", "VALUE_NEW"]
+# Process evidence (docs/phase2/W3-process-spec.md section 6.2): the evidence read also holds VALUE_OLD; discovery keeps CDPOS_COLS.
+CDPOS_VALUE_COLS = [*CDPOS_COLS, "VALUE_OLD"]
 
 
 def cd_headers(frames: Frames, classes: Iterable[str]) -> pd.DataFrame:

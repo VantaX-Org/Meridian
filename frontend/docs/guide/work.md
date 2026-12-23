@@ -37,6 +37,10 @@ Some flagged records are put in front of you because a judgement makes a rule's 
 The **Mine** chip keeps the records assigned to you. A rule filter can be preset with `?teach=` followed by the rule id. Nobody judges more records in one go than the cap in the precision policy.
 
 
+## Open documents on a record
+
+On a record, the chip **Open documents: {n}** opens the list by kind, with the window start. In the duplicate view the record that would be merged away shows its open documents before you merge; a merge that needs a second person is **Sent for approval** and shows the request state. The Insights cost view adds **Open documents on records with errors**, and the blast radius of a rule gains the columns **Open documents** and **Amounts**.
+
 ## The numbers and where they come from
 
 - **The chip counts** are distinct records in each state in the latest run of each object in scope, whatever the rows loaded.

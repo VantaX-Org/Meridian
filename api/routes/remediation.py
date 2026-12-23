@@ -612,8 +612,24 @@ async def batch_facts(db: AsyncSession, tenant: Tenant, b: dict) -> dict:
     extras = (await _batch_extras(db, tenant, [b]))[b["id"]]
     fields = sorted({r[1] for r in rows if r[1]})
     classes = await db.run_sync(lambda s: workflow.policy_classes(s, str(tenant.id), fields))
-    return {"title": f"Fix batch {b['name']}", "modules": sorted({r[0] for r in rows if r[0]}), "fields": fields,
-            "records": extras["records"], "value_at_risk": extras["value_at_risk"], "policy_classes": classes}
+    facts = {"title": f"Fix batch {b['name']}", "modules": sorted({r[0] for r in rows if r[0]}), "fields": fields,
+             "records": extras["records"], "value_at_risk": extras["value_at_risk"], "policy_classes": classes}
+    return {**facts, **await _blast_facts(db, tenant, b)}
+
+
+async def _blast_facts(db: AsyncSession, tenant: Tenant, b: dict) -> dict:
+    """The open-document assessment of the batch (api/services/blast.py): its facts, and ``blast_required`` when the gate
+    enforces and a second approver is needed (workflow.start then appends the hard step BLAST_STEP)."""
+    from api.services import blast
+
+    if blast.gate() == "off":
+        return {}
+    items = await _items(db, b["id"])
+    changes = [{"module": i["module"], "record_key": i["record_key"], "field": i["field"],
+                "old_value": i.get("current_value"), "new_value": i.get("proposed_value")} for i in items if i.get("field")]
+    a = await db.run_sync(lambda s: blast.assess(s, str(tenant.id), "fix_batch", str(b["id"]), changes,
+                                                 content_sha256=items_sha256(items)))
+    return {**blast.facts(a), "blast_required": blast.needs_second_approver(a, blast.gate())}
 
 
 class Reassign(BaseModel):

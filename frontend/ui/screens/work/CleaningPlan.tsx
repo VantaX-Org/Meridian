@@ -11,6 +11,7 @@ import { Button, Card, DataTable, EmptyState, ErrorState, Field, FieldChip, Sele
 import { useCan } from "@/ui/screens/admin/common";
 import { ObjChip } from "./ObjChip";
 import { sevLabel, useDo } from "./shared";
+import { DormantCard } from "./Dormant";
 
 const n0 = (n: number) => formatInt(n);
 /** A rule that already carries an automatic fix cannot be drafted again; the backend answers 409. */
@@ -81,6 +82,7 @@ export function CleaningPlan() {
           ) : null}
         </>
       ) : null}
+      <DormantCard />
       <Sheet open={!!draft} onClose={() => setDraft(null)} label={t("Drafted fix")} closeLabel={t("Close")}>
         {draft ? (
           <div className="mx-col">

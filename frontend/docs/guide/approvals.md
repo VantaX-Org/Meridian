@@ -26,6 +26,14 @@ A run stops by itself with a readable reason when the connection to SAP fails se
 
 The record statuses, in order: **To fix**, **Fix proposed**, **Waiting for approval**, **Approved**, **Sent to SAP**, **Fixed**. Exceptions are **Not an issue** and **Accept risk**.
 
+## Open documents and the second approver
+
+A draft batch shows **Open documents these changes touch**: the kinds (open payables, purchase orders, sales orders, invoices in process, stock), the count of each and the amounts per currency. Amounts are the stored values of the documents and are never converted or added. A kind that was not read shows **Not read**. The evidence line states when SAP was read and where the document window starts.
+
+The gate has three modes. **Gate: off** only shows the list. **Gate: warn** adds "This would need a second approver once the gate is on." **Gate: enforce** requires a second person: "A second person must approve this because of open documents." If the send is refused, the sentence of the refusal shows with **Send back**, which returns the batch to its owner with that reason.
+
+A merge that touches open documents is held as a request. **Merges waiting for approval** lists them; a second person uses **Approve** (the merge runs after you confirm) or **Reject** (a reason is required, both records stay).
+
 ## Exceptions
 
 The sentence reads "48 records are signed off as not an issue or an accepted risk." The columns change to **Resolution**, **Reason**, **Signed off by** and **When**, for example "Accept risk: Replaced by the new plant in wave 2; the risk is accepted until then". **Reopen** "Puts the record back to rows to fix. Needs the apply permission."

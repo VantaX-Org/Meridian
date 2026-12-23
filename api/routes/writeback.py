@@ -66,6 +66,23 @@ def fixes_sha256(fixes: list) -> str:
     return hashlib.sha256(json.dumps(fixes, sort_keys=True, default=str).encode()).hexdigest()
 
 
+def _fix_changes(module: str, fixes: list, system_id) -> list[dict]:
+    """The fixes of a request as the changes api/services/blast.py assesses."""
+    return [{"module": module, "record_key": str(f.get("record_key") or ""), "field": str(f.get("field") or ""),
+             "old_value": f.get("invalid_value"), "new_value": f.get("proposed_value"),
+             "system_id": str(system_id) if system_id else None} for f in fixes]
+
+
+def _blast_view(a: dict | None) -> dict | None:
+    """What the screens show of an assessment: level, risk sentences' codes with counts, per-kind documents."""
+    if not a:
+        return None
+    return {"level": a["level"], "second_approver_required": bool(a.get("second_approver_required")),
+            "risks": [{k: r.get(k) for k in ("code", "level", "records", "documents", "by_currency")}
+                      for r in a["risks"]],
+            "kinds": a["kinds"], "evidence": a.get("evidence")}
+
+
 def field_support(module: str, fix: dict) -> dict:
     """Whether a BAPI carries this fix's field for this record, which one, and why not: one honest line per field.
     ``delivery`` is "bapi" when live write-back can send it, else "export"."""
@@ -283,6 +300,14 @@ async def create_writeback(
             "ttl": APPROVAL_TTL_DAYS,
         },
     )
+    from api.services import blast
+    if blast.gate() != "off":
+        a = await db.run_sync(lambda s: blast.assess(
+            s, tenant_id, "writeback_request", approval_id, _fix_changes(module, valid_fixes, body.system_id),
+            content_sha256=fixes_sha256(valid_fixes), actor=requesting_user))
+        await db.execute(text("UPDATE write_back_log SET blast_assessment_id = CAST(:a AS uuid) "
+                              "WHERE id = :aid AND tenant_id = :tid"),
+                         {"a": a["id"], "aid": approval_id, "tid": tenant_id})
     await db.commit()
 
     logger.info(f"Write-back pending approval: {approval_id} ({len(valid_fixes)} fixes)")
@@ -312,6 +337,17 @@ class PendingApproval(BaseModel):
     rule_message: Optional[str] = None
     requested_by_name: Optional[str] = None
     expires_at: Optional[str] = None   # after this the request expires and is submitted again
+    blast: Optional[dict] = None       # open documents of the records it touches (api/services/blast.py)
+
+
+async def _blasts(db: AsyncSession, tenant_id: str, ids: list) -> dict[str, dict | None]:
+    if not ids:
+        return {}
+    from api.services import blast
+    rows = (await db.execute(text(f"SELECT {blast._COLS} FROM blast_assessments WHERE tenant_id = :t "
+                                  "AND id = ANY(CAST(:ids AS uuid[]))"),
+                             {"t": tenant_id, "ids": [str(i) for i in ids]})).mappings().all()
+    return {r["id"]: _blast_view(blast._out(dict(r))) for r in rows}
 
 
 class PendingApprovalList(BaseModel):
@@ -335,7 +371,7 @@ async def list_pending_writebacks(
         text("""
             SELECT w.id, w.finding_id, w.version_id, w.requested_by, w.records_updated, w.sap_host, w.created_at,
                    f.check_id, f.module, COALESCE(f.details->>'message', f.rule_context->>'message'), COALESCE(NULLIF(u.name, ''), u.email),
-                   w.expires_at
+                   w.expires_at, w.blast_assessment_id
             FROM write_back_log w
             LEFT JOIN findings f ON f.id = w.finding_id AND f.tenant_id = w.tenant_id
             LEFT JOIN users u ON u.id::text = w.requested_by AND u.tenant_id = w.tenant_id
@@ -347,6 +383,8 @@ async def list_pending_writebacks(
         {"tid": tenant_id},
     )
     from api.config import settings
+    rows = result.fetchall()
+    blasts = await _blasts(db, tenant_id, [r[12] for r in rows if len(r) > 12 and r[12]])
     return PendingApprovalList(
         approvals=[
             PendingApproval(
@@ -354,12 +392,18 @@ async def list_pending_writebacks(
                 requested_by=str(r[3]) if r[3] else None, records_updated=r[4] or 0, sap_host=r[5],
                 created_at=r[6].isoformat() if r[6] else None,
                 check_id=r[7], module=r[8], rule_message=r[9] or None, requested_by_name=r[10] or None,
-                expires_at=r[11].isoformat() if r[11] else None,
+                expires_at=r[11].isoformat() if r[11] else None, blast=blasts.get(str(r[12])) if len(r) > 12 and r[12] else None,
             )
-            for r in result.fetchall()
+            for r in rows
         ],
         live_enabled=bool(settings.live_writeback_enabled),
     )
+
+
+class ApproveWritebackBody(BaseModel):
+    confirm_open_documents: bool = Field(False, description="Under MERIDIAN_BLAST_GATE=enforce: the approver has read "
+                                         "the open documents of the records this request changes (or that they could "
+                                         "not be checked) and approves anyway.")
 
 
 @router.post(
@@ -372,6 +416,7 @@ async def approve_writeback(
     approval_id: str,
     db: AsyncSession = Depends(get_db),
     tenant: Tenant = Depends(get_tenant),
+    body: Optional[ApproveWritebackBody] = None,
 ):
     """Second user approves a pending write-back and it runs. The approval claims the request with one conditional
     UPDATE (pending, not expired, not the requester's own), so two approvals can never both run it. It runs only the
@@ -387,6 +432,24 @@ async def approve_writeback(
                             {"aid": approval_id, "tid": tenant_id})).fetchone()
     if pre and pre[1] == "pending" and pre[0] == approving_user:
         raise HTTPException(status_code=403, detail="4-eyes violation: approving user must differ from requesting user")
+
+    from api.services import blast
+    if pre and pre[1] == "pending" and blast.gate() == "enforce" and not (body and body.confirm_open_documents):
+        row = (await db.execute(text(
+            "SELECT w.record_fixes, w.system_id, f.module FROM write_back_log w LEFT JOIN findings f "
+            "ON f.id = w.finding_id AND f.tenant_id = w.tenant_id WHERE w.id = :aid AND w.tenant_id = :tid"),
+            {"aid": approval_id, "tid": tenant_id})).fetchone()
+        fixes = [f for f in ((row[0] if row else None) or []) if _structured(f)]
+        if fixes:
+            a = await db.run_sync(lambda s: blast.assess(
+                s, tenant_id, "writeback_request", approval_id, _fix_changes(row[2] or "", fixes, row[1]),
+                content_sha256=fixes_sha256(fixes), actor=approving_user))
+            await db.commit()
+            if a["level"] in ("second_approver", "unknown"):
+                raise HTTPException(status_code=409, detail={
+                    "detail": "Open documents were found (or could not be checked) for the records this request "
+                              "changes. Read them, then approve again with confirm_open_documents.",
+                    "blast": _blast_view(a)})
 
     from api.config import settings
     if not settings.live_writeback_enabled:
@@ -834,6 +897,24 @@ async def _send_guards(request: Request, db: AsyncSession, tenant: Tenant, batch
     if items_sha256(items) != b["approved_sha256"]:
         raise HTTPException(status_code=409, detail="The batch's changes differ from the ones that were approved. "
                                                     "Send the batch back and approve it again before sending.")
+    from api.services import blast, workflow
+    if blast.gate() == "enforce":
+        # open documents may have appeared since the approval: assess again on the evidence of today; a risky batch
+        # needs its approved blast step (workflow.BLAST_STEP), else it goes back
+        changes = [{"module": i["module"], "record_key": i["record_key"], "field": i["field"],
+                    "old_value": i.get("current_value"), "new_value": i.get("proposed_value")}
+                   for i in items if i.get("field")]
+        a = await db.run_sync(lambda s: blast.assess(s, str(tenant.id), "fix_batch", str(batch_id), changes,
+                                                     content_sha256=b["approved_sha256"]))
+        stepped = (await db.execute(text(
+            "SELECT 1 FROM workflow_tasks t JOIN workflow_instances i ON i.id = t.instance_id "
+            "WHERE i.tenant_id = :t AND i.object_kind = 'fix_batch' AND i.object_id = :b AND t.step_name = :n "
+            "AND t.status = 'approved' LIMIT 1"),
+            {"t": str(tenant.id), "b": str(batch_id), "n": workflow.BLAST_STEP.name})).first()
+        await db.commit()
+        if blast.needs_second_approver(a, "enforce") and not stepped:
+            raise HTTPException(status_code=409, detail="Open documents were found after this batch was approved. "
+                                                        "Send it back and approve it again.")
     if await held_back(db, str(tenant.id), "write_back", "bapi", str(batch_id)):
         await db.commit()
         raise HTTPException(status_code=409, detail="Sandbox mode is on: nothing is written back to SAP. "
@@ -1129,6 +1210,7 @@ class RequestDetail(RequestRow):
     cannot_decide_reason: Optional[str] = None   # own_request | not_pending | no_permission
     errors: list[str] = []           # the run's error sentences (no values, no SAP messages with data)
     live_enabled: bool = True
+    blast: Optional[dict] = None     # open documents of the records it changes (api/services/blast.py)
     undo_available: bool = False     # always false: no SAP prior value is stored, see undo_note
     undo_note: str = "SAP's previous values are not stored by a write-back, so it cannot be reversed here. The before column is the value Meridian found at the last run."
 
@@ -1219,11 +1301,15 @@ async def get_writeback_request(
     viewer = current_user_id(request)
     ok, why = viewer_can_decide(out["state"], r[3], viewer, bool(viewer and viewer in holders))
     err = r[13] if isinstance(r[13], dict) else {}
+    aid = (await db.execute(text("SELECT blast_assessment_id FROM write_back_log WHERE id = :aid AND tenant_id = :tid"),
+                            {"aid": str(request_id), "tid": tenant_id})).scalar()
+    blast_out = (await _blasts(db, tenant_id, [aid])).get(str(aid)) if aid else None
     return RequestDetail(
         **out, changes=[ChangeOut(**c) for c in change_rows(pairs)],
         approvers=sorted(names[u] for u in holders if u != r[3] and names.get(u)),
         is_requester=bool(viewer and viewer == r[3]), can_decide=ok, cannot_decide_reason=why,
         errors=[str(e) for e in (err.get("errors") or [])][:20], live_enabled=bool(settings.live_writeback_enabled),
+        blast=blast_out,
     )
 
 

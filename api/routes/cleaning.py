@@ -1398,12 +1398,19 @@ async def dedup_merge(
 
     # Consolidate the master records when both exist (golden-record fusion);
     # otherwise the decision is recorded and applied when golden records are built.
-    from api.services.mdm_merge import PairConstraintError, merge_master_records
+    from api.services.mdm_merge import MergeHeld, PairConstraintError, merge_master_records
     merged_key = (keys - {body.survivor_key}).pop()
     try:
         consolidation = await merge_master_records(db, str(tenant.id), row.get("object_type", ""),
                                                    body.survivor_key, merged_key, current_user_id(),
                                                    body.field_overrides, reason=reason)
+    except MergeHeld as h:
+        # No match-score row to hang a second-approver request on: refuse, and point at the reviewed path.
+        await db.commit()  # keep the assessment and its audit row
+        raise HTTPException(status_code=409, detail={
+            "detail": "These records have open documents. Merge them from match review, where a second approver can "
+                      "release the merge.", "blast": {"level": h.assessment["level"],
+                                                     "risks": [r["code"] for r in h.assessment["risks"]]}})
     except PairConstraintError as e:
         raise HTTPException(status_code=409, detail=str(e))
 

@@ -8,7 +8,8 @@ import { TermSheet } from "./screens/mdm/catalogue/TermSheet";
 import { ADMIN_SHEETS } from "./screens/admin/sheets";
 import { RUN_SHEETS } from "./screens/runs/sheets";
 import { LibraryRuleSheet, PolicySheet, RuleSheet } from "./screens/rules/RuleSheet";
-import { workSheets } from "./screens/work/sheets";
+import { OpenDocumentsSheet, workSheets } from "./screens/work/sheets";
+import { DormantSheet } from "./screens/work/Dormant";
 import { TermWordSheet } from "./screens/mdm/catalogue/Wording";
 import { TemplateSheet } from "./screens/mdm/catalogue/TemplateSheet";
 import { OverrideSheet, RuleSheet2, ScenarioSheet } from "./screens/load/KeySheets";
@@ -38,6 +39,9 @@ export const SHEETS: Record<string, SheetDef> = {
   "key-rule": { get label() { return t("Change a mapping rule"); }, render: (a) => createElement(RuleSheet2, { arg: a as Parameters<typeof RuleSheet2>[0]["arg"] }) },
   "term-word": { get label() { return t("Add a word"); }, render: (a) => createElement(TermWordSheet, { arg: a as Parameters<typeof TermWordSheet>[0]["arg"] }) },
   "description-template": { get label() { return t("Description standard"); }, render: (a) => createElement(TemplateSheet, { arg: a as Parameters<typeof TemplateSheet>[0]["arg"] }) },
+  // phase 2 wave 3
+  "open-documents": { get label() { return t("Open documents"); }, render: (a) => createElement(OpenDocumentsSheet, { arg: a as Parameters<typeof OpenDocumentsSheet>[0]["arg"] }) },
+  "dormant-records": { get label() { return t("Dormant records"); }, render: (a) => createElement(DormantSheet, { arg: a as Parameters<typeof DormantSheet>[0]["arg"] }) },
   // batch 4
   ...workSheets,
 };

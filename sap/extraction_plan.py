@@ -10,6 +10,7 @@ rules — the hand-kept registry did (it had no LFBK, ADR6, ANLZ, EQUZ, ILOA …
 
 from __future__ import annotations
 
+import os
 import re
 from dataclasses import dataclass, field
 from datetime import date, timedelta
@@ -25,6 +26,8 @@ from sap.ddic import Dictionary
 _WINDOWS = Path(__file__).resolve().parent / "dictionaries" / "extraction_windows.yaml"
 _PE_WINDOWS = Path(__file__).resolve().parent / "dictionaries" / "process_event_windows.yaml"
 _PE_JOINS = Path(__file__).resolve().parent / "dictionaries" / "process_event_joins.yaml"
+_EV_WINDOWS = Path(__file__).resolve().parent / "dictionaries" / "evidence_windows.yaml"
+_EV_JOINS = Path(__file__).resolve().parent / "dictionaries" / "evidence_joins.yaml"
 
 _ECC = ["business_partner", "material_master", "fi_gl", "accounts_payable", "accounts_receivable",
         "asset_accounting", "hcm", "mm_purchasing", "plant_maintenance", "production_planning", "project_system",
@@ -259,6 +262,8 @@ class TablePlan:
     group_field: Optional[str] = None  # via: child key-prefix field set per IN-list group
     max_slice_rows: int = 0            # >0: a full slice is re-read per split_by value, then per day
     split_by: dict[str, str] = field(default_factory=dict)  # field -> config table listing its values
+    paged: bool = False                # whole-table read through the RFC reader's paging (process evidence open items, stock)
+    max_rows: int = 0                  # >0: stop reading this table at this many rows and mark it partial (CDPOS cap)
 
     def columns(self) -> list[str]:
         return list(dict.fromkeys(self.keys + sorted(self.fields - set(self.keys))))
@@ -581,6 +586,240 @@ def _plan_process_events(modules: list[str], dictionary: Dictionary, system_type
     return plans
 
 
+# --- Process evidence (docs/phase2/W3-process-spec.md section 5) ---------------------------------------------------
+# One internal extraction per system: change documents with old and new values, the purchasing and sales document
+# tables, open items and stock. Windows and read edges come from evidence_windows.yaml / evidence_joins.yaml, never
+# from the DQ or process-event files. The umbrella module is EVIDENCE_MODULE; one module per family and per change
+# document object class says what the tenant's licence allows (api/services/process_evidence start()).
+EVIDENCE_MODULE = "process_evidence"
+EVIDENCE_PREFIX = "process_evidence_"
+# family -> (home licence module, tables). A family is read only when the tenant holds its home module.
+EVIDENCE_FAMILIES: dict[str, tuple[Optional[str], tuple[str, ...]]] = {
+    "changedocs": (None, ("CDHDR", "CDPOS", "USR02")),
+    "payables": ("accounts_payable", ("BSIK",)),
+    "receivables": ("accounts_receivable", ("BSID",)),
+    "purchasing": ("mm_purchasing", ("EKKO", "EKPO", "EKET", "EKBE", "EBAN", "RBKP")),
+    "sales": ("sd_sales_orders", ("VBAK", "VBAP", "VBUK", "VBUP", "LIKP", "LIPS", "VBRK", "VBRP")),
+    "production": ("production_planning", ("AUFK", "AFKO")),
+    "stock": ("material_master", ("MARD", "MBEW")),
+}
+# change document object class -> licence modules, any one of which entitles it ("a tenant module that extracts one
+# of the class's tables": MATERIAL MARA, DEBI KNA1, KRED LFA1; the others by the table they log)
+EVIDENCE_CLASS_HOME: dict[str, tuple[str, ...]] = {
+    "MATERIAL": ("material_master",), "DEBI": ("accounts_receivable", "sd_customer_master"),
+    "KRED": ("accounts_payable",), "EINKBELEG": ("mm_purchasing",), "BANF": ("mm_purchasing",),
+    "VERKBELEG": ("sd_sales_orders",), "SACH": ("fi_gl",), "KOSTL": ("controlling", "hcm"),
+    "KSTAR": ("controlling",), "ANLA": ("asset_accounting",), "STUE": ("production_planning", "material_master"),
+    "ORDER": ("production_planning", "plant_maintenance", "internal_orders"),
+    "QMEL": ("quality_management", "plant_maintenance"), "EQUI": ("plant_maintenance",),
+}
+EVIDENCE_DATA: dict[str, set[str]] = {
+    "CDHDR": {"OBJECTCLAS", "OBJECTID", "CHANGENR", "USERNAME", "UDATE", "UTIME", "TCODE", "CHANGE_IND"},
+    "CDPOS": {"OBJECTCLAS", "OBJECTID", "CHANGENR", "TABNAME", "TABKEY", "FNAME", "CHNGIND", "VALUE_NEW", "VALUE_OLD"},
+    "USR02": set(_USR02),
+    "BSIK": {"BUKRS", "LIFNR", "UMSKZ", "GJAHR", "BELNR", "BUZEI", "BUDAT", "BLART", "WAERS", "SHKZG", "DMBTR", "WRBTR",
+             "ZFBDT", "ZTERM", "ZBD1T", "ZBD2T", "ZBD3T", "ZLSCH", "ZLSPR", "HBKID", "BVTYP", "EBELN", "EBELP"},
+    "BSID": {"BUKRS", "KUNNR", "UMSKZ", "GJAHR", "BELNR", "BUZEI", "BUDAT", "BLART", "WAERS", "SHKZG", "DMBTR", "WRBTR",
+             "ZFBDT", "ZTERM", "ZBD1T", "ZBD2T", "ZBD3T", "ZLSCH", "ZLSPR", "MANSP"},
+    "EKKO": {"EBELN", "BUKRS", "BSTYP", "BSART", "LIFNR", "EKORG", "WAERS", "LOEKZ", "BEDAT", "AEDAT"},
+    "EKPO": {"EBELN", "EBELP", "LOEKZ", "ELIKZ", "EREKZ", "MATNR", "WERKS", "MENGE", "NETWR", "BANFN", "BNFPO"},
+    "EKET": {"EBELN", "EBELP", "ETENR", "EINDT", "MENGE", "WEMNG"},
+    "EKBE": {"EBELN", "EBELP", "ZEKKN", "VGABE", "GJAHR", "BELNR", "BUZEI", "BEWTP", "BWART", "BUDAT", "MENGE", "DMBTR",
+             "WRBTR", "WAERS", "SHKZG"},
+    "EBAN": {"BANFN", "BNFPO", "MATNR", "WERKS", "LOEKZ", "EBAKZ", "STATU", "ERDAT", "LIFNR", "FLIEF"},
+    "RBKP": {"BELNR", "GJAHR", "BUKRS", "LIFNR", "RMWWR", "WAERS", "RBSTAT", "ZLSPR", "BUDAT", "CPUDT"},
+    "VBAK": {"VBELN", "KUNNR", "AUART", "VKORG", "VTWEG", "SPART", "NETWR", "WAERK", "ERDAT"},
+    "VBAP": {"VBELN", "POSNR", "MATNR", "WERKS", "PSTYV", "NETWR", "WAERK", "ABGRU", "VGBEL", "VGPOS"},
+    "VBUK": {"VBELN", "GBSTK", "LFSTK", "FKSTK", "ABSTK", "WBSTK"},
+    "VBUP": {"VBELN", "POSNR", "GBSTA", "LFSTA", "FKSTA", "ABSTA"},
+    "LIKP": {"VBELN", "KUNNR", "KUNAG", "LFART", "ERDAT", "WADAT_IST"},
+    "LIPS": {"VBELN", "POSNR", "MATNR", "WERKS", "LFIMG", "VGBEL", "VGPOS"},
+    "VBRK": {"VBELN", "KUNAG", "KUNRG", "FKART", "FKDAT", "ERDAT", "NETWR", "WAERK", "RFBSK", "FKSTO", "BUKRS", "BELNR",
+             "GJAHR"},
+    "VBRP": {"VBELN", "POSNR", "MATNR", "NETWR", "AUBEL", "AUPOS", "VGBEL", "VGPOS"},
+    "AUFK": {"AUFNR", "AUTYP", "AUART", "WERKS", "LOEKZ", "IDAT2", "ERDAT"},
+    "AFKO": {"AUFNR", "PLNBEZ", "GAMNG"},
+    "MARD": {"MATNR", "WERKS", "LGORT", "LABST", "INSME", "SPEME"},
+    "MBEW": {"MATNR", "BWKEY", "LBKUM", "SALK3"},
+}
+# S/4HANA: the status fields live on the item and header tables, VBUK and VBUP do not exist (s4hana_delta.yaml fields_moved)
+EVIDENCE_S4_DATA: dict[str, set[str]] = {"VBAK": {"GBSTK", "LFSTK", "FKSTK", "ABSTK"},
+                                         "VBAP": {"GBSTA", "LFSTA", "FKSTA", "ABSTA"}}
+EVIDENCE_S4_DROPPED = frozenset({"VBUK", "VBUP"})
+# On S/4HANA these are compatibility views; the planner accepts them (spec open decision 2). A refused read is
+# coverage not_read and no amount is shown.
+EVIDENCE_COMPAT_VIEWS = frozenset({"BSIK", "BSID"})
+EVIDENCE_NEVER_READ = frozenset({"VBFA", "ACDOCA", "REGUH", "REGUP"})
+
+
+@lru_cache(maxsize=1)
+def _ev_windows() -> dict:
+    return yaml.safe_load(_EV_WINDOWS.read_text()) or {}
+
+
+@lru_cache(maxsize=1)
+def _ev_joins_doc() -> dict:
+    return yaml.safe_load(_EV_JOINS.read_text()) or {}
+
+
+@lru_cache(maxsize=1)
+def evidence_edges() -> tuple[Edge, ...]:
+    """Evidence read edges (evidence_joins.yaml ``edges``), searched after joins.yaml."""
+    return tuple(Edge(parent=e["parent"], child=e["child"], on=tuple((k, v) for k, v in e["join"].items()),
+                      cardinality=e["cardinality"]) for e in _ev_joins_doc().get("edges") or [])
+
+
+def evidence_flow() -> list[dict]:
+    """Document-flow edges (evidence_joins.yaml ``flow``), the single definition docflow.py reads."""
+    return list(_ev_joins_doc().get("flow") or [])
+
+
+def evidence_classes() -> list[str]:
+    """Object classes of the evidence change document read: the three of CLASS_TABLES plus every class named in
+    process_event_windows.yaml. Sorted, so a plan is deterministic."""
+    from sap.change_documents import CLASS_TABLES
+
+    named: set[str] = set(CLASS_TABLES)
+    for m in _PE_WINDOWS.read_text().split("OBJECTCLAS IN (")[1:]:
+        named |= set(re.findall(r"'([A-Z0-9_]+)'", m.split(")")[0]))
+    return sorted(named)
+
+
+def evidence_module_names(licensed: Optional[Iterable[str]], system_type: str = "ecc") -> list[str]:
+    """The module list one evidence run extracts: the umbrella, one module per licensed family and one per licensed
+    change document class. ``licensed`` None means every module (the development bypass or a ``*`` licence)."""
+    held = None if licensed is None else set(licensed)
+    out = [EVIDENCE_MODULE]
+    for fam, (home, _tables) in EVIDENCE_FAMILIES.items():
+        if fam == "changedocs" or held is None or home in held:
+            out.append(EVIDENCE_PREFIX + fam)
+    for cls in evidence_classes():
+        if held is None or held & set(EVIDENCE_CLASS_HOME.get(cls, ())):
+            out.append(f"{EVIDENCE_PREFIX}class_{cls}")
+    return out
+
+
+def _evidence_selection(modules: Iterable[str]) -> tuple[set[str], list[str]]:
+    """(tables requested, object classes requested) for a module list."""
+    mods = set(modules)
+    if EVIDENCE_MODULE not in mods:
+        return set(), []
+    classes = sorted(m[len(EVIDENCE_PREFIX) + len("class_"):] for m in mods if m.startswith(EVIDENCE_PREFIX + "class_"))
+    tables: set[str] = set()
+    for fam, (_home, tbls) in EVIDENCE_FAMILIES.items():
+        if EVIDENCE_PREFIX + fam in mods:
+            tables |= set(tbls)
+    if not classes:
+        tables -= {"CDHDR", "CDPOS"}
+    return tables, classes
+
+
+def evidence_fields(table: str, system_type: str) -> set[str]:
+    cols = set(EVIDENCE_DATA.get(table, set()))
+    if system_type == "s4hana_onprem":
+        cols |= EVIDENCE_S4_DATA.get(table, set())
+    return cols
+
+
+def evidence_gaps(modules: Iterable[str], dictionary: Dictionary, system_type: str) -> dict[str, dict]:
+    """Per table of the evidence data: why it is not (fully) planned. ``not_licensed`` for a family or class set the
+    tenant does not hold, ``not_in_dictionary`` for a table the system lacks, ``partial`` with the missing fields."""
+    wanted, _classes = _evidence_selection(modules)
+    out: dict[str, dict] = {}
+    for t in sorted(EVIDENCE_DATA):
+        if system_type == "s4hana_onprem" and t in EVIDENCE_S4_DROPPED:
+            continue
+        if t not in wanted:
+            out[t] = {"status": "not_licensed", "reason": "The licence does not cover this family."}
+            continue
+        tt = dictionary.table(t)
+        if tt is None or (tt.category == "VIEW" and t not in EVIDENCE_COMPAT_VIEWS):
+            out[t] = {"status": "not_in_dictionary", "reason": "The system's dictionary does not hold this table."}
+        elif missing := sorted(f for f in evidence_fields(t, system_type) if dictionary.field(t, f) is None):
+            out[t] = {"status": "partial", "reason": "Fields not in the system: " + ", ".join(missing)}
+    return out
+
+
+def _plan_evidence(modules: list[str], dictionary: Dictionary, system_type: str, scope: dict,
+                   today: date) -> dict[str, TablePlan]:
+    from api.config import settings
+
+    wanted, classes = _evidence_selection(modules)
+    windows = _ev_windows()
+    months = {"changedoc": int(settings.evidence_changedoc_months), "doc": int(settings.evidence_doc_months)}
+    cdpos_scope = os.getenv("MERIDIAN_EVIDENCE_CDPOS_SCOPE") or settings.evidence_cdpos_scope  # all | mapped (spec 5.2: the value-read fallback)
+    plans: dict[str, TablePlan] = {}
+    for t in sorted(wanted):
+        if system_type == "s4hana_onprem" and t in EVIDENCE_S4_DROPPED:
+            continue
+        tt = dictionary.table(t)
+        if tt is None or (tt.category == "VIEW" and t not in EVIDENCE_COMPAT_VIEWS):
+            continue
+        cols = evidence_fields(t, system_type)
+        keep = {f for f in cols if dictionary.field(t, f) is not None}
+        w = windows.get(t) or {}
+        plans[t] = TablePlan(table=t, fields=keep, modules={EVIDENCE_MODULE}, columns_dropped=keep != cols,
+                             keys=list(dictionary.keys(t)), purpose="data")  # USR02 too: it is stored in the snapshot
+    for t, p in plans.items():
+        w = windows.get(t) or {}
+        if w.get("config"):  # small table, read whole
+            p.partial = False
+            continue
+        scoped = _scope_filters(t, dictionary, scope)
+        p.partial = True
+        if w.get("paged"):
+            p.paged = True
+            p.where = " AND ".join(scoped) or None
+            p.partial = bool(scoped)
+            continue
+        if w.get("via"):
+            p.via = w["via"] if w["via"] in plans else None
+            p.in_field, p.group_field = w.get("in_field"), w.get("group_field")
+            extra = []
+            if t == "CDPOS":
+                p.max_rows = int(settings.evidence_max_cdpos_rows)
+                if cdpos_scope == "mapped":
+                    from sap.change_documents import CLASS_TABLES
+                    extra.append("OBJECTCLAS IN (" + ",".join(f"'{c}'" for c in sorted(CLASS_TABLES)) + ")")
+            p.where = " AND ".join(x for x in (*extra, *scoped) if x) or None
+            continue
+        start = _ymd(_months_ago(months[w["months_key"]], today))
+        end = date.fromisoformat(scope["date_to"]) if scope.get("date_to") else None
+        if scope.get("date_from"):
+            start = max(start, date.fromisoformat(scope["date_from"]))
+        base = [x for x in (w.get("where"),
+                            ("OBJECTCLAS IN (" + ",".join(f"'{c}'" for c in classes) + ")") if t == "CDHDR" else None,
+                            *scoped) if x]
+        for r in month_slices(w["field"], start, today, end, "", int(w.get("slice_months") or 1)):
+            p.slices.append(" AND ".join([r, *base]))
+        whole = [f"{w['field']} >= '{start:%Y%m%d}'"]
+        if end:
+            whole.append(f"{w['field']} < '{end + timedelta(days=1):%Y%m%d}'")
+        p.where = " AND ".join([*whole, *base])
+    return plans
+
+
+def evidence_windows_from(today: Optional[date] = None) -> dict[str, str]:
+    """The two window starts of a run, as ISO dates: change documents and documents."""
+    from api.config import settings
+
+    today = today or date.today()
+    return {"changedoc_from": _ymd(_months_ago(int(settings.evidence_changedoc_months), today)).isoformat(),
+            "doc_from": _ymd(_months_ago(int(settings.evidence_doc_months), today)).isoformat()}
+
+
+def refuse_wide(plans: dict[str, TablePlan], counts: dict[str, int]) -> dict[str, str]:
+    """Whole-table (paged) evidence reads whose rows x columns exceed WIDE_READ_CELLS, with the reason coverage
+    shows. ``counts`` is SAP's own row count per table (connector.count_rows)."""
+    out: dict[str, str] = {}
+    for t, p in plans.items():
+        n = counts.get(t)
+        if p.paged and n and n * max(len(p.columns()), 1) > WIDE_READ_CELLS:
+            out[t] = (f"{n:,} rows x {len(p.columns())} columns is above the {WIDE_READ_CELLS:,} cell limit "
+                      "(WIDE_READ_CELLS); the table is not read.")
+    return out
+
+
 def plan_modules(modules: list[str], dictionary: Dictionary, scope: Optional[dict] = None, *,
                  include_disabled: bool = False,
                  system_type: str = "ecc", today: Optional[date] = None) -> dict[str, TablePlan]:
@@ -589,6 +828,8 @@ def plan_modules(modules: list[str], dictionary: Dictionary, scope: Optional[dic
     Process-event modules (PROCESS_EVENT_MODULES) are planned by ``_plan_process_events`` and merged
     last: a table a DQ module also reads keeps its DQ window and gains the process-event fields."""
     process = [m for m in modules if m in PROCESS_EVENT_MODULES]
+    if EVIDENCE_MODULE in modules:
+        return _plan_evidence(list(modules), dictionary, system_type, scope or {}, today or date.today())
     modules = [m for m in modules if m not in PROCESS_EVENT_MODULES]
     from checks.population import fields_for
     from checks.record_context import STATE_FIELDS

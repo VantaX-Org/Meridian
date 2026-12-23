@@ -17,6 +17,18 @@ from workers.db import get_sync_engine, tenant_session
 logger = logging.getLogger("meridian.worker.fix_mining")
 
 
+def mine_evidence(s, tid: str) -> dict:
+    """Wave 3: mine fixes made in SAP after creation for each system with a current process evidence run."""
+    from api.config import settings
+
+    if not settings.process_evidence:
+        return {"status": "disabled"}
+    systems = [r[0] for r in s.execute(text("SELECT DISTINCT system_id::text FROM process_evidence_runs "
+                                            "WHERE tenant_id = CAST(:t AS uuid) AND status IN ('done', 'partial')"),
+                                       {"t": tid}).fetchall()]
+    return {sid: {k: v for k, v in fix_mining.mine_source(s, tid, sid).items() if k != "proposal_ids"} for sid in systems}
+
+
 def mine_all(engine) -> dict[str, dict]:
     with engine.connect() as c:
         tenants = [r[0] for r in c.execute(text("SELECT id::text FROM tenants")).fetchall()]
@@ -25,6 +37,8 @@ def mine_all(engine) -> dict[str, dict]:
         with tenant_session(engine, tid) as s:
             try:
                 out[tid] = fix_mining.mine(s, tid)
+                s.commit()
+                out[tid]["source_fixes"] = mine_evidence(s, tid)
                 s.commit()
             except SoftTimeLimitExceeded:
                 raise

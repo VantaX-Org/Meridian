@@ -484,6 +484,13 @@ def _extract(self, tenant_id, system_id, modules, include_config, sync_type, sco
 
             sealed: list = []  # SealedObject of everything this extraction stored (snapshot manifest)
 
+            # process evidence (docs/phase2/W3-process-spec.md 5.3): derived key columns, value masking and the CDPOS
+            # row cap, applied before the suppression filter and the upload; no other extraction is touched
+            evidence = None
+            if purpose == "process_evidence":
+                from api.services.process_evidence.store import EvidenceStore
+                evidence = EvidenceStore(tenant_id, dictionary)
+
             def _seal_table(table: str, data: bytes) -> None:
                 """Digest the exact bytes just uploaded; nothing is read back."""
                 if settings.snapshot_manifest:
@@ -491,6 +498,10 @@ def _extract(self, tenant_id, system_id, modules, include_config, sync_type, sco
 
             def store(table: str, df, entry: dict) -> None:
                 """One data table, straight to the bundle: the frame is dropped once uploaded."""
+                if evidence is not None:
+                    df = evidence.prepare(table, df, entry)
+                    if df is None:  # refused: not stored, the coverage entry says why
+                        return
                 if not hasattr(df, "memory_usage"):  # the pages of one SF set, never held whole
                     return _store_pages(table, df, entry)
                 # Refuse a write that would risk an OOM kill: SIGKILL cannot be caught, so the
@@ -534,6 +545,8 @@ def _extract(self, tenant_id, system_id, modules, include_config, sync_type, sco
                 """A table that arrives as an iterator of frames, written one row group a frame."""
                 from checks.frames import ParquetTable
                 data = write_chunks(tenant_id, pages)
+                if evidence is not None and evidence.refused(table):
+                    return
                 upload_file(settings.minio_bucket_uploads, f"{prefix}{parquet_name(table)}", data, suppress=False)
                 _seal_table(table, data)
                 _after_store(table, ParquetTable(data), entry)

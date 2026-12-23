@@ -122,6 +122,12 @@ Before systems, company codes or plants are merged, a key forecast shows which n
 In a merge confirmation in master data, a line says when the merge maps a number in an open forecast.
 
 
+## Behaviour pairing and dormant records
+
+On **Pair**, tab **Config**, **Configuration values by behaviour** pairs codes by how they act. **Behaves the same** means the attributes agree and the score is shown; **Same name, different behaviour** flags a pair that would map wrongly by name. Open a row to see the attributes that agree and differ. When the target has no transactions yet the card says "Compared by configuration only: the target has no transactions yet." On **Maps** the column **Origin** shows **Behaviour** for a pair found this way.
+
+On the cleaning plan the card **Dormant records** counts records nothing has touched for the agreed months: how many can be left out and how many open documents block. Leaving a record out writes nothing to SAP.
+
 ## The numbers and where they come from
 
 Gaps by kind come from the latest analysis of your records against the target system. The workbook figures come from the finished run and the workbook you choose, and nothing is guessed.

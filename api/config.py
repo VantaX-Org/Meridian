@@ -254,6 +254,16 @@ class Settings(BaseSettings):
     normalise: bool = Field(default=True, validation_alias="MERIDIAN_NORMALISE")
     glossary_learn: bool = Field(default=True, validation_alias="MERIDIAN_GLOSSARY_LEARN")
     glossary_min_support: int = Field(default=5, validation_alias="MERIDIAN_GLOSSARY_MIN_SUPPORT")
+    # Phase 2 wave 3 (docs/phase2/W3-process-spec.md section 3): process evidence and the open-document gate.
+    process_evidence: bool = Field(default=True, validation_alias="MERIDIAN_PROCESS_EVIDENCE")
+    evidence_changedoc_months: int = Field(default=12, validation_alias="MERIDIAN_EVIDENCE_CHANGEDOC_MONTHS")
+    evidence_doc_months: int = Field(default=24, validation_alias="MERIDIAN_EVIDENCE_DOC_MONTHS")
+    evidence_values: str = Field(default="masked", validation_alias="MERIDIAN_EVIDENCE_VALUES")  # masked | off
+    evidence_max_cdpos_rows: int = Field(default=20_000_000, validation_alias="MERIDIAN_EVIDENCE_MAX_CDPOS_ROWS")
+    evidence_cdpos_scope: str = Field(default="all", validation_alias="MERIDIAN_EVIDENCE_CDPOS_SCOPE")  # all | mapped
+    evidence_keep: int = Field(default=2, validation_alias="MERIDIAN_EVIDENCE_KEEP")
+    blast_gate: str = Field(default="warn", validation_alias="MERIDIAN_BLAST_GATE")  # off | warn | enforce
+    blast_max_age_days: int = Field(default=7, validation_alias="MERIDIAN_BLAST_MAX_AGE_DAYS")
 
     @field_validator("rule_tuning", mode="before")
     @classmethod
@@ -261,6 +271,30 @@ class Settings(BaseSettings):
         mode = str(v or "shadow").strip().lower()
         if mode not in ("off", "shadow", "on"):
             raise ValueError("MERIDIAN_RULE_TUNING must be off, shadow or on")
+        return mode
+
+    @field_validator("evidence_values", mode="before")
+    @classmethod
+    def _evidence_values_mode(cls, v: object) -> str:
+        mode = str(v or "masked").strip().lower()
+        if mode not in ("masked", "off"):
+            raise ValueError("MERIDIAN_EVIDENCE_VALUES must be masked or off")
+        return mode
+
+    @field_validator("evidence_cdpos_scope", mode="before")
+    @classmethod
+    def _evidence_cdpos_scope(cls, v: object) -> str:
+        mode = str(v or "all").strip().lower()
+        if mode not in ("all", "mapped"):
+            raise ValueError("MERIDIAN_EVIDENCE_CDPOS_SCOPE must be all or mapped")
+        return mode
+
+    @field_validator("blast_gate", mode="before")
+    @classmethod
+    def _blast_gate_mode(cls, v: object) -> str:
+        mode = str(v or "warn").strip().lower()
+        if mode not in ("off", "warn", "enforce"):
+            raise ValueError("MERIDIAN_BLAST_GATE must be off, warn or enforce")
         return mode
 
     def api_docs_enabled(self) -> bool:

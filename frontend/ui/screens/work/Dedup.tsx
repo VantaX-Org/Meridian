@@ -11,6 +11,9 @@ import { useCan } from "@/ui/screens/admin/common";
 import { ObjChip } from "./ObjChip";
 import { fieldText } from "./shared";
 import { splitKey } from "@/lib/v2/work";
+import { useEvidenceSystem } from "@/lib/v2/evidence";
+import { OpenDocuments } from "./OpenDocuments";
+import { HeldMerge } from "./MergeRequests";
 
 const STEPS = ["candidates", "preview", "merge", "done"] as const;
 
@@ -47,11 +50,17 @@ export function Dedup({ objectType, recordKey }: { objectType?: string; recordKe
   const [kept, setKept] = useState(false);
   const [handover, setHandover] = useState<MergeHandover | null>(null);
   const [askKeep, setAskKeep] = useState(false);
+  const [held, setHeld] = useState<{ id: string | null } | null>(null);
+  const systemId = useEvidenceSystem();
   const list = useQ(["dedup", objectType ?? "", recordKey ?? ""], () => (objectType && recordKey ? candidatesOf(objectType, recordKey) : getDedupCandidates()));
   const prev = useQ(["dedup-preview", cand?.id], () => previewDedup(cand as DedupCandidate), !!cand);
   const merge = useMutation({
     mutationFn: () => mergeDedup((cand as DedupCandidate).id, survivor, reason.trim()),
-    onSuccess: (r) => { setAsk(false); setDone(survivor); setHandover(r.handover ?? null); void refreshV2(qc); },
+    onSuccess: (r) => {
+      setAsk(false); void refreshV2(qc);
+      if (r.pending_approval) { setHeld({ id: r.request_id ?? null }); return; }
+      setDone(survivor); setHandover(r.handover ?? null);
+    },
     onError: (e) => { setAsk(false); toast(errorSentence(e, t("The merge did not work. Try again.")), "bad"); },
   });
   const keep = useMutation({
@@ -60,8 +69,8 @@ export function Dedup({ objectType, recordKey }: { objectType?: string; recordKe
     onError: (e) => { setAskKeep(false); toast(errorSentence(e, t("The decision was not saved. Try again.")), "bad"); },
   });
   const pick = (c: DedupCandidate) => { setCand(c); setSurvivor(c.record_key_a); setReason(suggestedReason(c)); };
-  const reset = () => { setCand(null); setSurvivor(""); setReason(""); setDone(null); setKept(false); setHandover(null); };
-  const step = done || kept ? 3 : !cand ? 0 : ask ? 2 : 1;
+  const reset = () => { setCand(null); setSurvivor(""); setReason(""); setDone(null); setKept(false); setHandover(null); setHeld(null); };
+  const step = done || kept || held ? 3 : !cand ? 0 : ask ? 2 : 1;
   const other = cand ? (survivor === cand.record_key_a ? cand.record_key_b : cand.record_key_a) : "";
   const rows = Object.entries(prev.data?.merge_preview ?? {});
   const changed = rows.filter(([, v]) => v.survivor !== (survivor === cand?.record_key_b ? v.b : v.a)).length;
@@ -72,7 +81,12 @@ export function Dedup({ objectType, recordKey }: { objectType?: string; recordKe
     <Card title={recordKey ? t("Duplicates of this record") : t("Duplicates")} sub={t("Pairs the cleaning engine found to be the same record. A merge keeps one record and folds the other into it.")}>
       <div className="mx-col">
         <Stepper label={t("Merge steps")} current={step} steps={STEPS.map((id) => ({ id, label: id === "candidates" ? t("Candidates") : id === "preview" ? t("Preview") : id === "merge" ? t("Merge") : t("Done") }))} />
-        {kept && cand ? (
+        {held ? (
+          <>
+            <HeldMerge requestId={held.id} />
+            <Button onClick={reset}>{t("Back to candidates")}</Button>
+          </>
+        ) : kept && cand ? (
           <>
             <p role="status">{t("Kept apart. {a} and {b} stay separate records and are not proposed as duplicates again.", { a: cand.record_key_a, b: cand.record_key_b })}</p>
             <Button onClick={reset}>{t("Back to candidates")}</Button>
@@ -109,6 +123,12 @@ export function Dedup({ objectType, recordKey }: { objectType?: string; recordKe
                 { key: "b", label: t("Record B"), render: ([, v]) => v.b },
                 { key: "s", label: t("After the merge"), render: ([, v]) => v.survivor },
               ]} />
+            {systemId ? (
+              <section className="mx-section" aria-label={t("Open documents of the record merged away")}>
+                <p className="mx-cap">{t("Open documents of {key}, the record merged away", { key: other })}</p>
+                <OpenDocuments key={other} source={{ kind: "record", systemId, module: cand.object_type, recordKey: other }} />
+              </section>
+            ) : null}
             <Field label={t("Record that survives")}>
               <Select value={survivor} onChange={(e) => setSurvivor(e.target.value)} options={[{ value: cand.record_key_a, label: t("A {key}", { key: cand.record_key_a }) }, { value: cand.record_key_b, label: t("B {key}", { key: cand.record_key_b }) }]} />
             </Field>

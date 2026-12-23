@@ -70,7 +70,7 @@ meridian/
 │   │   ├── tenant.py                ← JWT → tenant_id → Postgres RLS
 │   │   ├── licence.py               ← module entitlement enforcement
 │   │   └── cache.py                 ← Redis response caching decorator
-│   ├── routes/                      ← all API endpoints (163 route modules)
+│   ├── routes/                      ← all API endpoints (169 route modules)
 │   │   ├── connectivity.py          ← module-aware extraction, config sync, health
 │   │   ├── spro_config.py           ← SPRO configuration reader
 │   │   ├── config_impact.py         ← feature-level impact analysis
@@ -119,11 +119,11 @@ meridian/
 │   │   ├── run_health_check.py      ← connection health + check_all_systems
 │   │   ├── snapshots.py, ledger.py, decision_guard.py, replay.py  ← Phase 2 wave 1 (sealed snapshots, decision ledger, source guard, replay)
 │   │   └── ...                      ← cleaning, sync, PDF, notifications, etc.
-│   └── scheduler.py                 ← 40 beat tasks inc. health check every 30min
+│   └── scheduler.py                 ← 43 beat tasks inc. health check every 30min
 │
-├── db/                              ← SQLAlchemy schema + Alembic migrations (head 214)
+├── db/                              ← SQLAlchemy schema + Alembic migrations (head 220)
 │   ├── schema.py                    ← all models inc. ConfigImpactResult, ConfigSnapshot, SystemModuleMap
-│   ├── migrations/versions/         ← 182 migration files (head 214)
+│   ├── migrations/versions/         ← 188 migration files (head 220)
 │   └── seeds/config_impact_rules.yaml ← 53 feature impact rules
 │
 ├── llm/provider.py                  ← swappable LLM with request_timeout=120
@@ -138,7 +138,7 @@ meridian/
 ├── cloudflare/                      ← Meridian HQ + licence worker
 ├── scripts/                         ← deploy, update, backup, package, export
 ├── helm/                            ← Kubernetes Helm chart
-└── tests/                           ← 903 pytest files (Playwright specs live in frontend/e2e, 19 files)
+└── tests/                           ← 905 pytest files (Playwright specs live in frontend/e2e, 19 files)
 ```
 
 ---

@@ -120,6 +120,17 @@ def _mentions(*exprs: str) -> str:
     return f"EXISTS (SELECT 1 FROM unnest(CAST(:keys AS text[])) k WHERE strpos({hay}, k) > 0)"
 
 
+# object (vendor, customer, material) -> the key field whose value is the object_id of an evidence row
+_OBJECT_FIELD = "CASE {obj} WHEN 'vendor' THEN 'LIFNR' WHEN 'customer' THEN 'KUNNR' WHEN 'material' THEN 'MATNR' END"
+
+
+def _object_value(id_col: str, obj_col: str) -> str:
+    """The row's bare key value equals a ``FIELD=value`` part of a subject key whose FIELD is the row object's key."""
+    return ("EXISTS (SELECT 1 FROM unnest(CAST(:keys AS text[])) k, unnest(string_to_array(k, '|')) p "
+            f"WHERE split_part(p, '=', 2) = {id_col} AND split_part(p, '=', 1) = "
+            + _OBJECT_FIELD.format(obj=obj_col) + ")")
+
+
 def _has_sample(expr: str) -> str:
     return f"jsonb_exists_any({expr}, CAST(:keys AS text[]))"
 
@@ -209,6 +220,16 @@ TARGETS: tuple[Target, ...] = (
            set=_drop_samples("affected_records", "sample_keys"),
            export="id, type, category, severity, status, title, created_at"),
     Target("exception_comments", also=_mentions("text")),
+    # Process evidence (Wave 3, docs/phase2/W3-process-spec.md 4). Totals and dormant candidates are keyed by the bare
+    # key value of one master record (object says which field); an assessment of a record, a merge request and the
+    # sample keys of a fix-after-create pattern carry full record keys.
+    Target("open_document_totals", also=_object_value("object_id", "object")),
+    Target("dormant_candidates", also=_object_value("object_id", "object")),
+    Target("blast_assessments", also="subject_kind = 'record' AND subject_id = ANY(CAST(:keys AS text[]))"),
+    Target("merge_requests", ("survivor_key", "merged_key"), action="scrub",
+           set="survivor_key = :erased, merged_key = :erased, overrides = CAST('{}' AS jsonb), reason = NULL"),
+    Target("fix_after_create_patterns", arrays=("sample_keys",), action="scrub",
+           set="sample_keys = ARRAY(SELECT x FROM unnest(sample_keys) x WHERE x <> ALL(CAST(:keys AS text[])))"),
     Target("audit_log", action="scrub", full_key_only=True, set="before_json = NULL, after_json = NULL"),
 )
 

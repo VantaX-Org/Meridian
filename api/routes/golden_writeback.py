@@ -17,7 +17,10 @@ import json
 import logging
 import uuid
 
+from typing import Optional
+
 from fastapi import APIRouter, Depends, HTTPException, Request
+from pydantic import BaseModel, Field
 from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -37,6 +40,31 @@ def _uuid_or_404(value: str, what: str) -> str:
         return str(uuid.UUID(str(value)))
     except ValueError:
         raise HTTPException(status_code=404, detail=f"{what} not found") from None
+
+
+class ApproveBody(BaseModel):
+    confirm_open_documents: bool = Field(False, description="Under MERIDIAN_BLAST_GATE=enforce: the approver has read the "
+                                         "open documents of this record (or that they could not be checked).")
+
+
+def _blast_out(a: Optional[dict]) -> Optional[dict]:
+    if not a:
+        return None
+    return {"level": a["level"], "second_approver_required": bool(a.get("second_approver_required")),
+            "risks": [{k: r.get(k) for k in ("code", "level", "records", "documents", "by_currency")} for r in a["risks"]],
+            "kinds": a["kinds"], "evidence": a.get("evidence")}
+
+
+async def _assess(db: AsyncSession, tid: str, rec: dict, request_id: str, targets: list, actor: str) -> Optional[dict]:
+    """The open-document assessment of a simulated write-back (subject golden_writeback), None when the gate is off."""
+    from api.services import blast
+
+    if blast.gate() == "off":
+        return None
+    changes = gw.blast_changes(rec["domain"], rec["sap_object_key"], targets or [])
+    sha = blast.sha256_of(changes)
+    return await db.run_sync(lambda s: blast.assess(s, tid, "golden_writeback", request_id, changes,
+                                                    content_sha256=sha, actor=actor))
 
 
 async def _record(db: AsyncSession, tenant_id: str, record_id: str) -> dict:
@@ -162,11 +190,33 @@ async def submit_writeback_request(
         {"t": tid, "r": record_id, "d": rec["domain"]})
     await gw.audit(db, tid, user, "golden_writeback.submitted", request_id, {"master_record_id": record_id},
                    request.url.path)
+    a = await _assess(db, tid, rec, request_id, row[6], user)
     await db.commit()
     row = (await db.execute(text(
         f"SELECT {gw.REQUEST_COLUMNS} FROM golden_writeback_requests WHERE id = :id AND tenant_id = :t"),
         {"id": request_id, "t": tid})).fetchone()
-    return gw.request_out(row)
+    return {**gw.request_out(row), "blast": _blast_out(a)}
+
+
+async def blast_confirm_gate(db: AsyncSession, tid: str, record_id: str, actor: str, confirmed: bool) -> None:
+    """Under MERIDIAN_BLAST_GATE=enforce a pending write-back of a record with open documents (or documents that could
+    not be checked) needs ``confirmed``; 409 with the assessment otherwise. Every approval path (this route and the
+    stewardship inbox) goes through here."""
+    from api.services import blast
+
+    if blast.gate() != "enforce" or confirmed:
+        return
+    rec = await _record(db, tid, record_id)
+    pend = (await db.execute(text(
+        "SELECT id, targets FROM golden_writeback_requests WHERE tenant_id = :t AND master_record_id = :r "
+        "AND status = 'pending_approval'"), {"t": tid, "r": record_id})).fetchone()
+    if pend:
+        a = await _assess(db, tid, rec, str(pend[0]), pend[1], actor)
+        await db.commit()
+        if a and a["level"] in ("second_approver", "unknown"):
+            raise HTTPException(status_code=409, detail={
+                "detail": "Open documents were found (or could not be checked) for this record. Read them, then "
+                          "approve again with confirm_open_documents.", "blast": _blast_out(a)})
 
 
 async def _decide(record_id: str, action: str, request: Request, db: AsyncSession, tenant: Tenant) -> dict:
@@ -191,11 +241,15 @@ async def _decide(record_id: str, action: str, request: Request, db: AsyncSessio
 async def approve_writeback_request(
     record_id: str,
     request: Request,
+    body: Optional[ApproveBody] = None,
     role: str = Depends(require_permission("approve", scope=scope_from_path)),
     db: AsyncSession = Depends(get_db),
     tenant: Tenant = Depends(get_tenant),
 ) -> dict:
-    """Second person approves: the worker then writes the approved changes to SAP."""
+    """Second person approves: the worker then writes the approved changes to SAP. Under MERIDIAN_BLAST_GATE=enforce a
+    record with open documents (or documents that could not be checked) needs ``confirm_open_documents``."""
+    await blast_confirm_gate(db, str(tenant.id), record_id, _require_user(request),
+                             bool(body and body.confirm_open_documents))
     return await _decide(record_id, "approve", request, db, tenant)
 
 

@@ -3,10 +3,11 @@
 import { useQuery } from "@tanstack/react-query";
 import { fixed } from "@/lib/v2/format";
 import { useFixture } from "@/lib/api/v2/fixture";
-import { getLearnedReview, type DdicAnchor, type OutOfDictionary } from "@/lib/api/v2/object";
+import { getLearnedReview, type DdicAnchor, type OutOfDictionary, type SourceFixEvidence } from "@/lib/api/v2/object";
 import { t } from "@/lib/v2/i18n";
 import { Card, EmptyState, ErrorState, FieldChip, Sheet, Skeleton, StatTile } from "@/ui/kit";
 import { compactCount, pct } from "./format";
+import { SourceFixes } from "./SourceFixes";
 
 const anchorText = (a: DdicAnchor) => (a.known ? a.description : t("Not in the data dictionary"));
 
@@ -47,6 +48,7 @@ function Body({ target }: { target: { id: string; module: string } }) {
         <StatTile label={t("Rows backing it")} value={compactCount(p.support_rows ?? 0)} note={t("Rows where the pattern holds")} />
         <StatTile label={t("Rows breaking it")} value={compactCount(p.violations ?? 0)} note={t("Rows that go against it")} />
       </dl>
+      {p.source === "source_fixes" ? <SourceFixes evidence={p.evidence as SourceFixEvidence | null | undefined} /> : null}
       {p.lift.lift == null && p.lift.reason ? <p>{p.lift.reason}</p> : null}
       {p.determinant_anchor ? <p><FieldChip code={p.determinant_anchor.column} description={anchorText(p.determinant_anchor)} /></p> : null}
       <Dictionary label={p.field} o={p.out_of_dictionary} />
