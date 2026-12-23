@@ -3,9 +3,12 @@
 import { useQuery } from "@tanstack/react-query";
 import { fixed } from "@/lib/v2/format";
 import { useFixture } from "@/lib/api/v2/fixture";
-import { getLearnedReview, type DdicAnchor, type OutOfDictionary, type SourceFixEvidence } from "@/lib/api/v2/object";
+import { getLearnedReview, type ProposalReview, type DdicAnchor, type OutOfDictionary, type SourceFixEvidence } from "@/lib/api/v2/object";
 import { t } from "@/lib/v2/i18n";
-import { Card, EmptyState, ErrorState, FieldChip, Sheet, Skeleton, StatTile } from "@/ui/kit";
+import { Badge, Button, Card, EmptyState, ErrorState, FieldChip, Sheet, Skeleton, StatTile, useSheet } from "@/ui/kit";
+import type { GateStatus } from "@/lib/api/v2/rule-gate";
+import { gateTone, gateWord } from "./gateText";
+import { GateCell } from "./GateChip";
 import { compactCount, pct } from "./format";
 import { SourceFixes } from "./SourceFixes";
 
@@ -32,6 +35,23 @@ export function LearnedReview({ target, onClose }: { target: { id: string; modul
   );
 }
 
+/** The Precision block: the sample review's figures, or the way to start one. Hidden when the server sends no `precision` key. */
+function Precision({ p, id }: { p: ProposalReview["precision"]; id: string }) {
+  const sheet = useSheet();
+  if (p === undefined) return null;
+  const st = p?.status as GateStatus | undefined;
+  return (
+    <div>
+      <h3 className="mx-card-t">{t("Precision")}</h3>
+      {p ? (
+        <p><Badge tone={gateTone(st)}>{gateWord({ status: st as GateStatus, sample_size: p.sample_size, open: Math.max(0, p.sample_size - p.correct - p.wrong) })}</Badge>{" "}
+          {p.precision === null ? t("No estimate yet.") : t("{p}% precise, at least {low}% at 95% confidence, {n} records judged", { p: Math.round(p.precision * 100), low: Math.round((p.precision_low ?? 0) * 100), n: p.correct + p.wrong })}</p>
+      ) : <p className="mx-muted">{t("No sample of the records this rule would flag has been judged.")}</p>}
+      {p ? <Button variant="secondary" onClick={() => sheet.open("rule-gate-review", { id: p.review_id })}>{t("Review a sample")}</Button> : <GateCell review={null} source="learned" sourceRef={id} />}
+    </div>
+  );
+}
+
 function Body({ target }: { target: { id: string; module: string } }) {
   const fx = useFixture();
   const q = useQuery({ queryKey: ["rules", "learned-review", fx, target.module], queryFn: () => getLearnedReview(target.module) });
@@ -53,6 +73,7 @@ function Body({ target }: { target: { id: string; module: string } }) {
       {p.determinant_anchor ? <p><FieldChip code={p.determinant_anchor.column} description={anchorText(p.determinant_anchor)} /></p> : null}
       <Dictionary label={p.field} o={p.out_of_dictionary} />
       <Dictionary label={p.determinant ?? ""} o={p.determinant_out_of_dictionary} />
+      <Precision p={p.precision} id={p.id} />
       {p.redundant ? <p>{t("The dictionary already enforces this: {why}", { why: p.redundant_reason })}</p> : null}
     </Card>
   );

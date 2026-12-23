@@ -111,6 +111,14 @@ Before and after each mock, four questions are answered where they are asked.
 | 7.7 | Load lead | `/load/runs/{id}`, tab **Load files** | Column **Evidence**, **Verify now**, **Download** | Each check of the pack; a failed check is named and nothing else is shown as trusted |
 | 7.8 | Admin | `/admin/signin` | **Signing key**, **Rotate** | The fingerprint to record outside the system; older packs still verify |
 
+## Rules for the wave
+
+| Step | Who | Where | What happens |
+|---|---|---|---|
+| W.1 | Lead | Administration, **Rule packs** | Load the rule pack of the earlier wave or of a sister tenant. Dry run first: the check lists what would be added, changed or left alone. Choose the sections to take. |
+| W.2 | Lead | Rules, **Regions and countries** | Give a country its own severity or switch a rule off for it. Layers are off by default; the page says so. |
+| W.3 | Steward | Object page, **Found in text** | Values found in descriptions show the marked place in the source text. Accept the ready ones, correct or refuse the rest. Aletheia reading is off by default and runs on your own network only. |
+
 ## Hand-offs at a glance
 
 | From | To | What | How they hear today |
@@ -118,3 +126,4 @@ Before and after each mock, four questions are answered where they are asked.
 | Lead | Stewards | Objects to clear | Assignment notice and digest, once rows are assigned |
 | Lead | Owners (signers) | Sign the certificate | Not notified by the product; a comment mention or an email |
 | Lead | Steering committee | Go or no-go | Share link or board pack |
+| Lead | Another tenant | A rule pack | The file and its key id, outside Meridian |

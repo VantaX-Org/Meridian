@@ -9,6 +9,7 @@ import { t } from "@/lib/v2/i18n";
 import { useFixture, withFixture } from "@/lib/api/v2/fixture";
 import { Button, Card, Confirm, EmptyState, ErrorState, Field, Input, Select, Skeleton, Stepper, Toggle, useToast } from "@/ui/kit";
 import { refreshV2 } from "./common";
+import { RecordTerms } from "./RecordTerms";
 import { roleReason, useCan } from "@/lib/permissions";
 
 const DIMS = ["completeness", "accuracy", "consistency", "timeliness", "uniqueness", "validity"] as const;
@@ -141,6 +142,7 @@ export function ContractEditor({ c }: { c: Contract }) {
   return (
     <Card title={t("Edit contract")} sub={open ? undefined : t("Only a draft or a contract waiting for approval can be edited. Create a new version to change this one.")}>
       {open ? <EditForm key={`${c.id}:${c.version}:${c.status}:${c.name}`} c={c} /> : null}
+      {open ? <RecordTerms key={`rt:${c.id}:${c.version}`} c={c} /> : null}
     </Card>
   );
 }

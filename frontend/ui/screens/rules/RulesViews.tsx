@@ -12,11 +12,16 @@ import { deleteDraft } from "@/lib/api/v2/rulelib";
 import { approveProposedRule, rejectProposedRule } from "@/lib/api/v2/match-rules";
 import { approveFix, rejectFix } from "@/lib/api/v2/fix-drafts";
 import { applyPolicyPack, clearPolicyGate, setPolicyGate, unapplyPolicyPack, type PolicyClass, type PolicySeverity } from "@/lib/api/v2/step10";
-import { ActionMenu, Button, Card, Chip, Confirm, DataTable, EmptyState, ErrorState, Field, FieldChip, Select, SeverityPill, Skeleton, StatTile, YamlView, type Column } from "@/ui/kit";
+import { ActionMenu, Button, Card, Chip, Confirm, DataTable, EmptyState, ErrorState, Field, FieldChip, Select, SeverityPill, Skeleton, StatTile, YamlView, useSheet, type Column } from "@/ui/kit";
 import type { Severity } from "@/ui/kit/SeverityStrip";
 import { compactCount, pct, sevLabel } from "./format";
 import { DraftReview } from "./DraftReview";
 import { LearnedReview } from "./LearnedReview";
+import { GateCell } from "./GateChip";
+import { OverridesCard } from "./RuleW5Cards";
+import { useGate } from "./gateQueries";
+import { TIP_REVIEW_FIRST } from "./gateText";
+import { reviewOf409 } from "@/lib/api/v2/rule-gate";
 import { useCan } from "@/ui/screens/admin/common";
 import { useAccuracy, useAct, useAllDrafts, useCoverage, useFixCoverage, useFixDrafts, useLearnedAll, usePacks, useProposed, useRuleCoverageMatrix, useRuleHitHistory, useRuleNames, useScenarios } from "./queries";
 import { DIMENSIONS } from "@/lib/api/v2/types";
@@ -47,7 +52,16 @@ export function DraftsView() {
     const r = await dryRunDraft(d);
     setResult((x) => ({ ...x, [d.id]: r.evaluated ? t("{n} of {m} records fail", { n: compactCount(r.hits), m: compactCount(r.population) }) : r.reason }));
   }, () => t("Dry run done"));
-  const pub = useAct((id: string) => publishDraft(id), () => t("Rule published"));
+  const gate = useGate();
+  const sheet = useSheet();
+  const pub = useAct(async (id: string) => {
+    try { return await publishDraft(id); } catch (e) {
+      const r = reviewOf409(e);
+      if (r) { sheet.open("rule-gate-review", { id: r.id }); throw new Error(TIP_REVIEW_FIRST()); }
+      if ((e as { response?: { data?: { detail?: unknown } } })?.response?.data?.detail === "intent_check_required") throw new Error(t("Check the meaning of the rule first"));
+      throw e;
+    }
+  }, () => t("Rule published"));
   const del = useAct((id: string) => deleteDraft(id), () => t("Draft deleted"));
   const author = useCan()("manage_rules");
   const rows = q.data ?? [];
@@ -57,12 +71,13 @@ export function DraftsView() {
     { key: "field", label: t("Field"), render: (d) => (d.proposed_rule.field ? field(d.proposed_rule.field) : "") },
     { key: "sev", label: t("Severity"), render: (d) => sev(d.proposed_rule.severity) },
     { key: "res", label: t("Dry run"), render: (d) => result[d.id] ?? "" },
+    ...(gate.available ? [{ key: "gate", label: t("Sample review"), render: (d: RuleDraft) => <GateCell review={gate.find("authored", d.id)} source="authored" sourceRef={d.id} /> }] : []),
     { key: "act", label: t("Actions"), render: (d) => (
       <span className="mx-rules-row">
         <Button variant="ghost" onClick={() => setShown(shown === d.id ? null : d.id)}>{t("Show rule")}</Button>
         <Button variant="ghost" onClick={() => setReview(d)}>{t("Review")}</Button>
         <Button variant="ghost" disabled={!author || dry.isPending} title={dry.isPending ? t("Wait for the last action to finish.") : !author ? roleReason("manage_rules") : undefined} onClick={() => dry.mutate(d)}>{t("Try it on the data")}</Button>
-        <Button variant="secondary" disabled={!author || pub.isPending} title={pub.isPending ? t("Wait for the last action to finish.") : !author ? roleReason("manage_rules") : undefined} onClick={() => pub.mutate(d.id)}>{t("Publish")}</Button>
+        <Button variant="secondary" disabled={!author || pub.isPending || gate.blocks(gate.find("authored", d.id))} title={pub.isPending ? t("Wait for the last action to finish.") : !author ? roleReason("manage_rules") : gate.blocks(gate.find("authored", d.id)) ? TIP_REVIEW_FIRST() : undefined} onClick={() => pub.mutate(d.id)}>{t("Publish")}</Button>
         <ActionMenu label={t("More actions")} items={[{ id: "del", label: t("Delete"), danger: true, disabled: !author || del.isPending, title: del.isPending ? t("Wait for the last action to finish.") : !author ? roleReason("manage_rules") : undefined, onClick: () => setGone(d) }]} />
       </span>
     ) },
@@ -90,7 +105,15 @@ export function DraftsView() {
 export function LearnedView({ modules }: { modules: string[] }) {
   const results = useLearnedAll(modules);
   const prop = useProposed();
-  const ok = useAct((a: { id: string; s: "high" | "medium" }) => approveLearned(a.id, a.s), () => t("Learned rule approved"));
+  const gate = useGate();
+  const sheet = useSheet();
+  const ok = useAct(async (a: { id: string; s: "high" | "medium" }) => {
+    try { return await approveLearned(a.id, a.s); } catch (e) {
+      const r = reviewOf409(e);
+      if (r) { sheet.open("rule-gate-review", { id: r.id }); throw new Error(TIP_REVIEW_FIRST()); }
+      throw e;
+    }
+  }, () => t("Learned rule approved"));
   const no = useAct((id: string) => rejectLearned(id), () => t("Learned rule rejected"));
   const mine = useAct(() => mineFixes(), () => t("Stewards' fixes mined. New rules wait for review."));
   const can = useCan();
@@ -109,10 +132,11 @@ export function LearnedView({ modules }: { modules: string[] }) {
     { key: "conf", label: t("Confidence"), render: (p) => pct(p.confidence), sort: (p) => p.confidence, align: "end" },
     { key: "sup", label: t("Rows backing it"), render: (p) => compactCount(p.support_rows), sort: (p) => p.support_rows, align: "end" },
     { key: "vio", label: t("Rows breaking it"), render: (p) => compactCount(p.violations), sort: (p) => p.violations, align: "end" },
+    ...(gate.available ? [{ key: "gate", label: t("Sample review"), render: (p: (typeof rows)[number]) => <GateCell review={gate.find("learned", p.id)} source="learned" sourceRef={p.id} /> }] : []),
     { key: "act", label: t("Actions"), render: (p) => (
       <span className="mx-rules-row">
         <Button variant="ghost" onClick={() => setRev({ id: p.id, module: p.module })}>{t("Review")}</Button>
-        <Button variant="secondary" disabled={!canLearn || ok.isPending} title={ok.isPending ? t("Wait for the last action to finish.") : !canLearn ? roleReason("review_ai_rules") : undefined} onClick={() => ok.mutate({ id: p.id, s: "medium" })}>{t("Approve as a rule")}</Button>
+        <Button variant="secondary" disabled={!canLearn || ok.isPending || gate.blocks(gate.find("learned", p.id))} title={ok.isPending ? t("Wait for the last action to finish.") : !canLearn ? roleReason("review_ai_rules") : gate.blocks(gate.find("learned", p.id)) ? TIP_REVIEW_FIRST() : undefined} onClick={() => ok.mutate({ id: p.id, s: "medium" })}>{t("Approve as a rule")}</Button>
         <Button variant="ghost" disabled={!(canLearn || canMine) || no.isPending} title={no.isPending ? t("Wait for the last action to finish.") : !(canLearn || canMine) ? roleReason("review_ai_rules") : undefined} onClick={() => no.mutate(p.id)}>{t("Reject")}</Button>
       </span>
     ) },
@@ -249,6 +273,7 @@ export function CoverageView({ modules }: { modules: string[] }) {
   return (
     <div className="mx-col">
       <CoverageMatrixCard />
+      <OverridesCard />
       <HitHistoryCard modules={modules} />
       <Card title={t("Coverage by object")} sub={t("Rules per object and how many have never run")}>
         {cov.some((c) => c.isLoading) && !covRows.length ? <Skeleton lines={5} label={t("Loading")} /> : (

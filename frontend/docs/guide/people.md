@@ -77,3 +77,7 @@ Comments with an `@` mention of you count as unread mentions until you open them
 - **"Reassigning needs the assign permission, which your role does not hold."** Ask your lead.
 - **A deputy cannot approve**: the deputy needs the approve permission themselves, and cannot approve a batch they built.
 - **You hear about too much or too little**: Preferences, What you hear about, and per object or rule the **Watch** button.
+
+## Changed records on a contract
+
+When a contract has record rules, the contract page lists the records that changed in the last delta extraction and break one of them. Each row names the record, the rule, and who changed it (user and transaction, or "Changed in SAP, no change document" when SAP has no change document). The tiles count what is open, what is new since the last extraction and what no longer breaks a rule. Select rows and choose **Waive** to set them aside; a reason is required and is kept with the record. Edit the rules under **Rules for each changed record**: a field must be filled, must be one of a list, or must match a format, with optional limits on the share of changed and deleted records and a switch for schema changes. The list hides when the server has no record contracts.

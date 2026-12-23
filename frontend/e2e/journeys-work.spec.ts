@@ -374,3 +374,13 @@ test("queues: judge one record a real issue and one not an issue", async ({ page
   await expect(toast(page, "good")).toBeVisible();
   expect(errs).toEqual([]);
 });
+
+test("rules: judge one sampled record and finish the sample review", async ({ page }) => {
+  const errs = await go(page, "/rules?view=learned");
+  await page.getByRole("button", { name: /Review a sample|Open the sample review/ }).first().click();
+  const sheet = page.getByRole("dialog");
+  await expect(sheet.getByText("Right to flag").first()).toBeVisible(NAV);
+  await sheet.getByRole("button", { name: /Right to flag/ }).first().click();
+  await expect(sheet.getByText("Records with an answer")).toBeVisible(NAV);
+  expect(errs).toEqual([]);
+});

@@ -127,6 +127,17 @@ Some records are queued only to teach a rule, and a normalisation proposal is ap
 | 6.4 | Steward | `/mdm/glossary` | **Words**, a proposed word or **Description standards**, a draft | The proposal with its support and how many descriptions it would change |
 | 6.5 | Owner | same | Approve the proposal | Someone other than the author approves; the cleaning queue then shows the grouped changes under "Description standard: name" |
 
+## 7. Changed records and a rule sample
+
+Two checks sit beside the main path. Both are optional and hide when your server does not offer them.
+
+| Step | Who | Where | What happens |
+|---|---|---|---|
+| 7.1 | Steward | Contract page, **Changed records** | After a delta extraction, the records that changed since the last run and break a contract rule are listed with who changed them (user and transaction, or "Changed in SAP, no change document"). |
+| 7.2 | Steward | same, **Waive** | Select records, choose **Waive**, write a reason. The reason is kept with the record. A waive without a reason is refused. |
+| 7.3 | Steward | Rules, **Learned** or **Drafts** | A rule that waits for a **Sample review** cannot be switched on. Open the review, judge each sampled record (Right to flag, Should not be flagged, Cannot tell), then **Finish review**. |
+| 7.4 | Steward | Clean board | The chip **Attributes to review** counts values found in descriptions that need a person. |
+
 ## Hand-offs at a glance
 
 | From | To | What | How they hear today |
@@ -137,3 +148,4 @@ Some records are queued only to teach a rule, and a normalisation proposal is ap
 | Owner | Steward | Sent back, with a reason | Nothing; the steward finds it in the batch inspector |
 | Owner | SAP load team | A load file | Outside Meridian |
 | Next run | Steward, owner | Fixed or back to To fix | Ledger counts; run compare; no notice per batch |
+| Steward | Owner | A rule passed its sample review | Rules list shows the status; no notice |

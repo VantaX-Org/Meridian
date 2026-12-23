@@ -1,5 +1,6 @@
 "use client";
 
+import { ChangedRecordsLine } from "@/ui/screens/people/ContractRecords";
 import { useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useFixture } from "@/lib/api/v2/fixture";
@@ -203,6 +204,7 @@ export function Extract() {
     <div className="mx-col">
       <ActivePulls />
       <Latest />
+      <ChangedRecordsLine />
       <Schedules />
       <Objects />
       <History />

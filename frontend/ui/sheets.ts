@@ -12,6 +12,9 @@ import { OpenDocumentsSheet, workSheets } from "./screens/work/sheets";
 import { DormantSheet } from "./screens/work/Dormant";
 import { TermWordSheet } from "./screens/mdm/catalogue/Wording";
 import { TemplateSheet } from "./screens/mdm/catalogue/TemplateSheet";
+import { GateReviewSheet } from "./screens/rules/GateReview";
+import { AttributeReviewSheet } from "./screens/object-tabs/AttributeReview";
+import { LayerEntrySheet } from "./screens/rules/RuleW5Cards";
 import { OverrideSheet, RuleSheet2, ScenarioSheet } from "./screens/load/KeySheets";
 
 /** The sheets any screen can open with useSheet().open(id, arg). Add one entry per sheet; keep its body in the screen's own folder. */
@@ -42,6 +45,10 @@ export const SHEETS: Record<string, SheetDef> = {
   // phase 2 wave 3
   "open-documents": { get label() { return t("Open documents"); }, render: (a) => createElement(OpenDocumentsSheet, { arg: a as Parameters<typeof OpenDocumentsSheet>[0]["arg"] }) },
   "dormant-records": { get label() { return t("Dormant records"); }, render: (a) => createElement(DormantSheet, { arg: a as Parameters<typeof DormantSheet>[0]["arg"] }) },
+  // phase 2 wave 5
+  "rule-gate-review": { get label() { return t("Sample review"); }, render: (a) => createElement(GateReviewSheet, { arg: a as { id: string } }) },
+  "attribute-review": { get label() { return t("Attributes found in text"); }, render: (a) => createElement(AttributeReviewSheet, { arg: a as { module: string; runId: string } }) },
+  "rule-layer-edit": { get label() { return t("Rule layer"); }, render: (a) => createElement(LayerEntrySheet, { arg: a as Parameters<typeof LayerEntrySheet>[0]["arg"] }) },
   // batch 4
   ...workSheets,
 };

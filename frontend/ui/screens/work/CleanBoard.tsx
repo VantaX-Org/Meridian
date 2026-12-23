@@ -1,5 +1,6 @@
 "use client";
 
+import { AttrCountChip } from "@/ui/screens/object-tabs/AttributesCard";
 /**
  * The top of the Clean route: one clean cycle of one object, from the pull to the new score. Every figure is read from
  * an existing endpoint; where none exists the section says so or leaves the figure out (see the report of this change).
@@ -151,6 +152,7 @@ export function CleanBoard({ module: initial, onReview }: { module?: string | nu
   const switcher = (
     <div className="mx-chips" role="group" aria-label={t("Object")}>
       {objects.map((o) => <Chip key={o.module} selected={o.module === mod} onClick={() => { setChosen(o.module); setFile(null); setChk(null); setApplied(false); }}>{o.label}</Chip>)}
+      <AttrCountChip module={mod} />
     </div>
   );
 

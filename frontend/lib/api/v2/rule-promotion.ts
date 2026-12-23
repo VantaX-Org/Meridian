@@ -46,6 +46,8 @@ export interface PromotionRule {
   populated_pct: number | null;
   sample_keys: string[];
   promoted: boolean;
+  /** The sample review of the rule (Wave 5). Absent on a server from before it. */
+  gate?: { review_id: string; status: string; precision: number | null; precision_low: number | null; sample_size: number } | null;
 }
 
 export interface PromotionDrift {
@@ -71,7 +73,7 @@ export interface PromotionPreview {
 
 export const getPromotionModules = (): Promise<{ modules: PromotionModule[] }> => v2Get("/rule-promotion/modules");
 export const getPromotionPreview = (module: string): Promise<PromotionPreview> => v2Get("/rule-promotion/preview", { module });
-export const applyPromotion = (module: string): Promise<{ enabled: string[] }> => v2Send("POST", "/rule-promotion/apply", { module });
+export const applyPromotion = (module: string): Promise<{ enabled: string[]; needs_review?: string[] }> => v2Send("POST", "/rule-promotion/apply", { module });
 export const promoteAnyway = (module: string, ruleIds: string[], reason: string): Promise<{ enabled: string[] }> =>
   v2Send("POST", "/rule-promotion/promote-anyway", { module, rule_ids: ruleIds, reason });
 export const revertPromotion = (module: string, ruleIds?: string[]): Promise<{ reverted: string[] }> =>

@@ -107,3 +107,7 @@ Then start again from step 1 for the objects that still need work.
 - **The Records tab says the ledger could not be loaded**: open Work from the link under the message; the ledger reads the latest run of each object.
 - **Low confidence**: fewer than 70% of the rules attempted produced a result. The receipt row **Coverage** shows which dimension is short. SAP Basis can widen the extraction.
 - **A figure looks wrong**: open its **i**. If the arithmetic there does not match, copy the diagnostics from help and send them to your administrator.
+
+## Found in text
+
+Material pages show **Found in text**: values the descriptions hold for characteristics and fields, with the marked place in the source text. Each value is **Ready to accept**, **Disagrees with SAP**, **Two values found** or **Unit not known**. Accept it, or correct it (the value and the unit are asked for). The Fixes tab shows how many are ready and opens the review. If the classification tables are not in the extraction, the page names the missing tables. The reader runs only on your own network; when Aletheia is off, only the built-in parser is used and no text leaves your network.
