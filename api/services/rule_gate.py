@@ -290,10 +290,10 @@ def open_review(session, tenant_id: str, cand: Candidate, actor: Any = None, int
             "UPDATE rule_gate_reviews SET status = 'sampling', reason = NULL, correct = 0, wrong = 0, unsure = 0, "
             "\"precision\" = NULL, precision_low = NULL, closed_at = NULL, closed_by = NULL, closed_by_label = NULL, "
             "thresholds = CAST(:th AS jsonb), created_by = CAST(:u AS uuid), created_by_label = :l, "
-            "rule_id = COALESCE(rule_id, :rid), intent_id = COALESCE(CAST(:in AS uuid), intent_id) "
+            "rule_id = COALESCE(rule_id, :rid), intent_id = COALESCE(CAST(:iid AS uuid), intent_id) "
             "WHERE id = CAST(:i AS uuid)"),
             {"th": json.dumps({"prior": prior} if prior else {}), "u": uid, "l": label, "rid": cand.rule_id,
-             "in": intent_id, "i": rid})
+             "iid": intent_id, "i": rid})
     session.execute(text("UPDATE rule_gate_reviews SET sample_seed = :s WHERE id = CAST(:i AS uuid)"),
                     {"s": format(seed_of(rid), "016x"), "i": rid})
     _queue("workers.tasks.rule_gate.draw_sample", tenant_id, rid)

@@ -14,6 +14,12 @@ from sqlalchemy import text
 
 pytestmark = pytest.mark.skipif(not os.environ.get("MERIDIAN_TEST_DB_URL"), reason="MERIDIAN_TEST_DB_URL not set")
 
+@pytest.fixture(autouse=True)
+def _gate_off(monkeypatch):
+    """These tests are about the approval flow itself; the precision gate has its own (tests/test_rule_gate_pg.py)."""
+    monkeypatch.setattr("api.services.rule_gate.mode", lambda: "off")
+
+
 _ROLE = "meridian_learned_app"
 _ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 

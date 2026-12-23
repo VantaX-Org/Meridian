@@ -304,7 +304,7 @@ def paraphrase(rule: dict, dictionary) -> dict:
     except Exception:  # noqa: BLE001 - a rule the engine cannot read has no exclusions to name
         labels = []
     if labels:
-        parts.append({"kind": "population", "text": "Not judged: records " + "; records ".join(labels) + "."})
+        parts.append({"kind": "population", "text": "Not judged (SAP-standard exclusions): " + "; ".join(labels) + "."})
     return {"text": " ".join(p["text"] for p in parts), "complete": complete, "parts": parts}
 
 
