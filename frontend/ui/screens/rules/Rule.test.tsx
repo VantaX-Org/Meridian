@@ -7,6 +7,8 @@ vi.mock("next/navigation", async () => (await import("@/ui/testing/nav-store")).
 
 const s = vi.hoisted(() => ({ scope: {} as Record<string, unknown>, refetch: vi.fn() }));
 vi.mock("@/lib/v2/object-queries", () => ({ useRuleScope: () => s.scope, useRuleHistory: () => ({ data: [] }) }));
+vi.mock("./Advisory", () => ({ useAdvisorySet: () => new Set<string>(), AdvisoryChip: () => <span>Advisory</span> }));
+vi.mock("./RulePrecisionCard", () => ({ AdvisoryBanner: () => null, RulePrecisionCard: () => null }));
 vi.mock("./RuleBoard", () => ({ RuleBoard: () => <p>board</p> }));
 vi.mock("./RuleFix", () => ({ RuleFix: () => <p>fix tab</p> }));
 vi.mock("./RuleProve", () => ({ ProveTab: () => <p>prove tab</p> }));

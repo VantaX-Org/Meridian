@@ -5,7 +5,7 @@ import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   decideMappingRules, decideOverrides, getCollisions, getForecastRun, getMappingRules, getOverrides, getSegments,
-  type Collision, type CollisionClass, type KeyObjectId, type MappingRule, type Override, type RangeRow, type Run, type Scenario, type SegmentRow, type Validation,
+  type Collision, type CollisionClass, type KeyObjectId, type MappingRule, type Override, type RangeRow, type Scenario, type SegmentRow, type Validation,
 } from "@/lib/api/v2/key-forecast";
 import { errorSentence } from "@/lib/api/v2/client";
 import { roleReason, useCan } from "@/lib/permissions";

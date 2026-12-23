@@ -8,7 +8,7 @@ import { useRuleScope } from "@/lib/v2/object-queries";
 import { setRuleEnabled } from "@/lib/api/v2/rulelib";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { getPrecisionPolicy, putPrecisionPolicy } from "@/lib/api/v2/rule-precision";
+import { getPrecisionPolicy, putPrecisionPolicy, type PolicyBody } from "@/lib/api/v2/rule-precision";
 import { errorSentence } from "@/lib/api/v2/client";
 import { roleReason, useCan } from "@/lib/permissions";
 import { Button, ErrorState, Field, FieldChip, Input, SeverityPill, Skeleton, StatTile, Toggle, useSheet, useToast } from "@/ui/kit";
@@ -69,6 +69,11 @@ export function PolicySheet() {
   const cur = useQuery({ queryKey: ["v2", "precision-policy", useFixture()], queryFn: getPrecisionPolicy });
   const p = cur.data;
   const [v, setV] = useState<Record<string, string> | null>(null);
+  const save = useMutation({
+    mutationFn: (b: PolicyBody) => putPrecisionPolicy(b),
+    onSuccess: () => { void qc.invalidateQueries({ queryKey: ["v2"] }); toast(t("The precision floor is agreed."), "good"); sheet.close(); },
+    onError: (e) => toast(errorSentence(e, t("The change was not saved.")), "bad"),
+  });
   if (cur.isPending) return <Skeleton lines={5} label={t("Loading the policy")} />;
   if (cur.isError || !p) return <ErrorState heading={t("The policy could not be loaded")} retryLabel={t("Try again")} onRetry={() => void cur.refetch()} />;
   const form = v ?? { floor: String(Math.round((p.floor ?? p.suggested_floor) * 100)), min: String(p.min_decisions), conf: String(Math.round(p.confidence * 100)), actors: String(p.min_actors), cap: String(p.bulk_cap) };
@@ -81,11 +86,6 @@ export function PolicySheet() {
     actors: !(Number.isInteger(n("actors")) && n("actors") >= 1 && n("actors") <= 5),
     cap: !(Number.isInteger(n("cap")) && n("cap") >= 1 && n("cap") <= 1000),
   };
-  const save = useMutation({
-    mutationFn: () => putPrecisionPolicy({ floor: n("floor") / 100, min_decisions: n("min"), confidence: n("conf") / 100, min_actors: n("actors"), bulk_cap: n("cap") }),
-    onSuccess: () => { void qc.invalidateQueries({ queryKey: ["v2"] }); toast(t("The precision floor is agreed."), "good"); sheet.close(); },
-    onError: (e) => toast(errorSentence(e, t("The change was not saved.")), "bad"),
-  });
   const err = (k: keyof typeof bad, text: string) => (bad[k] ? text : undefined);
   return (
     <div className="mx-rules-form">
@@ -95,7 +95,7 @@ export function PolicySheet() {
       <Field label={t("Confidence (%)")} error={err("conf", t("Between 80 and 99."))}><Input type="number" value={form.conf} onChange={(e) => set("conf", e.target.value)} /></Field>
       <Field label={t("People who must have decided")} error={err("actors", t("Between 1 and 5."))}><Input type="number" value={form.actors} onChange={(e) => set("actors", e.target.value)} /></Field>
       <Field label={t("Most records one person can sign off in one go")} error={err("cap", t("Between 1 and 1000."))}><Input type="number" value={form.cap} onChange={(e) => set("cap", e.target.value)} /></Field>
-      <Button variant="primary" disabled={!can("admin") || Object.values(bad).some(Boolean) || save.isPending} title={can("admin") ? undefined : roleReason("admin")} onClick={() => save.mutate()}>{t("Agree the floor")}</Button>
+      <Button variant="primary" disabled={!can("admin") || Object.values(bad).some(Boolean) || save.isPending} title={can("admin") ? undefined : roleReason("admin")} onClick={() => save.mutate({ floor: n("floor") / 100, min_decisions: n("min"), confidence: n("conf") / 100, min_actors: n("actors"), bulk_cap: n("cap") })}>{t("Agree the floor")}</Button>
     </div>
   );
 }

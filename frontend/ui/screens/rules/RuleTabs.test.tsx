@@ -6,6 +6,7 @@ import { HistoryTab, OverviewTab, WhyTab } from "./RuleTabs";
 
 const s = vi.hoisted(() => ({ hist: {} as Record<string, unknown>, reads: {} as Record<string, unknown>, refetch: vi.fn(), exp: vi.fn() }));
 vi.mock("@/lib/v2/object-queries", () => ({ useRuleHistory: () => s.hist, useRuleFailuresBy: () => ({ data: { groups: [] } }) }));
+vi.mock("./RulePrecisionCard", () => ({ RulePrecisionCard: () => <p>precision card</p> }));
 vi.mock("./queries", () => ({ useRuleReads: () => s.reads }));
 vi.mock("@/lib/api/v2/setup-d", () => ({ exportRuleHistory: s.exp }));
 

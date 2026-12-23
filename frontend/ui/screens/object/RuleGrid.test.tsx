@@ -5,6 +5,7 @@ import { ActiveFilters, buildRules, dimLabel, RuleGrid, sevLabel, visibleRules, 
 import type { ObjectData } from "./useObjectData";
 
 vi.mock("next/navigation", async () => (await import("@/ui/testing/nav-store")).navigationMock);
+vi.mock("../rules/Advisory", () => ({ useAdvisorySet: () => new Set<string>(["R2"]), AdvisoryChip: () => <span>Advisory</span> }));
 afterEach(cleanup);
 
 const rule = (check_id: string, over: Partial<RuleView> = {}) => ({
