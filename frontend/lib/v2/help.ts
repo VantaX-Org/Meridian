@@ -178,6 +178,8 @@ export const ROUTE_CHAPTERS: Readonly<Record<string, string>> = {
   "/mdm/survivorship": "v2:monitoring",
   "/load": "v2:migration",
   "/load/compare": "v2:migration",
+  "/load/keys": "v2:migration",
+  "/load/keys/[id]": "v2:migration",
   "/load/compare/[pair]": "v2:migration",
   "/load/go-live": "v2:waves",
   "/load/maps": "v2:migration",
@@ -281,7 +283,7 @@ export function routeOf(pathname: string): string | null {
   if (a === "s" && b) return b === "new" ? "/s/new" : "/s/[id]";
   if (a === "share" && b) return "/share/[token]";
   if (a === "requests" && b) return b === "analytics" || b === "new" || b === "workflows" ? `/requests/${b}` : "/requests/[id]";
-  if (a === "load" && c && (b === "runs" || b === "waves" || b === "compare")) return b === "compare" ? "/load/compare/[pair]" : `/load/${b}/[id]`;
+  if (a === "load" && c && (b === "runs" || b === "waves" || b === "compare" || b === "keys")) return b === "compare" ? "/load/compare/[pair]" : `/load/${b}/[id]`;
   if (a === "mdm" && c && (b === "golden" || b === "match")) return `/mdm/${b}/[id]`;
   if (a === "work" && b === "clean" && c) return "/work/clean/[object]";
   if (a === "work" && b === "findings" && c) return "/work/findings/[id]";

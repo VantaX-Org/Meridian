@@ -4,6 +4,7 @@
  * The top of the Clean route: one clean cycle of one object, from the pull to the new score. Every figure is read from
  * an existing endpoint; where none exists the section says so or leaves the figure out (see the report of this change).
  */
+import { getReviewQueueSummary } from "@/lib/api/v2/rule-precision";
 import { isAnalysed } from "@/lib/v2/run-label";
 import "./clean.css";
 import { useRef, useState } from "react";
@@ -50,6 +51,8 @@ export function CleanBoard({ module: initial, onReview }: { module?: string | nu
   const many = useRef<HTMLInputElement>(null);
 
   const reviews = useQ(["decision-reviews-summary"], getDecisionReviewSummary);
+  const teachSum = useQ(["review-queue-summary"], getReviewQueueSummary);
+  const nTeach = teachSum.data?.pending ?? 0;
   const nReview = (reviews.data?.open.input_changed ?? 0) + (reviews.data?.open.source_edit ?? 0);
   const landscape = useLandscape(null);
   const L = landscape.data;
@@ -161,6 +164,7 @@ export function CleanBoard({ module: initial, onReview }: { module?: string | nu
         title={t("Clean cycle")}
         context={head ? t("Run {n}, pulled {date}", { n: runNo ?? "", date: day(head.run_at) }) : ""}
         actions={<>
+          {nTeach > 0 ? <Button variant="secondary" href={withFixture("/work/queues?teach=all", fx)} title={t("Records that make rule precision firmer")}>{t("To judge: {n}", { n: nTeach })}</Button> : null}
           {nReview > 0 ? <Button variant="secondary" href={withFixture("/work/queues?review=open", fx)} title={t("Signed-off records that changed since the decision")}>{t("Decisions to review: {n}", { n: nReview })}</Button> : null}
           {chk || !head ? <Button variant="primary" disabled={!head} title={head ? t("Upload the workbook you cleaned in Excel") : t("Pull the object first")} onClick={() => setImporting(true)}>{t("Upload cleaned file")}</Button>
             : dlMenu(t("Download workbook"))}

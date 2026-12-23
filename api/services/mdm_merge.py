@@ -15,13 +15,17 @@ do_not_match pairs so a cleaning rerun does not re-merge the split.
 from __future__ import annotations
 
 import json
+import logging
 from datetime import datetime, timezone
 from typing import Any, Optional
 
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from api.services import golden_keys
 from api.services.merge_explain import pair_key, survive_cluster
+
+logger = logging.getLogger("meridian.mdm_merge")
 
 
 class PairConstraintError(Exception):
@@ -180,6 +184,126 @@ async def _event(db: AsyncSession, tid: str, domain: str, event_type: str, golde
            "rev": reverses})).scalar())
 
 
+# --- key forecast (docs/phase2/W2-semantic-spec.md section 8.10) -------------------------------------------------------
+
+def _record_systems(r: Any) -> set[str]:
+    return golden_keys.contribution_systems(_own_contrib(r))
+
+
+async def _records_of(db: AsyncSession, tid: str, domain: str, keys: list[str]) -> dict[str, Any]:
+    """Read only (no row lock): the master records behind some keys."""
+    rows = (await db.execute(text(f"SELECT {_COLS} FROM master_records WHERE tenant_id = :tid AND domain = :d "
+                                  "AND sap_object_key = ANY(:k)"), {"tid": tid, "d": domain, "k": list(keys)})).fetchall()
+    return {r.sap_object_key: r for r in rows}
+
+
+async def _cluster_keys(db: AsyncSession, tid: str, domain: str, key: str) -> list[str]:
+    """The key and the keys of its cluster (head and members), head first."""
+    r = (await db.execute(text("SELECT id, merged_into FROM master_records WHERE tenant_id = :tid AND domain = :d "
+                               "AND sap_object_key = :k"), {"tid": tid, "d": domain, "k": key})).first()
+    if r is None:
+        return [key]
+    head = r.merged_into or r.id
+    rows = (await db.execute(text("SELECT sap_object_key FROM master_records WHERE tenant_id = :tid AND domain = :d "
+                                  "AND (id = :h OR merged_into = :h) ORDER BY (id = :h) DESC, sap_object_key"),
+                             {"tid": tid, "d": domain, "h": str(head)})).fetchall()
+    return [x[0] for x in rows] or [key]
+
+
+async def _impact(db: AsyncSession, tenant_id: str, domain: str, survivor_keys: list[str], merged_keys: list[str]) -> dict:
+    ko = golden_keys.object_of(domain)
+    if ko is None:
+        return {"cross_system": False, "scenarios": [], "object": None}
+    recs = await _records_of(db, tenant_id, domain, [*survivor_keys, *merged_keys])
+    s_by = {k: _record_systems(recs[k]) for k in survivor_keys if k in recs}
+    m_by = {k: _record_systems(recs[k]) for k in merged_keys if k in recs}
+    ssys, msys = set().union(*s_by.values()) if s_by else set(), set().union(*m_by.values()) if m_by else set()
+    cross = bool(ssys and msys and (ssys - msys or msys - ssys))
+    out: list[dict] = []
+    if cross:
+        rows = (await db.execute(text(
+            "SELECT id, name, sources, target_system_id FROM key_merge_scenarios WHERE tenant_id = :tid "
+            "AND status IN ('draft', 'forecast') AND :o = ANY(objects) AND CAST(target_system_id AS text) = ANY(:ts)"),
+            {"tid": tenant_id, "o": ko.object, "ts": sorted(ssys)})).fetchall()
+        for sc in rows:
+            tsys = str(sc.target_system_id)
+            target = next((k for k in survivor_keys if tsys in s_by.get(k, ())), None)
+            if target is None:
+                continue
+            for src in sc.sources or []:
+                sid = str(src.get("system_id"))
+                if sid == tsys:
+                    continue
+                for mk in merged_keys:
+                    if sid in m_by.get(mk, ()):
+                        out.append({"id": str(sc.id), "name": sc.name, "system_id": sid,
+                                    "source_key": golden_keys.plain(mk), "target_key": golden_keys.plain(target)})
+    return {"cross_system": cross, "scenarios": out, "object": ko.object}
+
+
+async def key_impact(db: AsyncSession, tenant_id: str, domain: str, survivor_key: str, merged_key: str) -> dict:
+    """What merging ``merged_key`` into ``survivor_key`` would mean for the numbers of open key forecasts. Read only."""
+    res = await _impact(db, tenant_id, domain, await _cluster_keys(db, tenant_id, domain, survivor_key),
+                        await _cluster_keys(db, tenant_id, domain, merged_key))
+    return {"cross_system": res["cross_system"],
+            "scenarios": [{k: s[k] for k in ("id", "name", "source_key", "target_key")} for s in res["scenarios"]]}
+
+
+async def _sync_key_overrides(db: AsyncSession, tenant_id: str, domain: str, event_id: str, survivor_keys: list[str],
+                              merged_keys: list[str], undo: bool = False) -> int:
+    """A cross-system merge writes the number mapping it implies as a confirmed override of each open forecast (it is
+    already an approved steward decision); undoing the merge rejects it. Returns the rows written or rejected."""
+    ko = golden_keys.object_of(domain)
+    if ko is None:
+        return 0
+    if undo:
+        res = await db.execute(text("""
+            UPDATE key_mapping_overrides SET status = 'rejected', decided_at = now()
+             WHERE tenant_id = :tid AND object = :o AND origin = 'merge' AND status = 'confirmed'
+               AND source_key = ANY(CAST(:mk AS text[])) AND (cardinality(CAST(:sk AS text[])) = 0 OR target_key = ANY(CAST(:sk AS text[])))
+               AND scenario_id IN (SELECT id FROM key_merge_scenarios WHERE tenant_id = :tid AND status IN ('draft', 'forecast'))
+        """), {"tid": tenant_id, "o": ko.object, "mk": [golden_keys.plain(k) for k in merged_keys],
+               "sk": [golden_keys.plain(k) for k in survivor_keys]})
+        return int(res.rowcount or 0)
+    impact = await _impact(db, tenant_id, domain, survivor_keys, merged_keys)
+    if not impact["scenarios"]:
+        return 0
+    return await _write_overrides(db, tenant_id, ko.object, impact["scenarios"], event_id)
+
+
+async def _write_overrides(db: AsyncSession, tenant_id: str, obj: str, scenarios: list[dict], event_id: str) -> int:
+    n = 0
+    for s in scenarios:
+        await db.execute(text("""
+            INSERT INTO key_mapping_overrides (tenant_id, scenario_id, object, source_system_id, source_key, action, target_key,
+                   origin, merge_event_id, status, note, decided_by, decided_by_label, decided_at)
+            SELECT :tid, :sc, :o, CAST(:sys AS uuid), :sk, 'map_to_existing', :tk, 'merge', :ev, 'confirmed', 'Steward merge',
+                   e.actor, COALESCE((SELECT email FROM users WHERE id = e.actor), 'steward merge'), now()
+              FROM mdm_merge_events e WHERE e.id = :ev
+            ON CONFLICT (scenario_id, object, source_system_id, source_key) DO UPDATE
+               SET action = 'map_to_existing', target_key = EXCLUDED.target_key, origin = 'merge',
+                   merge_event_id = EXCLUDED.merge_event_id, status = 'confirmed', decided_by = EXCLUDED.decided_by,
+                   decided_by_label = EXCLUDED.decided_by_label, decided_at = now()
+        """), {"tid": tenant_id, "sc": s["id"], "o": obj, "sys": s["system_id"], "sk": s["source_key"],
+               "tk": s["target_key"], "ev": event_id})
+        n += 1
+    return n
+
+
+async def _key_sync(db: AsyncSession, tenant_id: str, domain: str, event_id: str, survivor_keys: list[str],
+                    merged_keys: list[str], undo: bool = False) -> None:
+    """``_sync_key_overrides`` behind the feature flag and a savepoint: a failure is logged and never fails the merge."""
+    from api.config import settings
+
+    if not settings.key_forecast or golden_keys.object_of(domain) is None:
+        return
+    try:
+        async with db.begin_nested():
+            await _sync_key_overrides(db, tenant_id, domain, event_id, survivor_keys, merged_keys, undo)
+    except Exception:
+        logger.warning("key forecast mapping of merge event %s was not updated", event_id, exc_info=True)
+
+
 async def _upsert_constraint(db: AsyncSession, tid: str, domain: str, a: str, b: str, kind: str,
                              reason: Optional[str], user_id: Optional[str], event_id: str) -> str:
     lo, hi = pair_key(a, b)
@@ -246,6 +370,7 @@ async def merge_master_records(db: AsyncSession, tenant_id: str, domain: str, su
     after = {**_snapshot(s, golden, new_ov, s_keys[1:] + m_keys), "added_keys": m_keys}
     event_id = await _event(db, tenant_id, domain, event_type, s.id, m_keys, user_id, reason, before, after,
                             reverses)
+    await _key_sync(db, tenant_id, domain, event_id, s_keys, m_keys)
     return {"survivor_id": str(s.id), "superseded_id": str(m.id), "filled_fields": filled, "event_id": event_id,
             "golden_fields": golden}
 
@@ -301,6 +426,8 @@ async def unmerge(db: AsyncSession, tenant_id: str, golden_id: str, split_keys: 
              "split": {k: _own(by_key[k]) for k in split}}
     event_id = await _event(db, tenant_id, head.domain, event_type, head.id, split, user_id, reason, before, after,
                             reverses)
+    await _key_sync(db, tenant_id, head.domain, event_id, [head.sap_object_key, *(r.sap_object_key for r in remaining)],
+                    split, undo=True)
     pairs = 0
     if add_do_not_match:
         for k in split:

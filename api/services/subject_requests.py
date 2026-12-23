@@ -366,6 +366,20 @@ def _mask(table: Any, keys: list[str]) -> Optional[Any]:
     return mask
 
 
+def _target_key_mask(table: Any, keys: list[str]) -> Optional[Any]:
+    """Rows of a key forecast file (``_keymaps/``) whose ``target_key`` is a single-field key of the subject: the
+    subject's number in the target system, which no source key column carries. None when nothing fits."""
+    import pyarrow as pa
+    import pyarrow.compute as pc
+
+    if "target_key" not in table.column_names:
+        return None
+    values = {next(iter(p.values())).strip() for p in map(key_parts, keys) if len(p) == 1 and next(iter(p.values())).strip()}
+    if not values:
+        return None
+    return pc.fill_null(pc.is_in(pc.cast(table.column("target_key"), pa.string()), value_set=pa.array(sorted(values))), False)
+
+
 def _blank_scan() -> dict[str, Any]:
     return {"files": {}, "rows": 0, "scanned_bytes": 0, "skipped": [], "errors": [], "complete": True}
 
@@ -522,9 +536,17 @@ def scan_extracts(tenant_id: str, keys: list[str], *, rewrite: bool, collect: bo
             by_field = _by_field(pf.schema_arrow.names)
             needed = {by_field[f] for k in usable for f in key_parts(k)
                       if all(p in by_field for p in key_parts(k))}
+            keymap = "/_keymaps/" in name and "target_key" in pf.schema_arrow.names
+            if keymap:
+                needed.add("target_key")
             if not needed:
                 continue
-            mask = _mask(pf.read(columns=sorted(needed)), usable)
+            cols = pf.read(columns=sorted(needed))
+            mask = _mask(cols, usable)
+            if keymap:  # the subject's number in the target system sits in target_key (POPIA: erase it too)
+                tmask = _target_key_mask(cols, usable)
+                if tmask is not None:
+                    mask = tmask if mask is None else pc.or_(mask, tmask)
             if mask is None:
                 continue
             hit = pc.sum(mask).as_py() or 0
@@ -751,6 +773,8 @@ def erase(session: Any, tenant_id: str, subject: str, actor: Actor, *, dry_run: 
     suppressed = _suppress(session, tenant_id, keys, rid, actor)
     from api.services import ledger  # the decision ledger keeps what was decided and drops what it was decided about
     ledger.erase_subject(session, tenant_id, keys)
+    from api.services import semantic_erasure  # key mapping overrides name the subject's keys
+    semantic_erasure.erase_subject(session, tenant_id, keys)
     _audit(session, tenant_id, actor, "subject_erase", rid, shmac, done,
            {"dry_run_id": dry_run_id, "suppressed_keys": suppressed})
     session.commit()  # database half is final; extracts follow and may fail without undoing it

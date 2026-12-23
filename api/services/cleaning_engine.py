@@ -7,6 +7,7 @@ Pure detection — no database writes, returns candidate dicts for bulk insert.
 import logging
 from datetime import datetime, timezone
 
+import numpy as np
 import pandas as pd
 
 from api.services.country_normalisers import (
@@ -14,8 +15,11 @@ from api.services.country_normalisers import (
     resolve_land1, tax_number,
 )
 from api.services.standardisers import (
+    Terms,
     country_code,
     material_description,
+    parse_description,
+    render_description,
     sa_phone_number,
     sap_uom,
     title_case,
@@ -47,6 +51,17 @@ _DESC_COLS = [
     "description", "material_description", "maktx", "txt50", "eqktx",
     "text", "desc", "goal_description",
 ]
+_MTART_COLS = ["material_type", "mtart"]
+_LANG_COLS = ["language", "spras"]
+_UNIT_FIELD_COLS = ["meins", "bstme", "gewei", "voleh", "meabm", "meinh"]   # MARA / MARM unit fields
+_UNIT_ROLE = {"gewei": "mass", "voleh": "volume", "meabm": "length"}
+_ATTR_COLS = {"MARA.GROES": ["groes"], "MARA.NORMT": ["normt"], "MARA.WRKST": ["wrkst"], "MARA.MFRPN": ["mfrpn"]}
+_UOM_TYPES = (
+    "customer", "vendor", "business_partner", "accounts_payable", "accounts_receivable", "sd_customer_master",
+    "material", "production_planning", "mm_purchasing", "plant_maintenance", "asset_accounting", "sd_sales_orders",
+    "ewms_stock", "ewms_transfer_orders", "batch_management", "transport_management", "fleet_management",
+)
+_DESC_TYPES = ("material", "production_planning", "mm_purchasing")
 _PAYMENT_COLS = ["payment_terms", "zterm"]
 _CURRENCY_COLS = ["currency", "waers", "curr", "currency_code"]
 _MATERIAL_GROUP_COLS = ["material_group", "matkl"]
@@ -103,6 +118,40 @@ def _find_col(df: pd.DataFrame, candidates: list[str]) -> str | None:
     return None
 
 
+def _text(s: pd.Series) -> pd.Series:
+    """The column as text, blanks for missing values, in the compact string dtype (no per-row Python strings)."""
+    if not (s.dtype == object or pd.api.types.is_string_dtype(s)):
+        s = s.astype(str)
+    return s.fillna("")
+
+
+def _record_keys(df: pd.DataFrame) -> pd.Series:
+    """``_record_key`` for every row at once, indexed by row position. Only a row without a key value takes the
+    slower fallback of ``_record_key``."""
+    pk = _find_col(df, _PK_COLS)
+    if pk:
+        keys = _text(df[pk]).reset_index(drop=True)
+        need = np.flatnonzero(df[pk].isna().to_numpy())
+    else:
+        keys = pd.Series([""] * len(df), dtype=object)
+        need = np.arange(len(df))
+    for i in need:
+        first = df.iat[i, 0] if len(df.columns) else None
+        keys.iat[i] = str(first).strip() if first is not None and pd.notna(first) and str(first).strip() else str(df.index[i])
+    return keys
+
+
+def _groups(frame: pd.DataFrame) -> tuple[np.ndarray, np.ndarray]:
+    """(group code per row, first row of each group) over the distinct combinations of the frame's columns. Each
+    column is factorised first, so no row is ever compared as a tuple of strings."""
+    combined = np.zeros(len(frame), dtype=np.int64)
+    for c in frame.columns:
+        codes, uniques = pd.factorize(frame[c], sort=False)
+        combined = combined * (len(uniques) + 1) + (codes + 1)
+    _, first, inv = np.unique(combined, return_index=True, return_inverse=True)
+    return inv, first
+
+
 def _record_key(row: pd.Series, df: pd.DataFrame) -> str:
     """Build a record key from the first plausible key column or index."""
     actual = _find_col(df, _PK_COLS)
@@ -125,9 +174,19 @@ class CleaningEngine:
         object_type: str,
         version_id: str,
         tenant_id: str,
+        norm=None,
     ) -> list[dict]:
-        """Run all five detection categories. Returns candidate dicts for cleaning_queue."""
+        """Run all five detection categories. Returns candidate dicts for cleaning_queue. ``norm`` is a
+        ``normalisation.NormContext``: with it, units and descriptions are normalised against the system's own unit
+        table, the description templates and the word list (docs/phase2/W2-semantic-spec.md section 9.4)."""
         candidates: list[dict] = []
+        norm_cands: list[dict] = []
+        handled: set = set()
+        if norm is not None:
+            try:
+                norm_cands, handled = self._normalise(df, object_type, version_id, tenant_id, norm)
+            except Exception as e:
+                logger.warning(f"detect_normalisation failed: {e}")
 
         try:
             candidates.extend(self.detect_duplicates(df, object_type, version_id, tenant_id))
@@ -135,9 +194,11 @@ class CleaningEngine:
             logger.warning(f"detect_duplicates failed: {e}")
 
         try:
-            candidates.extend(self.detect_standardisation_issues(df, object_type, version_id, tenant_id))
+            candidates.extend(self.detect_standardisation_issues(df, object_type, version_id, tenant_id,
+                                                                 norm=norm, skip_desc=handled))
         except Exception as e:
             logger.warning(f"detect_standardisation_issues failed: {e}")
+        candidates.extend(norm_cands)
 
         try:
             candidates.extend(self.detect_enrichment_gaps(df, object_type, version_id, tenant_id))
@@ -214,9 +275,15 @@ class CleaningEngine:
         object_type: str,
         version_id: str,
         tenant_id: str,
+        norm=None,
+        skip_desc: set | None = None,
     ) -> list[dict]:
-        """Category 2: Apply standardisers and flag differences."""
+        """Category 2: Apply standardisers and flag differences. With ``norm`` the unit pair is left to
+        ``detect_normalisation`` and the description pair skips the rows a template already handled."""
         results: list[dict] = []
+        word_terms = None
+        if norm is not None:
+            word_terms = norm.terms.get(norm.language)
 
         # Map columns to standardiser functions — base set applies to all modules
         mappings: list[tuple[list[str], callable, int]] = [
@@ -239,7 +306,8 @@ class CleaningEngine:
             mappings.append((_UOM_COLS, sap_uom, 85))
 
         if object_type in ("material", "production_planning", "mm_purchasing"):
-            mappings.append((_DESC_COLS, material_description, 80))
+            mappings.append((_DESC_COLS, (lambda v: material_description(v, word_terms)) if norm is not None
+                             else material_description, 80))
             mappings.append((_UOM_COLS, sap_uom, 85))
 
         # ECC operations — UOM for quantities
@@ -257,6 +325,8 @@ class CleaningEngine:
                            "fleet_management"):
             mappings.append((_UOM_COLS, sap_uom, 85))
 
+        if norm is not None:   # units are normalised against the system's table by detect_normalisation
+            mappings = [m for m in mappings if m[0] is not _UOM_COLS]
         all_mappings = [(c, f, n, False) for c, f, n in mappings]
         all_mappings += [(c, f, n, True) for c, f, n in country_mappings]
         for col_candidates, func, confidence, by_country in all_mappings:
@@ -264,7 +334,10 @@ class CleaningEngine:
             if not col:
                 continue
 
+            skip = skip_desc if (skip_desc and col_candidates is _DESC_COLS) else ()
             for idx, row in df.iterrows():
+                if idx in skip:
+                    continue
                 val = row.get(col)
                 if pd.isna(val) or not str(val).strip():
                     continue
@@ -295,6 +368,183 @@ class CleaningEngine:
                     })
 
         return results
+
+    def detect_normalisation(self, df: pd.DataFrame, object_type: str, version_id: str, tenant_id: str,
+                             norm) -> list[dict]:
+        """Units against the system's unit table and descriptions against the active templates. Fills
+        ``norm.stats``. Works on distinct values and joins back by group code, never row by row."""
+        return self._normalise(df, object_type, version_id, tenant_id, norm)[0]
+
+    def _normalise(self, df, object_type, version_id, tenant_id, norm) -> tuple[list[dict], "set | pd.Index"]:
+        keys = _record_keys(df)
+        stats: dict = {"material_types": {}, "units": {}}
+        out = self._unit_candidates(df, object_type, version_id, tenant_id, norm, keys, stats)
+        descs, handled = self._description_candidates(df, object_type, version_id, tenant_id, norm, keys, stats)
+        norm.stats.update(stats)
+        return out + descs, handled
+
+    @staticmethod
+    def _cand(object_type, version_id, tenant_id, key, col, before, after, conf, rule, category) -> dict:
+        # cleaning_queue.rule_id is a uuid foreign key to cleaning_rules, so the normalisation rule identity
+        # (NORM_UOM, NORM_DESC:<template>:<version>) is carried in check_id; rule_id stays unset. Kept lean: a
+        # run can hold a few hundred thousand of these.
+        return {
+            "object_type": object_type, "status": "detected", "record_key": key,
+            "record_data_before": {col: before}, "record_data_after": {col: after} if after is not None else {},
+            "confidence": conf, "check_id": rule, "field": col, "version_id": version_id, "tenant_id": tenant_id,
+            "priority": 40, "category": category,
+        }
+
+    def _unit_candidates(self, df, object_type, version_id, tenant_id, norm, keys, stats) -> list[dict]:
+        from api.services.country_normalisers import normalise_unit, same_dimension, si_factor, unit_dimension
+
+        cols: list[str] = []
+        if object_type in _UOM_TYPES:
+            c = _find_col(df, _UOM_COLS)
+            if c:
+                cols.append(c)
+        if object_type in _DESC_TYPES:
+            for name in _UNIT_FIELD_COLS:
+                c = _find_col(df, [name])
+                if c and c not in cols:
+                    cols.append(c)
+        units = norm.units
+        lang = norm.language
+        out: list[dict] = []
+        for col in cols:
+            ser = df[col]
+            ok = (ser.notna() & (ser.astype("string").str.strip() != "")).to_numpy()
+            if not ok.any():
+                continue
+            vals = ser[ok].astype(str)
+            res = {v: normalise_unit(v, units, lang) for v in vals.unique()}
+            status = vals.map({v: r.status for v, r in res.items()})
+            newv = vals.map({v: r.value for v, r in res.items()})
+            role = _UNIT_ROLE.get(col.split(".")[-1].lower())
+            dim = unit_dimension(units, role) if (units is not None and role) else None
+            wrong = np.zeros(len(vals), dtype=bool)
+            if dim:
+                wrong = vals.map({v: units.dimension.get(r.value) not in (None, dim) for v, r in res.items()}).to_numpy(dtype=bool)
+            pos = np.flatnonzero(ok)
+            is_norm = (status == "normalised").to_numpy()
+            prop = np.flatnonzero(is_norm & (newv != vals).to_numpy())
+            flag = np.flatnonzero(((status == "ambiguous") | (status == "invalid")).to_numpy())
+            stats["units"][col] = {
+                "total": int(ok.sum()), "normalised": int(is_norm.sum()),
+                "ambiguous": int((status == "ambiguous").sum()), "invalid": int((status == "invalid").sum()),
+                "wrong_dimension": int(wrong.sum()), "conversion_mismatch": 0}
+            for j, v, nv in zip(prop, vals.iloc[prop].tolist(), newv.iloc[prop].tolist()):
+                out.append(self._cand(object_type, version_id, tenant_id, keys[pos[j]], col, v, nv, 90,
+                                      "NORM_UOM", "standardisation"))
+            for j, v, st in zip(flag, vals.iloc[flag].tolist(), status.iloc[flag].tolist()):
+                out.append(self._cand(object_type, version_id, tenant_id, keys[pos[j]], col, v, None, 0,
+                                      f"NORM_UOM:{st}", "validation"))
+            for j, v in zip(np.flatnonzero(wrong), vals.iloc[np.flatnonzero(wrong)].tolist()):
+                out.append(self._cand(object_type, version_id, tenant_id, keys[pos[j]], col, v, None, 0,
+                                      "NORM_UOM:wrong_dimension", "validation"))
+        # alternative unit conversions against the SI factors of the unit table
+        cm = {n: _find_col(df, [n]) for n in ("meins", "meinh", "umrez", "umren")}
+        if units is not None and all(cm.values()) and object_type in _DESC_TYPES:
+            from decimal import Decimal, InvalidOperation
+            sub = pd.DataFrame({n: _text(df[c]) for n, c in cm.items()})
+            codes, first = _groups(sub)
+            bad = np.zeros(len(first), dtype=bool)
+            for u, r in enumerate(sub.iloc[first].itertuples(index=False)):
+                try:
+                    base = normalise_unit(r.meins, units, norm.language).value
+                    alt = normalise_unit(r.meinh, units, norm.language).value
+                    ratio = Decimal(r.umrez.rstrip("-")) / Decimal(r.umren.rstrip("-"))
+                except (InvalidOperation, ZeroDivisionError):
+                    continue
+                if base == alt or not same_dimension(units, base, alt):
+                    continue
+                fb, fa = si_factor(units, base), si_factor(units, alt)
+                if not fb or not fa:
+                    continue
+                expect = fa / fb
+                tol = Decimal(5) / (Decimal(10) ** (max(units.decimals.get(alt, 0), 3) + 1))
+                bad[u] = abs(ratio - expect) > tol * max(expect, ratio)
+            sel = np.flatnonzero(bad[codes])
+            stats["units"][cm["meinh"]] = {**stats["units"].get(cm["meinh"], {}), "conversion_mismatch": int(len(sel))}
+            for i in sel:
+                row = sub.iloc[i]
+                out.append(self._cand(object_type, version_id, tenant_id, keys[i], cm["umrez"],
+                                      f"{row.umrez}/{row.umren}", None, 0, "NORM_UOM:conversion_mismatch", "validation"))
+        return out
+
+    def _description_candidates(self, df, object_type, version_id, tenant_id, norm, keys, stats) -> tuple[list[dict], "set | pd.Index"]:
+        from api.services.normalisation import template_for
+
+        dcol = _find_col(df, _DESC_COLS) if object_type in _DESC_TYPES else None
+        if not dcol or not norm.templates:
+            return [], set()
+        ser = df[dcol]
+        ok = (ser.notna() & (ser.astype("string").str.strip() != "")).to_numpy()
+        if not ok.any():
+            return [], set()
+        mtc, mgc, lgc = _find_col(df, _MTART_COLS), _find_col(df, _MATERIAL_GROUP_COLS), _find_col(df, _LANG_COLS)
+        sub = pd.DataFrame({"d": _text(ser)[ok]})
+        sub["mt"] = _text(df[mtc])[ok] if mtc else ""
+        sub["mg"] = _text(df[mgc])[ok] if mgc else ""
+        sub["lg"] = _text(df[lgc])[ok].str.upper() if lgc else norm.language
+        src_cols: dict = {}
+        for src, names in _ATTR_COLS.items():
+            c = _find_col(df, names)
+            if c:
+                src_cols[src] = f"a{len(src_cols)}"
+                sub[src_cols[src]] = _text(df[c])[ok]
+        codes, first = _groups(sub)
+        counts = np.bincount(codes)
+        results: list = []
+        for u, r in enumerate(sub.iloc[first].to_dict("records")):
+            lang = r["lg"] or norm.language
+            tpl = template_for(norm.templates, r["mt"], r["mg"] or None, lang)
+            if tpl is None:
+                results.append(None)
+                continue
+            body = tpl.get("body") or {}
+            terms = norm.terms.get(f"{lang}|{r['mt']}") or norm.terms.get(lang) or Terms({}, {}, frozenset(), frozenset())
+            attrs = {src: r[c] for src, c in src_cols.items() if r[c]}
+            if r["mg"] and (norm.group_text.get(lang) or {}).get(r["mg"]):
+                attrs["T023T.WGBEZ"] = norm.group_text[lang][r["mg"]]
+            parsed = parse_description(r["d"], body, terms, norm.units)
+            results.append((tpl, render_description(body, attrs, parsed, terms, int(body.get("max_len") or 40))))
+        mts = stats["material_types"]
+        for u, res in enumerate(results):
+            r = sub.iloc[first[u]]
+            n = int(counts[u])
+            m = mts.setdefault(r["mt"], {"total": 0, "conforming": 0, "proposals": 0, "too_long": 0, "no_template": 0,
+                                         "unknown": {}})
+            m["total"] += n
+            if res is None:
+                m["no_template"] += n
+                continue
+            rr = res[1]
+            m["conforming"] += n if rr.status == "conforms" else 0
+            m["proposals"] += n if rr.status in ("normalised", "reordered", "shortened") else 0
+            m["too_long"] += n if rr.status in ("too_long", "no_noun") else 0
+            for t in rr.unknown:
+                m["unknown"][t] = m["unknown"].get(t, 0) + n
+        for m in mts.values():
+            m["unknown"] = dict(sorted(m["unknown"].items(), key=lambda kv: -kv[1])[:20])
+
+        handled_codes = np.array([r is not None for r in results])
+        pos = np.flatnonzero(ok)
+        handled = df.index[pos[handled_codes[codes]]]
+        need = np.array([r is not None and r[1].status != "conforms" for r in results])
+        out: list[dict] = []
+        conf = {"normalised": 90, "reordered": 75, "shortened": 60}
+        for i in np.flatnonzero(need[codes]):
+            tpl, rr = results[codes[i]]
+            orig = sub["d"].iloc[i]
+            rule = f"NORM_DESC:{tpl['id']}:{tpl['version']}"
+            if rr.text is None:
+                out.append(self._cand(object_type, version_id, tenant_id, keys[pos[i]], dcol, orig, None, 0,
+                                      rule, "validation"))
+            elif rr.text != orig:
+                out.append(self._cand(object_type, version_id, tenant_id, keys[pos[i]], dcol, orig, rr.text,
+                                      conf.get(rr.status, 60), rule, "standardisation"))
+        return out, handled
 
     def detect_enrichment_gaps(
         self,

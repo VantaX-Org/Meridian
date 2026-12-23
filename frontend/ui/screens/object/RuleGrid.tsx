@@ -5,6 +5,7 @@ import { DIMENSIONS, type RuleRow } from "@/lib/api/v2/types";
 import type { BackAfterClean } from "@/lib/api/remediation";
 import { t } from "@/lib/v2/i18n";
 import { DASH, f1, int } from "@/lib/v2/score";
+import { AdvisoryChip, useAdvisorySet } from "../rules/Advisory";
 import { Button, DataTable, FieldChip, SeverityPill, type Column } from "@/ui/kit";
 import type { TableFilter } from "@/ui/kit/DataTable";
 import type { GridApi } from "@/ui/kit/useGridState";
@@ -66,9 +67,10 @@ export function ActiveFilters({ grid, labelFor }: { grid: GridApi; labelFor: (co
 export function RuleGrid({ rows, grid, currency, href, hasProposal, hasBack }: {
   rows: RuleView[]; grid: GridApi; currency: string | null; href: (path: string) => string; hasProposal: boolean; hasBack: boolean;
 }) {
+  const advisory = useAdvisorySet();
   const field = (x: RuleView) => (x.field ? <FieldChip code={x.field} description={x.field_description ?? ""} /> : DASH);
   const columns: Column<RuleView>[] = [
-    { key: "rule", label: t("Rule"), width: 340, value: (x) => x.check_id, sort: (x) => x.name, render: (x) => <><code className="mx-code">{x.check_id}</code> {x.name.replace(/^[^:]+:\s*/, "")}</> },
+    { key: "rule", label: t("Rule"), width: 340, value: (x) => x.check_id, sort: (x) => x.name, render: (x) => <><code className="mx-code">{x.check_id}</code> {x.name.replace(/^[^:]+:\s*/, "")}{advisory.has(x.check_id) ? <> <AdvisoryChip /></> : null}</> },
     { key: "severity", label: t("Severity"), groupable: true, width: 96, value: (x) => x.severity, sort: (x) => RANK[x.severity] ?? 9, groupLabel: sevLabel, render: (x) => <SeverityPill sev={x.severity} label={sevLabel(x.severity)} /> },
     { key: "field", label: t("Field"), value: (x) => x.field ?? "", render: field },
     { key: "affected", label: t("Failing records"), align: "end", sort: (x) => x.affected_count, render: (x) => int(x.affected_count) },

@@ -111,6 +111,9 @@ import workers.tasks.snapshots  # noqa: F401 — snapshot verification and the n
 import workers.tasks.ledger  # noqa: F401 — decision ledger back-fill and nightly anchor
 import workers.tasks.decision_guard  # noqa: F401 — source edit guard after a delta extraction
 import workers.tasks.replay  # noqa: F401 — original run digests and replays
+import workers.tasks.rule_tuning  # noqa: F401 — rule precision, demotions and the review queue
+import workers.tasks.key_forecast  # noqa: F401 — key and number collision forecast
+import workers.tasks.normalisation  # noqa: F401 — word list learning and term impact
 import workers.scheduler  # noqa: F401, E402 — registers beat schedule
 
 

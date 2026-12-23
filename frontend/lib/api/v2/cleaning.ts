@@ -94,6 +94,8 @@ export interface CleaningGroup {
   object_type: string;
   kind: string;
   rule_name: string | null;
+  /** NORM_UOM or NORM_DESC:<template id>:<version> for normalisation proposals; null for every other group. */
+  check_id?: string | null;
   records: number;
   avg_confidence: number;
   confident: number;

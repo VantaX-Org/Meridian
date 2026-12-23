@@ -113,6 +113,18 @@ the product ([F08](friction-audit.md#findings)).
 **Decision**: a record that still fails is back in **To fix**. Check the load reached the right client, then decide
 again. The batch itself does not say how many of its records were confirmed ([F09](friction-audit.md#findings)).
 
+## 6. Records to judge
+
+Some records are queued only to teach a rule, and a normalisation proposal is approved like any other change.
+
+| # | Role | Address | Control | Result |
+|---|---|---|---|---|
+| 6.1 | Steward | `/work/clean` | **To judge: n** | `/work/queues?teach=all`: the records, each with why it was chosen |
+| 6.2 | Steward | `/work/queues` | **Real issue** on one record | "1 record judged" and the record stays open to fix |
+| 6.3 | Steward | same | **Not an issue** on another, with a reason | The record is signed off as not an issue and counts against the rule's precision |
+| 6.4 | Steward | `/mdm/glossary` | **Words**, a proposed word or **Description standards**, a draft | The proposal with its support and how many descriptions it would change |
+| 6.5 | Owner | same | Approve the proposal | Someone other than the author approves; the cleaning queue then shows the grouped changes under "Description standard: name" |
+
 ## Hand-offs at a glance
 
 | From | To | What | How they hear today |

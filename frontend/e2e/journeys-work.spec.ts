@@ -346,3 +346,21 @@ test("runs: carried decisions, replays and stored data", async ({ page }) => {
   await expect(page.getByRole("button", { name: "Start the replay" })).toBeVisible(NAV);
   expect(errs).toEqual([]);
 });
+
+test("queues: judge one record a real issue and one not an issue", async ({ page }) => {
+  const errs = await go(page, "/work/queues");
+  await expect(page.getByRole("heading", { name: "Records to judge" })).toBeVisible(NAV);
+  const rows = page.getByRole("checkbox", { name: "Select row" });
+
+  await rows.nth(0).check();
+  await page.getByRole("button", { name: "Real issue" }).click();
+  await expect(toast(page, "good")).toBeVisible();
+
+  await rows.nth(0).check();
+  await page.getByRole("button", { name: "Not an issue" }).click();
+  const dialog = page.getByRole("alertdialog");
+  await dialog.getByRole("textbox").fill("The limit is intended for this customer group");
+  await dialog.getByRole("button", { name: "Not an issue" }).click();
+  await expect(toast(page, "good")).toBeVisible();
+  expect(errs).toEqual([]);
+});

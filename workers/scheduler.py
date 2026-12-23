@@ -128,7 +128,7 @@ _AUTO_AUDIT_SQL = """
     WITH changed AS ({update}
         RETURNING cq.id, cq.rule_id, cq.record_key, cq.object_type, cq.record_data_before, cq.record_data_after)
     INSERT INTO cleaning_audit (id, tenant_id, queue_id, rule_id, action, actor_name, record_key, object_type,
-                                data_before, data_after, metadata, created_at)
+                                data_before, data_after, metadata_, created_at)
     SELECT gen_random_uuid(), CAST(:tid AS uuid), id, rule_id, '{action}', 'system:scheduler', record_key, object_type,
            record_data_before, record_data_after, '{{}}'::jsonb, now()
       FROM changed
@@ -1180,6 +1180,14 @@ celery_app.conf.beat_schedule = {
     "snapshots-nightly-0130": {
         "task": "workers.tasks.snapshots.nightly",
         "schedule": crontab(hour=1, minute=30),  # 01:30 UTC: seal unsealed versions, compact due tombstones, verify
+    },
+    "rule-tuning-nightly-0210": {
+        "task": "workers.tasks.rule_tuning.nightly",
+        "schedule": crontab(hour=2, minute=10),  # 02:10 UTC: rule identity back-fill, precision, demotions, review queue
+    },
+    "normalisation-nightly-0240": {
+        "task": "workers.tasks.normalisation.nightly",
+        "schedule": crontab(hour=2, minute=40),  # 02:40 UTC: learn the word list from steward decisions
     },
     "reconcile-work-counts-0340": {
         "task": "workers.tasks.reconcile_work_counts.reconcile_work_counts",

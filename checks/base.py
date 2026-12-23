@@ -107,6 +107,8 @@ class CheckResult(BaseModel):
     # failing_record_keys; codes only, for checks/self_tune.py exclusions.
     failing_record_context: Optional[list[dict]] = None
     grain: Optional[str] = None  # table whose records were evaluated (e.g. LFB1)
+    # Logic hash of the effective rule that produced this result (checks.runner.logic_hash); also in details.
+    rule_hash: Optional[str] = None
     # Cost of poor data quality (checks/cost.py): amount at risk and how it was computed.
     cost_at_risk: Optional[float] = None
     cost_formula: Optional[str] = None

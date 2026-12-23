@@ -18,6 +18,7 @@ from pathlib import Path
 
 import yaml
 
+_LOADER = getattr(yaml, "CSafeLoader", yaml.SafeLoader)  # libyaml reads the catalogue several times faster, same result
 RULES_DIR = Path(__file__).resolve().parent / "rules"
 CATEGORIES = ("ecc", "successfactors", "warehouse", "concur", "ariba")
 _NOT_RULES = {"column_map.yaml"}
@@ -31,7 +32,7 @@ def rule_files() -> list[Path]:
 
 @lru_cache(maxsize=None)
 def _parsed(path: str) -> dict:
-    doc = yaml.safe_load(Path(path).read_text(encoding="utf-8")) or {}
+    doc = yaml.load(Path(path).read_text(encoding="utf-8"), Loader=_LOADER) or {}  # noqa: S506 safe loader
     _PARSED.add(path)
     return doc if isinstance(doc, dict) else {}
 

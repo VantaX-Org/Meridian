@@ -286,7 +286,7 @@ _CANDIDATES = {
           LEFT JOIN LATERAL (SELECT f.dimension, f.affected_count FROM findings f WHERE f.version_id = ri.last_seen_version
                              AND f.check_id = ri.check_id AND f.tenant_id = ri.tenant_id LIMIT 1) f ON true
          WHERE ri.tenant_id = CAST(:tid AS uuid) AND ri.status NOT IN {_TERM_SQL}
-           AND ri.assigned_at IS NULL AND ri.assigned_to IS NULL
+           AND ri.assigned_at IS NULL AND ri.assigned_to IS NULL /*ADV*/
          ORDER BY ri.severity = 'critical' DESC, ri.severity = 'high' DESC, ri.first_seen_at LIMIT :cap""",
     "queue": f"""
         SELECT sq.id::text AS id, sq.domain AS module, sq.item_type AS check_id, {_QUEUE_SEV} AS severity,
@@ -299,6 +299,16 @@ _CANDIDATES = {
            AND sq.assigned_at IS NULL AND sq.assigned_to IS NULL
          ORDER BY sq.priority, sq.created_at LIMIT :cap""",
 }
+
+def _advisory_filter(alias: str) -> str:
+    """Leaves out the issues of advisory rules (api/services/rule_tuning.py): they run and stay reviewable but get no
+    owner and no clock. Only while MERIDIAN_RULE_TUNING is ``on``, as for the score."""
+    from api.config import settings
+    if settings.rule_tuning != "on":
+        return ""
+    return (f"AND NOT EXISTS (SELECT 1 FROM rule_demotions rd WHERE rd.tenant_id = {alias}.tenant_id "
+            f"AND rd.check_id = {alias}.check_id AND rd.state = 'advisory')")
+
 
 _HAS_OWNERS = """
     SELECT EXISTS (SELECT 1 FROM data_owners WHERE tenant_id = CAST(:tid AS uuid))
@@ -387,7 +397,8 @@ def auto_assign(session, tid: str) -> dict[str, int]:
     out = {}
     for kind in TABLES:
         items = []
-        for r in session.execute(text(_CANDIDATES[kind]), {"tid": tid, "cap": BATCH}):
+        sql = _CANDIDATES[kind].replace("/*ADV*/", _advisory_filter("ri") if kind == "issue" else "")
+        for r in session.execute(text(sql), {"tid": tid, "cap": BATCH}):
             it = dict(r._mapping)
             it.update(org_values(it.pop("record_key")))
             it["owners"] = [o for o in (*(it.pop("owners") or ()), it.pop("glossary_steward")) if o]
@@ -416,7 +427,8 @@ def apply_sla(session, tid: str, kind: Optional[str] = None, ids: Optional[list[
                    COALESCE(t.assigned_at, now()) AS start
               FROM {TABLES[k]} t
              WHERE t.tenant_id = CAST(:tid AS uuid) AND t.assigned_to IS NOT NULL AND t.sla_started_at IS NULL
-               AND t.status NOT IN {_TERM_SQL} {flt} LIMIT :cap"""), {"tid": tid, "ids": ids, "cap": BATCH}).fetchall()
+               AND t.status NOT IN {_TERM_SQL} {flt} {_advisory_filter("t") if k == "issue" else ""}
+             LIMIT :cap"""), {"tid": tid, "ids": ids, "cap": BATCH}).fetchall()
         if not rows:
             out[k] = 0
             continue

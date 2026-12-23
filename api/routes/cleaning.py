@@ -112,7 +112,7 @@ async def _create_audit(
             await db.execute(
                 text("""
                     INSERT INTO cleaning_audit (id, tenant_id, queue_id, rule_id, action,
-                        actor_name, record_key, object_type, data_before, data_after, metadata, created_at)
+                        actor_name, record_key, object_type, data_before, data_after, metadata_, created_at)
                     VALUES (gen_random_uuid(), :tenant_id, :queue_id, :rule_id, :action,
                         :actor_name, :record_key, :object_type,
                         CAST(:data_before AS jsonb), CAST(:data_after AS jsonb),
@@ -331,12 +331,13 @@ async def _cleaning_groups(db: AsyncSession, tid: str) -> dict:
             SELECT q.version_id, q.object_type, {KIND_SQL} AS kind, COUNT(*) AS records,
                    AVG({CONF_SQL}) AS avg_confidence,
                    COUNT(*) FILTER (WHERE {CONF_SQL} >= COALESCE(t.threshold, :dflt) - 1e-9) AS confident,
-                   MAX(COALESCE(t.threshold, :dflt)) AS threshold
+                   MAX(COALESCE(t.threshold, :dflt)) AS threshold,
+                   MIN(q.check_id) FILTER (WHERE left(q.check_id, 5) = 'NORM_') AS norm_rule
               FROM cleaning_queue q LEFT JOIN t ON t.module = q.object_type
              WHERE q.tenant_id = :tid AND q.status IN ('detected', 'recommended')
              GROUP BY 1, 2, 3
         )
-        SELECT g.version_id, g.object_type, g.kind, g.records, g.avg_confidence, g.confident, g.threshold,
+        SELECT g.version_id, g.object_type, g.kind, g.records, g.avg_confidence, g.confident, g.threshold, g.norm_rule,
                r.name AS rule_name, v.label AS run_label, v.run_at AS run_at
           FROM g
           LEFT JOIN analysis_versions v ON v.id = g.version_id AND v.tenant_id = :tid
@@ -345,7 +346,7 @@ async def _cleaning_groups(db: AsyncSession, tid: str) -> dict:
     """), {"tid": tid, "dflt": DEFAULT_THRESHOLD})).mappings().all()
     groups = [{
         "version_id": str(r["version_id"]) if r["version_id"] else None, "object_type": r["object_type"], "kind": r["kind"],
-        "rule_name": r["rule_name"],
+        "rule_name": r["rule_name"], "check_id": r["norm_rule"],  # the NORM_* rule string lives in check_id, not kind
         "records": int(r["records"]), "avg_confidence": float(r["avg_confidence"] or 0),
         "confident": int(r["confident"]), "threshold": float(r["threshold"]), "run_label": r["run_label"],
         "run_at": r["run_at"].isoformat() if r["run_at"] else None,

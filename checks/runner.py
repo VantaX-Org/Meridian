@@ -920,6 +920,7 @@ def run_checks(
                 why = rule.get("_skip", "not_evaluable")
                 stats[why] = stats.get(why, 0) + 1
             continue
+        result.rule_hash = logic[i]
         result.details = {**(result.details or {}), "rule_hash": logic[i]}
         results.append(result)
         result_rules.append(rule)
