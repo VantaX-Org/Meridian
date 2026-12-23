@@ -222,11 +222,12 @@ def _load_keys(session: Any, tenant_id: str, wave: Any, module: str, fields: tup
     from api.services.migration.engine import BLOCKING_SEVERITIES
 
     try:
-        con = columnar.connect()
-        view = shadow_store.predicted_view(con, str(tenant_id), run)
-        rows = con.execute(
-            f"SELECT DISTINCT record_key FROM {view} WHERE module = ? AND NOT provisional "
-            f"AND severity IN ({', '.join('?' * len(BLOCKING_SEVERITIES))})", [module, *BLOCKING_SEVERITIES]).fetchall()
+        with columnar.connect() as con:
+            view = shadow_store.predicted_view(con, str(tenant_id), run)
+            rows = con.execute(
+                f"SELECT DISTINCT record_key FROM {view} WHERE module = ? AND NOT provisional "
+                f"AND severity IN ({', '.join('?' * len(BLOCKING_SEVERITIES))})",
+                [module, *BLOCKING_SEVERITIES]).fetchall()
     except (NotImplementedError, LookupError, OSError) as e:  # no prediction yet: the class is empty, and says so
         logger.warning("predicted load errors unavailable for run %s: %s", run, e)
         return set()
@@ -267,24 +268,24 @@ def org_units_of(session: Any, tenant_id: str, wave: Any, module: str) -> dict[s
         return " || '|' || ".join(f"'{f}=' || trim(coalesce(CAST(\"{f}\" AS VARCHAR), ''))" for f in fs)
 
     try:
-        con = columnar.connect()
-        av = columnar.table_view(con, session, str(tenant_id), run_id, tables[0], view="ru_anchor")
-        anchors = {r[0] for r in con.execute(f"SELECT DISTINCT {key_sql(fields)} FROM {av}").fetchall()}
-        units: dict[str, set[str]] = {}
-        for i, t in enumerate(x for x in tables if x in cfg):
-            spec = cfg[t]
-            tbl = dd.table(t)
-            cols = set(tbl.fields) if tbl is not None else set()
-            if spec["field"] not in cols or not all(f in cols for f in fields):
-                continue
-            try:
-                v = columnar.table_view(con, session, str(tenant_id), run_id, t, view=f"ru_{i}")
-            except LookupError:
-                continue
-            for k, code in con.execute(f"SELECT DISTINCT {key_sql(fields)}, trim(CAST(\"{spec['field']}\" AS VARCHAR)) "
-                                       f"FROM {v}").fetchall():
-                if code:
-                    units.setdefault(f"{spec['kind']}:{code}", set()).add(k)
+        with columnar.connect() as con:
+            av = columnar.table_view(con, session, str(tenant_id), run_id, tables[0], view="ru_anchor")
+            anchors = {r[0] for r in con.execute(f"SELECT DISTINCT {key_sql(fields)} FROM {av}").fetchall()}
+            units: dict[str, set[str]] = {}
+            for i, t in enumerate(x for x in tables if x in cfg):
+                spec = cfg[t]
+                tbl = dd.table(t)
+                cols = set(tbl.fields) if tbl is not None else set()
+                if spec["field"] not in cols or not all(f in cols for f in fields):
+                    continue
+                try:
+                    v = columnar.table_view(con, session, str(tenant_id), run_id, t, view=f"ru_{i}")
+                except LookupError:
+                    continue
+                for k, code in con.execute(f"SELECT DISTINCT {key_sql(fields)}, "
+                                           f"trim(CAST(\"{spec['field']}\" AS VARCHAR)) FROM {v}").fetchall():
+                    if code:
+                        units.setdefault(f"{spec['kind']}:{code}", set()).add(k)
     except (LookupError, OSError) as e:
         logger.warning("organisational units unavailable for %s: %s", module, e)
         return {}

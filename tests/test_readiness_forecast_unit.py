@@ -134,3 +134,53 @@ def test_the_certificate_pdf_context_carries_the_signature():
     ctx = rc.pdf_context(content, "ff" * 32, {"signature": "aa", "key_id": "k", "fingerprint": "fp"})
     assert ctx["signed"]["fingerprint"] == "fp" and ctx["sha256"] == "ff" * 32
     assert rc.pdf_context(content, "ff" * 32)["signed"] is None
+
+
+# ── organisational units and the process row, with the snapshot and the database faked ───────────────────────
+
+def _fake_snapshot(monkeypatch, tables: dict, tmp_path):
+    import pyarrow as pa
+
+    from api.config import settings
+    from api.services import columnar
+
+    monkeypatch.setattr(settings, "duckdb_temp_dir", str(tmp_path / "duck"))
+
+    monkeypatch.setattr(rf, "_run_and_records", lambda *_a: ("run-1", 1000))
+
+    def view(con, _s, _t, _v, table, *, kind="table", columns=None, view=None):
+        if table not in tables:
+            raise LookupError(table)
+        con.register(view, pa.table(tables[table]))
+        return view
+
+    monkeypatch.setattr(columnar, "table_view", view)
+
+
+def test_a_material_with_two_plants_is_under_both_and_one_without_is_client_level(monkeypatch, tmp_path):
+    _fake_snapshot(monkeypatch, {"MARA": {"MATNR": ["A", "B", "C"]},
+                                 "MARC": {"MATNR": ["A", "A", "B"], "WERKS": ["P1", "P2", "P1"]}}, tmp_path)
+    wave = type("W", (), {"modules": ["material_master"], "source_system_id": None})()
+    units = rf.org_units_of(None, "t", wave, "material_master")
+    assert units["plant:P1"] == {"MATNR=A", "MATNR=B"} and units["plant:P2"] == {"MATNR=A"}
+    assert units[rf.CLIENT] == {"MATNR=C"}
+
+
+def test_a_dependent_company_code_row_counts_under_the_right_company_code(monkeypatch, tmp_path):
+    _fake_snapshot(monkeypatch, {"KNA1": {"KUNNR": ["1", "2"]},
+                                 "KNB1": {"KUNNR": ["1", "1", "2"], "BUKRS": ["1000", "2000", "2000"]}}, tmp_path)
+    wave = type("W", (), {"modules": ["sd_customer_master"], "source_system_id": None})()
+    units = rf.org_units_of(None, "t", wave, "sd_customer_master")
+    assert units == {"company_code:1000": {"KUNNR=1"}, "company_code:2000": {"KUNNR=1", "KUNNR=2"}}
+
+
+def test_org_unit_counts_use_each_units_own_records_and_not_ready_set(monkeypatch):
+    monkeypatch.setattr(rf, "org_units_of", lambda *_a: {"plant:P1": {"MATNR=A", "MATNR=B"}, "plant:P2": {"MATNR=A"}})
+    meas = {"material_master": {"run_id": "r", "records": 3, "union": {"MATNR=A", "MATNR=C"},
+                                "sets": {"rule": {"MATNR=A"}, "decision": {"MATNR=C"}, "load": set()}}}
+    rows = {(d, c.ref): c for d, _m, c in rf._counts_from(None, "t", None, meas)}
+    obj, p1, p2 = rows[("object", "material_master")], rows[("org_unit", "plant:P1")], rows[("org_unit", "plant:P2")]
+    assert (obj.records, obj.ready) == (3, 1)
+    assert (p1.records, p1.ready, p1.open_rule) == (2, 1, 1) and (p2.records, p2.ready) == (1, 0)
+    ptp = rows[("process", "PTP")]   # material_master is one of the objects of Procure to Pay
+    assert (ptp.records, ptp.ready) == (3, 1)
