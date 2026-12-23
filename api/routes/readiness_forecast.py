@@ -13,7 +13,7 @@ from __future__ import annotations
 
 import uuid
 from datetime import date, datetime
-from typing import Literal, Optional
+from typing import Any, Literal, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.responses import JSONResponse
@@ -75,7 +75,7 @@ async def get_history(wave_id: uuid.UUID, module: Optional[str] = Query(None, ma
     return {"items": await db.run_sync(lambda s: rf.history(s, str(tenant.id), str(wave_id), module, days))}
 
 
-@router.post("/migration/waves/{wave_id}/readiness/refresh", status_code=202, dependencies=[Depends(_enabled)])
+@router.post("/migration/waves/{wave_id}/readiness/refresh", status_code=202, response_model=dict[str, Any], dependencies=[Depends(_enabled)])
 async def refresh(wave_id: uuid.UUID, db: AsyncSession = Depends(get_db), tenant: Tenant = Depends(get_tenant),
                   _role: str = Depends(require_permission("analyse", scope=scope_from_path))):
     await _wave(db, tenant, wave_id)

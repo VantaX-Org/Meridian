@@ -193,7 +193,7 @@ def test_one_pack_per_export_edition_and_reconciliation(eng):
     with eng.begin() as c:
         _as(c, t)
         _seed(c, t)
-        row = c.execute(text("SELECT run_id::text, export_id::text, key_id::text FROM evidence_packs")).one()
+        row = c.execute(text("SELECT run_id::text, export_id::text, key_id::text FROM evidence_packs WHERE tenant_id = :t"), {"t": t}).one()
     with pytest.raises(IntegrityError), eng.begin() as c:
         _as(c, t)
         c.execute(text("INSERT INTO evidence_packs (id, tenant_id, edition, run_id, export_id, manifest, "

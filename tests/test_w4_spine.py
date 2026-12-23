@@ -92,7 +92,7 @@ def test_beat_entries():
 def test_routers_registered():
     from api.main import app
 
-    paths = {r.path for r in app.routes}
+    paths = set(app.openapi()["paths"])
     import api.routes.cutover as c, api.routes.evidence as e, api.routes.readiness_forecast as r, api.routes.shadow_load as s
 
     for mod in (c, e, r, s):
