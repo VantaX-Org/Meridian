@@ -16,8 +16,8 @@ vi.mock("@/lib/api/v2/shadow-load", async (orig) => ({
 vi.mock("@/lib/api/v2/migration", async (orig) => ({ ...(await orig<typeof import("@/lib/api/v2/migration")>()), getLoadEvents: m.events }));
 
 const shadow = (o: Partial<Shadow> = {}): Shadow => ({ run_id: "r1", config_basis: "live", records: 1000, predicted_fail: 30, predicted_provisional: 5, not_evaluated: [], match: null, created_at: "2026-12-01T00:00:00Z", ...o });
-const group = (o: Partial<ShadowGroup> = {}): ShadowGroup => ({ module: "material_master", predictor: "SL-CT", family: "check_table", words: "Base unit is not in the target", target_table: "MARA", target_field: "MEINS", field_text: "Base Unit of Measure", org_unit: null, severity: "critical", basis: "live", provisional: false, records: 12, expected_message: null, measured_precision: null, samples: [], ...o });
-const match = (o: Partial<Match> = {}): Match => ({ id: "m1", stage: "mock1", scope_records: 900, tp: 20, fp: 5, fn: 10, tn: 865, match_rate: 0.983, precision: 0.8, recall: 0.667, successes: "measured", by_predictor: [], by_message: [], unpredicted: [], unresolved_keys: { count: 0, first: [] }, held_back_predicted: 0, learned: { message_maps: 2, rules_added: 1, rules_withdrawn: 0 }, created_at: "2026-12-02T00:00:00Z", ...o });
+const group = (o: Partial<ShadowGroup> = {}): ShadowGroup => ({ module: "material_master", predictor: "SL-CT", family: "check_table", words: "Base unit is not in the target", target_table: "MARA", target_field: "MEINS", field_text: "Base Unit of Measure", org_unit: "(client)", severity: "critical", basis: "live", provisional: false, records: 12, expected_message: null, measured_precision: null, samples: [], ...o });
+const match = (o: Partial<Match> = {}): Match => ({ id: "m1", stage: "mock1", scope_records: 900, tp: 20, fp: 5, fn: 10, tn: 865, match_rate: 0.983, precision: 0.8, recall: 0.667, successes: "measured", by_predictor: [], by_message: [], unpredicted: [], unresolved_keys: 0, held_back_predicted: 0, learned: { message_maps: 2, rules_added: 1, rules_withdrawn: 0 }, created_at: "2026-12-02T00:00:00Z", ...o });
 const rule = (o: Partial<LearnedRule> = {}): LearnedRule => ({ id: "lr1", target_table: "MARC", target_field: "WERKS", field_text: "Plant", value: "2100", msg_class: "M3", msg_no: "305", msg_text: "Plant is not maintained", support: 90, contradicted: 0, status: "active", updated_at: "2026-12-02T00:00:00Z", ...o });
 
 let undo: () => void = () => undefined;
@@ -121,13 +121,13 @@ describe("ShadowLoad", () => {
   });
 
   it("names unresolved keys and sends the reader to the mapping", async () => {
-    m.shadow.mockResolvedValue(shadow({ match: match({ unresolved_keys: { count: 3, first: ["A1", "A2"] } }) }));
+    m.shadow.mockResolvedValue(shadow({ match: match({ unresolved_keys: 3 }) }));
     mount();
-    expect(await screen.findByText(/3 keys in the log did not match a record: A1, A2\. Check the key columns in the mapping\./)).toBeTruthy();
+    expect(await screen.findByText(/3 keys in the log did not match a record\. Check the key columns in the mapping\./)).toBeTruthy();
   });
 
   it("groups unpredicted failures by message with sample records", async () => {
-    m.shadow.mockResolvedValue(shadow({ match: match({ unpredicted: [{ msg_class: "M3", msg_no: "305", msg_text: "Plant is not maintained", records: 90, samples: ["S1"] }] }) }));
+    m.shadow.mockResolvedValue(shadow({ match: match({ unpredicted: [{ msg_class: "M3", msg_no: "305", text: "Plant is not maintained", records: 90, samples: ["S1"] }] }) }));
     mount();
     expect(await screen.findByText("M3 305")).toBeTruthy();
     expect(screen.getByText("S1")).toBeTruthy();
@@ -135,7 +135,7 @@ describe("ShadowLoad", () => {
 
   it("shows what was learned and dismisses a rule for a person who may manage rules", async () => {
     m.shadow.mockResolvedValue(shadow({ match: match() }));
-    m.learned.mockResolvedValue({ items: [rule(), rule({ id: "lr2", value: null, msg_class: null, msg_no: null })] });
+    m.learned.mockResolvedValue({ items: [rule(), rule({ id: "lr2", value: null })] });
     mount();
     expect(await screen.findByText("Personal value, not shown")).toBeTruthy();
     fireEvent.click(screen.getAllByRole("button", { name: "Dismiss" })[0]);

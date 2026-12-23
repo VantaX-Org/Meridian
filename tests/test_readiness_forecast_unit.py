@@ -118,14 +118,17 @@ def test_the_certificate_hash_is_signed_and_verifies(monkeypatch):
     key.public_key().verify(bytes.fromhex(out["signature"]), rc.SIGN_TAG + bytes.fromhex(sha))  # raises when wrong
 
 
-def test_an_unbuilt_signing_module_leaves_the_certificate_unsigned(monkeypatch):
+def test_certificate_signature_round_trips_with_real_keys(monkeypatch):
     from api.services import signing
 
-    def stub(*_a):
-        raise NotImplementedError("lane D")
-
-    monkeypatch.setattr(signing, "sign", stub)
-    assert asyncio.run(rc.sign(FakeDb(), "t1", "00" * 32)) is None
+    monkeypatch.setattr(signing, "_seal", lambda seed: seed)
+    monkeypatch.setattr(signing, "_unseal", lambda blob: bytes(blob))
+    pub, enc = signing.new_material()
+    sha = rc.content_hash({"a": 1})
+    sig = signing.sign_with(enc, rc.SIGN_TAG, bytes.fromhex(sha))
+    assert rc.verify(pub, sha, sig)
+    assert not rc.verify(pub, rc.content_hash({"a": 2}), sig)
+    assert not signing.verify(pub, b"meridian-evidence/1\n", bytes.fromhex(sha), sig)  # not interchangeable with a pack
 
 
 def test_the_certificate_pdf_context_carries_the_signature():

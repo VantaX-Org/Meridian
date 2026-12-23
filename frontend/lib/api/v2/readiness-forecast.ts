@@ -19,6 +19,8 @@ export interface Forecast {
 export interface ReadinessItem {
   ref: string; label: string; module: string | null; records: number; ready: number; score: number | null;
   open_rule: number; open_decision: number; open_load: number; forecast: Forecast | null;
+  /** Process dimension only: the object with the lowest score among the process's objects. */
+  weakest?: string | null;
 }
 export interface Readiness {
   taken_on: string | null; wave: { id: string; name: string; stage: string; min_readiness: number };

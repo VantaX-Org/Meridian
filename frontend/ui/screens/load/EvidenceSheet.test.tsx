@@ -50,7 +50,7 @@ describe("EvidenceSheet", () => {
     sheet("ep-2");
     expect(await screen.findByText("Differs")).toBeTruthy();
     expect(screen.getByText("Agrees")).toBeTruthy();
-    expect(screen.getByText(/Missing 12, unexpected 0, real differences 2/)).toBeTruthy();
+    expect(screen.getByText(/Missing 12, value differences 1/)).toBeTruthy();
   });
 
   it("shows each check after Verify now and the pruned-files line", async () => {

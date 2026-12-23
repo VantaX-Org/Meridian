@@ -490,24 +490,33 @@ def seal(session: Any, tenant_id: str, manifest: dict, attachments: list[tuple[s
         "SELECT chain_seq FROM audit_log WHERE tenant_id = CAST(:t AS uuid) AND action = 'evidence.sealed' "
         "AND entity_id = :p ORDER BY chain_seq DESC LIMIT 1"), {"t": tid, "p": pid}).scalar()
     stored = []
-    for name, data in sorted(attachments):
-        key = _key(tid, pid, name)
-        _put(key, data)
-        stored.append({"name": name, "object_key": key, "sha256": _sha(data), "bytes": len(data)})
-    landed = manifest.get("landed")
-    session.execute(text(
-        "INSERT INTO evidence_packs (id, tenant_id, edition, run_id, export_id, wave_id, stage, reconciliation_id, "
-        "supersedes, manifest, manifest_sha256, signature, key_id, key_fingerprint, ledger_through_seq, "
-        "ledger_through_hash, audit_seq, attachments, totals_agree, built_by_label) "
-        "VALUES (CAST(:id AS uuid), CAST(:t AS uuid), :ed, CAST(:run AS uuid), CAST(:ex AS uuid), "
-        "CAST(:w AS uuid), :st, CAST(:rc AS uuid), CAST(:sup AS uuid), CAST(:m AS jsonb), :h, :sig, "
-        "CAST(:k AS uuid), :fp, :ls, :lh, :aseq, CAST(:att AS jsonb), :ta, :by)"),
-        {"id": pid, "t": tid, "ed": manifest["edition"], "run": manifest["load"]["run_id"],
-         "ex": manifest["load"]["export_id"], "w": manifest["load"]["wave_id"], "st": manifest["load"]["stage"],
-         "rc": landed["reconciliation_id"] if landed else None, "sup": manifest.get("supersedes"),
-         "m": canonical(manifest).decode(), "h": digest_hex, "sig": signature, "k": key_id, "fp": fp,
-         "ls": d["ledger_through_seq"], "lh": d["ledger_through_hash"], "aseq": seq, "att": json.dumps(stored),
-         "ta": landed["totals_agree"] if landed else None, "by": getattr(actor, "email", None) or "system"})
+    try:
+        for name, data in sorted(attachments):
+            key = _key(tid, pid, name)
+            _put(key, data)
+            stored.append({"name": name, "object_key": key, "sha256": _sha(data), "bytes": len(data)})
+        landed = manifest.get("landed")
+        session.execute(text(
+            "INSERT INTO evidence_packs (id, tenant_id, edition, run_id, export_id, wave_id, stage, reconciliation_id, "
+            "supersedes, manifest, manifest_sha256, signature, key_id, key_fingerprint, ledger_through_seq, "
+            "ledger_through_hash, audit_seq, attachments, totals_agree, built_by_label) "
+            "VALUES (CAST(:id AS uuid), CAST(:t AS uuid), :ed, CAST(:run AS uuid), CAST(:ex AS uuid), "
+            "CAST(:w AS uuid), :st, CAST(:rc AS uuid), CAST(:sup AS uuid), CAST(:m AS jsonb), :h, :sig, "
+            "CAST(:k AS uuid), :fp, :ls, :lh, :aseq, CAST(:att AS jsonb), :ta, :by)"),
+            {"id": pid, "t": tid, "ed": manifest["edition"], "run": manifest["load"]["run_id"],
+             "ex": manifest["load"]["export_id"], "w": manifest["load"]["wave_id"], "st": manifest["load"]["stage"],
+             "rc": landed["reconciliation_id"] if landed else None, "sup": manifest.get("supersedes"),
+             "m": canonical(manifest).decode(), "h": digest_hex, "sig": signature, "k": key_id, "fp": fp,
+             "ls": d["ledger_through_seq"], "lh": d["ledger_through_hash"], "aseq": seq, "att": json.dumps(stored),
+             "ta": landed["totals_agree"] if landed else None, "by": getattr(actor, "email", None) or "system"})
+    except BaseException:  # nothing names the stored copies now: take them back, then let the failure through
+        from api.services import storage
+
+        try:
+            storage.delete_prefix(_bucket(), _key(tid, pid, ""))
+        except Exception:  # noqa: BLE001 - best effort; the original failure is the one to report
+            pass
+        raise
     return get_pack(session, tid, pid)
 
 

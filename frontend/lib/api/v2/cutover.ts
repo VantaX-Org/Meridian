@@ -11,24 +11,25 @@ export const STEP_KINDS: readonly StepKind[] = ["extract", "check", "fix", "anal
 export type Verdict = "fits" | "tight" | "over" | "no_window" | "incomplete";
 export type Scales = "none" | "records";
 
-export interface Timing { stage: Stage; started_at: string; finished_at: string | null; seconds: number | null; records: number | null; ok: boolean | null; source: "auto" | "manual" | "log" }
+export interface Timing { id: string; stage: Stage; started_at: string; finished_at: string | null; seconds: number | null; records: number | null; ok: boolean | null; source: "auto" | "manual" | "log"; note: string | null }
 export interface Step {
   id: string; seq: number; name: string; kind: StepKind; module: string | null; owner_label: string | null; depends_on: string[];
   auto: boolean; fixed_minutes: number | null; scales_with: Scales; in_window: boolean; timings: Timing[];
 }
-export interface StageSummary { stage: Stage; actual_start: string | null; actual_end: string | null; steps_timed: number }
+export interface StageSummary { stage: Stage; actual_start: string | null; actual_end: string | null; duration: number | null; steps_timed: number }
 export interface StepBody { name: string; kind: StepKind; module: string | null; owner_label: string | null; depends_on: string[]; fixed_minutes: number | null; scales_with: Scales; in_window: boolean; seq?: number }
 export interface SimStep {
   step_id: string; name: string; kind: StepKind; module: string | null; p50: number | null; low: number | null; high: number | null;
-  basis: "measured" | "planned" | "unknown"; basis_stage?: Stage | null; confidence: string | null; start_offset: number | null; end_offset: number | null; slack: number | null; critical: boolean;
+  /** A sentence: "rehearsal median and band", "planned, not measured", "override" or "unknown". */
+  basis: string; confidence: string | null; start_offset: number | null; end_offset: number | null; slack: number | null; critical: boolean;
 }
 export interface Simulation {
-  id: string | null; verdict: Verdict; window_seconds: number | null; duration_p50: number | null; duration_low: number | null; duration_high: number | null;
+  id: string | null; wave_id?: string; parallel_loads?: number; verdict: Verdict; window_seconds: number | null; duration_p50: number | null; duration_low: number | null; duration_high: number | null;
   gap_p50: number | null; gap_high: number | null; basis_stage: Stage | null; critical_path: string[]; steps: SimStep[]; preparation: SimStep[];
   biggest: { step_id: string; name: string; p50: number; share: number }[]; missing: { step_id: string; name: string }[]; volume: Record<string, number>; created_at: string | null;
 }
 export interface Overrides { durations?: Record<string, number>; parallel_loads?: number; exclude?: string[] }
-export interface TimingBody { stage: Stage; started_at: string; finished_at: string; ok: boolean; note: string | null }
+export interface TimingBody { stage: Stage; started_at: string; finished_at?: string | null; ok?: boolean | null; note?: string | null }
 /** A 422 on a cyclic dependency carries `cycle`, the names of the steps in the loop. */
 export const cycleOf = (e: unknown): string[] | null => {
   const d = (e as { response?: { data?: { cycle?: unknown; detail?: { cycle?: unknown } } } } | null)?.response?.data;

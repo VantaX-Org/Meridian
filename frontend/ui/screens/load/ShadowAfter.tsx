@@ -19,7 +19,7 @@ const code = (c: string | null, n: string | null): string => (c && n ? `${c} ${n
 type MapKey = "msg_type" | "msg_class" | "msg_no" | "msg_text" | "target_table" | "time";
 const MAP_LABEL = (k: MapKey): string => (k === "msg_type" ? t("Message type column") : k === "msg_class" ? t("Message class column") : k === "msg_no" ? t("Message number column") : k === "msg_text" ? t("Message text column") : k === "target_table" ? t("Table column") : t("Time column"));
 const MAP_KEYS: MapKey[] = ["msg_type", "msg_class", "msg_no", "msg_text", "target_table", "time"];
-const statusLabel = (s: LoadLog["status"]): string => (s === "parsed" ? t("Read") : s === "failed" ? t("Failed") : s === "parsing" ? t("Reading") : t("Queued"));
+const statusLabel = (s: LoadLog["status"]): string => (s === "parsed" ? t("Read") : s === "failed" ? t("Failed") : s === "compared" ? t("Compared") : t("Queued"));
 
 function UploadSheet({ runId, open, onClose }: { runId: string; open: boolean; onClose: () => void }) {
   const fx = useFixture();
@@ -55,7 +55,7 @@ function UploadSheet({ runId, open, onClose }: { runId: string; open: boolean; o
         {p ? (
           <>
             {p.remembered ? <p className="mx-muted">{t("The column mapping from the last log with these headers is filled in.")}</p> : null}
-            <DataTable label={t("First rows of the log")} height={180} rows={p.sample_rows.map((r, i) => ({ i, r }))} rowKey={(x) => String(x.i)} columns={p.headers.map((h, c) => ({ key: String(c), label: h, render: (x: { r: string[] }) => x.r[c] ?? "" }))} />
+            <DataTable label={t("First rows of the log")} height={180} rows={p.sample_rows.map((r, i) => ({ i, r }))} rowKey={(x) => String(x.i)} columns={p.headers.map((h, c) => ({ key: String(c), label: h, render: (x: { r: Record<string, string> }) => x.r[h] ?? "" }))} />
             <Field label={t("Key columns, in the order of the target table's key")}>
               <span className="mx-links">{p.headers.map((h) => <Chip key={h} selected={keys.includes(h)} onClick={() => setKeys(keys.includes(h) ? keys.filter((x) => x !== h) : [...keys, h])}>{h}</Chip>)}</span>
             </Field>
@@ -86,12 +86,12 @@ function Compared({ m }: { m: Match }) {
           <tr><th scope="row">{t("Not predicted")}</th><td>{formatInt(m.fn)}</td><td>{formatInt(m.tn)}</td></tr>
         </tbody>
       </table>
-      {m.unresolved_keys.count ? <p className="w4-notice" role="alert">{t("{n} keys in the log did not match a record: {keys}. Check the key columns in the mapping.", { n: formatInt(m.unresolved_keys.count), keys: m.unresolved_keys.first.slice(0, 5).join(", ") })}</p> : null}
+      {m.unresolved_keys ? <p className="w4-notice" role="alert">{t("{n} keys in the log did not match a record. Check the key columns in the mapping.", { n: formatInt(m.unresolved_keys) })}</p> : null}
       {m.held_back_predicted ? <p className="mx-muted">{t("{n} records predicted to fail were held back and not sent. They are outside this comparison.", { n: formatInt(m.held_back_predicted) })}</p> : null}
       <h3 className="mx-card-t">{t("Failures we did not predict")}</h3>
       {m.unpredicted.length ? (
-        <DataTable label={t("Failures we did not predict")} height={220} rows={m.unpredicted} rowKey={(u) => `${u.msg_class}|${u.msg_no}|${u.msg_text}`} columns={[
-          { key: "m", label: t("Message"), render: (u) => <span><code className="w4-mono">{code(u.msg_class, u.msg_no)}</code> {u.msg_text ?? ""}</span> },
+        <DataTable label={t("Failures we did not predict")} height={220} rows={m.unpredicted} rowKey={(u) => `${u.msg_class}|${u.msg_no}|${u.text}`} columns={[
+          { key: "m", label: t("Message"), render: (u) => <span><code className="w4-mono">{code(u.msg_class, u.msg_no)}</code> {u.text ?? ""}</span> },
           { key: "r", label: t("Records"), align: "end", sort: (u) => u.records, render: (u) => formatInt(u.records) },
           { key: "s", label: t("Sample records"), render: (u) => u.samples.slice(0, 3).map((s) => <code key={s} className="w4-mono">{s} </code>) },
         ]} />
@@ -144,9 +144,9 @@ export function ShadowAfter({ runId, match }: { runId: string; match: Match | nu
         {items.length ? (
           <DataTable<LoadLog> label={t("Load logs")} height={200} rows={items} rowKey={(l) => l.id} columns={[
             { key: "f", label: t("Log"), render: (l) => l.filename ?? (l.source === "reconciliation" ? t("Reconciliation") : t("Staging load")) },
-            { key: "s", label: t("Status"), render: (l) => (l.status === "failed" && l.error ? `${statusLabel(l.status)}: ${l.error}` : statusLabel(l.status)) },
+            { key: "s", label: t("Status"), render: (l) => (l.status === "failed" && l.error_detail ? `${statusLabel(l.status)}: ${l.error_detail}` : statusLabel(l.status)) },
             { key: "r", label: t("Records"), align: "end", render: (l) => formatInt(l.records) },
-            { key: "e", label: t("Errors"), align: "end", render: (l) => formatInt(l.errors) },
+            { key: "e", label: t("Errors"), align: "end", render: (l) => formatInt(l.failed_records) },
             { key: "d", label: t("Date"), render: (l) => when(l.created_at) },
             { key: "x", label: t("Actions"), render: (l) => (l.source === "upload" ? <Button variant="ghost" disabled={!can("export") || del.isPending} title={can("export") ? undefined : roleReason("export")} onClick={() => del.mutate(l.id)}>{t("Remove")}</Button> : "") },
           ]} />

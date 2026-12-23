@@ -29,7 +29,7 @@ LEAD_ROLES = frozenset({"programme_lead", "manager", "admin", "platform_admin"})
 DEFAULT_STATEMENT = ("I confirm the objects of this wave are ready to migrate as measured on the runs this "
                      "certificate names.")
 OPEN_ISSUE = ("open", "in_progress")
-SIGN_TAG = b"meridian.readiness-certificate.v1"
+SIGN_TAG = b"meridian-certificate/1\n"  # the one tag: sign() and verify() below
 
 
 class GateRefused(Exception):
@@ -166,17 +166,21 @@ async def _figures(db: AsyncSession, tenant_id: str, wave: Any) -> dict:
     return await db.run_sync(lambda s: readiness_forecast.certificate_figures(s, tenant_id, str(wave.id)))
 
 
-async def sign(db: AsyncSession, tenant_id: str, sha: str) -> dict | None:
-    """Signs the content hash with the tenant's key: {signature (hex), key_id, fingerprint}. None until the signing
-    module exists (lane D), so a certificate is still issued, unsigned, rather than refused."""
+async def sign(db: AsyncSession, tenant_id: str, sha: str) -> dict:
+    """Signs the content hash with the tenant's key: {signature (hex), key_id, fingerprint}."""
     from api.services import signing
 
-    try:
-        sig, key_id, fingerprint = await db.run_sync(
-            lambda s: signing.sign(s, tenant_id, SIGN_TAG, bytes.fromhex(sha)))
-    except NotImplementedError:
-        return None
+    sig, key_id, fingerprint = await db.run_sync(
+        lambda s: signing.sign(s, tenant_id, SIGN_TAG, bytes.fromhex(sha)))
     return {"signature": sig.hex(), "key_id": str(key_id), "fingerprint": fingerprint}
+
+
+def verify(public_key: bytes, sha: str, signature: bytes) -> bool:
+    """True when ``signature`` is the signature of ``sha`` under ``SIGN_TAG`` for ``public_key`` (any key of the
+    tenant, retired ones included: ``signing.public_keys``)."""
+    from api.services import signing
+
+    return signing.verify(public_key, SIGN_TAG, bytes.fromhex(sha), signature)
 
 
 async def build(db: AsyncSession, tenant_id: str, wave: Any, tenant_name: str, version: int,

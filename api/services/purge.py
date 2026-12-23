@@ -390,7 +390,10 @@ def write_audit_row(session: Any, tenant_id: str, actor: Optional[Actor], action
     a = actor or Actor()
     session.execute(text(
         "INSERT INTO audit_log (tenant_id, actor_user_id, actor_email, action, entity_type, entity_id, "
-        "method, path, status_code, after_json) VALUES (:t, :u, :e, :a, :et, :ei, :m, :p, 200, CAST(:af AS jsonb))"),
+        "method, path, status_code, after_json) VALUES (:t, "
+        # attributed only to a user row of the tenant (as rbac.write_audit): a token for a removed user still acts
+        "(SELECT u.id FROM users u WHERE u.id::text = :u AND u.tenant_id = :t), "
+        ":e, :a, :et, :ei, :m, :p, 200, CAST(:af AS jsonb))"),
         {"t": str(tenant_id), "u": a.user_id, "e": a.email or "system", "a": action, "et": entity_type,
          "ei": entity_id, "m": a.method, "p": a.path, "af": json.dumps(after, default=str)})
 

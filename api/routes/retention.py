@@ -103,6 +103,9 @@ def _tenant_storage_prefixes(tenant_id: str) -> list[tuple[str, str]]:
     return [(settings.minio_bucket_uploads, f"uploads/{tenant_id}/"),
             (settings.minio_bucket_uploads, f"staging/{tenant_id}/"),
             (settings.minio_bucket_uploads, f"migration-snapshots/{tenant_id}/"),
+            # Phase 2 wave 4: shadow load predictions and logs, sealed evidence packs (uploads bucket)
+            (settings.minio_bucket_uploads, f"migration-shadow/{tenant_id}/"),
+            (settings.minio_bucket_uploads, f"evidence/{tenant_id}/"),
             # Phase 2 wave 1: delta sets sit under staging/<tenant>/_delta/ (swept above), rule bundles and replay
             # results have prefixes of their own
             (settings.minio_bucket_uploads, f"rulepacks/{tenant_id}/"),

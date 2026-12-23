@@ -79,6 +79,8 @@ REPORT_TYPES: dict[str, ReportType] = {
     "full": ReportType("Full report", "pdf", schedulable=False),
     # Issued per migration wave (api/routes/wave_certificates.py), never on a schedule.
     "readiness_certificate": ReportType("Readiness certificate", "pdf", needs_run=False, schedulable=False),
+    # Rendered per wave (api/routes/cutover.py), xlsx or pdf; never on a schedule.
+    "cutover_runbook": ReportType("Cutover runbook", "pdf", needs_run=False, schedulable=False),
 }
 # Export centre datasets (api/services/export_centre.py): any of xlsx, csv, json, pdf; the format is a param.
 REPORT_TYPES.update({

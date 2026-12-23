@@ -9,6 +9,7 @@ export const NONE_LOAD_SIMULATION = Symbol("not a load simulation path");
 const SIM: LoadSimulation = {
   run_id: "mig-0002", release: "s4hana", target_connected: true,
   totals: { records: 48_210, would_load: 42_139, would_fail: 6_071, provisional: 1_327 },
+  match: null,
   objects: [
     { module: "material_master", label: "Material master", records: 31_500, would_load: 27_184, would_fail: 4_316, provisional: 0, tables: ["MAKT", "MARA"], structural: 1, messages: 4 },
     { module: "business_partner", label: "Business partner", records: 16_710, would_load: 14_955, would_fail: 1_755, provisional: 1_327, tables: ["ADRC", "BUT000"], structural: 0, messages: 2 },

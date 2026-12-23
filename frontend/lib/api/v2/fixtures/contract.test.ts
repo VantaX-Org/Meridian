@@ -131,7 +131,8 @@ const QUERY: Record<string, string> = {
   node: "check:MM142", q: "material", route: "work",
   run_id: L.cells[0].run_id, v2: L.cells[0].run_id, version_id: L.cells[0].run_id, from_snapshot: "ds-1", to_snapshot: "ds-2", engagement_id: "eng-1",
 };
-const ROUTE_QUERY: Record<string, Record<string, string>> = { "/api/v1/replays/{replay_id}/diff": { kind: "findings", change: "new" },
+const ROUTE_QUERY: Record<string, Record<string, string>> = { "/api/v1/migration/runs/{run_id}/shadow/records": { predictor: "SL-CT" },
+  "/api/v1/replays/{replay_id}/diff": { kind: "findings", change: "new" },
   "/api/v1/process-evidence/runs/{run_id}/flow": { doc_type: "EKKO", doc_key: "4500000001" },
   "/api/v1/blast/documents": { system_id: "sys-ecc", object: "vendor", object_id: "0000100001", kind: "ap_open_item" }, "/api/v1/key-forecasts/runs/{run_id}/collisions": { object: "material" }, "/api/v1/key-forecasts/merge-impact": { domain: "material_master", survivor: "100200", merged: "100201" }, "/api/v1/lineage/guards": { node: "kpi:dpo" }, "/api/v1/runs/compare": { runs: `${L.cells[0].run_id},${L.cells[1].run_id}` }, "/api/v1/versions/compare/multi": { runs: `${L.cells[0].run_id},${L.cells[1].run_id}` }, "/api/v1/compare/comparisons/{cid}/pair": { table: "MARA", key: "MATNR=000000000000000232" } };
 

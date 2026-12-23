@@ -479,7 +479,20 @@ async def load_simulation(
     else:
         dictionary = get_dictionary(run.target_release if run.target_release in ("ecc6", "s4hana") else "s4hana")
     records = {m: int((d or {}).get("records") or 0) for m, d in summary.items()}
-    report = build(groups, values, failing, records, modules, dictionary, {m: object_label(m) for m in modules})
+    from api.config import settings
+
+    shadow_groups, match = None, None
+    if settings.shadow_load and (await db.execute(text(
+            "SELECT 1 FROM load_shadow_runs WHERE run_id = :rid AND tenant_id = :t"), params)).first():
+        from api.routes.shadow_load import _MATCH_COLS, _match
+        from api.services.migration import shadow_load
+
+        shadow_groups = await db.run_sync(lambda s: shadow_load.groups(s, str(tenant.id), str(run_id)))
+        m = (await db.execute(text(f"SELECT {_MATCH_COLS} FROM load_shadow_matches WHERE run_id = :rid "
+                                   "AND tenant_id = :t ORDER BY created_at DESC LIMIT 1"), params)).first()
+        match = _match(m) if m else None
+    report = build(groups, values, failing, records, modules, dictionary, {m: object_label(m) for m in modules},
+                   shadow_groups=shadow_groups, match=match)
     return {"run_id": run_id, "target_connected": bool(run.dest_system_id), **report}
 
 

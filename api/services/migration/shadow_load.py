@@ -271,7 +271,7 @@ def groups(session: Any, tenant_id: str, run_id: str, *, module: str | None = No
 
 
 def records(session: Any, tenant_id: str, run_id: str, *, predictor: str, target_field: str | None = None,
-            limit: int, after: str | None, modules: list[str] | None = None) -> list[dict]:
+            limit: int, after: str | None = None, modules: list[str] | None = None) -> list[dict]:
     """A page of predicted records of one predictor from the Parquet, ordered by ``source_table|record_key``; ``after``
     is the last cursor returned. ``modules`` limits the page to the caller's assigned objects."""
     from api.services import columnar
@@ -544,12 +544,19 @@ def ingest_log(session: Any, tenant_id: str, log_id: str, data: bytes) -> dict:
         key, sha, _rows = shadow_store.write_actual(tenant_id, run_id, log_id, pa.Table.from_pandas(
             actual[list(shadow_store.ACTUAL_COLUMNS)], schema=schema, preserve_index=False))
         st = _stats(actual, len(df))
+        cmap = dict(log[3] or {})
+        first = last = None  # the log's own span, when a time column is mapped: the cutover runbook times loads from it
+        if cmap.get("time") in df.columns:
+            ts = pd.to_datetime(df[cmap["time"]], errors="coerce", utc=True).dropna()
+            if len(ts):
+                first, last = ts.min().to_pydatetime(), ts.max().to_pydatetime()
         session.execute(text(
             "UPDATE load_logs SET status = 'parsed', object_key = :k, sha256 = :h, lines = :l, records = :r, "
-            "failed_records = :f, unresolved_keys = :u, error_detail = NULL, export_id = COALESCE(export_id, "
-            "CAST(:e AS uuid)) WHERE id = CAST(:i AS uuid)"),
+            "failed_records = :f, unresolved_keys = :u, error_detail = NULL, started_at = :a, finished_at = :b, "
+            "export_id = COALESCE(export_id, CAST(:e AS uuid)) WHERE id = CAST(:i AS uuid)"),
             {"k": key, "h": sha, "l": st["lines"], "r": st["records"], "f": st["failed_records"],
-             "u": st["unresolved_keys"], "e": index["export_id"] if index else None, "i": str(log_id)})
+             "u": st["unresolved_keys"], "e": index["export_id"] if index else None, "i": str(log_id),
+             "a": first, "b": last})
         return {"status": "parsed", **st}
     except Exception as e:  # noqa: BLE001 - the reason is shown to the person who uploaded it
         logger.warning("load log %s not parsed: %s", log_id, e)
@@ -708,7 +715,8 @@ def _prepared(session: Any, tenant_id: str, run_id: str, export_id: str | None) 
 def _load_records(index: dict) -> pd.DataFrame:
     """Every SOURCE_RECORD the export carried (all of its load tables)."""
     parts = [f["SOURCE_RECORD"] for f in index["frames"].values() if "SOURCE_RECORD" in f.columns]
-    return pd.DataFrame({"record_key": pd.unique(pd.concat(parts, ignore_index=True)) if parts else []})
+    return pd.DataFrame({"record_key": pd.Series(pd.unique(pd.concat(parts, ignore_index=True)) if parts else [],
+                                                 dtype="string")})  # typed: an empty column would reach DuckDB as DOUBLE
 
 
 def _actual_view(con: Any, tenant_id: str, run_id: str, logs: list[Any], index: dict) -> str:
@@ -734,7 +742,7 @@ def compare(session: Any, tenant_id: str, run_id: str, export_id: str | None = N
     run, logs, dictionary, index = _prepared(session, tenant_id, run_id, export_id)
     inferred = not any(log[1] == "reconciliation" for log in logs)
     load = _load_records(index)
-    held = pd.DataFrame({"record_key": list(index["held"])})
+    held = pd.DataFrame({"record_key": pd.Series(list(index["held"]), dtype="string")})
     with columnar.connect() as con:
         pred = shadow_store.predicted_view(con, tenant_id, run_id)
         act = _actual_view(con, tenant_id, run_id, logs, index)
