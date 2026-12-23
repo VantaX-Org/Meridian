@@ -537,12 +537,16 @@ def candidates(session, tenant_id: str, system_id: str, *, object: str | None, l
     counts = session.execute(text(
         f"SELECT object, level, status, eligible, count(*) AS n FROM dormant_candidates WHERE {where} "
         "GROUP BY object, level, status, eligible"), p).mappings().all()
-    summary = {"total": 0, "eligible": 0, "blocked": 0, "by_object": {}, "by_level": {}, "by_status": {}}
+    summary: dict = {"total": 0, "eligible": 0, "blocked": 0, "months": evidence["dormant_months"] if evidence else None,
+                     "by_object": {}, "by_level": {}, "by_status": {}}
     for c in counts:
         n = int(c["n"])
         summary["total"] += n
         summary["eligible" if c["eligible"] else "blocked"] += n
-        for k, v in (("by_object", c["object"]), ("by_level", c["level"]), ("by_status", c["status"])):
+        o = summary["by_object"].setdefault(c["object"], {"total": 0, "eligible": 0, "blocked": 0})
+        o["total"] += n
+        o["eligible" if c["eligible"] else "blocked"] += n
+        for k, v in (("by_level", c["level"]), ("by_status", c["status"])):
             summary[k][v] = summary[k].get(v, 0) + n
     return {"evidence": evidence, "items": items, "next": nxt, "counts": summary}
 

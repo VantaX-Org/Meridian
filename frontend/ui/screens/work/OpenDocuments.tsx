@@ -83,12 +83,12 @@ function DocumentList({ systemId, object, objectId, kind }: { systemId: string; 
   if (!rows.length) return <EmptyState heading={t("No document of this kind")} />;
   return (
     <div className="mx-col">
-      <DataTable label={t("Open documents")} rows={rows} rowKey={(d) => `${d.doc_key}-${d.item ?? ""}`} height={220}
+      <DataTable label={t("Open documents")} rows={rows} rowKey={(d) => d.cursor} height={220}
         columns={[
-          { key: "k", label: t("Document"), render: (d) => <code className="mx-code">{d.doc_key}{d.item ? ` / ${d.item}` : ""}</code> },
+          { key: "k", label: t("Document"), render: (d) => <code className="mx-code">{d.doc_key}</code> },
           { key: "d", label: t("Date"), render: (d) => (d.date ? formatDate(d.date, "date") : t("n/a")) },
           { key: "a", label: t("Amount"), align: "end", render: (d) => (d.amount == null || !d.currency ? t("No amount") : amountsText({ [d.currency]: d.amount })) },
-          { key: "f", label: t("Follow-on documents"), align: "end", render: (d) => whole(d.follow_on) },
+          { key: "f", label: t("Follow-on documents"), align: "end", render: (d) => (d.follow_on == null ? t("n/a") : whole(d.follow_on)) },
         ]} />
       {q.hasNextPage ? <Button variant="secondary" disabled={q.isFetchingNextPage} onClick={() => void q.fetchNextPage()}>{t("Show more")}</Button> : null}
     </div>
@@ -121,7 +121,7 @@ export function OpenDocuments({ source }: { source: OpenDocumentsSource }) {
         expand={canList ? { id: open, height: 300, render: (k) => <DocumentList systemId={sys!} object={OBJECT_OF_KEY[part!.field]} objectId={part!.value} kind={k.kind} /> } : undefined}
         columns={[
           { key: "k", label: t("Kind"), sort: (k) => k.label, render: (k) => k.label },
-          { key: "n", label: t("Documents"), align: "end", sort: (k) => k.documents, render: (k) => (k.status === "ok" ? whole(k.documents) : t("Not read")) },
+          { key: "n", label: t("Documents"), align: "end", sort: (k) => k.documents ?? 0, render: (k) => (k.status === "ok" ? whole(k.documents ?? 0) : t("Not read")) },
           { key: "a", label: t("Amounts"), render: (k) => (k.status !== "ok" ? "" : (amountsText(k.by_currency) ?? t("Count only"))) },
           { key: "o", label: t("Oldest"), render: (k) => (k.oldest_date ? formatDate(k.oldest_date, "date") : "") },
         ]} />
@@ -138,7 +138,7 @@ export function OpenDocumentsChip({ module, recordKey }: { module: string; recor
   const systemId = useEvidenceSystem();
   const sheet = useSheet();
   const q = useQuery({ queryKey: ["v2", "open-documents-count", fx, systemId, module, recordKey], queryFn: () => getRecordBlast(systemId, module, recordKey), enabled: !!systemId, retry: false, staleTime: 30_000 });
-  const n = (q.data?.kinds ?? []).filter((k) => k.status === "ok").reduce((a, k) => a + k.documents, 0);
+  const n = (q.data?.kinds ?? []).filter((k) => k.status === "ok").reduce((a, k) => a + (k.documents ?? 0), 0);
   if (!n) return null;
   return <Button variant="secondary" title={t("See the open documents of this record")} onClick={() => sheet.open("open-documents", { systemId, module, recordKey })}>{t("Open documents: {n}", { n: whole(n) })}</Button>;
 }

@@ -4,7 +4,7 @@ export const NONE_EXPOSURE = Symbol("not an exposure path");
 export function exposureRead(path: string): unknown {
   if (path === "/insights/exposure") {
     return {
-      evidence: { run_id: "ev-1", date: "2026-12-21", from: "2024-12-18" },
+      evidence: { run_id: "ev-1", date: "2026-12-21", purged: false },
       rows: [
         { metric: "exposure_open_payables", kind: "ap_open_item", documents: 214, by_currency: { EUR: 188_400.75, ZAR: 2_400_000 }, amount: null, currency: null, check_ids: ["BP-BANK-001", "BP-ADDR-004"], reason: null },
         { metric: "exposure_open_receivables", kind: "ar_open_item", documents: 0, by_currency: null, amount: null, currency: null, check_ids: [], reason: "not_read" },
@@ -12,6 +12,6 @@ export function exposureRead(path: string): unknown {
       ],
     };
   }
-  if (/^\/insights\/exposure\/[^/]+\/documents$/.test(path)) return { items: [{ doc_key: "5100000007", master_key: "LIFNR=0000100001", amount: 4_200.25, currency: "EUR", date: "2026-10-03", check_ids: ["BP-BANK-001"] }], next: null };
+  if (/^\/insights\/exposure\/[^/]+\/documents$/.test(path)) return { items: [{ doc_key: "5100000007", master_key: "LIFNR=0000100001", amount: 4_200.25, currency: "EUR", date: "2026-10-03", check_ids: ["BP-BANK-001"], cursor: "5100000007\u001fLIFNR=0000100001" }], next: null };
   return NONE_EXPOSURE;
 }

@@ -14,7 +14,7 @@ import { DataTable, EmptyState, ErrorState, FieldChip, Skeleton } from "@/ui/kit
 import { EvidenceLine } from "./EvidenceLine";
 
 const ACTION: Record<FieldActionKind, () => string> = { create: () => t("Created"), change: () => t("Changed"), delete: () => t("Deleted") };
-const months = (from: string | null, to: string | null): number => {
+const months = (from: string | null | undefined, to: string | null): number => {
   if (!from || !to) return 12;
   const a = new Date(from), b = new Date(to);
   return Math.max(1, (b.getFullYear() - a.getFullYear()) * 12 + b.getMonth() - a.getMonth());
