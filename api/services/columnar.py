@@ -15,6 +15,7 @@ import contextlib
 import os
 import shutil
 import tempfile
+import threading
 from typing import TYPE_CHECKING, ContextManager, Iterator
 
 from api.services import snapshot_store
@@ -54,6 +55,33 @@ def memory_limit_mb() -> int:
     return DEFAULT_MEMORY_CAP_MB if limit is None else max(64, min(DEFAULT_MEMORY_CAP_MB, limit // 8 // (1 << 20)))
 
 
+class SlotBusy(RuntimeError):
+    """No DuckDB slot became free in time; the task retries with its backoff."""
+
+
+_slot_sem: tuple[int, threading.BoundedSemaphore] | None = None
+_slot_lock = threading.Lock()
+
+
+def _semaphore() -> threading.BoundedSemaphore:
+    """Process-wide, sized by MERIDIAN_DUCKDB_SLOTS (rebuilt if the setting changes between calls, as in tests)."""
+    global _slot_sem
+    from api.config import settings
+
+    n = max(1, int(settings.duckdb_slots))
+    with _slot_lock:
+        if _slot_sem is None or _slot_sem[0] != n:
+            _slot_sem = (n, threading.BoundedSemaphore(n))
+        return _slot_sem[1]
+
+
+def check_slots_fit(slots: int, memory_mb: int, worker_limit_bytes: int | None) -> None:
+    """Spec 13.3: ``slots * 1.5 * memory_limit`` must stay under 60% of the worker limit."""
+    if worker_limit_bytes and slots * 1.5 * memory_mb * (1 << 20) > 0.6 * worker_limit_bytes:
+        raise ValueError(f"{slots} DuckDB slot(s) of {memory_mb} MB do not fit 60% of a "
+                         f"{worker_limit_bytes >> 20} MB worker; lower MERIDIAN_DUCKDB_SLOTS or MERIDIAN_DUCKDB_MEMORY_MB")
+
+
 @contextlib.contextmanager
 def _connect(memory_mb: int | None, threads: int | None) -> Iterator["duckdb.DuckDBPyConnection"]:
     import duckdb
@@ -85,9 +113,29 @@ def _connect(memory_mb: int | None, threads: int | None) -> Iterator["duckdb.Duc
         shutil.rmtree(scratch, ignore_errors=True)
 
 
-def connect(*, memory_mb: int | None = None, threads: int | None = None) -> ContextManager["duckdb.DuckDBPyConnection"]:
-    """In-memory DuckDB with the limits of spec section 5.3, extensions off and the configuration locked."""
-    return _connect(memory_mb, threads)
+@contextlib.contextmanager
+def _slotted(memory_mb: int | None, threads: int | None, timeout: float | None) -> Iterator["duckdb.DuckDBPyConnection"]:
+    from api.config import settings
+
+    check_slots_fit(max(1, int(settings.duckdb_slots)), memory_mb or memory_limit_mb(), _container_limit_bytes())
+    sem = _semaphore()
+    if not sem.acquire(timeout=timeout):
+        raise SlotBusy("every DuckDB slot is in use")
+    try:
+        with _connect(memory_mb, threads) as con:
+            yield con
+    finally:
+        sem.release()
+
+
+def connect(*, memory_mb: int | None = None, threads: int | None = None, slot: bool = False,
+            slot_timeout: float | None = None) -> ContextManager["duckdb.DuckDBPyConnection"]:
+    """In-memory DuckDB with the limits of spec section 5.3, extensions off and the configuration locked.
+    ``slot=True`` (large jobs) first takes one of MERIDIAN_DUCKDB_SLOTS process-wide slots, waiting up to
+    ``slot_timeout`` seconds (forever if None) and raising ``SlotBusy``; the slot is released when the block ends,
+    also on an exception. ponytail: a process-wide semaphore, not a cross-process lock; the worker runs DuckDB
+    tasks in one process, a Postgres advisory lock is the upgrade if prefork children must share slots."""
+    return _slotted(memory_mb, threads, slot_timeout) if slot else _connect(memory_mb, threads)
 
 
 def filesystem() -> "pyarrow.fs.FileSystem":
