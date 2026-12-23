@@ -108,6 +108,12 @@ from api.routes.replays import router as replays_router
 from api.routes.rule_precision import router as rule_precision_router
 from api.routes.key_forecasts import router as key_forecasts_router
 from api.routes.normalisation import router as normalisation_router
+from api.routes.process_evidence import router as process_evidence_router
+from api.routes.field_usage import router as field_usage_router
+from api.routes.blast import router as blast_router
+from api.routes.exposure import router as exposure_router
+from api.routes.pruning import router as pruning_router
+from api.routes.value_behaviour import router as value_behaviour_router
 from api.routes.simulation import router as simulation_router
 from api.routes.simulate import router as simulate_router
 from api.routes.depth import router as depth_router
@@ -614,6 +620,12 @@ app.include_router(replays_router)
 app.include_router(rule_precision_router)
 app.include_router(key_forecasts_router)
 app.include_router(normalisation_router)
+app.include_router(process_evidence_router)
+app.include_router(field_usage_router)
+app.include_router(blast_router)
+app.include_router(exposure_router)
+app.include_router(pruning_router)
+app.include_router(value_behaviour_router)
 
 from api.openapi_meta import install as _install_openapi
 

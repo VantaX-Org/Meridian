@@ -123,3 +123,24 @@ def mine(session, tenant_id: str, min_records: int | None = None) -> dict:
         created, refreshed = created + bool(row[1]), refreshed + (not row[1])
     return {"source": "fixes", "min_records": n, "edits": len(edits), "proposed": created, "refreshed": refreshed,
             "proposal_ids": ids}
+
+
+# ---- Phase 2 wave 3 (docs/phase2/W3-process-spec.md section 8). Spine stubs: lane B fills the bodies and moves the
+# insert of ``mine`` into ``store`` (the one place a Wave 2 precision call would go: see spec section 8.3).
+
+def build_patterns(con, session, run: dict) -> dict:
+    """Stage "fix_after_create": fills fix_after_create_patterns."""
+    raise NotImplementedError("fix_mining.build_patterns: lane B")
+
+
+def source_candidates(patterns: list[dict], min_records: int, owners: dict[str, str], dictionary) -> list[dict]:
+    raise NotImplementedError("fix_mining.source_candidates: lane B")
+
+
+def store(session, tenant_id: str, candidates: list[dict], source: str) -> dict:
+    """Shared by ``mine`` and ``mine_source``."""
+    raise NotImplementedError("fix_mining.store: lane B")
+
+
+def mine_source(session, tenant_id: str, system_id: str, min_records: int | None = None) -> dict:
+    raise NotImplementedError("fix_mining.mine_source: lane B")
