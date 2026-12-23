@@ -1787,6 +1787,9 @@ class TransferValueMapping(Base):
     proposed_by = Column(UUID(as_uuid=True), nullable=True)
     decided_by = Column(UUID(as_uuid=True), nullable=True)
     decided_at = Column(DateTime(timezone=True), nullable=True)
+    # How the pair was found (migration 219): key | name | behaviour | manual; NULL reads as manual
+    match_basis = Column(Text, nullable=True)
+    evidence = Column(JSONB, nullable=True)
 
     __table_args__ = (
         UniqueConstraint("tenant_id", "module", "target_field", "source_value", "source_system_id",
@@ -4605,3 +4608,303 @@ class NormalisationRun(Base):
     learn_seq = Column(BigInteger, nullable=True)
     created_at = _now_col()
     __table_args__ = (UniqueConstraint("tenant_id", "version_id", "object_type", name="uq_normalisation_runs_version"),)
+
+
+# ---- Phase 2 wave 3: process evidence (migrations 215 to 220; docs/phase2/W3-process-spec.md section 4) ----
+
+def _system_col():
+    return Column(UUID(as_uuid=True), ForeignKey("sap_systems.id", ondelete="CASCADE"), nullable=False)
+
+
+def _run_col(pk=False, nullable=False):
+    return Column(UUID(as_uuid=True), ForeignKey("process_evidence_runs.id", ondelete="CASCADE"),
+                  nullable=nullable, primary_key=pk)
+
+
+class ProcessEvidenceRun(Base):
+    """One read of change documents, documents and open items per system (migration 215)."""
+    __tablename__ = "process_evidence_runs"
+    id = _uuid_pk()
+    tenant_id = _tenant_col()
+    system_id = _system_col()
+    version_id = Column(UUID(as_uuid=True), nullable=True)
+    status = Column(Text, nullable=False, server_default="queued")  # queued | extracting | building | done | partial | failed
+    changedoc_from = Column(Date, nullable=True)
+    doc_from = Column(Date, nullable=True)
+    evidence_date = Column(Date, nullable=True)
+    values_mode = Column(Text, nullable=False, server_default="masked")  # masked | off
+    coverage = Column(JSONB, nullable=False, server_default=text("'{}'::jsonb"))
+    stages = Column(JSONB, nullable=False, server_default=text("'{}'::jsonb"))
+    manifest_sha256 = Column(Text, nullable=True)
+    error = Column(Text, nullable=True)
+    requested_by = Column(UUID(as_uuid=True), nullable=True)
+    requested_by_label = Column(Text, nullable=True)
+    created_at = _now_col()
+    started_at = _now_col(nullable=True)
+    finished_at = _now_col(nullable=True)
+    __table_args__ = (
+        UniqueConstraint("tenant_id", "version_id", name="uq_process_evidence_runs_version"),
+        CheckConstraint("status IN ('queued', 'extracting', 'building', 'done', 'partial', 'failed')",
+                        name="ck_process_evidence_runs_status"),
+        CheckConstraint("values_mode IN ('masked', 'off')", name="ck_process_evidence_runs_values"),
+        Index("ix_process_evidence_runs_system", "tenant_id", "system_id", text("finished_at DESC")),
+    )
+
+
+class FieldAction(Base):
+    """L6: one transaction wrote one table field (migration 216). No user name is stored."""
+    __tablename__ = "field_actions"
+    tenant_id = _tenant_col()
+    system_id = _system_col()
+    evidence_run_id = _run_col(pk=True)
+    objectclas = Column(Text, primary_key=True)
+    tcode = Column(Text, primary_key=True, server_default="")
+    table_name = Column(Text, primary_key=True)
+    field = Column(Text, primary_key=True)
+    action = Column(Text, primary_key=True)  # create | change | delete
+    role_class = Column(Text, primary_key=True, server_default="")
+    user_type = Column(Text, primary_key=True, server_default="")
+    event_count = Column(BigInteger, nullable=False, server_default="0")
+    object_count = Column(BigInteger, nullable=False, server_default="0")
+    user_count = Column(Integer, nullable=False, server_default="0")
+    first_at = Column(Date, nullable=True)
+    last_at = Column(Date, nullable=True)
+    l5_id = Column(Text, nullable=True)
+    l4_id = Column(Text, nullable=True)
+    in_dictionary = Column(Boolean, nullable=False, server_default=text("false"))
+    __table_args__ = (
+        CheckConstraint("action IN ('create', 'change', 'delete')", name="ck_field_actions_action"),
+        Index("ix_field_actions_field", "tenant_id", "system_id", "table_name", "field"),
+        Index("ix_field_actions_tcode", "tenant_id", "system_id", "tcode"),
+        Index("ix_field_actions_l5", "tenant_id", "system_id", "l5_id"),
+    )
+
+
+class FieldUsage(Base):
+    """Per extracted field: who writes it, who reads it, how full it is (migration 216)."""
+    __tablename__ = "field_usage"
+    tenant_id = _tenant_col()
+    system_id = _system_col()
+    evidence_run_id = _run_col(pk=True)
+    module = Column(Text, nullable=False)
+    table_name = Column(Text, primary_key=True)
+    field = Column(Text, primary_key=True)
+    write_events = Column(BigInteger, nullable=False, server_default="0")
+    write_objects = Column(BigInteger, nullable=False, server_default="0")
+    write_steps = Column(Integer, nullable=False, server_default="0")
+    read_steps = Column(Integer, nullable=False, server_default="0")
+    writers = Column(JSONB, nullable=False, server_default=text("'[]'::jsonb"))
+    readers = Column(ARRAY(Text), nullable=False, server_default=text("'{}'"))
+    first_write_at = Column(Date, nullable=True)
+    last_write_at = Column(Date, nullable=True)
+    total_rows = Column(BigInteger, nullable=True)
+    filled_rows = Column(BigInteger, nullable=True)
+    distinct_values = Column(Integer, nullable=True)
+    filled_recent = Column(BigInteger, nullable=True)
+    recent_rows = Column(BigInteger, nullable=True)
+    master_version_id = Column(UUID(as_uuid=True), nullable=True)
+    rule_count = Column(Integer, nullable=False, server_default="0")
+    state = Column(Text, nullable=False, server_default="unknown")
+    __table_args__ = (
+        CheckConstraint("state IN ('used', 'written_not_read', 'filled_never_changed', 'unused', 'unknown')",
+                        name="ck_field_usage_state"),
+        Index("ix_field_usage_module", "tenant_id", "system_id", "module", "state"),
+    )
+
+
+class FieldExclusionProposal(Base):
+    """A field proposed for leaving out; a person decides (migration 216)."""
+    __tablename__ = "field_exclusion_proposals"
+    id = _uuid_pk()
+    tenant_id = _tenant_col()
+    system_id = _system_col()
+    module = Column(Text, nullable=False)
+    table_name = Column(Text, nullable=False)
+    field = Column(Text, nullable=False)
+    reason = Column(Text, nullable=False)  # never_filled | never_changed_one_value | not_in_any_step
+    evidence = Column(JSONB, nullable=False, server_default=text("'{}'::jsonb"))
+    evidence_run_id = Column(UUID(as_uuid=True), ForeignKey("process_evidence_runs.id", ondelete="SET NULL"),
+                             nullable=True)
+    fingerprint = Column(Text, nullable=False)
+    status = Column(Text, nullable=False, server_default="pending")  # pending | approved | rejected | withdrawn
+    owner_user_id = Column(UUID(as_uuid=True), nullable=True)
+    decided_by = Column(UUID(as_uuid=True), nullable=True)
+    decided_by_label = Column(Text, nullable=True)
+    decided_at = _now_col(nullable=True)
+    decision_note = Column(Text, nullable=True)
+    created_at = _now_col()
+    updated_at = _now_col()
+    __table_args__ = (
+        UniqueConstraint("tenant_id", "system_id", "fingerprint", name="uq_field_exclusion_proposals_fp"),
+        CheckConstraint("reason IN ('never_filled', 'never_changed_one_value', 'not_in_any_step')",
+                        name="ck_field_exclusion_proposals_reason"),
+        CheckConstraint("status IN ('pending', 'approved', 'rejected', 'withdrawn')",
+                        name="ck_field_exclusion_proposals_status"),
+        Index("ix_field_exclusion_proposals_status", "tenant_id", "system_id", "status"),
+    )
+
+
+class OpenDocumentTotal(Base):
+    """Open documents per master key and kind, from the evidence snapshot (migration 217)."""
+    __tablename__ = "open_document_totals"
+    tenant_id = _tenant_col()
+    system_id = _system_col()
+    evidence_run_id = _run_col(pk=True)
+    object = Column(Text, primary_key=True)
+    kind = Column(Text, primary_key=True)
+    object_id = Column(Text, primary_key=True)
+    org_key = Column(Text, primary_key=True, server_default="")
+    doc_count = Column(BigInteger, nullable=False, server_default="0")
+    row_count = Column(BigInteger, nullable=False, server_default="0")
+    by_currency = Column(JSONB, nullable=True)
+    oldest_date = Column(Date, nullable=True)
+    newest_date = Column(Date, nullable=True)
+    next_due_date = Column(Date, nullable=True)
+    flags = Column(JSONB, nullable=False, server_default=text("'{}'::jsonb"))
+    sample_docs = Column(ARRAY(Text), nullable=False, server_default=text("'{}'"))
+    __table_args__ = (Index("ix_open_document_totals_object", "tenant_id", "system_id", "object", "object_id"),)
+
+
+class BlastAssessment(Base):
+    """What a fix batch, merge or write-back touches in open documents (migration 217)."""
+    __tablename__ = "blast_assessments"
+    id = _uuid_pk()
+    tenant_id = _tenant_col()
+    system_id = Column(UUID(as_uuid=True), ForeignKey("sap_systems.id", ondelete="CASCADE"), nullable=True)
+    subject_kind = Column(Text, nullable=False)
+    subject_id = Column(Text, nullable=False)
+    content_sha256 = Column(Text, nullable=False)
+    evidence_run_id = Column(UUID(as_uuid=True), ForeignKey("process_evidence_runs.id", ondelete="SET NULL"),
+                             nullable=True)
+    evidence_date = Column(Date, nullable=True)
+    records = Column(Integer, nullable=False, server_default="0")
+    kinds = Column(JSONB, nullable=False, server_default=text("'{}'::jsonb"))
+    risks = Column(JSONB, nullable=False, server_default=text("'[]'::jsonb"))
+    level = Column(Text, nullable=False, server_default="none")  # none | info | second_approver | unknown
+    gate = Column(Text, nullable=False, server_default="warn")
+    computed_at = _now_col()
+    computed_by = Column(UUID(as_uuid=True), nullable=True)
+    __table_args__ = (
+        UniqueConstraint("tenant_id", "subject_kind", "subject_id", "content_sha256", name="uq_blast_assessments_subject"),
+        CheckConstraint("subject_kind IN ('fix_batch', 'merge', 'writeback_request', 'golden_writeback', 'dormant', "
+                        "'record')", name="ck_blast_assessments_subject_kind"),
+        CheckConstraint("level IN ('none', 'info', 'second_approver', 'unknown')", name="ck_blast_assessments_level"),
+        Index("ix_blast_assessments_latest", "tenant_id", "subject_kind", "subject_id", text("computed_at DESC")),
+    )
+
+
+class MergeRequest(Base):
+    """A risky merge waiting for a second person (migration 217)."""
+    __tablename__ = "merge_requests"
+    id = _uuid_pk()
+    tenant_id = _tenant_col()
+    match_score_id = Column(UUID(as_uuid=True), nullable=False)
+    domain = Column(Text, nullable=False)
+    survivor_key = Column(Text, nullable=False)
+    merged_key = Column(Text, nullable=False)
+    overrides = Column(JSONB, nullable=False, server_default=text("'{}'::jsonb"))
+    reason = Column(Text, nullable=True)
+    payload_sha256 = Column(Text, nullable=False)
+    assessment_id = Column(UUID(as_uuid=True), ForeignKey("blast_assessments.id", ondelete="SET NULL"), nullable=True)
+    status = Column(Text, nullable=False, server_default="pending")
+    requested_by = Column(UUID(as_uuid=True), nullable=False)
+    requested_by_label = Column(Text, nullable=True)
+    decided_by = Column(UUID(as_uuid=True), nullable=True)
+    decided_by_label = Column(Text, nullable=True)
+    decision_note = Column(Text, nullable=True)
+    created_at = _now_col()
+    decided_at = _now_col(nullable=True)
+    expires_at = _now_col(nullable=True)
+    __table_args__ = (
+        CheckConstraint("status IN ('pending', 'approved', 'rejected', 'expired', 'merged', 'failed')",
+                        name="ck_merge_requests_status"),
+        Index("uq_merge_requests_pending", "tenant_id", "match_score_id", unique=True,
+              postgresql_where=text("status = 'pending'")),
+        Index("ix_merge_requests_status", "tenant_id", "status", text("created_at DESC")),
+    )
+
+
+class DormantCandidate(Base):
+    """A record, extension or configuration value with no activity (migration 218)."""
+    __tablename__ = "dormant_candidates"
+    id = _uuid_pk()
+    tenant_id = _tenant_col()
+    system_id = _system_col()
+    evidence_run_id = _run_col()
+    object = Column(Text, nullable=False)
+    level = Column(Text, nullable=False)  # record | extension | config_value
+    table_name = Column(Text, nullable=False)
+    object_id = Column(Text, nullable=False)
+    org_key = Column(Text, nullable=False, server_default="")
+    created_on = Column(Date, nullable=True)
+    last_activity_at = Column(Date, nullable=True)
+    last_activity_kind = Column(Text, nullable=True)
+    open_documents = Column(BigInteger, nullable=False, server_default="0")
+    blockers = Column(JSONB, nullable=False, server_default=text("'{}'::jsonb"))
+    not_checked = Column(ARRAY(Text), nullable=False, server_default=text("'{}'"))
+    flagged = Column(Boolean, nullable=False, server_default=text("false"))
+    eligible = Column(Boolean, nullable=False, server_default=text("false"))
+    status = Column(Text, nullable=False, server_default="candidate")  # candidate | proposed | approved | rejected | superseded
+    fingerprint = Column(Text, nullable=False)
+    owner_user_id = Column(UUID(as_uuid=True), nullable=True)
+    decided_by = Column(UUID(as_uuid=True), nullable=True)
+    decided_by_label = Column(Text, nullable=True)
+    decided_at = _now_col(nullable=True)
+    decision_note = Column(Text, nullable=True)
+    batch_id = Column(UUID(as_uuid=True), nullable=True)
+    created_at = _now_col()
+    updated_at = _now_col()
+    __table_args__ = (
+        UniqueConstraint("tenant_id", "system_id", "fingerprint", name="uq_dormant_candidates_fp"),
+        CheckConstraint("level IN ('record', 'extension', 'config_value')", name="ck_dormant_candidates_level"),
+        CheckConstraint("status IN ('candidate', 'proposed', 'approved', 'rejected', 'superseded')",
+                        name="ck_dormant_candidates_status"),
+        Index("ix_dormant_candidates_list", "tenant_id", "system_id", "object", "level", "status", "eligible"),
+    )
+
+
+class ValueBehaviourProfile(Base):
+    """How one value of a field behaves in documents (migration 219)."""
+    __tablename__ = "value_behaviour_profiles"
+    tenant_id = _tenant_col()
+    system_id = _system_col()
+    evidence_run_id = _run_col(pk=True)
+    field = Column(Text, primary_key=True)
+    value = Column(Text, primary_key=True)
+    documents = Column(BigInteger, nullable=False, server_default="0")
+    share = Column(Numeric(7, 6), nullable=False, server_default="0")
+    partners = Column(BigInteger, nullable=False, server_default="0")
+    first_at = Column(Date, nullable=True)
+    last_at = Column(Date, nullable=True)
+    features = Column(JSONB, nullable=False, server_default=text("'{}'::jsonb"))
+    __table_args__ = (Index("ix_value_behaviour_profiles_system", "tenant_id", "system_id", "field"),)
+
+
+class FixAfterCreatePattern(Base):
+    """A field users change in SAP soon after creating the record (migration 220)."""
+    __tablename__ = "fix_after_create_patterns"
+    tenant_id = _tenant_col()
+    system_id = _system_col()
+    evidence_run_id = _run_col(pk=True)
+    objectclas = Column(Text, nullable=False)
+    table_name = Column(Text, primary_key=True)
+    field = Column(Text, primary_key=True)
+    pattern = Column(Text, primary_key=True)  # blank_then_filled | value_corrected
+    value_old = Column(Text, nullable=True)
+    value_new = Column(Text, nullable=True)
+    value_key = Column(Text, primary_key=True, server_default="")
+    records = Column(BigInteger, nullable=False, server_default="0")
+    created_in_window = Column(BigInteger, nullable=False, server_default="0")
+    left_unfixed = Column(BigInteger, nullable=True)
+    median_days = Column(Numeric, nullable=True)
+    same_user_share = Column(Numeric, nullable=True)
+    by_role = Column(JSONB, nullable=False, server_default=text("'{}'::jsonb"))
+    tcode_create = Column(Text, nullable=True)
+    tcode_change = Column(Text, nullable=True)
+    sample_keys = Column(ARRAY(Text), nullable=False, server_default=text("'{}'"))
+    proposal_id = Column(UUID(as_uuid=True), ForeignKey("learned_rule_proposals.id", ondelete="SET NULL"),
+                         nullable=True)
+    __table_args__ = (
+        CheckConstraint("pattern IN ('blank_then_filled', 'value_corrected')", name="ck_fix_after_create_patterns_pattern"),
+        Index("ix_fix_after_create_patterns_field", "tenant_id", "system_id", "table_name", "field"),
+    )
