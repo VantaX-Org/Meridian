@@ -126,7 +126,8 @@ async def test_risky_merge_becomes_a_request(world, monkeypatch):
         c.execute(text("UPDATE merge_requests SET overrides = '{}'::jsonb WHERE id = :i"), {"i": rid})
     ok = await _post(monkeypatch, w["tid"], w["alice"], f"/api/v1/merge-requests/{rid}/approve", {"note": "checked"})
     assert ok.status_code == 200 and ok.json()["status"] == "merged", ok.text
-    assert _q(eng, w["tid"], "SELECT count(*) FROM mdm_merge_events WHERE tenant_id = :t") == [(1,)]
+    # the approval merges once (the pair accept is a second event of the same action)
+    assert _q(eng, w["tid"], "SELECT count(*) FROM mdm_merge_events WHERE tenant_id = :t AND event_type = 'merge'") == [(1,)]
 
 
 @pytest.mark.anyio

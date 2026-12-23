@@ -20,6 +20,7 @@ router = APIRouter(prefix="/api/v1/config-pairing", tags=["config-pairing"])
 class ProposeOut(BaseModel):
     proposed: int
     skipped: int
+    conflicts: int = 0  # same name, different behaviour: queued for a steward, never mapped
     target: str
 
 

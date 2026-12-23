@@ -339,7 +339,7 @@ def _config_candidates(con, session, run: dict, views: dict[str, str], coverage:
         "  SELECT p2.version_id FROM process_variants p2 JOIN analysis_versions a2 ON a2.id = p2.version_id "
         "  WHERE p2.tenant_id = pv.tenant_id AND a2.metadata->>'system_id' = :s AND p2.classification = 'dormant' "
         "  AND p2.sap_table || '.' || p2.sap_field = pv.sap_table || '.' || pv.sap_field "
-        "  ORDER BY a2.created_at DESC LIMIT 1)"),
+        "  ORDER BY a2.run_at DESC LIMIT 1)"),
         {"t": str(run["tenant_id"]), "s": str(run["system_id"]), "fs": list(CONFIG_FIELDS)}).fetchall()
     out: list[dict] = []
     for f, value in rows:
@@ -450,8 +450,9 @@ def build(con, session, run: dict) -> dict:
                                   {"s": system_id}).scalar() or ""
     all_tables = sorted({t for o in ACTIVITY.values() for s in o for t in s["tables"]}
                         | {t for cf in CONFIG_FIELDS.values() for t in cf["need"]} | {"VBUK"})
-    views = process_evidence.views(con, session, run, all_tables)
     kinds = _kinds_for(system_type)
+    all_tables = sorted({*all_tables, *(t for k in kinds.values() for ts in k.values() for t in ts)})  # the kinds' too
+    views = process_evidence.views(con, session, run, all_tables)
     counts: dict[str, int] = {}
     evaluated: list[tuple[str, str]] = []
     skipped: dict[str, str] = {}

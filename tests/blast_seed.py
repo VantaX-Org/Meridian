@@ -49,8 +49,14 @@ def totals(eng, w: dict, ev: dict, obj: str, kind: str, object_id: str, *, org: 
 
 
 def cleanup(eng, w: dict) -> None:
+    for table in ("mdm_merge_events", "master_record_history"):  # append-only: a merge test leaves rows only a guard bypass removes
+        with seed.tenant_conn(eng, w["tid"]) as c:
+            if c.execute(text("SELECT to_regclass(:n)"), {"n": table}).scalar() is not None:
+                c.execute(text("SET LOCAL session_replication_role = replica"))
+                c.execute(text(f"DELETE FROM {table} WHERE tenant_id = :t"), {"t": w["tid"]})
     for table in ("merge_requests", "blast_assessments", "open_document_totals", "proven_cost_results",
-                  "process_evidence_runs", "match_scores", "golden_writeback_requests"):
+                  "process_evidence_runs", "match_scores", "golden_writeback_requests", "mdm_pair_constraints", "finding_records",
+                  "analysis_versions"):
         with seed.tenant_conn(eng, w["tid"]) as c:
             if c.execute(text("SELECT to_regclass(:n)"), {"n": table}).scalar() is not None:
                 c.execute(text(f"DELETE FROM {table} WHERE tenant_id = :t"), {"t": w["tid"]})

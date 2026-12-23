@@ -91,8 +91,8 @@ async def get_exposure(version_id: str, db: AsyncSession = Depends(get_db), tena
     for r in res:
         if r["metric"] not in proven_cost.EXPOSURE_METRICS:
             continue
-        gone = not r["run"] or (r["run_version"] is None or await db.run_sync(
-            lambda s, v=r["run_version"]: blast.purged(s, tid, {"version_id": v})))
+        gone = not r["run"] or await db.run_sync(
+            lambda s, v=r["run_version"]: blast.purged(s, tid, {"version_id": v}))
         by_cur = dict(r["by_currency"] or {})
         cur = r["currency"] if len(by_cur) == 1 else None
         rows.append({"metric": r["metric"], "label": LABEL[r["metric"]], "kind": proven_cost.EXPOSURE_METRICS[r["metric"]],
