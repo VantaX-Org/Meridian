@@ -49,7 +49,7 @@ _CELL_RUNS_SQL = f"""
                                                    THEN av.dqs_summary ELSE '{{}}'::jsonb END) AS k(module)
          WHERE av.tenant_id = CAST(:t AS uuid) AND {finished_sql('av.status')}
            AND av.metadata->>'system_id' IS NOT NULL
-           AND av.metadata->>'purpose' IS DISTINCT FROM 'process_discovery'
+           AND COALESCE(av.metadata->>'purpose', '') NOT IN ('process_discovery', 'process_evidence')
            AND av.metadata->>'archived' IS DISTINCT FROM 'true'
     ) x ORDER BY sid, module, run_at DESC, run_id DESC"""
 

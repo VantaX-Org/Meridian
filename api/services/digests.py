@@ -103,7 +103,7 @@ _PREVIOUS_SQL = f"""
     SELECT (dqs_summary->:m->>'composite_score')::float8 FROM analysis_versions
      WHERE tenant_id = CAST(:t AS uuid) AND {finished_sql()} AND metadata->>'system_id' = :s
        AND dqs_summary ? :m AND run_at < :at AND id <> CAST(:v AS uuid)
-       AND metadata->>'purpose' IS DISTINCT FROM 'process_discovery'
+       AND COALESCE(metadata->>'purpose', '') NOT IN ('process_discovery', 'process_evidence')
        AND metadata->>'archived' IS DISTINCT FROM 'true'
      ORDER BY run_at DESC LIMIT 1"""
 

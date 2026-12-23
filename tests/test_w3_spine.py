@@ -78,3 +78,12 @@ def test_settings_validate_and_defaults():
     d = automation_settings.merged(None)
     assert d["process_evidence"]["schedule"] == "off" and d["blast"]["payment_window_days"] == 14
     assert automation_settings.merged({"blast": {"min_users": 5, "junk": 1}})["blast"] == {"payment_window_days": 14, "min_users": 5}
+
+
+def test_extract_honours_evidence_caps():
+    """The pre-read wide-table refusal and the per-table CDPOS cap are wired into the extraction loop."""
+    from api.services.connectivity_manager import ConnectivityManager
+
+    src = inspect.getsource(ConnectivityManager.extract)
+    assert "refuse_wide(plans, counts)" in src and "plan.max_rows or base_max_rows" in src
+    assert '"evidence": {"status": "not_read"' in src

@@ -289,7 +289,7 @@ def collect(session: Session, tid: str, vid: str, module: str) -> tuple[Optional
     runs = session.execute(text(f"""
         SELECT id::text, run_at, run_number, dqs_summary->:m FROM analysis_versions
          WHERE tenant_id = :tid AND {finished_sql()} AND id <> :vid AND run_at < :at
-           AND metadata->>'purpose' IS DISTINCT FROM 'process_discovery'
+           AND COALESCE(metadata->>'purpose', '') NOT IN ('process_discovery', 'process_evidence')
            AND metadata->>'archived' IS DISTINCT FROM 'true'
            AND metadata->>'system_id' IS NOT DISTINCT FROM CAST(:sid AS text)
            AND dqs_summary ? :m

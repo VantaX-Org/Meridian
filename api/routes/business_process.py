@@ -78,8 +78,19 @@ async def get_business_process(
 
     from api.services.process_writer import generate_process_document
 
-    doc = generate_process_document(module, findings_by_check, spro_config,
-                                    config_impact)
+    # L6: the field actions of the system's newest evidence run (None: no evidence, every activity then has l6 [])
+    actions, l6_evidence = None, None
+    from api.config import settings
+    if settings.process_evidence:
+        from api.services.process_discovery import field_actions as fa
+        sid = (await db.execute(text("SELECT metadata->>'system_id' FROM analysis_versions WHERE id = CAST(:v AS uuid) AND tenant_id = CAST(:t AS uuid)"),
+                                {"v": version_id, "t": str(tenant.id)})).scalar()
+        if sid:
+            by_l5, l6_evidence = await db.run_sync(lambda s: fa.by_l5(s, str(tenant.id), sid))
+            actions = by_l5 if l6_evidence else None
+
+    doc = generate_process_document(module, findings_by_check, spro_config, config_impact,
+                                    field_actions=actions, l6_evidence=l6_evidence)
     if not doc:
         # the process page reads an empty list as "this object has no process definition"
         return {"version_id": version_id, "module": module, "processes": [], "reason": NO_PROCESS_DEFINITION}

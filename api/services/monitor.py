@@ -301,7 +301,7 @@ def status(session) -> list[dict]:
                    row_number() OVER (PARTITION BY {lineage_sql()} ORDER BY run_at DESC) AS rn
               FROM analysis_versions
              WHERE status IN ('complete', 'agents_complete')
-               AND metadata->>'purpose' IS DISTINCT FROM 'process_discovery'
+               AND COALESCE(metadata->>'purpose', '') NOT IN ('process_discovery', 'process_evidence')
         ), pin AS (
             SELECT DISTINCT ON (lineage) * FROM ranked WHERE pinned ORDER BY lineage, run_at DESC
         )

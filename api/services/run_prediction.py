@@ -86,7 +86,7 @@ _RUNS_SQL = f"""
       FROM analysis_versions av
      WHERE av.tenant_id = CAST(:t AS uuid) AND {finished_sql('av.status')} AND av.dqs_summary ? :m
        AND (CAST(:sid AS text) IS NULL OR av.metadata->>'system_id' = CAST(:sid AS text))
-       AND av.metadata->>'purpose' IS DISTINCT FROM 'process_discovery'
+       AND COALESCE(av.metadata->>'purpose', '') NOT IN ('process_discovery', 'process_evidence')
        AND av.metadata->>'sandbox' IS DISTINCT FROM 'true'
      ORDER BY av.run_at DESC LIMIT :n"""
 

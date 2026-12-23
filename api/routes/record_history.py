@@ -110,7 +110,7 @@ async def record_history(module: str, record_key: str,
           FROM analysis_versions
          WHERE tenant_id = CAST(:t AS uuid) AND {finished_sql()} AND dqs_summary ? :m
            AND COALESCE(metadata->>'system_id', 'upload') = ANY(:sys)
-           AND metadata->>'purpose' IS DISTINCT FROM 'process_discovery'
+           AND COALESCE(metadata->>'purpose', '') NOT IN ('process_discovery', 'process_evidence')
          ORDER BY run_at DESC, id DESC LIMIT :n"""), {**p, "sys": systems, "n": limit})).mappings().all()
     work_of = {w["v"]: w for w in work}
     values: dict[str, dict[str, Optional[str]]] = {}
@@ -220,7 +220,7 @@ async def object_as_of(module: str, run: uuid.UUID = Query(..., description="the
           FROM analysis_versions av
          WHERE tenant_id = CAST(:t AS uuid) AND {finished_sql()} AND dqs_summary ? :m AND run_at <= :at
            AND {same_lineage_as("v", "av")}
-           AND metadata->>'purpose' IS DISTINCT FROM 'process_discovery'
+           AND COALESCE(metadata->>'purpose', '') NOT IN ('process_discovery', 'process_evidence')
          ORDER BY run_at DESC, id DESC LIMIT 1"""), {"t": t, "m": module, "at": at, "v": str(run)})).mappings().first()
     if row is None or not isinstance(row["summ"], dict):
         raise HTTPException(status_code=404, detail="The object was not measured at or before this run")
