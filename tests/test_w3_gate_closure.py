@@ -115,3 +115,24 @@ def test_transition_needs_a_lifecycle_permission():
     guard = next(r for r in normalisation.router.routes if r.path.endswith("/templates/{template_id}/transition"))
     assert guard is not None
     assert not has_permission("viewer", "manage_rules") and not has_permission("viewer", "approve")
+
+
+def _item(rec):
+    from api.routes import stewardship
+    return stewardship.QueueItemOut.model_construct(item_type="config_value_match", source_id="x", ai_recommendation=rec)
+
+
+class _NoMapping:
+    async def execute(self, *a, **k):
+        return SimpleNamespace(rowcount=0)
+
+
+def test_conflict_item_resolves_without_a_mapping():
+    from api.routes import stewardship
+    from api.services.config_pairing import CONFLICT_RECOMMENDATION
+    for action in ("approve", "reject"):
+        _run(stewardship._apply_source_action(_NoMapping(), _item(f"o: a and b share a key. {CONFLICT_RECOMMENDATION}"),
+                                              action, "u", None))
+    with pytest.raises(HTTPException) as e:  # a plain proposal whose mapping is gone is still a 409
+        _run(stewardship._apply_source_action(_NoMapping(), _item("proposal"), "approve", "u", None))
+    assert e.value.status_code == 409

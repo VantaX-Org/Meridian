@@ -29,9 +29,8 @@ WINDOW_GAP = "document_window"
 CREATED_GAP = "creation_date"
 WINDOW_SLACK_DAYS = 31  # a document window that starts within a month of the dormancy cut-off still covers it
 INSERT_CHUNK = 1000
-# remediation_items.ck_remediation_items_source (migration 194) does not allow 'dormant' and lane D adds no
-# migration, so the draft items carry 'manual'; the batch filter and the check id say where they came from.
-PROPOSAL_SOURCE = "manual"
+# remediation_items.ck_remediation_items_source allows 'dormant' since migration 221.
+PROPOSAL_SOURCE = "dormant"
 CHECK_ID = "DORMANT_DELETION_FLAG"
 FLAG_VALUE = "X"
 

@@ -870,6 +870,11 @@ async def _apply_source_action(
                  "AND tenant_id = CAST(current_setting('app.tenant_id') AS uuid)"),
             {"st": "confirmed" if action == "approve" else "rejected", "uid": user_id, "sid": item.source_id})
         if res.rowcount == 0:
+            from api.services.config_pairing import CONFLICT_RECOMMENDATION
+            if CONFLICT_RECOMMENDATION in (item.ai_recommendation or ""):
+                # A same-name, different-behaviour pair has no mapping (its source id is a stable id of the pair):
+                # the steward has looked at it, and nothing is mapped either way.
+                return
             # The mapping was deleted (or belongs to another tenant) after the item was queued.
             raise HTTPException(status_code=409, detail="The value mapping for this item no longer exists.")
 

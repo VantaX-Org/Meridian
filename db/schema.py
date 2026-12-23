@@ -4903,6 +4903,8 @@ class FixAfterCreatePattern(Base):
     tcode_create = Column(Text, nullable=True)
     tcode_change = Column(Text, nullable=True)
     sample_keys = Column(ARRAY(Text), nullable=False, server_default=text("'{}'"))
+    first_at = Column(Date, nullable=True)  # migration 221
+    last_at = Column(Date, nullable=True)
     proposal_id = Column(UUID(as_uuid=True), ForeignKey("learned_rule_proposals.id", ondelete="SET NULL"),
                          nullable=True)
     __table_args__ = (

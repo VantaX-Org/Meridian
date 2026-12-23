@@ -1,5 +1,5 @@
 """Wave 3 spine (docs/phase2/W3-process-spec.md section 19.1): STAGES resolve to callables with the build signature,
-the tasks and beat entries are registered, the migrations chain 215 to 220, the settings validate. No Postgres."""
+the tasks and beat entries are registered, the migrations chain 215 to 221, the settings validate. No Postgres."""
 from __future__ import annotations
 
 import importlib
@@ -45,13 +45,13 @@ def test_beat_entries():
             "workers.tasks.blast.expire_merge_requests"} <= tasks
 
 
-def test_migrations_chain_215_to_220():
-    for n in range(215, 221):
+def test_migrations_chain_215_to_221():
+    for n in range(215, 222):
         (f,) = (ROOT / "db/migrations/versions").glob(f"{n}_*.py")
         src = f.read_text()
         assert re.search(rf'^revision: str = "{n}"', src, re.M), f
         assert re.search(rf'^down_revision: str \| None = "{n - 1}"', src, re.M), f
-        assert "def downgrade" in src and "_rls(" in src
+        assert "def downgrade" in src and (n == 221 or "_rls(" in src)
 
 
 def test_models_match_migrations():
