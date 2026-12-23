@@ -1,0 +1,60 @@
+# Text tokens to a unit and a factor to the base unit of its dimension (docs/phase2/W5-scale-aletheia-spec.md section 6.4).
+# A value is converted only between units of the same dimension. A token or a target unit this file does not hold gives
+# the outcome unit_unknown and the value goes to a steward with the raw span. `code` is the external unit code the
+# token stands for; lane B confirms each code against the tenant's unit table (T006) at run time and treats a code
+# the tenant does not have as unit_unknown. Temperature has no conversion: each unit stands alone (factor null).
+version: 1
+dimensions:
+  length:
+    base: M
+    units:
+      - {code: MM, factor: 0.001, tokens: [mm, millimetre, millimeter, millimetres, millimeters]}
+      - {code: CM, factor: 0.01, tokens: [cm, centimetre, centimeter, centimetres, centimeters]}
+      - {code: M, factor: 1, tokens: [m, metre, meter, metres, meters]}
+      - {code: KM, factor: 1000, tokens: [km, kilometre, kilometer]}
+      - {code: IN, factor: 0.0254, tokens: [in, inch, inches]}
+      - {code: FT, factor: 0.3048, tokens: [ft, foot, feet]}
+  mass:
+    base: KG
+    units:
+      - {code: G, factor: 0.001, tokens: [g, gram, grams]}
+      - {code: KG, factor: 1, tokens: [kg, kilogram, kilograms, kilo]}
+      - {code: T, factor: 1000, tokens: [t, tonne, tonnes]}
+      - {code: LB, factor: 0.45359237, tokens: [lb, lbs, pound, pounds]}
+  volume:
+    base: L
+    units:
+      - {code: ML, factor: 0.001, tokens: [ml, millilitre, milliliter]}
+      - {code: L, factor: 1, tokens: [l, litre, liter, litres, liters]}
+      - {code: M3, factor: 1000, tokens: [m3, "m^3"]}
+  pressure:
+    base: BAR
+    units:
+      - {code: BAR, factor: 1, tokens: [bar]}
+      - {code: MBAR, factor: 0.001, tokens: [mbar]}
+      - {code: KPA, factor: 0.01, tokens: [kpa]}
+      - {code: MPA, factor: 10, tokens: [mpa]}
+      - {code: PSI, factor: 0.0689475729, tokens: [psi]}
+  voltage:
+    base: V
+    units:
+      - {code: V, factor: 1, tokens: [v, volt, volts]}
+      - {code: KV, factor: 1000, tokens: [kv]}
+      - {code: MV, factor: 0.001, tokens: [mv]}
+  current:
+    base: A
+    units:
+      - {code: A, factor: 1, tokens: [a, amp, amps, ampere]}
+      - {code: MA, factor: 0.001, tokens: [ma]}
+  power:
+    base: W
+    units:
+      - {code: W, factor: 1, tokens: [w, watt, watts]}
+      - {code: KW, factor: 1000, tokens: [kw]}
+      - {code: MW, factor: 1000000, tokens: [mw]}
+  temperature:
+    base: null
+    units:
+      - {code: GC, factor: null, tokens: ["°c", degc, celsius]}
+      - {code: K, factor: null, tokens: [k, kelvin]}
+      - {code: GF, factor: null, tokens: ["°f", degf, fahrenheit]}
