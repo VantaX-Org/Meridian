@@ -114,13 +114,13 @@ _RUNS_SQL = f"""
       LEFT JOIN LATERAL (
            SELECT p.id::text AS id, p.run_at, p.run_number FROM analysis_versions p
              WHERE p.tenant_id = av.tenant_id AND {finished_sql('p.status')}
-               AND p.metadata->>'purpose' IS DISTINCT FROM 'process_discovery'
+               AND COALESCE(p.metadata->>'purpose', '') NOT IN ('process_discovery', 'process_evidence')
                AND p.metadata->>'archived' IS DISTINCT FROM 'true'
                AND p.metadata->>'system_id' = av.metadata->>'system_id'
                AND (p.run_at, p.id) < (av.run_at, av.id)
              ORDER BY p.run_at DESC, p.id DESC LIMIT 1) prev ON true
      WHERE av.tenant_id = CAST(:t AS uuid) AND {finished_sql('av.status')}
-       AND av.metadata->>'purpose' IS DISTINCT FROM 'process_discovery'
+       AND COALESCE(av.metadata->>'purpose', '') NOT IN ('process_discovery', 'process_evidence')
        AND av.metadata->>'archived' IS DISTINCT FROM 'true'
        AND (CAST(:sid AS text) IS NULL OR av.metadata->>'system_id' = CAST(:sid AS text))
        AND (CAST(:vid AS text) IS NULL OR av.id = CAST(:vid AS uuid))
@@ -640,7 +640,7 @@ async def score_delta(a: uuid.UUID, b: uuid.UUID, module: str = Query(..., min_l
     for v in (a, b):
         rows.append([dict(r) for r in (await db.execute(text(
             "SELECT check_id, severity, dimension, affected_count, total_count, COALESCE(pass_rate, 100) AS pass_rate, "
-            "details->>'rule_hash' AS rule_hash, COALESCE(details->>'field_checked', rule_context->>'field') AS field "
+            "COALESCE(rule_hash, details->>'rule_hash') AS rule_hash, COALESCE(details->>'field_checked', rule_context->>'field') AS field "
             "FROM findings WHERE tenant_id = CAST(:t AS uuid) AND version_id = CAST(:v AS uuid) AND module = :m "
             "AND finding_type = 'rule' AND details->>'error' IS NULL"), {"t": t, "v": str(v), "m": module})).mappings().all()])
     # each run weighted under the scoring config it was scored with; today's config only for a run stored before that

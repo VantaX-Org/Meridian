@@ -16,7 +16,7 @@ const secs = (n: number | null | undefined) => (n === null || n === undefined ? 
 
 const stepName = (nodes: readonly NodeStats[], id: string) => nodes.find((n) => n.id === id)?.name ?? t("No description");
 
-function RunDetail({ runId }: { runId: string }) {
+function RunDetail({ runId, systemId }: { runId: string; systemId: string }) {
   const [tab, setTab] = useState("map");
   const [node, setNode] = useState<string | null>(null);
   const [variant, setVariant] = useState<string | undefined>();
@@ -30,7 +30,7 @@ function RunDetail({ runId }: { runId: string }) {
   return (
     <DetailPanel idBase="pd" label={t("Run detail")} tabsLabel={t("Process views")}
       header={<ExportMenu formats={[{ id: "signavio", label: t("Signavio"), hint: t("All processes in the run") }, ...(node ? [{ id: "bpmn", label: t("BPMN 2.0"), hint: t("The selected process") }] : [])]} onExport={(f) => f === "bpmn" ? exportBpmn(runId, node ?? "") : exportSignavio(runId)} />}
-      tabs={[{ id: "map", label: t("Process map") }, { id: "variants", label: t("Variants") }, { id: "conformance", label: t("Conformance") }, { id: "cases", label: t("Cases") }]}
+      tabs={[{ id: "map", label: t("Process map") }, { id: "variants", label: t("Variants") }, { id: "conformance", label: t("Conformance") }, { id: "model", label: t("Steps and fields") }, { id: "cases", label: t("Cases") }]}
       value={tab} onChange={setTab}>
       {tab === "map" ? (
         <Async q={dfg}>
@@ -99,7 +99,7 @@ function RunDetail({ runId }: { runId: string }) {
           )}
         </Async>
       ) : null}
-      {tab === "model" ? <ModelView runId={runId} /> : null}
+      {tab === "model" ? <ModelView runId={runId} systemId={systemId} /> : null}
       {tab === "cases" ? (
         <>
           {variant ? <Button variant="ghost" onClick={() => setVariant(undefined)}>{t("All variants")}</Button> : null}
@@ -205,7 +205,7 @@ export function ProcessesScreen() {
             </TabPanel>
           </>
         }
-        right={curRun ? <RunDetail key={curRun} runId={curRun} /> : <Empty heading={t("Pick a process with a run")} />} />
+        right={curRun ? <RunDetail key={curRun} runId={curRun} systemId={sys.id} /> : <Empty heading={t("Pick a process with a run")} />} />
     </>
   );
 }

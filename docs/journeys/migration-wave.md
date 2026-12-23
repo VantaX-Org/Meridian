@@ -69,6 +69,48 @@ target: the cap holds them." Clear the critical rules first.
 comment with `@` on the certificate; the committee gets **Share and export**, **Share this page as a link** (read-only,
 expires), or the board pack from Reports.
 
+## 5a. Field usage, dormant records and value mapping (wave 3)
+
+Before the load the lead trims what is not worth moving, using what SAP itself recorded.
+
+| # | Role | Address | Control | Result |
+|---|---|---|---|---|
+| 5a.1 | Lead | `/mdm/processes` | **Read now** on the card **Field and document evidence** | Coverage by table family, each with where its window starts; a table that could not be read says **Not read** |
+| 5a.2 | Lead | `/mdm/lineage`, tab **Field usage** | The state chips: **Unused**, **Filled, never changed**, **Written, not read** | Fields proposed for exclusion; open one to see who writes and reads it |
+| 5a.3 | Owner | same | **Approve exclusion** or **Keep the field**, with a note | The decision is recorded; no rule is switched off and no load changes |
+| 5a.4 | Lead | `/work/cleaning` | The card **Dormant records**, **Open the list** | Records with nothing happening for the agreed months; those held by open documents are listed as blocked |
+| 5a.5 | Owner | same sheet | **Propose to leave out**, then **Leave the proposed records out** or **Keep...**, a note each | Left-out records are not loaded; nothing is written to SAP. **Draft a batch that sets the deletion flag** still needs approval |
+| 5a.6 | Steward | `/load/pair`, tab **Config** | **Configuration values by behaviour** | Two codes that behave the same are paired (**Behaves the same**); the same name with another behaviour is flagged **Same name, different behaviour**. Without transactions in the target the card says "Compared by configuration only: the target has no transactions yet." |
+| 5a.7 | Steward | `/load/maps` | Column **Origin** on the value map | **Behaviour**, same key, same name or a steward's own entry |
+
+## 6. Key forecast before a merge
+
+When the wave merges systems, company codes or plants, the numbers are checked first.
+
+| # | Role | Address | Control | Result |
+|---|---|---|---|---|
+| 6.1 | Lead | `/load/keys` | **New forecast**: name, target, sources, objects | The forecast is created, `/load/keys/{id}` |
+| 6.2 | Lead | `/load/keys/{id}` | **Run forecast** | Summary of keys compared, free, same object, different object and what needs a decision |
+| 6.3 | Steward | same, **Collisions** | **Decide** on a key, a number in the target | "The decision was saved. Someone else confirms it." |
+| 6.4 | Owner | same, **Mapping** | Confirm the proposed rules and decisions | A second person confirms what the first proposed |
+| 6.5 | Lead | same | **Check mapping**, then **Agree** | "The mapping is complete and safe", then "The mapping is agreed." Agree is disabled with the first problem as its tip until the check passes |
+| 6.6 | Lead | same | **Download mapping** | The agreed mapping per object, as a file |
+
+## 7. Predicted load errors, forecast, cutover and evidence
+
+Before and after each mock, four questions are answered where they are asked.
+
+| # | Role | Address | Control | Result |
+|---|---|---|---|---|
+| 7.1 | Steward | `/load/runs/{id}`, tab **Load simulation** | **Predicted errors** | Each cause in words, the field, the records and the expected SAP message, or "Not learned yet" until a log has shown it. On the baseline a notice says the predictions are provisional |
+| 7.2 | Lead | same tab, **After the mock** | **Upload a load log**, check the mapping, **Upload the log** | The match rate, precision and recall. With no reconciliation the card says the successes are inferred |
+| 7.3 | Steward | same card | **Failures we did not predict**, **What was learned**, **Dismiss** | The misses by message with sample records; a learned rule can be dismissed by a person who may manage rules |
+| 7.4 | Lead | `/load/waves/{id}` | **Objects** card, switch **Object**, **Organisational unit**, **Process**; select a **Status** | Readiness, open work, exit date and status; the forecast sheet gives the weekly rates and the reasons. Rates are per week, never per person |
+| 7.5 | Lead | `/load/plan` | **Stage plan** | Planned start, end, posting date and parallel loads per stage; the next mock sets the deadline |
+| 7.6 | Lead | `/load/go-live`, tab **Cutover runbook** | **Build from the load order**, **Try a change** | The predicted duration against the window and a verdict; a trial replaces the strip until you go back |
+| 7.7 | Load lead | `/load/runs/{id}`, tab **Load files** | Column **Evidence**, **Verify now**, **Download** | Each check of the pack; a failed check is named and nothing else is shown as trusted |
+| 7.8 | Admin | `/admin/signin` | **Signing key**, **Rotate** | The fingerprint to record outside the system; older packs still verify |
+
 ## Hand-offs at a glance
 
 | From | To | What | How they hear today |

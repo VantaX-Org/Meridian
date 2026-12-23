@@ -13,7 +13,7 @@ import logging
 import re
 import time
 import uuid
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any, Callable, Iterator, Optional
 
 import httpx
@@ -291,6 +291,9 @@ class DeltaRequest:
     # the previous extraction left row hashes: tables with a date-of-last-change field are read by that date
     # (api/services/delta_extraction.py)
     by_change_date: bool = False
+    # the change documents _delta_keys read (plain field names), kept for the snapshot's CDHDR object
+    # (api/services/snapshot_store.py); a list so the frozen request can collect them
+    changedocs: list = field(default_factory=list, compare=False)
 
 
 _SIGNALS = ("SIGTERM", "SIGINT", "SIGHUP")
@@ -469,7 +472,7 @@ class ConnectivityManager:
         import os
 
         from api.services.source_design import dictionary_for
-        from sap.extraction_plan import (ABAP_SYSTEM_TYPES, PROCESS_EVENT_CLOUD_MODULES, choose_read_paths, column_has_data, pe_edges, wide_columns,
+        from sap.extraction_plan import (ABAP_SYSTEM_TYPES, PROCESS_EVENT_CLOUD_MODULES, choose_read_paths, column_has_data, pe_edges, refuse_wide, wide_columns,
                                          plan_modules, read_order, resolve_extraction_path, via_filters)
 
         system_row = self._load_system(system_id)
@@ -548,6 +551,9 @@ class ConnectivityManager:
                 # reconciliation: an unfiltered read must return exactly SAP's own row count
                 counts = connector.count_rows([t for t, p in plans.items() if not p.where and not p.via]) \
                     if hasattr(connector, "count_rows") else {}
+                # evidence reads: a whole-table read too wide for the cell limit is refused up front (coverage not_read)
+                refused = refuse_wide(plans, counts)
+                base_max_rows = max_rows
                 order = list(read_order(plans))
                 delta_keys, delta_map = self._delta_keys(connector, dictionary, plans, delta, coverage) \
                     if delta else ({}, {})
@@ -582,6 +588,11 @@ class ConnectivityManager:
                     done_weight = sum(weight[x] for x in order[:i])
                     report(table)
                     plan = plans[table]
+                    max_rows = plan.max_rows or base_max_rows  # CDPOS carries its own cap (MERIDIAN_EVIDENCE_MAX_CDPOS_ROWS)
+                    if table in refused:
+                        coverage.append({"table": table, "status": "not_read", "purpose": plan.purpose, "rows": 0,
+                                         "detail": refused[table], "evidence": {"status": "not_read", "reason": refused[table]}})
+                        continue
                     if skip and table in skip and sink is not None and plan.purpose == "data" \
                             and table not in needed_raw:
                         coverage.append({**skip[table], "table": table, "resumed": True})
@@ -693,6 +704,9 @@ class ConnectivityManager:
                                  f"{f} = " for f in ("DATBI", "BDATU", "INACT"))) else None,
                              "truncated": len(df) >= max_rows, "seconds": round(time.monotonic() - t0, 1)}
                     entry.update(path_info)
+                    if plan.max_rows and entry["truncated"]:
+                        entry["evidence"] = {"status": "partial", "rows": len(df),
+                                             "reason": f"Read stopped at {plan.max_rows:,} rows (MERIDIAN_EVIDENCE_MAX_CDPOS_ROWS)."}
                     if table in counts:
                         entry["source_rows"] = counts[table]
                     entry["complete"] = self._is_complete(entry["truncated"], dup_keys, counts.get(table), len(df))
@@ -898,7 +912,7 @@ class ConnectivityManager:
         """Changed object ids per class since ``delta.since`` (from CDHDR), and the planned tables
         those classes cover. If CDHDR is missing or cannot be read (for example, not authorised),
         returns nothing, so every table is read in full."""
-        from sap.change_documents import cdhdr_where, changed_keys, delta_tables
+        from sap.change_documents import cdhdr_fields, cdhdr_where, changed_keys, delta_tables
 
         covered = delta_tables(plans, dictionary)
         t = dictionary.table("CDHDR")
@@ -908,13 +922,15 @@ class ConnectivityManager:
             return {}, {}
         classes = sorted({c for c, _ in covered.values()})
         try:
-            read = [connector.read_table_full("CDHDR", ["OBJECTCLAS", "OBJECTID", "CHANGENR"], list(t.keys),
+            read = [connector.read_table_full("CDHDR", cdhdr_fields(t), list(t.keys),
                                               where=cdhdr_where(c, delta.since)) for c in classes]
         except SAPConnectorError as e:
             coverage.append({"table": "CDHDR:delta", "purpose": "delta", "status": "delta_fallback",
                              "detail": str(e)[:300]})
             return {}, {}
-        changed = changed_keys(pd.concat(read, ignore_index=True))
+        all_docs = pd.concat(read, ignore_index=True)
+        delta.changedocs.append(all_docs)
+        changed = changed_keys(all_docs)
         coverage.append({"table": "CDHDR:delta", "purpose": "delta", "status": "delta", "since": delta.since,
                          "changed": {c: len(changed[c]) for c in classes}})
         return changed, covered

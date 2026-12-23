@@ -8,6 +8,8 @@ import { t } from "@/lib/v2/i18n";
 import { Card, EmptyState, ErrorState, FieldChip, Skeleton } from "@/ui/kit";
 import type { ObjectRun } from "@/ui/screens/object/useObjectRun";
 import { BlastCard } from "./Blast";
+import { FieldUsage } from "@/ui/screens/mdm/catalogue/FieldUsage";
+import { useEvidenceSystem } from "@/lib/v2/evidence";
 import { ImpactCard } from "./Impact";
 import { Lead } from "./Lead";
 import { useTabChat } from "./TabFrame";
@@ -19,6 +21,7 @@ const KINDS: NodeKind[] = ["table", "field", "rule", "feature"];
 export function Lineage({ o, system, module }: { o: ObjectRun; system: string; module: string }) {
   const rules = useObjectRules(module, o.runId);
   const impact = useConfigImpact(o.runId);
+  const evidenceSystem = useEvidenceSystem();
   const g = useMemo(() => buildLineage(rules.data ?? [], impact.data ?? [], module), [rules.data, impact.data, module]);
   useTabChat(system, module, "lineage", o.label, [t("Which S/4 features do these rules block?")], () => ({
     text: t("{n} nodes are shown, {h} more are hidden.", { n: g.nodes.length, h: g.hidden }),
@@ -49,6 +52,7 @@ export function Lineage({ o, system, module }: { o: ObjectRun; system: string; m
     </div>
     <BlastCard runId={o.runId} rules={rules.data ?? []} />
     <ImpactCard runId={o.runId} />
+    <Card title={t("Field usage")} sub={t("Which steps write and read each field of this object.")}><FieldUsage systemId={evidenceSystem} module={module} /></Card>
     </div>
   );
 }

@@ -25,6 +25,22 @@ Work is the one list of everything that needs a person: every failing record and
 
 The ledger loads 100 rows at a time ("Showing 100 of 25,712. Sorted by value at risk within the rows loaded.") with **Show 100 more**.
 
+## Records to judge
+
+Some flagged records are put in front of you because a judgement makes a rule's measured precision firmer: a rule not yet rated, a rule close to its floor, a part of the data with few reviews, or an advisory rule being rechecked. They sit under **Records to judge** on the Queues screen (`/work/queues`), and **To judge: n** on the clean board opens them. Each row says why it was chosen and shows the judged values.
+
+- **Real issue** says the rule found a real problem. The record stays open to be fixed.
+- **Not an issue** says the rule was wrong about the record. It asks for a reason, and the record is signed off as not an issue.
+- **Cannot judge** leaves the record out of the rule's rating. It asks for a reason and the record stays in the queue.
+- **Fix it** opens the record.
+
+The **Mine** chip keeps the records assigned to you. A rule filter can be preset with `?teach=` followed by the rule id. Nobody judges more records in one go than the cap in the precision policy.
+
+
+## Open documents on a record
+
+On a record, the chip **Open documents: {n}** opens the list by kind, with the window start. In the duplicate view the record that would be merged away shows its open documents before you merge; a merge that needs a second person is **Sent for approval** and shows the request state. The Insights cost view adds **Open documents on records with errors**, and the blast radius of a rule gains the columns **Open documents** and **Amounts**.
+
 ## The numbers and where they come from
 
 - **The chip counts** are distinct records in each state in the latest run of each object in scope, whatever the rows loaded.

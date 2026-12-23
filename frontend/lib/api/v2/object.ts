@@ -235,6 +235,8 @@ export interface RuleRun {
   pass_rate: number | null;
   hit_rate: number;
   suppressed: boolean;
+  /** The revision of the rule this run used; null before revisions were tracked. */
+  rule_revision?: number | null;
 }
 
 export async function getRuleHistory(checkId: string, limit = 12): Promise<RuleRun[]> {
@@ -506,8 +508,17 @@ export interface OutOfDictionary {
   checked: number;
 }
 
+/** The `evidence` of a proposal whose `source` is `source_fixes`: what a rule mined from fixes made in SAP after creation stands on (spec W3 section 8.2). Counts and dates, never a record value except a stored old or new value. */
+export interface SourceFixEvidence {
+  records: number; created_in_window: number; left_unfixed: number | null; median_days: number | null; days_window: number | null; window_months?: number | null;
+  by_role?: Record<string, number>; same_user_share?: number | null; tcode_create?: string | null; tcode_change?: string | null;
+  value_old?: string | null; value_new?: string | null; first_at?: string | null; last_at?: string | null; evidence_run_id?: string | null;
+}
+
 export interface ProposalReview {
   id: string;
+  /** From the same column as `LearnedProposal.evidence`; for `source_fixes` read it as `SourceFixEvidence`. */
+  evidence?: FixEvidence | SourceFixEvidence | null;
   module: string;
   kind: LearnedProposal["kind"];
   source: string;

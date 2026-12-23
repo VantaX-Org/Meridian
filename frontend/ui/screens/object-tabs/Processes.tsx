@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { useFixture, withFixture } from "@/lib/api/v2/fixture";
 import { useProcessDocument } from "@/lib/v2/mdm-queries";
 import { DQ_WORD, stepsOf, type StepView } from "@/lib/v2/process-tree";
@@ -9,11 +9,15 @@ import { t } from "@/lib/v2/i18n";
 import { Card, DataTable, EmptyState, ErrorState, FieldChip, Skeleton, StatTile, type Column } from "@/ui/kit";
 import type { ObjectRun } from "@/ui/screens/object/useObjectRun";
 import { Lead } from "./Lead";
+import { FieldActions } from "@/ui/screens/mdm/catalogue/FieldActions";
+import { useEvidenceSystem } from "@/lib/v2/evidence";
 import { objectPath, useTabChat } from "./TabFrame";
 
 /** The as-is process steps this object feeds, with the rules that fail in each. */
 export function Processes({ o, system, module }: { o: ObjectRun; system: string; module: string }) {
   const fx = useFixture();
+  const evidenceSystem = useEvidenceSystem();
+  const [open, setOpen] = useState<string | null>(null);
   const q = useProcessDocument(o.runId, module, !o.runsLoading);
   const steps = useMemo(() => stepsOf(q.data?.processes ?? []), [q.data]);
   useTabChat(system, module, "processes", o.label, [t("Which process steps are blocked?")], () => ({
@@ -39,7 +43,9 @@ export function Processes({ o, system, module }: { o: ObjectRun; system: string;
         <StatTile label={t("Blocked steps")} value={steps.filter((s) => s.blocked).length} note={t("Steps a data finding stops")} />
       </dl>
       <Card title={t("Process steps")} action={<Link className="mx-btn" data-variant="secondary" href={withFixture(o.hrefWith(objectPath(system, module, "processes/design")), fx)}>{t("Open the process designer")}</Link>}>
-        {steps.length ? <DataTable id="object-processes" columns={cols} rows={steps} rowKey={(s) => s.id} label={t("Process steps")} height={440} /> : <EmptyState heading={q.data?.reason ? t("No process definition exists for this object yet.") : t("No process step touches this object.")} body={t("Add a process definition or a step that uses this object.")} />}
+        {steps.length ? <DataTable id="object-processes" columns={cols} rows={steps} rowKey={(s) => s.id} label={t("Process steps")} height={440}
+          onSelect={evidenceSystem ? (s) => setOpen(open === s.id || !s.tcode ? null : s.id) : undefined}
+          expand={evidenceSystem ? { id: open, height: 300, render: (s) => <FieldActions systemId={evidenceSystem} query={{ tcode: s.tcode }} /> } : undefined} /> : <EmptyState heading={q.data?.reason ? t("No process definition exists for this object yet.") : t("No process step touches this object.")} body={t("Add a process definition or a step that uses this object.")} />}
       </Card>
     </div>
   );

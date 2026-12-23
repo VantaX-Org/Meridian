@@ -232,14 +232,16 @@ def run_migration(self, tenant_id, run_id, mode, source_system_id, dest_system_i
             target_config, config_basis = load_target_config(session, None if dry_run else dest_system_id)
             # Cross-system field-status delta: resolve both sides' field status and pass it to
             # analyze so a field required in the target but optional/suppressed in the source is
-            # flagged. Same-table, single-group segments only (vendors/customers); the material
-            # composite MTART|MBRSH key and the LFA1→BP target mapping are follow-ons.
+            # flagged. Same-table segments present on both sides: vendors and customers (one group field) and
+            # the material composite MTART|MBRSH (Wave 4 relies on it); the LFA1→BP target mapping is a follow-on.
             from api.services.migration.field_status import resolve_source_groups
             src_fs = resolve_source_groups(session, source_system_id or meta.get("system_id"))
             dst_fs = resolve_source_groups(session, dest_system_id) if dest_system_id and not dry_run else {}
             field_status = {t: (gf, src_grp, dst_fs[t][1]) for t, (gf, src_grp) in src_fs.items() if t in dst_fs}
 
             owners = sim_owners(modules, frames) if dry_run else {}
+            shadow = _shadow_start(session, tenant_id, run_id, dest_system_id, dry_run, config_basis, modules,
+                                   target_dict)
             summary, all_gaps, records, blocked = {}, 0, 0, 0
             verdicts, critical = [], 0
             for module in modules:
@@ -254,14 +256,18 @@ def run_migration(self, tenant_id, run_id, mode, source_system_id, dest_system_i
                 target_values: dict = {}
                 gaps, res = analyze(module, frames, tables, mappings, target_dict, value_maps,
                                     target_config, None, bool(dest_system_id) and not dry_run,
-                                    config_basis=config_basis, field_status=field_status, target_out=target_values)
+                                    config_basis=config_basis, field_status=field_status, target_out=target_values,
+                                    shadow=shadow and shadow["sink"])
                 sim: list["Gap"] = []
                 if dry_run:
                     from api.services.migration import load_sim
                     grouping = {**load_sim.standard_grouping(), **value_maps.get("BU_GROUP", {})}
-                    sim = load_sim.simulate(frames, module, grouping, {t for t, m in owners.items() if m == module})
+                    sim = load_sim.simulate(frames, module, grouping, {t for t, m in owners.items() if m == module},
+                                            sink=shadow and shadow["sink"])
                     res = load_sim.fold(res, sim)
                     gaps = gaps + sim
+                if shadow:
+                    _shadow_module(shadow, module, frames, target_values, res, tables, target_dict, source_dict)
                 rows = [{
                     "tid": tenant_id, "rid": run_id, "module": g.module, "object_type": g.source_table,
                     "record_key": g.record_key, "dest_table": g.target_table, "field": g.target_field,
@@ -291,6 +297,8 @@ def run_migration(self, tenant_id, run_id, mode, source_system_id, dest_system_i
                                                          source_dict, target_dict),
                                    **({"mode": "s4_dry_run", "s4_load": _count_rules(sim)} if dry_run else {})}
 
+            if shadow:
+                _shadow_finish(session, tenant_id, run_id, shadow, dest_system_id, records)
             verdict = "no-go" if "no-go" in verdicts else ("conditional" if "conditional" in verdicts else "go")
             score = round((records - blocked) / records * 100, 2) if records else 0.0
             session.execute(
@@ -304,13 +312,134 @@ def run_migration(self, tenant_id, run_id, mode, source_system_id, dest_system_i
                  "svid": version_id, "tr": None if dest_system_id else target_release, "tc": bool(dest_system_id)},
             )
             logger.info(f"migration {run_id}: {verdict} score={score} gaps={all_gaps}")
-            return _finish(session, run_id, "analysed", None, summary)
+            done = _finish(session, run_id, "analysed", None, summary)
+            _after_analysis(session, tenant_id, run_id)
+            return done
         except SoftTimeLimitExceeded:
             return _finish(session, run_id, "failed", "time limit reached", {})
         except Exception as e:
             logger.exception("migration analysis failed")
             session.rollback()
             return _finish(session, run_id, "failed", str(e)[:500], {})
+
+
+def _shadow_start(session, tenant_id, run_id, dest_system_id, dry_run, config_basis, modules, target_dict) -> dict | None:
+    """The shadow load of this analysis (docs/phase2/W4-programme-spec.md section 5): a sink every failing record goes
+    to, the target configuration rows the new predictors read, the learned rules and the load plan. None when the flag
+    is off or the set-up failed: the analysis then runs exactly as before."""
+    from api.config import settings
+
+    if not settings.shadow_load:
+        return None
+    try:
+        from api.services import ledger
+        from api.services.migration import shadow_load as sl
+        from api.services.migration import shadow_predictors as sp
+        from api.services.migration.load_plan import build_plan
+        from checks.runner import get_required_columns
+
+        target = None if dry_run or not dest_system_id else str(dest_system_id)
+        tables = sorted({t for p in sp.catalogue().values() for t in p.reads})
+        cfg, _ = sl.config_rows(session, target, tables)
+        rules = sl.learned_rules(session, tenant_id, target)
+
+        def cols(m: str) -> set[str]:
+            try:
+                return get_required_columns(m)
+            except Exception:  # a module without a rule pack reads nothing
+                return set()
+
+        plan = build_plan(modules, target_dict, cols)
+        override = None
+        try:
+            override = session.execute(text(
+                "SELECT value FROM tenant_settings WHERE tenant_id = CAST(:t AS uuid) "
+                "AND key = 'key_forecast.range_objects'"), {"t": str(tenant_id)}).scalar()
+            override = json.loads(override) if isinstance(override, str) else override
+        except Exception:  # noqa: BLE001 - no override table or value: the catalogue names apply
+            session.rollback()
+        posting = session.execute(text(
+            "SELECT p.posting_date FROM wave_stage_plan p JOIN migration_runs r ON r.wave_id = p.wave_id "
+            "AND r.stage = p.stage WHERE r.id = CAST(:r AS uuid)"), {"r": str(run_id)}).scalar()
+        sink = sp.ShadowSink(ledger.tenant_key(session, tenant_id), config_basis,
+                             sl.floor_provisional(session, tenant_id, target))
+        parents = {ev.check_table.upper() for e in plan.edges if e.kind == "required" for ev in e.evidence if ev.required}
+        ref_cols: dict[str, set[str]] = {}
+        for e in plan.edges:
+            if e.kind == "required":
+                for ev in e.evidence:
+                    if ev.required and "." in ev.field:
+                        t, f = ev.field.split(".", 1)
+                        ref_cols.setdefault(t, set()).add(f)
+        return {"sink": sink, "config": cfg, "rules": rules, "plan": plan, "override": override, "posting": posting,
+                "want": sl.frame_tables(plan, rules), "parents": parents, "ref_cols": ref_cols, "ref_load": {},
+                "blocked": {}, "table_modules": {}, "target": target}
+    except Exception:  # noqa: BLE001 - the shadow load never decides whether an analysis runs
+        logger.warning("shadow load not started for run %s", run_id, exc_info=True)
+        session.rollback()
+        return None
+
+
+def _shadow_module(shadow, module, frames, target_values, res, tables, target_dict, source_dict) -> None:
+    """Frame predictors of one module, and what SL-REF needs of it (parents' held-back keys, children's references)."""
+    from api.services.migration import shadow_load as sl
+    from checks.base import record_keys
+
+    sink = shadow["sink"]
+    if sink.failed:
+        return
+    try:
+        load = sl.module_load_frames(frames, target_values, res.ready_keys, shadow["want"])
+        sl.predict_module(sink, module, load, shadow["config"], target_dict, shadow["rules"], shadow["posting"],
+                          shadow["override"])
+        for t, fields in shadow["ref_cols"].items():
+            if t in load:
+                cols = [c for c in ("SOURCE_RECORD", "SOURCE_TABLE", *sorted(fields)) if c in load[t].columns]
+                shadow["ref_load"].setdefault(t, []).append(load[t][cols])
+        for t in tables:
+            shadow["table_modules"][t] = module
+            df = frames.frames.get(t)
+            if t in shadow["parents"] and df is not None and not df.empty:
+                keys = [f"{t}.{k}" for k in frames.dictionary.keys(t) if f"{t}.{k}" in df.columns]
+                shadow["blocked"].setdefault(t, set()).update(set(record_keys(df, keys)) - set(res.ready_keys.get(t, ())))
+    except Exception as e:  # noqa: BLE001
+        sink.failed = f"{type(e).__name__}: {e}"[:300]
+        logger.warning("shadow predictors failed for %s", module, exc_info=True)
+
+
+def _shadow_finish(session, tenant_id, run_id, shadow, dest_system_id, records) -> None:
+    import pandas as pd
+
+    from api.services.migration import shadow_load as sl
+
+    sink = shadow["sink"]
+    try:
+        if sink.failed:
+            raise RuntimeError(sink.failed)
+        load = {t: pd.concat(p, ignore_index=True) for t, p in shadow["ref_load"].items()}
+        sl.record(session, tenant_id, run_id, sink, shadow["config"], shadow["plan"], None,
+                  target_system_id=shadow["target"], records=records, blocked=shadow["blocked"], load=load,
+                  table_modules=shadow["table_modules"])
+        session.commit()
+    except Exception:  # noqa: BLE001 - no shadow run is stored; the readiness analysis stands
+        logger.warning("shadow load not recorded for run %s", run_id, exc_info=True)
+        session.rollback()
+        sink.cleanup()
+
+
+def _after_analysis(session, tenant_id, run_id) -> None:
+    """Wave 4: the readiness snapshot of the run's wave is taken by name (never imported)."""
+    from api.config import settings
+
+    if not settings.readiness_forecast:
+        return
+    try:
+        wave = session.execute(text("SELECT wave_id FROM migration_runs WHERE id = CAST(:r AS uuid)"),
+                               {"r": str(run_id)}).scalar()
+        if wave:
+            celery_app.send_task("workers.tasks.readiness_forecast.snapshot_wave", args=[str(tenant_id), str(wave)])
+    except Exception:  # noqa: BLE001
+        logger.warning("readiness snapshot not queued for run %s", run_id, exc_info=True)
 
 
 def _count_rules(gaps: list["Gap"]) -> dict[str, int]:

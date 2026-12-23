@@ -212,6 +212,105 @@ class Settings(BaseSettings):
     openapi_public: bool = Field(default=False, validation_alias=AliasChoices("MERIDIAN_OPENAPI_PUBLIC",
                                                                               "OPENAPI_PUBLIC"))
 
+    # Phase 2 wave 1 (docs/phase2/W1-foundation-spec.md section 3): sealed snapshots, the columnar engine, the
+    # decision ledger, carry-forward, the source edit guard and replay. Workers read the same variables.
+    snapshot_manifest: bool = Field(default=True, validation_alias="MERIDIAN_SNAPSHOT_MANIFEST")
+    # Days after an erasure before affected objects are rewritten: 0 inside the request, -1 never (pure overlay).
+    snapshot_erasure_compact_days: int = Field(default=0, validation_alias="MERIDIAN_SNAPSHOT_ERASURE_COMPACT_DAYS")
+    snapshot_verify_gb_per_night: int = Field(default=50, validation_alias="MERIDIAN_SNAPSHOT_VERIFY_GB_PER_NIGHT")
+    # DuckDB: memory_limit in MB (0 = the smaller of 1024 and one eighth of the container limit), threads, a
+    # spill directory that must be on disk and never a tmpfs, and the spill ceiling in GB.
+    duckdb_memory_mb: int = Field(default=0, validation_alias="MERIDIAN_DUCKDB_MEMORY_MB")
+    duckdb_threads: int = Field(default=2, validation_alias="MERIDIAN_DUCKDB_THREADS")
+    duckdb_temp_dir: str = Field(default="/var/tmp/meridian-duckdb", validation_alias="MERIDIAN_DUCKDB_TEMP_DIR")
+    duckdb_temp_max_gb: int = Field(default=20, validation_alias="MERIDIAN_DUCKDB_TEMP_MAX_GB")
+    ledger_input_hash: bool = Field(default=True, validation_alias="MERIDIAN_LEDGER_INPUT_HASH")
+    # off | shadow (compute and report, change nothing) | on. Shadow first: reopening signed-off work is visible.
+    ledger_carry_forward: str = Field(default="shadow", validation_alias="MERIDIAN_LEDGER_CARRY_FORWARD")
+    source_guard: bool = Field(default=True, validation_alias="MERIDIAN_SOURCE_GUARD")
+    source_guard_notify: bool = Field(default=True, validation_alias="MERIDIAN_SOURCE_GUARD_NOTIFY")
+    replay: bool = Field(default=True, validation_alias="MERIDIAN_REPLAY")
+
+    @field_validator("ledger_carry_forward", mode="before")
+    @classmethod
+    def _carry_forward_mode(cls, v: object) -> str:
+        mode = str(v or "shadow").strip().lower()
+        if mode not in ("off", "shadow", "on"):
+            raise ValueError("MERIDIAN_LEDGER_CARRY_FORWARD must be off, shadow or on")
+        return mode
+
+    # Phase 2 wave 2 (docs/phase2/W2-semantic-spec.md section 3): rule identity, self-tuning rules and the review
+    # queue, the key and number collision forecast, and governed normalisation. Workers read the same variables.
+    rule_identity: bool = Field(default=True, validation_alias="MERIDIAN_RULE_IDENTITY")
+    # off (measure nothing) | shadow (measure, queue reviews, record what would be demoted, change nothing) | on.
+    rule_tuning: str = Field(default="shadow", validation_alias="MERIDIAN_RULE_TUNING")
+    rule_tuning_demote_critical: bool = Field(default=False, validation_alias="MERIDIAN_RULE_TUNING_DEMOTE_CRITICAL")
+    review_queue: bool = Field(default=True, validation_alias="MERIDIAN_REVIEW_QUEUE")
+    review_queue_per_steward: int = Field(default=20, validation_alias="MERIDIAN_REVIEW_QUEUE_PER_STEWARD")
+    review_queue_per_rule: int = Field(default=10, validation_alias="MERIDIAN_REVIEW_QUEUE_PER_RULE")
+    key_forecast: bool = Field(default=True, validation_alias="MERIDIAN_KEY_FORECAST")
+    # Share of spare capacity a target internal range must keep after absorbing source records.
+    key_forecast_headroom: float = Field(default=0.2, validation_alias="MERIDIAN_KEY_FORECAST_HEADROOM")
+    normalise: bool = Field(default=True, validation_alias="MERIDIAN_NORMALISE")
+    glossary_learn: bool = Field(default=True, validation_alias="MERIDIAN_GLOSSARY_LEARN")
+    glossary_min_support: int = Field(default=5, validation_alias="MERIDIAN_GLOSSARY_MIN_SUPPORT")
+    # Phase 2 wave 3 (docs/phase2/W3-process-spec.md section 3): process evidence and the open-document gate.
+    process_evidence: bool = Field(default=True, validation_alias="MERIDIAN_PROCESS_EVIDENCE")
+    evidence_changedoc_months: int = Field(default=12, validation_alias="MERIDIAN_EVIDENCE_CHANGEDOC_MONTHS")
+    evidence_doc_months: int = Field(default=24, validation_alias="MERIDIAN_EVIDENCE_DOC_MONTHS")
+    evidence_values: str = Field(default="masked", validation_alias="MERIDIAN_EVIDENCE_VALUES")  # masked | off
+    evidence_max_cdpos_rows: int = Field(default=20_000_000, validation_alias="MERIDIAN_EVIDENCE_MAX_CDPOS_ROWS")
+    evidence_cdpos_scope: str = Field(default="all", validation_alias="MERIDIAN_EVIDENCE_CDPOS_SCOPE")  # all | mapped
+    evidence_keep: int = Field(default=2, validation_alias="MERIDIAN_EVIDENCE_KEEP")
+    blast_gate: str = Field(default="warn", validation_alias="MERIDIAN_BLAST_GATE")  # off | warn | enforce
+    # Phase 2 wave 4 (docs/phase2/W4-programme-spec.md section 4): shadow load, readiness forecast, cutover simulation,
+    # signed evidence packs.
+    shadow_load: bool = Field(default=True, validation_alias="MERIDIAN_SHADOW_LOAD")
+    shadow_learn: bool = Field(default=True, validation_alias="MERIDIAN_SHADOW_LEARN")
+    shadow_learn_min_support: int = Field(default=5, validation_alias="MERIDIAN_SHADOW_LEARN_MIN_SUPPORT")
+    shadow_learn_max_distinct: int = Field(default=500, validation_alias="MERIDIAN_SHADOW_LEARN_MAX_DISTINCT")
+    shadow_precision_floor: float = Field(default=0.6, validation_alias="MERIDIAN_SHADOW_PRECISION_FLOOR")
+    load_log_max_mb: int = Field(default=200, validation_alias="MERIDIAN_LOAD_LOG_MAX_MB")
+    readiness_forecast: bool = Field(default=True, validation_alias="MERIDIAN_READINESS_FORECAST")
+    readiness_throughput_days: int = Field(default=28, validation_alias="MERIDIAN_READINESS_THROUGHPUT_DAYS")
+    readiness_freeze_days: int = Field(default=2, validation_alias="MERIDIAN_READINESS_FREEZE_DAYS")
+    cutover_sim: bool = Field(default=True, validation_alias="MERIDIAN_CUTOVER_SIM")
+    evidence_pack: bool = Field(default=True, validation_alias="MERIDIAN_EVIDENCE_PACK")
+    evidence_required: bool = Field(default=False, validation_alias="MERIDIAN_EVIDENCE_REQUIRED")
+    blast_max_age_days: int = Field(default=7, validation_alias="MERIDIAN_BLAST_MAX_AGE_DAYS")
+
+    @field_validator("rule_tuning", mode="before")
+    @classmethod
+    def _rule_tuning_mode(cls, v: object) -> str:
+        mode = str(v or "shadow").strip().lower()
+        if mode not in ("off", "shadow", "on"):
+            raise ValueError("MERIDIAN_RULE_TUNING must be off, shadow or on")
+        return mode
+
+    @field_validator("evidence_values", mode="before")
+    @classmethod
+    def _evidence_values_mode(cls, v: object) -> str:
+        mode = str(v or "masked").strip().lower()
+        if mode not in ("masked", "off"):
+            raise ValueError("MERIDIAN_EVIDENCE_VALUES must be masked or off")
+        return mode
+
+    @field_validator("evidence_cdpos_scope", mode="before")
+    @classmethod
+    def _evidence_cdpos_scope(cls, v: object) -> str:
+        mode = str(v or "all").strip().lower()
+        if mode not in ("all", "mapped"):
+            raise ValueError("MERIDIAN_EVIDENCE_CDPOS_SCOPE must be all or mapped")
+        return mode
+
+    @field_validator("blast_gate", mode="before")
+    @classmethod
+    def _blast_gate_mode(cls, v: object) -> str:
+        mode = str(v or "warn").strip().lower()
+        if mode not in ("off", "warn", "enforce"):
+            raise ValueError("MERIDIAN_BLAST_GATE must be off, warn or enforce")
+        return mode
+
     def api_docs_enabled(self) -> bool:
         """Whether to serve /docs, /redoc and /openapi.json (see ``openapi_public``)."""
         return self.openapi_public or self.env == "development"

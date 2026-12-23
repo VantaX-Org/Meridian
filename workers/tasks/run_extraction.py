@@ -97,6 +97,51 @@ def write_chunks(tenant_id: str, chunks) -> bytes:
         return buf.getvalue()
 
 
+def delta_set_bytes(key_fields: list[str], keys: "pd.DataFrame") -> bytes:
+    """A delta set (docs/phase2/W1-foundation-spec.md 4.2) as parquet: one column per DDIC key field (bare name, parsed
+    back from ``record_key``), then ``record_key``, ``op``, ``hash_before``, ``hash_after``. All strings."""
+    import pandas as pd
+
+    out = pd.DataFrame(index=keys.index)
+    if key_fields:
+        parts = keys["record_key"].str.split("|", n=len(key_fields) - 1, expand=True)
+        for i, f in enumerate(key_fields):
+            col = parts[i] if i in parts.columns else pd.Series("", index=keys.index)
+            out[f] = col.where(~col.str.startswith(f"{f}=", na=False), col.str.slice(len(f) + 1)).fillna("")
+    for c in ("record_key", "op", "hash_before", "hash_after"):
+        out[c] = keys[c]
+    buf = io.BytesIO()
+    out.astype("string[pyarrow]").to_parquet(buf, index=False)
+    return buf.getvalue()
+
+
+def store_side_object(tenant_id: str, version_id: str, kind: str, table: str, data: bytes):
+    """Store one object of the snapshot next to the version (``staging/<tenant>/_delta/<version>/``), with erased
+    record keys dropped first so the sealed digest is that of the stored bytes. Returns its SealedObject."""
+    from api.config import settings
+    from api.services import snapshot_store, suppression
+    from api.services.storage import upload_file
+    from workers.dataset import parquet_name
+
+    key = f"{snapshot_store.delta_prefix(tenant_id, version_id)}{parquet_name(table)}"
+    data, dropped, _ = suppression.filter_parquet(key, data)
+    suppression.record_dropped(tenant_id, dropped)
+    upload_file(settings.minio_bucket_uploads, key, data, suppress=False)
+    return snapshot_store.describe(table, kind, key, data)
+
+
+def changedocs_bytes(frames: list) -> Optional[bytes]:
+    """The change documents a delta read as one parquet (plain CDHDR field names), None when it read none."""
+    import pandas as pd
+
+    docs = [f for f in frames if f is not None and len(f)]
+    if not docs:
+        return None
+    buf = io.BytesIO()
+    pd.concat(docs, ignore_index=True).drop_duplicates().astype("string[pyarrow]").to_parquet(buf, index=False)
+    return buf.getvalue()
+
+
 DELTA_FULL_DAYS = int(os.getenv("MERIDIAN_DELTA_FULL_DAYS", "7"))
 
 
@@ -422,6 +467,7 @@ def _extract(self, tenant_id, system_id, modules, include_config, sync_type, sco
 
             from api.config import settings
             from api.services.source_design import dictionary_for
+            from api.services import snapshot_store
             from api.services.storage import upload_file
             from workers.dataset import parquet_name
 
@@ -436,8 +482,26 @@ def _extract(self, tenant_id, system_id, modules, include_config, sync_type, sco
             profiles: list[tuple[str, dict, list[dict]]] = []
             dictionary = dictionary_for(session, system_id)
 
+            sealed: list = []  # SealedObject of everything this extraction stored (snapshot manifest)
+
+            # process evidence (docs/phase2/W3-process-spec.md 5.3): derived key columns, value masking and the CDPOS
+            # row cap, applied before the suppression filter and the upload; no other extraction is touched
+            evidence = None
+            if purpose == "process_evidence":
+                from api.services.process_evidence.store import EvidenceStore
+                evidence = EvidenceStore(tenant_id, dictionary)
+
+            def _seal_table(table: str, data: bytes) -> None:
+                """Digest the exact bytes just uploaded; nothing is read back."""
+                if settings.snapshot_manifest:
+                    sealed.append(snapshot_store.describe(table, "table", f"{prefix}{parquet_name(table)}", data))
+
             def store(table: str, df, entry: dict) -> None:
                 """One data table, straight to the bundle: the frame is dropped once uploaded."""
+                if evidence is not None:
+                    df = evidence.prepare(table, df, entry)
+                    if df is None:  # refused: not stored, the coverage entry says why
+                        return
                 if not hasattr(df, "memory_usage"):  # the pages of one SF set, never held whole
                     return _store_pages(table, df, entry)
                 # Refuse a write that would risk an OOM kill: SIGKILL cannot be caught, so the
@@ -471,16 +535,20 @@ def _extract(self, tenant_id, system_id, modules, include_config, sync_type, sco
                 df.to_parquet(buf, index=False)
                 # Upload failure fails the extraction — never report success
                 # for data the checks cannot read.
-                upload_file(settings.minio_bucket_uploads, f"{prefix}{parquet_name(table)}", buf.getvalue(),
-                            suppress=False)
-                del buf
+                data = buf.getvalue()
+                upload_file(settings.minio_bucket_uploads, f"{prefix}{parquet_name(table)}", data, suppress=False)
+                _seal_table(table, data)
+                del buf, data
                 _after_store(table, df, entry)
 
             def _store_pages(table: str, pages, entry: dict) -> None:
                 """A table that arrives as an iterator of frames, written one row group a frame."""
                 from checks.frames import ParquetTable
                 data = write_chunks(tenant_id, pages)
+                if evidence is not None and evidence.refused(table):
+                    return
                 upload_file(settings.minio_bucket_uploads, f"{prefix}{parquet_name(table)}", data, suppress=False)
+                _seal_table(table, data)
                 _after_store(table, ParquetTable(data), entry)
 
             def _after_store(table: str, df, entry: dict) -> None:
@@ -501,9 +569,12 @@ def _extract(self, tenant_id, system_id, modules, include_config, sync_type, sco
                     t_dict = dictionary.table(table) if dictionary is not None else None
                     key_cols = [f"{table}.{k}" for k in (getattr(t_dict, "keys", None) or []) if f"{table}.{k}" in df.columns]
                     obj = next((m for m in entry.get("modules", ()) if m in modules), modules[0])
-                    change = delta_extraction.track_table(session, tenant_id, version_id, obj, table, df, key_cols,
-                                                          entry, compare)
+                    change, keys = delta_extraction.track_table(session, tenant_id, version_id, obj, table, df,
+                                                                key_cols, entry, compare)
                     changes.append(change)
+                    if keys is not None and len(keys) and settings.snapshot_manifest:
+                        sealed.append(store_side_object(tenant_id, version_id, "delta", table,
+                                                        delta_set_bytes([c.split(".")[-1] for c in key_cols], keys)))
                     session.commit()
                     jobs.update_job(tenant_id, job_id, stage="read", rows_done=sum(stored_rows.values()),
                                     rows_read=sum(c.rows_read for c in changes),
@@ -529,8 +600,12 @@ def _extract(self, tenant_id, system_id, modules, include_config, sync_type, sco
             from checks.frames import ParquetTable
             for c in coverage:
                 if c.get("resumed"):
-                    _after_store(c["table"], ParquetTable(download_file(settings.minio_bucket_uploads,
-                                                                        checkpoint[c["table"]]["path"])), c)
+                    data = download_file(settings.minio_bucket_uploads, checkpoint[c["table"]]["path"])
+                    _seal_table(c["table"], data)  # hashed from the bytes read back, as the profile is
+                    _after_store(c["table"], ParquetTable(data), c)
+                    del data
+            if request is not None and settings.snapshot_manifest and (cd := changedocs_bytes(request.changedocs)):
+                sealed.append(store_side_object(tenant_id, version_id, "changedocs", "CDHDR", cd))
             fell_back = request is None or any(c["table"] == "CDHDR:delta" and c["status"] == "delta_fallback"
                                                for c in coverage)
             delta_meta = {"full_at": started["started_at"]} if fell_back else \
@@ -617,6 +692,11 @@ def _extract(self, tenant_id, system_id, modules, include_config, sync_type, sco
             )
             session.commit()
 
+            if settings.snapshot_manifest:
+                _seal(session, tenant_id, version_id, system_id, sealed, fell_back, baseline, jobs, job_id)
+            if delta and not purpose and not fell_back:
+                _send_source_guard(tenant_id, version_id)
+
             if changes:  # the version row exists now
                 delta_extraction.record_changes(session, tenant_id, version_id, changes)
                 session.commit()
@@ -664,6 +744,31 @@ def _extract(self, tenant_id, system_id, modules, include_config, sync_type, sco
         _mark_failed(engine, tenant_id, system_id, modules, purpose)
         jobs.finish_job(tenant_id, job_id, "failed", error=str(e) or e.__class__.__name__)
         raise
+
+
+def _seal(session, tenant_id, version_id, system_id, sealed: list, fell_back: bool, baseline, jobs_, job_id) -> None:
+    """Seal the manifest of the version just registered. A failure leaves the version usable: it is logged, noted on
+    the job, and the nightly back-fill (workers/tasks/snapshots.nightly) seals it from its stored objects."""
+    from api.services import snapshot_store
+
+    try:
+        snapshot_store.seal(session, tenant_id, version_id, sealed, system_id=system_id,
+                            extraction_mode="full" if fell_back or not baseline else "delta",
+                            baseline_version_id=None if fell_back or not baseline else baseline["id"])
+    except Exception as e:  # noqa: BLE001 - the data is stored and the checks can run; sealing is retried nightly
+        session.rollback()
+        logger.error("snapshot manifest of %s not sealed (the nightly back-fill retries): %s", version_id, e,
+                     exc_info=True)
+        jobs_.update_job(tenant_id, job_id, message="Stored, but the snapshot manifest could not be sealed; "
+                                                    "it is retried tonight")
+
+
+def _send_source_guard(tenant_id, version_id) -> None:
+    """Hand the delta to lane C's source edit guard by task name, never by import. Best effort."""
+    try:
+        celery_app.send_task("workers.tasks.decision_guard.run_source_guard", args=[str(tenant_id), str(version_id)])
+    except Exception as e:  # noqa: BLE001 - a broker hiccup must not fail a stored extraction
+        logger.warning("source guard of %s not queued: %s", version_id, e)
 
 
 def _mark_failed(engine, tenant_id, system_id, modules, purpose) -> None:

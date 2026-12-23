@@ -196,8 +196,9 @@ async def list_versions(
         select(AnalysisVersion)
         .where(AnalysisVersion.tenant_id == tenant.id)
     )
-    # a process discovery download is not a data quality run
-    stmt = stmt.where(AnalysisVersion.metadata_.op("->>")("purpose").is_distinct_from("process_discovery"))
+    # a process discovery or process evidence download is not a data quality run
+    stmt = stmt.where(func.coalesce(AnalysisVersion.metadata_.op("->>")("purpose"), "").not_in(
+        ("process_discovery", "process_evidence")))
     if not include_archived:
         stmt = stmt.where(AnalysisVersion.metadata_.op("->>")("archived").is_distinct_from("true"))
     if module:
@@ -771,6 +772,8 @@ async def analyse_version(version_id: str, request: Request, db: AsyncSession = 
         raise HTTPException(status_code=404, detail="Version not found")
     if row[4] == "process_discovery":
         raise HTTPException(status_code=409, detail="This download belongs to a process discovery run.")
+    if row[4] == "process_evidence":
+        raise HTTPException(status_code=409, detail="This download belongs to a process evidence run.")
     if not row[1]:
         raise HTTPException(status_code=409, detail="This version has no stored dataset to analyse.")
     if row[0] in ("pending", "running"):

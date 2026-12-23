@@ -336,7 +336,7 @@ _NEWER_RUN_SQL = f"""
      WHERE tenant_id = :t AND id <> CAST(:b AS uuid) AND {same_lineage_as("b")}
        AND status IN ('complete', 'agents_complete')
        AND metadata->>'source' IS DISTINCT FROM 'roundtrip'
-       AND metadata->>'purpose' IS DISTINCT FROM 'process_discovery'
+       AND COALESCE(metadata->>'purpose', '') NOT IN ('process_discovery', 'process_evidence')
        AND (CAST(:m AS text) IS NULL OR metadata->'modules' @> jsonb_build_array(CAST(:m AS text)))
        AND run_at > (SELECT run_at FROM analysis_versions WHERE id = CAST(:b AS uuid))
      ORDER BY run_at DESC LIMIT 1

@@ -7,6 +7,7 @@ Read only towards SAP: this module reads stored config_items and writes Meridian
 from __future__ import annotations
 
 import difflib
+import json
 import logging
 import uuid
 from collections import Counter
@@ -32,7 +33,13 @@ BASELINE_TYPE = "s4hana_cloud"
 DESC_MATCH_MAX = 2000
 STALE_MINUTES = 30
 ITEM_CAP = 20000
-STATUSES = ("exists", "key_match", "desc_match", "missing")
+STATUSES = ("exists", "key_match", "behaviour_match", "desc_match", "missing")
+BEHAVIOUR_MIN = 0.85          # a behaviour match scores at least this ...
+BEHAVIOUR_MARGIN = 0.10       # ... and its runner-up at least this much less
+BEHAVIOUR_ATTRS = 5           # over at least this many comparable attributes
+CONFLICT_BELOW = 0.5          # same key or name with a behaviour score under this is a conflict
+BEHAVIOUR_PAIR_CAP = 250_000  # source x target pairs searched per object; above it the behaviour search is skipped
+NON_BEHAVIOUR = frozenset({"MANDT", "CLIENT", "SPRAS", "LAND1"} | set(DESC_FIELDS))
 
 
 def normalise(v: str) -> str:
@@ -71,27 +78,60 @@ def _diff_field(a: str, b: str) -> Optional[tuple[str, str, str]]:
 class MatchRow:
     object: str
     source_key: str
-    status: str  # exists | key_match | desc_match | missing
+    status: str  # exists | key_match | behaviour_match | desc_match | missing
     target_key: Optional[str] = None
     score: Optional[float] = None
     field: Optional[str] = None
     source_value: Optional[str] = None
     target_value: Optional[str] = None
     description: Optional[str] = None
+    basis: Optional[str] = None  # key | name | behaviour (None for exists and missing)
+    behaviour_score: Optional[float] = None
+    attributes_compared: Optional[int] = None
+    behaviour_detail: Optional[dict] = None
+    conflict: bool = False  # same key or name, different behaviour
 
     @property
     def proposable(self) -> bool:
-        return self.status in ("key_match", "desc_match") and self.field is not None
+        return (self.status in ("key_match", "behaviour_match", "desc_match") and self.field is not None
+                and not self.conflict)
 
     def as_dict(self) -> dict[str, object]:
         return {**asdict(self), "proposable": self.proposable}
 
 
+def _behaviour(a: ConfigItem, b: ConfigItem, skip: set[str],
+               observed: Optional[tuple[str, dict, dict]]) -> Optional[dict]:
+    """How alike two config rows behave: configured attributes, and the evidence profile of each value when both
+    systems have one. None under BEHAVIOUR_ATTRS comparable attributes. Names and counts only, no record value."""
+    from api.services import value_behaviour as vb
+
+    score, n, agree, differ = vb.configured_detail(a.values, b.values, skip)
+    if n < BEHAVIOUR_ATTRS:
+        return None
+    obs = None
+    if observed:
+        field, sp, tp = observed
+        sv, tv = sp.get(normalise(parse_key(a.key).get(field, ""))), tp.get(normalise(parse_key(b.key).get(field, "")))
+        if sv and tv:
+            os_, feats = vb.observed_similarity(sv, tv)
+            if feats:
+                obs = {"score": os_, "features": feats}
+    total = score if obs is None else round((score + obs["score"]) / 2, 4)
+    return {"score": total, "compared": n,
+            "detail": {"configured": {"score": score, "compared": n, "agree": agree, "differ": differ},
+                       "observed": obs}}
+
+
 def compare_object(obj: str, source: list[ConfigItem], target: list[ConfigItem],
-                   cutoff: float = MATCH_THRESHOLD) -> list[MatchRow]:
-    """Classify each source key: exists, key_match (normalised key), desc_match (difflib), missing."""
+                   cutoff: float = MATCH_THRESHOLD, *, observed: Optional[tuple[str, dict, dict]] = None,
+                   behaviour_min: float = BEHAVIOUR_MIN) -> list[MatchRow]:
+    """Classify each source key: exists, key_match (normalised key), behaviour_match (the two behave alike),
+    desc_match (difflib, the secondary signal) or missing. A key or description match whose behaviour differs
+    is flagged ``conflict``. ``observed`` is (key field, source profiles, target profiles) of the object's values."""
     exact = {t.key for t in target}
     by_norm = {normalise_key(t.key): t.key for t in target}
+    by_key = {t.key: t for t in target}
     by_desc: dict[str, str] = {}
     # ponytail: description matching is O(n*m); skipped above DESC_MATCH_MAX target items. Index by token if needed.
     if len(target) <= DESC_MATCH_MAX:
@@ -99,23 +139,43 @@ def compare_object(obj: str, source: list[ConfigItem], target: list[ConfigItem],
             d = _desc(t.values)
             if d:
                 by_desc.setdefault(d.upper(), t.key)
+    skip = (set(parse_key(source[0].key)) if source else set()) | set(NON_BEHAVIOUR)
+    src_norm = {normalise_key(i.key) for i in source}
+    open_targets = [t for t in target if normalise_key(t.key) not in src_norm]
+    unresolved = sum(1 for i in source if i.key not in exact and normalise_key(i.key) not in by_norm)
+    # ponytail: the behaviour search is O(n*m) in attribute comparisons; skipped above BEHAVIOUR_PAIR_CAP pairs.
+    # Index by attribute signature if a customer has thousands of codes in one object.
+    search = unresolved * len(open_targets) <= BEHAVIOUR_PAIR_CAP
     rows: list[MatchRow] = []
     for it in source:
         desc = _desc(it.values)
         if it.key in exact:
             rows.append(MatchRow(obj, it.key, "exists", it.key, 1.0, description=desc))
             continue
-        tk, status, score = by_norm.get(normalise_key(it.key)), "key_match", 1.0
+        tk, status, score, basis = by_norm.get(normalise_key(it.key)), "key_match", 1.0, "key"
+        beh: Optional[dict] = None
+        if tk is None and search:
+            scored = sorted(((b["score"], t.key, b) for t in open_targets
+                             if (b := _behaviour(it, t, skip, observed)) is not None), key=lambda x: (-x[0], x[1]))
+            if scored and scored[0][0] >= behaviour_min and (len(scored) == 1
+                                                             or scored[0][0] - scored[1][0] >= BEHAVIOUR_MARGIN):
+                score, tk, beh = scored[0][0], scored[0][1], scored[0][2]
+                status, basis = "behaviour_match", "behaviour"
         if tk is None and by_desc and desc:
             hit = difflib.get_close_matches(desc.upper(), list(by_desc), n=1, cutoff=cutoff)
             if hit:
-                tk, status = by_desc[hit[0]], "desc_match"
+                tk, status, basis = by_desc[hit[0]], "desc_match", "name"
                 score = round(difflib.SequenceMatcher(None, desc.upper(), hit[0]).ratio(), 3)
         if tk is None:
             rows.append(MatchRow(obj, it.key, "missing", description=desc))
             continue
+        if beh is None and tk in by_key:
+            beh = _behaviour(it, by_key[tk], skip, observed)
         field, sv, tv = _diff_field(it.key, tk) or (None, None, None)
-        rows.append(MatchRow(obj, it.key, status, tk, score, field, sv, tv, desc))
+        rows.append(MatchRow(obj, it.key, status, tk, score, field, sv, tv, desc, basis,
+                             beh["score"] if beh else None, beh["compared"] if beh else None,
+                             beh["detail"] if beh else None,
+                             bool(beh and basis != "behaviour" and beh["score"] < CONFLICT_BELOW)))
     return rows
 
 
@@ -243,14 +303,31 @@ def _by_object(items: list[ConfigItem]) -> dict[str, list[ConfigItem]]:
     return out
 
 
-def _compare_all(s: Session, source_id: str) -> tuple[Target, Optional[str], dict[str, list[MatchRow]]]:
+def compare_full(s: Session, source_id: str,
+                 behaviour_min: float = BEHAVIOUR_MIN) -> tuple[Target, Optional[str], dict[str, list[MatchRow]],
+                                                                dict[str, Optional[str]]]:
+    """(target, source load id, rows per object, evidence run ids of the two systems that fed the behaviour check)."""
+    from api.services import value_behaviour as vb
+
     # ponytail: load_items caps at ITEM_CAP, so larger loads are truncated on both sides; compare per object if needed.
     t = resolve_target(s, source_id)
     src = latest_completed_load(s, source_id)
     if src is None:
-        return t, None, {}
+        return t, None, {}, {"source": None, "target": None}
+    sprof, srun = vb.profiles(s, source_id)
+    tprof, trun = vb.profiles(s, t.system_id)
     source, target = _by_object(load_items(s, src[0])), _by_object(target_items(s, t))
-    return t, src[0], {o: compare_object(o, source[o], target[o]) for o in sorted(set(source) & set(target))}
+    out: dict[str, list[MatchRow]] = {}
+    for o in sorted(set(source) & set(target)):
+        obs = next(((f["config_key"], sprof[f["field"]], tprof[f["field"]]) for f in vb.fields_for_config(o)
+                    if f["field"] in sprof and f["field"] in tprof), None)
+        out[o] = compare_object(o, source[o], target[o], observed=obs, behaviour_min=behaviour_min)
+    return t, src[0], out, {"source": srun, "target": trun}
+
+
+def _compare_all(s: Session, source_id: str) -> tuple[Target, Optional[str], dict[str, list[MatchRow]]]:
+    t, load_id, by_obj, _ = compare_full(s, source_id)
+    return t, load_id, by_obj
 
 
 def compare(s: Session, source_id: str, obj: Optional[str] = None) -> dict[str, object]:
@@ -296,42 +373,64 @@ def write_drift(s: Session, tid: str, sid: str, lid: str) -> int:
     return s.execute(text(_DRIFT_SQL), {"tid": tid, "sid": sid, "lid": lid}).rowcount
 
 
-def _queue_proposal(s: Session, tid: str, mapping_id: str, conf: float, rec: str) -> None:
-    """One open steward item per mapping; the partial unique index makes a repeat a no-op."""
-    s.execute(text("""
+def _queue_proposal(s: Session, tid: str, mapping_id: str, conf: float, rec: str) -> bool:
+    """One open steward item per mapping; the partial unique index makes a repeat a no-op. True when it was queued."""
+    return s.execute(text("""
         INSERT INTO stewardship_queue (tenant_id, item_type, source_id, domain, priority, due_at, sla_hours,
                                        ai_recommendation, ai_confidence)
         VALUES (CAST(:tid AS uuid), 'config_value_match', CAST(:mid AS uuid), 'config', 3,
                 now() + interval '72 hours', 72, :rec, :conf)
         ON CONFLICT (source_id, item_type) WHERE status != 'resolved' DO NOTHING
-    """), {"tid": tid, "mid": mapping_id, "conf": conf, "rec": rec})
+    """), {"tid": tid, "mid": mapping_id, "conf": conf, "rec": rec}).rowcount > 0
 
 
-def propose(s: Session, tid: str, source_id: str) -> dict[str, object]:
-    """Insert each proposable match as a 'proposed' pair-scoped value map plus one steward queue item."""
-    t, _, by_obj = _compare_all(s, source_id)
-    proposed = skipped = 0
+CONFLICT_RECOMMENDATION = "Same name, different behaviour: check before mapping"
+
+
+def _evidence(r: MatchRow, runs: dict[str, Optional[str]]) -> dict[str, object]:
+    """Why a pair was matched: scores, attribute names and feature scores, both evidence run ids. No record value."""
+    d = r.behaviour_detail or {}
+    return {"basis": r.basis, "score": r.score, "behaviour_score": r.behaviour_score,
+            "attributes_compared": r.attributes_compared, "configured": d.get("configured"),
+            "observed": d.get("observed"), "evidence_runs": runs}
+
+
+def propose(s: Session, tid: str, source_id: str, *, bases: tuple[str, ...] = ("key", "name", "behaviour"),
+            min_behaviour: float = BEHAVIOUR_MIN) -> dict[str, object]:
+    """Insert each proposable match of the given bases as a 'proposed' pair-scoped value map plus one steward queue
+    item. A key or name match whose behaviour differs is not proposed; it gets a queue item of its own."""
+    t, _, by_obj, runs = compare_full(s, source_id, min_behaviour)
+    proposed = skipped = conflicts = 0
     for o, rows in by_obj.items():
         for r in rows:
-            if not r.proposable:
+            if r.conflict:
+                # no mapping exists, so the item's source is a stable id of the pair: a repeat is a no-op
+                cid = uuid.uuid5(uuid.NAMESPACE_URL, f"meridian:conflict:{tid}:{source_id}:{o}:{r.source_key}")
+                if _queue_proposal(s, tid, str(cid), 1 - (r.behaviour_score or 0.0),
+                                   f"{o}: {r.source_key} and {r.target_key} share a {r.basis}. "
+                                   f"{CONFLICT_RECOMMENDATION}"):
+                    conflicts += 1
+                continue
+            if not r.proposable or r.basis not in bases:
                 continue
             new_id = s.execute(text("""
                 INSERT INTO transfer_value_mappings (id, tenant_id, module, target_field, source_value, target_value,
-                    note, source_system_id, target_system_id, status, updated_at)
+                    note, source_system_id, target_system_id, status, match_basis, evidence, updated_at)
                 VALUES (gen_random_uuid(), CAST(:tid AS uuid), 'config', :tf, :sv, :tv, :note,
-                        CAST(:src AS uuid), CAST(:tgt AS uuid), 'proposed', now())
+                        CAST(:src AS uuid), CAST(:tgt AS uuid), 'proposed', :basis, CAST(:ev AS jsonb), now())
                 ON CONFLICT ON CONSTRAINT uq_transfer_value_mappings_scope DO NOTHING
                 RETURNING id::text
             """), {"tid": tid, "tf": f"{o}.{r.field}", "sv": r.source_value, "tv": r.target_value,
                    "note": f"{r.status.replace('_', ' ')} {r.source_key} → {r.target_key}",
-                   "src": source_id, "tgt": t.system_id}).scalar()
+                   "src": source_id, "tgt": t.system_id, "basis": r.basis,
+                   "ev": json.dumps(_evidence(r, runs))}).scalar()
             if new_id is None:
                 skipped += 1
                 continue
             proposed += 1
             _queue_proposal(s, tid, new_id, r.score,
                             f"{o}.{r.field}: {r.source_value} → {r.target_value} ({r.status.replace('_', ' ')})")
-    return {"proposed": proposed, "skipped": skipped, "target": t.label}
+    return {"proposed": proposed, "skipped": skipped, "conflicts": conflicts, "target": t.label}
 
 
 def finding_context(s: Session, rule_id: str, module: str, version_id: Optional[str],

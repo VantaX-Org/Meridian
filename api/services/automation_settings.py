@@ -5,6 +5,9 @@ and the score.dropped webhook event. GET/PUT /api/v1/settings/automation (api/ro
   rule_mining.min_records    records a fix must repeat in before a rule is proposed (default 25)
   score_drop.below           score.dropped fires when an object's score falls below this (default off)
   score_drop.points          ... or falls by more than this many points since the previous run (default 5)
+  process_evidence.*         wave 3 (docs/phase2/W3-process-spec.md section 3): schedule off|weekly, fix_after_create_days,
+                             dormant_months, usage_min_months
+  blast.*                    payment_window_days, min_users
 """
 from __future__ import annotations
 
@@ -17,6 +20,8 @@ DEFAULTS: dict[str, dict[str, Any]] = {
     "drift_alerts": {"enabled": True},
     "rule_mining": {"min_records": 25},
     "score_drop": {"below": None, "points": 5.0},
+    "process_evidence": {"schedule": "off", "fix_after_create_days": 14, "dormant_months": 24, "usage_min_months": 12},
+    "blast": {"payment_window_days": 14, "min_users": 3},
 }
 
 

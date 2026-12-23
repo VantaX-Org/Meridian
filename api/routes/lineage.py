@@ -354,6 +354,7 @@ class FieldLineageRow(BaseModel):
     glossary_terms: list[str]
     rule_count: int
     rule_ids: list[str]
+    usage: dict | None = None  # present only when the request names a system with a process evidence run
 
 
 class FieldLineageTable(BaseModel):
@@ -380,10 +381,11 @@ class FieldLineageResponse(BaseModel):
     totals: FieldLineageTotals
 
 
-@router.get("/fields", response_model=FieldLineageResponse)
+@router.get("/fields", response_model=FieldLineageResponse, response_model_exclude_unset=True)
 async def get_field_lineage(
     module: str = Query(..., min_length=1, max_length=64),
     system_type: str = Query("ecc", max_length=32),
+    system_id: uuid.UUID | None = Query(None),
     tenant: Tenant = Depends(get_tenant),
     db: AsyncSession = Depends(get_db),
     _role: str = Depends(require_permission("view", scope=scope_from_path)),
@@ -396,4 +398,9 @@ async def get_field_lineage(
         "SELECT sap_table, sap_field, business_name FROM glossary_terms "
         "WHERE tenant_id = :tid ORDER BY business_name"), {"tid": str(tenant.id)})).mappings().all()
     dictionary = dictionary_for_system(system_type)
-    return await run_in_threadpool(fl.field_lineage, module, system_type, dictionary, None, [dict(t) for t in terms])
+    usage = None
+    if system_id is not None:  # the usage map of the system's current process evidence run, when it has one
+        from api.services import field_usage
+
+        usage = await db.run_sync(lambda s: field_usage.usage_map(s, str(tenant.id), str(system_id)))
+    return await run_in_threadpool(fl.field_lineage, module, system_type, dictionary, None, [dict(t) for t in terms], usage)

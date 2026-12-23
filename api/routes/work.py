@@ -390,6 +390,26 @@ async def _summary(request: Request, version_id, module, check_id, severity, sta
             "totals": totals, "wave": wave_info}
 
 
+_ADVISORY_DESC = ("rules below the agreed precision floor run and stay reviewable but do not count: exclude (default), "
+                  "include or only")
+
+
+async def _advisory(db: AsyncSession, tenant: Tenant) -> list[str]:
+    """The checks with a live advisory demotion; empty unless MERIDIAN_RULE_TUNING is ``on``."""
+    from api.services import rule_tuning
+    return sorted(await db.run_sync(lambda s: rule_tuning.advisory_ids(s, str(tenant.id))))
+
+
+def _advisory_where(mode: str, adv: list[str], p: dict, col: str, many: bool = False) -> Optional[str]:
+    """The clause for the advisory filter, or None when it leaves every row in. ``many``: ``col`` is an array of checks
+    (a record's), advisory only when every one of them is."""
+    if mode == "include" or (mode == "exclude" and not adv):
+        return None
+    p["adv"] = adv
+    inside = f"{col} <@ CAST(:adv AS text[])" if many else f"{col} = ANY(CAST(:adv AS text[]))"
+    return inside if mode == "only" else f"NOT ({inside})"
+
+
 @router.get("/groups")
 async def groups(
     version_id: Optional[uuid.UUID] = None,
@@ -398,6 +418,7 @@ async def groups(
     proposed: Optional[bool] = Query(None, description="only groups with machine-proposed values"),
     q: Optional[str] = Query(None, max_length=200),
     limit: int = Query(200, ge=1, le=1000),
+    advisory: Literal["only", "include", "exclude"] = Query("exclude", description=_ADVISORY_DESC),
     scope: WorkScope = _SCOPE,
     db: AsyncSession = Depends(get_db),
     tenant: Tenant = Depends(get_tenant),
@@ -422,12 +443,21 @@ async def groups(
     if q:
         where.append("(check_id ILIKE :q OR message ILIKE :q OR field ILIKE :q)")
         p["q"] = f"%{q}%"
+    adv = await _advisory(db, tenant)
+    if clause := _advisory_where(advisory, adv, p, "check_id"):
+        where.append(clause)
+    p.setdefault("adv", adv)
     rows = (await db.execute(text(f"""
         SELECT check_id, module, version_id::text AS version_id, severity, dimension, message, field, records,
-               population, proposed, truncated, statuses
-          FROM work_groups WHERE {' AND '.join(where)}
+               population, proposed, truncated, statuses,
+               check_id = ANY(CAST(:adv AS text[])) AS advisory, f.rule_revision, f.snapshot_id::text AS snapshot_id
+          FROM work_groups
+          LEFT JOIN LATERAL (SELECT rule_revision, snapshot_id FROM findings f WHERE f.version_id = work_groups.version_id
+                                AND f.module = work_groups.module AND f.check_id = work_groups.check_id LIMIT 1) f ON true
+         WHERE {' AND '.join(where)}
          ORDER BY sev_rank, records DESC, check_id LIMIT :limit"""), p)).mappings().all()
-    total = (await db.execute(text(f"SELECT count(*) FROM work_groups WHERE {' AND '.join(where)}"), p)).scalar()
+    total = (await db.execute(text(f"SELECT count(*) FROM work_groups WHERE {' AND '.join(where)}"),
+                              {k: v for k, v in p.items() if k != "limit"})).scalar()
     if sel.current:  # as /work/summary: built once any run read has its work list
         built = len(await _unbuilt(db, tenant, sel)) < len(sel.runs)
     else:
@@ -710,6 +740,8 @@ async def records(
                                                                           "confidence (0..1; high = 0.85, medium = 0.5)"),
     group_by: Optional[str] = Query(None, pattern="^(dimension|field|source|module|severity|check_id)$",
                                     description="also return groups: [{key, label, count}] of the filtered records"),
+    advisory: Literal["only", "include", "exclude"] = Query("exclude", description=_ADVISORY_DESC + "; a record counts as "
+                                                            "advisory when every rule it fails is"),
     scope: WorkScope = _SCOPE,
     as_of_run: Optional[uuid.UUID] = Query(None, description="time travel: the current state as it stood when this run "
                                                               "finished (each object at its newest run at or before "
@@ -734,6 +766,9 @@ async def records(
     wclauses, wp, wave_info = await _wave_filter(db, tenant, wave, verdict)
     where += wclauses
     p.update(wp)
+    adv = await _advisory(db, tenant)
+    if clause := _advisory_where(advisory, adv, p, "w.checks", many=True):
+        where.append(clause)
     await _since(db, tenant, sel, since, module, where, p)
     exprs = [_SORT_KEYS[k] for k in order]
     page_where = list(where)
@@ -744,6 +779,7 @@ async def records(
     rows = (await db.execute(text(f"""
         SELECT w.module, w.version_id::text AS version_id, w.record_key, w.name, w.issues, w.sev_rank, w.checks,
                w.proposed, w.status, w.due_at, w.assigned_to, u.email AS assignee_email, g.message AS top_message, g.field AS top_field,
+               (w.checks <@ CAST(:adv_all AS text[])) AS advisory,
                {', '.join(f"{e} AS s{i}" for i, e in enumerate(exprs))}
           FROM work_records w
           {_FIRST_SEEN if any(k == "age" for k, _ in order) else ""}
@@ -752,7 +788,7 @@ async def records(
           LEFT JOIN work_groups g ON g.version_id = w.version_id AND g.check_id = w.checks[1]
          WHERE {' AND '.join(page_where)}
          ORDER BY {', '.join(f"{e} {_SORT_DIR.get(k, 'ASC')}" for e, k in zip(exprs, order))}, w.module, w.record_key
-         LIMIT :lim"""), {**p, "lim": limit + 1})).fetchall()
+         LIMIT :lim"""), {**p, "adv_all": adv, "lim": limit + 1})).fetchall()
     more = len(rows) > limit
     rows = rows[:limit]
     extra = await _row_extras(db, tenant, rows)
@@ -769,7 +805,7 @@ async def records(
         "cost_model": await cost_model_meta.for_tenant(db, tenant.id),  # what each value_at_risk is priced by
         "items": [{"module": r.module, "version_id": r.version_id, "record_key": r.record_key, "name": r.name, "issues": r.issues,
                    "severity": SEVERITIES[r.sev_rank] if r.sev_rank < 4 else "info", "checks": list(r.checks),
-                   "proposed": r.proposed, "status": r.status,
+                   "proposed": r.proposed, "status": r.status, "advisory": bool(r.advisory and adv),
                    "due_at": r.due_at.isoformat() if r.due_at else None,
                    "assigned_to": str(r.assigned_to) if r.assigned_to else None, "assignee_email": r.assignee_email,
                    "top_message": r.top_message, "top_field": r.top_field,

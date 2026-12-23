@@ -144,8 +144,13 @@ def load_suppressions(session) -> tuple[set[str], dict[str, set[str]]]:
 
 
 def for_scoring(results: list[CheckResult], rules: set[str],
-                records: dict[str, set[str]]) -> list[CheckResult]:
-    """Results with suppressed rules dropped and suppressed records not counted.
+                records: dict[str, set[str]],
+                advisory: set[str] | frozenset[str] = frozenset()) -> list[CheckResult]:
+    """Results with suppressed and advisory rules dropped and suppressed records not counted.
+
+    An advisory rule (api/services/rule_tuning.py: demoted for low precision) still runs and is stored but is out
+    of the score; its result is marked ``details.advisory`` (kept when the worker already set the since/precision
+    detail, else ``True``).
 
     Marks the originals (details.suppressed / suppressed_records) so findings
     show why the score ignores them. Only keys inside failing_record_keys can
@@ -155,6 +160,10 @@ def for_scoring(results: list[CheckResult], rules: set[str],
     for r in results:
         if r.check_id in rules:
             r.details = {**(r.details or {}), "suppressed": True}
+            continue
+        if r.check_id in advisory:
+            if not (r.details or {}).get("advisory"):
+                r.details = {**(r.details or {}), "advisory": True}
             continue
         keys = records.get(r.check_id)
         hit = len(keys.intersection(r.failing_record_keys or ())) if keys and r.affected_count else 0

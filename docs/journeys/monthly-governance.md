@@ -55,6 +55,37 @@ product or with a comment mention on a record or batch.
 
 **Hand-off lead to administrator**: outside Meridian.
 
+## 5. Rule precision
+
+Each month the lead checks that the rules still earn their place. The steps use the Precision view of the rules library.
+
+| # | Role | Address | Control | Result |
+|---|---|---|---|---|
+| 5.1 | Lead | `/rules?view=precision` | **Precision** in the library views | Every rule with judged records, precision and the range it sits in. With no floor agreed: "No precision floor is agreed. Rules are measured and nothing is demoted." |
+| 5.2 | Administrator | same | **Agree a floor**, accept or change the suggested 80%, 30 decisions, 95% and two people, **Agree the floor** | "The precision floor is agreed." In shadow mode the view says how many rules would be advisory and that nothing was changed |
+| 5.3 | Lead | same | The **Proposed** chip | Rules whose measured precision stays below the floor; a critical rule reads "Proposal, needs approval" |
+| 5.4 | Lead | same | **Confirm as advisory** on a rule, or **Open tuning proposal** | The rule keeps running and shows an Advisory chip; it leaves the score |
+| 5.5 | Lead | same | **Restore** on an advisory rule, with a reason | "The rule is restored." The reason is kept in the rule's history |
+
+**Decision**: whether a low precision means the rule is wrong or the data is. A rule with many "not an issue" decisions is tuned; a rule whose decisions are real stays as it is.
+
+**Hand-off lead to steward**: the records that would make a rule's precision firmer sit in the steward's queue, see [find, fix, approve, send](find-fix-approve-send.md#6-records-to-judge).
+
+## 6. Exclusions and dormancy sign-off (wave 3)
+
+Each month the lead and an owner decide what SAP shows nobody uses.
+
+| # | Role | Address | Control | Result |
+|---|---|---|---|---|
+| 6.1 | Lead | `/mdm/processes` | **Read now** if the evidence is old (the line carries the **Old** chip) | A new read; the window start is stated on every answer |
+| 6.2 | Lead | `/mdm/lineage`, tab **Field usage** | Fields **Proposed for exclusion** | The list for the owner |
+| 6.3 | Owner | same | **Approve exclusion** or **Keep the field**, note required | The sign-off is recorded with who and when |
+| 6.4 | Lead | `/work/cleaning` | **Dormant records**, **Open the list** | Eligible and blocked records by object |
+| 6.5 | Owner | same | **Leave the proposed records out** or **Keep the proposed records in use** | Recorded; nothing is written to SAP |
+| 6.6 | Lead | `/insights` | **Open documents on records with errors** | Documents behind the cost of the errors, per currency, with the window start |
+
+**Decision**: leaving a field or record out is a statement for the load, not a change in SAP. Keep what a rule or a document still needs.
+
 ## Hand-offs at a glance
 
 | From | To | What | How they hear today |

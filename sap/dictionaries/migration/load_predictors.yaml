@@ -1,0 +1,104 @@
+# Shadow load predictor catalogue (docs/phase2/W4-programme-spec.md section 5.2).
+# Append-only: an id is never renumbered, reused or removed (tests/test_load_predictors_catalogue.py holds the ids).
+# A predictor names a cause in words. It carries no SAP message class or number: those are learned from real load
+# logs (spec section 5.6, open decision 1), never typed from memory.
+#
+#   family: field_status | check_table | value_table | number_range | key | format | period | reference | s4_rule | learned
+#   from_gap:  existing gap types (api/services/migration) that become this predictor
+#   function:  a function of api/services/migration/shadow_predictors.py, for a predictor with no existing gap type
+#   reads:     target configuration tables the predictor needs (each is in sap/dictionaries/ecc6/tables)
+#   scope:     record | group (every record of a group or organisational unit)
+predictors:
+  - {id: SL-CT, family: check_table, severity: critical, from_gap: [check_table_value], from_rule: null, function: null,
+     reads: [], scope: record, words: "Value is not in the target's check table"}
+  - {id: SL-DOM, family: value_table, severity: critical, from_gap: [domain_value], from_rule: null, function: null,
+     reads: [], scope: record, words: "Value is not a fixed value of the target field's domain"}
+  - {id: SL-VMAP, family: value_table, severity: critical, from_gap: [value_unmapped], from_rule: null, function: null,
+     reads: [], scope: record, words: "Source value has no confirmed mapping to a target value"}
+  - {id: SL-FS-REQ, family: field_status, severity: critical, from_gap: [target_mandatory, field_status_blank_in_target],
+     from_rule: null, function: null, reads: [T077K, T077D, T134, T137], scope: record,
+     words: "Field is required in the target's field status and is blank"}
+  - {id: SL-FS-SUP, family: field_status, severity: low, from_gap: [field_status_obsolete_in_target], from_rule: null,
+     function: null, reads: [T077K, T077D, T134, T137], scope: record,
+     words: "Field is suppressed in the target's field status and carries a value (warning)"}
+  - {id: SL-FS-GRP, family: field_status, severity: critical, from_gap: [], from_rule: null, function: field_status_group,
+     reads: [T001, T004F], scope: record,
+     words: "G/L account's field status group is not defined for the company code's field status variant"}
+  - {id: SL-NR-EXT, family: number_range, severity: critical, from_gap: [], from_rule: null, function: number_ranges,
+     reads: [NRIV, T077K, T077D, TB001, T134, T003], scope: record,
+     words: "Number lies outside the external number range of its group"}
+  - {id: SL-NR-NONE, family: number_range, severity: critical, from_gap: [], from_rule: null, function: number_ranges,
+     reads: [NRIV, T077K, T077D, TB001, T134, T003], scope: record,
+     words: "The group has no number range interval in the target"}
+  - {id: SL-NR-FULL, family: number_range, severity: critical, from_gap: [], from_rule: null, function: number_ranges,
+     reads: [NRIV, T077K, T077D, TB001, T134, T003], scope: group,
+     words: "The internal number range has fewer free numbers than the load needs"}
+  - {id: SL-NR-INT, family: number_range, severity: low, from_gap: [], from_rule: null, function: number_ranges,
+     reads: [NRIV, T077K, T077D, TB001, T134, T003], scope: record,
+     words: "The group's range is internal and the load file supplies a number (warning)"}
+  - {id: SL-KEY-MISS, family: key, severity: critical, from_gap: [key_missing], from_rule: null, function: null,
+     reads: [], scope: record, words: "Key field is blank"}
+  - {id: SL-KEY-DUP, family: key, severity: critical, from_gap: [key_collision], from_rule: null, function: null,
+     reads: [], scope: record, words: "Two source records land on the same target key"}
+  - {id: SL-KEY-EXISTS, family: key, severity: high, from_gap: [target_key_exists], from_rule: null, function: null,
+     reads: [], scope: record, words: "A record with this key already exists in the target"}
+  - {id: SL-LEN, family: format, severity: high, from_gap: [length_truncation], from_rule: null, function: null,
+     reads: [], scope: record, words: "Value is longer than the target field"}
+  - {id: SL-TYPE, family: format, severity: high, from_gap: [type_conversion], from_rule: null, function: null,
+     reads: [], scope: record, words: "Value cannot be converted to the target field's type"}
+  - {id: SL-PREC, family: format, severity: medium, from_gap: [precision_loss], from_rule: null, function: null,
+     reads: [], scope: record, words: "Value loses precision in the target field"}
+  - {id: SL-PERIOD, family: period, severity: critical, from_gap: [], from_rule: null, function: posting_period,
+     reads: [T001, T001B], scope: group,
+     words: "The planned posting date falls in a period that is closed for the company code"}
+  - {id: SL-REF, family: reference, severity: critical, from_gap: [], from_rule: null, function: reference_sets,
+     reads: [], scope: record,
+     words: "Refers to a record that is held back and is not in the target"}
+  - {id: SL-LRN, family: learned, severity: critical, from_gap: [], from_rule: null, function: learned,
+     reads: [], scope: record,
+     words: "A value the target rejected in an earlier load"}
+
+# Every rule of these catalogues is a predictor whose id is id_prefix plus the rule id (SL-S4L-MM-MATNR-LEN ...).
+# The rule keeps its own severity.
+reference_catalogues:
+  - {file: s4_load_rules.yaml, id_prefix: "SL-", family: s4_rule, severity: from_rule}
+
+# NRIV.OBJECT per load object (spec section 5.3). Data values, not dictionary fields, stated from SAP knowledge and
+# NOT verified against a real extract: verify each against the NRIV rows of a connected system before relying on it.
+# At run time an object with no NRIV row in the target makes its predictors not_evaluated; it never yields a
+# prediction. The four key objects are the same four names as api/services/golden_keys.RANGE_OBJECTS (a tenant
+# overrides those through the setting key_forecast.range_objects, and the predictors must apply that override).
+# RF_BELEG is read by no extraction yet: sap/extraction_registry.py filters NRIV to the four key objects, so
+# SL-NR-* on open items is not_evaluated until that filter admits RF_BELEG (spec section 2, open item).
+number_range_objects:
+  supplier:
+    nr_object: KREDITOR
+    group_field: LFA1.KTOKK
+    group_table: T077K
+    group_key: KTOKK
+    range_field: NUMKR
+  customer:
+    nr_object: DEBITOR
+    group_field: KNA1.KTOKD
+    group_table: T077D
+    group_key: KTOKD
+    range_field: NUMKR
+  business_partner:
+    nr_object: BU_PARTNER
+    group_field: BUT000.BU_GROUP
+    group_table: TB001
+    group_key: BU_GROUP
+    range_field: NRRNG
+  material:
+    nr_object: MATERIALNR
+    group_field: MARA.MTART
+    group_table: T134
+    group_key: MTART
+    range_field: NUMKI          # internal assignment; NUMKE is the external range number
+    range_field_external: NUMKE
+  accounting_document:
+    nr_object: RF_BELEG
+    group_field: BKPF.BLART
+    group_table: T003
+    group_key: BLART
+    range_field: NUMKR          # NRIV.SUBOBJECT is the company code, NRIV.TOYEAR the fiscal year

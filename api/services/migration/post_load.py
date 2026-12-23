@@ -158,7 +158,8 @@ def _match_keys(df: pd.DataFrame, table: str, keys: list[str], dictionary: Dicti
 
 
 def _comparison(table: str, exp: pd.DataFrame, held: Optional[pd.DataFrame], target: TableFrames,
-                dictionary: Dictionary, cap: int, value_maps: Optional[dict[str, dict[str, str]]] = None) -> dict:
+                dictionary: Dictionary, cap: int, value_maps: Optional[dict[str, dict[str, str]]] = None,
+                keys_out: Optional[dict] = None) -> dict:
     t = dictionary.table(table)
     out: dict = {
         "table": table, "description": t.description if t else "", "comparable": False, "reason": None,
@@ -212,6 +213,10 @@ def _comparison(table: str, exp: pd.DataFrame, held: Optional[pd.DataFrame], tar
     present = e["_key"].isin(g.index)
     out["found"] = int(present.sum())
     out["missing"] = int((~present).sum())
+    if keys_out is not None:  # Wave 4: the complete sets (the record rows below stop at the cap)
+        keys_out[table] = {"key_fields": keys,
+                           "missing": list(zip(e.loc[~present, "_key"], e.loc[~present, "SOURCE_RECORD"])),
+                           "found": e.loc[present, "SOURCE_RECORD"].tolist()}
     rows: dict[str, list[dict]] = {k: [] for k in KINDS}
 
     def add(kind: str, row: dict) -> None:
@@ -267,10 +272,14 @@ def _comparison(table: str, exp: pd.DataFrame, held: Optional[pd.DataFrame], tar
 
 def reconcile(expected: dict[str, pd.DataFrame], held_back: dict[str, pd.DataFrame], target: TableFrames,
               dictionary: Dictionary, cap: int = RECORD_CAP,
-              value_maps: Optional[dict[str, dict[str, str]]] = None) -> dict:
+              value_maps: Optional[dict[str, dict[str, str]]] = None,
+              keys_out: Optional[dict] = None) -> dict:
     """Per target table: expected, found, missing, unexpected, per-field match counts, expected vs real
-    differences by cause, and capped record rows. ``value_maps`` is {TABLE.FIELD: {source: target}}, confirmed only."""
-    tables = [_comparison(t, df, held_back.get(t), target, dictionary, cap, value_maps)
+    differences by cause, and capped record rows. ``value_maps`` is {TABLE.FIELD: {source: target}}, confirmed only.
+    ``keys_out`` (Wave 4) receives the complete missing and found key sets per table; the spine only accepts it, and
+    ``_comparison`` fills it: per comparable table ``{key_fields, missing: [(normalised key, SOURCE_RECORD)],
+    found: [SOURCE_RECORD]}`` (the shadow load turns a missing record into an actual failure)."""
+    tables = [_comparison(t, df, held_back.get(t), target, dictionary, cap, value_maps, keys_out)
               for t, df in sorted(expected.items())]
     ok = [t for t in tables if t["comparable"]]
     return {

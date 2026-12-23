@@ -273,22 +273,53 @@ kpis:
 blast_radius:
   vendor:
     - {table: EKKO, label: Purchase orders (not deleted), join: {LIFNR: LIFNR, BUKRS: BUKRS, EKORG: EKORG}, where: {LOEKZ: ""}, step: PTP-PO-ME21N-01}
-    - {table: BSIK, label: Open vendor items, join: {LIFNR: LIFNR, BUKRS: BUKRS}, doc_key: [BUKRS, BELNR, GJAHR], step: PTP-PAY-F110-01}
-    - {table: RBKP, label: Logistics invoices, join: {LIFNR: LIFNR, BUKRS: BUKRS}, step: PTP-IV-MIRO-01}
-    - {table: EINA, label: Purchasing info records, join: {LIFNR: LIFNR}, step: PTP-SRC-ME01-01}
-    - {table: EORD, label: Source list entries, join: {LIFNR: LIFNR}, step: PTP-SRC-ME01-01}
+    - {id: ap_open_item, table: BSIK, label: Open vendor items, join: {LIFNR: LIFNR, BUKRS: BUKRS}, doc_key: [BUKRS, BELNR, GJAHR], step: PTP-PAY-F110-01,
+       amount: WRBTR, sign: {field: SHKZG, positive: H}, currency: WAERS, date: BUDAT, blocked: ZLSPR,
+       due: {base: ZFBDT, days: [ZBD3T, ZBD2T, ZBD1T]}}
+    - {id: invoice_in_process, table: RBKP, label: Logistics invoices, join: {LIFNR: LIFNR, BUKRS: BUKRS}, step: PTP-IV-MIRO-01,
+       doc_key: [BELNR, GJAHR], open: [{f: RBSTAT, op: notin, v: ["2", "5"]}], amount: RMWWR, currency: WAERS, date: BUDAT}
+    - {table: EINA, label: Purchasing info records, join: {LIFNR: LIFNR}, step: PTP-SRC-ME01-01, blocks_prune: true}
+    - {table: EORD, label: Source list entries, join: {LIFNR: LIFNR}, step: PTP-SRC-ME01-01, blocks_prune: true}
+    - {id: po_open_item, open_only: true, table: EKPO, label: Open purchase order items, joins: {EKKO: {EBELN: EBELN}},
+       join: {EKKO.LIFNR: LIFNR, EKKO.BUKRS: BUKRS, EKKO.EKORG: EKORG}, doc_key: [EBELN], step: PTP-PO-ME21N-02,
+       open: [{f: LOEKZ, op: blank}, {f: ELIKZ, op: blank}, {f: EKKO.LOEKZ, op: blank}, {f: EKKO.BSTYP, op: eq, v: F}],
+       amount: NETWR, currency: EKKO.WAERS, date: EKKO.BEDAT}
   customer:
-    - {table: BSID, label: Open customer items, join: {KUNNR: KUNNR, BUKRS: BUKRS}, doc_key: [BUKRS, BELNR, GJAHR], step: OTC-DUN-F150-01}
+    - {id: ar_open_item, table: BSID, label: Open customer items, join: {KUNNR: KUNNR, BUKRS: BUKRS}, doc_key: [BUKRS, BELNR, GJAHR], step: OTC-DUN-F150-01,
+       amount: WRBTR, sign: {field: SHKZG, positive: S}, currency: WAERS, date: BUDAT, blocked: ZLSPR,
+       due: {base: ZFBDT, days: [ZBD3T, ZBD2T, ZBD1T]}}
     - {table: VBAK, label: Sales orders, join: {KUNNR: KUNNR, VKORG: VKORG}, step: OTC-SO-VA01-01}
-    - {table: LIKP, label: Outbound deliveries, join: {KUNNR: KUNNR}, step: OTC-DEL-VL01N-01}
-    - {table: VBRK, label: Billing documents, join: {KUNAG: KUNNR, VKORG: VKORG}, step: OTC-BIL-VF01-01}
+    - {id: delivery_open, table: LIKP, label: Outbound deliveries, join: {KUNNR: KUNNR}, step: OTC-DEL-VL01N-01,
+       doc_key: [VBELN], open: [{f: WADAT_IST, op: initial_date}], date: ERDAT}
+    - {id: billing_not_posted, table: VBRK, label: Billing documents, join: {KUNAG: KUNNR, VKORG: VKORG}, step: OTC-BIL-VF01-01,
+       doc_key: [VBELN], open: [{f: RFBSK, op: ne, v: C}, {f: FKSTO, op: blank}], amount: NETWR, currency: WAERK, date: FKDAT}
+    - {id: so_open_item, open_only: true, table: VBAP, label: Open sales order items, joins: {VBAK: {VBELN: VBELN}, VBUP: {VBELN: VBELN, POSNR: POSNR, systems: [ecc]}},
+       join: {VBAK.KUNNR: KUNNR, VBAK.VKORG: VKORG}, doc_key: [VBELN], step: OTC-SO-VA01-02,
+       open: [{f: ABGRU, op: blank}, {f: VBUP.GBSTA, op: ne, v: C, system: ecc}, {f: GBSTA, op: ne, v: C, system: s4hana}],
+       amount: NETWR, currency: WAERK, date: VBAK.ERDAT}
   material:
-    - {table: EKPO, label: Open PO items, join: {MATNR: MATNR, WERKS: WERKS}, where: {LOEKZ: "", ELIKZ: ""}, doc_key: [EBELN], step: PTP-PO-ME21N-02}
-    - {table: EBAN, label: Open purchase requisitions, join: {MATNR: MATNR, WERKS: WERKS}, where: {LOEKZ: "", EBAKZ: ""}, doc_key: [BANFN], step: PTP-PR-ME51N-01}
-    - {table: VBAP, label: Sales order items (not rejected), join: {MATNR: MATNR, WERKS: WERKS}, where: {ABGRU: ""}, doc_key: [VBELN], step: OTC-SO-VA01-02}
-    - {table: MAST, label: BOM assignments, join: {MATNR: MATNR, WERKS: WERKS}, step: P2PR-MD-CS01-01}
-    - {table: MAPL, label: Routing assignments, join: {MATNR: MATNR, WERKS: WERKS}, step: P2PR-MD-CA01-01}
-    - {table: EORD, label: Source list entries, join: {MATNR: MATNR, WERKS: WERKS}, step: PTP-SRC-ME01-01}
+    - {id: po_open_item, table: EKPO, label: Open PO items, join: {MATNR: MATNR, WERKS: WERKS}, where: {LOEKZ: "", ELIKZ: ""}, doc_key: [EBELN], step: PTP-PO-ME21N-02,
+       joins: {EKKO: {EBELN: EBELN}}, open: [{f: LOEKZ, op: blank}, {f: ELIKZ, op: blank}, {f: EKKO.LOEKZ, op: blank}, {f: EKKO.BSTYP, op: eq, v: F}],
+       amount: NETWR, currency: EKKO.WAERS, date: EKKO.BEDAT}
+    - {id: pr_open_item, table: EBAN, label: Open purchase requisitions, join: {MATNR: MATNR, WERKS: WERKS}, where: {LOEKZ: "", EBAKZ: ""}, doc_key: [BANFN], step: PTP-PR-ME51N-01,
+       open: [{f: LOEKZ, op: blank}, {f: EBAKZ, op: blank}], date: ERDAT}
+    - {id: so_open_item, table: VBAP, label: Sales order items (not rejected), join: {MATNR: MATNR, WERKS: WERKS}, where: {ABGRU: ""}, doc_key: [VBELN], step: OTC-SO-VA01-02,
+       joins: {VBAK: {VBELN: VBELN}, VBUP: {VBELN: VBELN, POSNR: POSNR, systems: [ecc]}},
+       open: [{f: ABGRU, op: blank}, {f: VBUP.GBSTA, op: ne, v: C, system: ecc}, {f: GBSTA, op: ne, v: C, system: s4hana}],
+       amount: NETWR, currency: WAERK, date: VBAK.ERDAT}
+    - {table: MAST, label: BOM assignments, join: {MATNR: MATNR, WERKS: WERKS}, step: P2PR-MD-CS01-01, blocks_prune: true}
+    - {table: MAPL, label: Routing assignments, join: {MATNR: MATNR, WERKS: WERKS}, step: P2PR-MD-CA01-01, blocks_prune: true}
+    - {table: EORD, label: Source list entries, join: {MATNR: MATNR, WERKS: WERKS}, step: PTP-SRC-ME01-01, blocks_prune: true}
+    - {id: delivery_open, open_only: true, table: LIPS, label: Open delivery items, joins: {LIKP: {VBELN: VBELN}},
+       join: {MATNR: MATNR, WERKS: WERKS}, doc_key: [VBELN], step: OTC-DEL-VL01N-01,
+       open: [{f: LIKP.WADAT_IST, op: initial_date}], date: LIKP.ERDAT}
+    - {id: prod_order_open, open_only: true, table: AUFK, label: Open production orders, joins: {AFKO: {AUFNR: AUFNR}},
+       join: {AFKO.PLNBEZ: MATNR, WERKS: WERKS}, doc_key: [AUFNR],
+       open: [{f: LOEKZ, op: blank}, {f: IDAT2, op: initial_date}], date: ERDAT}
+    - {id: stock, open_only: true, table: MARD, label: Stock, join: {MATNR: MATNR, WERKS: WERKS}, doc_key: [MATNR, WERKS, LGORT],
+       open: [{f: [LABST, INSME, SPEME], op: gt0_any}]}
+    - {id: stock_value, open_only: true, table: MBEW, label: Stock value, join: {MATNR: MATNR}, doc_key: [MATNR, BWKEY, BWTAR],
+       open: [{f: LBKUM, op: gt0}], amount: SALK3, joins: {T001K: {BWKEY: BWKEY}, T001: {T001K.BUKRS: BUKRS}}, currency: T001.WAERS}
   gl_account:
     - {table: BSEG, label: Journal entry lines, join: {HKONT: SAKNR, BUKRS: BUKRS}, doc_key: [BUKRS, BELNR, GJAHR], step: R2R-GL-FB50-01}
     - {table: LFB1, label: Vendors reconciled to account, join: {AKONT: SAKNR, BUKRS: BUKRS}, step: PTP-VM-FK01-03}

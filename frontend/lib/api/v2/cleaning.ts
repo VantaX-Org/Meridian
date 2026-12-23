@@ -94,6 +94,8 @@ export interface CleaningGroup {
   object_type: string;
   kind: string;
   rule_name: string | null;
+  /** NORM_UOM or NORM_DESC:<template id>:<version> for normalisation proposals; null for every other group. */
+  check_id?: string | null;
   records: number;
   avg_confidence: number;
   confident: number;
@@ -178,7 +180,7 @@ export const getDedupCandidates = () => v2Get<{ items: DedupCandidate[]; total: 
 export const previewDedup = (c: Pick<DedupCandidate, "record_key_a" | "record_key_b" | "object_type">) =>
   v2Send<{ merge_preview: MergePreview }>("POST", "/dedup/preview", { record_key_a: c.record_key_a, record_key_b: c.record_key_b, object_type: c.object_type });
 export const mergeDedup = (candidate_id: string, survivor_key: string, reason: string) =>
-  v2Send<{ status: string; handover?: MergeHandover | null }>("POST", "/dedup/merge", { candidate_id, survivor_key, reason });
+  v2Send<{ status: string; handover?: MergeHandover | null; pending_approval?: boolean; request_id?: string | null }>("POST", "/dedup/merge", { candidate_id, survivor_key, reason });
 /** What a merge did to the loser: its open issues closed, its fixes carried to the survivor as a draft batch. */
 export interface MergeHandover { issues_closed: number; fixes_carried: number; batch_id: string | null }
 export const dismissDedup = (candidate_id: string, reason: string) =>

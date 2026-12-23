@@ -17,9 +17,14 @@ export interface FindingRow {
   pass_rate: number | null;
   remediation_text: string | null;
   business_name: string | null;
+  /** The rule revision and the stored data (snapshot) the finding was judged on; null before they were tracked. */
+  rule_revision?: number | null;
+  snapshot_id?: string | null;
+  /** True when the rule is advisory: shown for review, not counted in the score. */
+  advisory?: boolean;
 }
 export interface FindingsPage { findings: FindingRow[]; total: number }
-export interface FindingsQuery { module?: string; severity?: string; limit?: number }
+export interface FindingsQuery { module?: string; severity?: string; limit?: number; /** Advisory rules are left out unless asked for. */ advisory?: "only" | "include" }
 
 /** Failing rules only, worst first: a rule that passes is not a finding to work. */
 export const getFindings = (q: FindingsQuery = {}): Promise<FindingsPage> =>

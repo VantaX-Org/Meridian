@@ -18,7 +18,7 @@ from typing import Any, Literal, Optional
 
 from fastapi import APIRouter, Depends, File, HTTPException, Query, Request, UploadFile
 from fastapi.responses import Response, StreamingResponse
-from pydantic import BaseModel, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -353,6 +353,15 @@ class SimObject(BaseModel):
     messages: int
 
 
+class ExpectedMessage(BaseModel):
+    """The SAP message a predictor's failures carried in past loads (learned; docs/phase2/W4-programme-spec.md 5.6)."""
+    model_config = ConfigDict(populate_by_name=True)
+    class_: str = Field(alias="class")
+    number: str
+    text: Optional[str] = None
+    support: float
+
+
 class SimGroup(BaseModel):
     module: str
     dest_table: str
@@ -369,6 +378,10 @@ class SimGroup(BaseModel):
     check_table: Optional[str] = None
     values: list[SimValue]
     samples: list[str]
+    # Wave 4 shadow load: set when the run has a shadow run (load_simulation.build, lane A)
+    predictor: Optional[str] = None
+    expected_message: Optional[ExpectedMessage] = None
+    measured_precision: Optional[float] = None
 
 
 class SimTransport(BaseModel):
@@ -397,6 +410,7 @@ class LoadSimulationOut(BaseModel):
     groups: list[SimGroup]
     transports: list[SimTransport]
     totals: SimTotals
+    match: Optional[dict[str, Any]] = None  # newest load_shadow_matches summary, or null (Wave 4)
 
 
 _SIM_WHERE = """run_id = :rid AND tenant_id = :t
@@ -695,7 +709,7 @@ async def delete_run(
 
     from api.config import settings
     from api.services import purge
-    from api.services.migration import snapshot
+    from api.services.migration import shadow_store, snapshot
 
     await _set_rls(db, tenant.id)
     run = (await db.execute(text("SELECT status, mode, wave_id FROM migration_runs WHERE id = :rid AND tenant_id = :t"),
@@ -715,7 +729,8 @@ async def delete_run(
         raise HTTPException(status_code=409, detail="The run belongs to a signed-off wave and is kept as its evidence.")
     # the parquet copies hold record values: if they cannot be removed, keep the run so the delete can be retried
     _, errors = await run_in_threadpool(purge._delete_storage, {
-        "prefixes": [(settings.minio_bucket_uploads, snapshot.run_prefix(tenant.id, run_id))], "objects": []})
+        "prefixes": [(settings.minio_bucket_uploads, snapshot.run_prefix(tenant.id, run_id)),
+                     (settings.minio_bucket_uploads, shadow_store.run_prefix(tenant.id, run_id))], "objects": []})
     if errors:
         raise HTTPException(status_code=502, detail="The stored copies of the load files could not be removed. Try again shortly.")
     await db.execute(text("DELETE FROM migration_runs WHERE id = :rid AND tenant_id = :t"),
@@ -1730,6 +1745,7 @@ async def export_migration(
     )
     await db.execute(text("UPDATE migration_runs SET status = 'exported' WHERE id = :rid"), {"rid": run_id})
     await db.commit()
+    await _evidence_for_export(tenant.id, export_id)
     if snap["pre"]:
         def _prune() -> None:
             with tenant_session(get_sync_engine(), tenant.id) as s:
@@ -1743,6 +1759,41 @@ async def export_migration(
     media = ("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" if export_format == "xlsx"
              else "application/zip")
     return _stream(content, media, fname)
+
+
+async def _evidence_for_export(tenant_id, export_id) -> None:
+    """Wave 4 evidence pack of a load file (docs/phase2/W4-programme-spec.md section 8.7). Queued, never awaited: an
+    export does not wait on a pack. With MERIDIAN_EVIDENCE_REQUIRED the pack is built here and a failure returns 503
+    before the file is streamed."""
+    from starlette.concurrency import run_in_threadpool
+
+    from api.config import settings
+
+    if not settings.evidence_pack:
+        return
+    if settings.evidence_required:
+        def _build() -> None:
+            from api.services import evidence
+            from workers.db import get_sync_engine, tenant_session
+
+            with tenant_session(get_sync_engine(), tenant_id) as s:
+                manifest, attachments = evidence.build_handover(s, str(tenant_id), str(export_id))
+                evidence.seal(s, str(tenant_id), manifest, attachments, None)
+                s.commit()
+
+        try:
+            await run_in_threadpool(_build)
+        except Exception as e:
+            logger.error("evidence pack required and not built for export %s: %s", export_id, e)
+            raise HTTPException(status_code=503, detail="The evidence pack for this load could not be signed, so "
+                                                        "no file was handed over. Try again shortly.") from e
+        return
+    try:
+        from workers.celery_app import celery_app
+
+        celery_app.send_task("workers.tasks.evidence.build_pack", args=[str(tenant_id), str(export_id), "handover"])
+    except Exception as e:  # the pack can be built later from the load file's evidence sheet
+        logger.warning("evidence pack not queued for export %s: %s", export_id, e)
 
 
 def _stream(data: bytes, media_type: str, filename: str) -> StreamingResponse:

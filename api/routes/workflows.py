@@ -27,7 +27,7 @@ from api.services.rbac import (
 
 router = APIRouter(prefix="/api/v1/workflows", tags=["workflows"])
 
-ObjectKind = Literal["fix_batch", "change_request"]
+ObjectKind = Literal["fix_batch", "change_request", "merge"]
 
 
 class DefinitionOut(BaseModel):
@@ -384,6 +384,19 @@ async def decide_task(
                                                    remediation.ApproveBody(comment=body.comment))
         return await remediation.send_back_batch(uuid.UUID(oid), remediation.SendBack(note=body.comment or ""),
                                                  request, db, tenant, role)
+    if kind == "merge":
+        # The request row follows the decision (and, approved, the merge runs): the same routes the merge-requests
+        # page calls. A task whose request is gone (expired) has nothing to decide.
+        from api.routes import blast as blast_routes
+        from api.services import blast
+        mr = await db.run_sync(lambda s: blast.pending_merge_request(s, str(tenant.id), oid))
+        if mr is None:
+            raise HTTPException(status_code=409, detail="This merge request is no longer waiting.")
+        if body.decision == "approve":
+            return await blast_routes.approve_merge_request(mr["id"], blast_routes.DecideBody(note=body.comment),
+                                                            request, db, tenant)
+        return await blast_routes.reject_merge_request(mr["id"], blast_routes.RejectBody(reason=body.comment or ""),
+                                                       request, db, tenant)
     from api.routes import change_requests
     detail = await change_requests.decide(db, tenant, request, oid, str(task_id), body.decision, body.comment,
                                           await _caller_actions(request, db, tenant, role))

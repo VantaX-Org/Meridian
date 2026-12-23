@@ -100,6 +100,24 @@ from api.routes.jobs import router as jobs_router
 from api.routes.schedules import router as schedules_router
 from api.routes.automation_chain import router as automation_chain_router
 from api.routes.academy import router as academy_router
+from api.routes.snapshots import router as snapshots_router
+from api.routes.ledger import router as ledger_router
+from api.routes.decision_reviews import router as decision_reviews_router
+from api.routes.source_guard import router as source_guard_router
+from api.routes.replays import router as replays_router
+from api.routes.rule_precision import router as rule_precision_router
+from api.routes.key_forecasts import router as key_forecasts_router
+from api.routes.normalisation import router as normalisation_router
+from api.routes.process_evidence import router as process_evidence_router
+from api.routes.field_usage import router as field_usage_router
+from api.routes.blast import router as blast_router
+from api.routes.shadow_load import router as shadow_load_router
+from api.routes.readiness_forecast import router as readiness_forecast_router
+from api.routes.cutover import router as cutover_router
+from api.routes.evidence import router as evidence_router
+from api.routes.exposure import router as exposure_router
+from api.routes.pruning import router as pruning_router
+from api.routes.value_behaviour import router as value_behaviour_router
 from api.routes.simulation import router as simulation_router
 from api.routes.simulate import router as simulate_router
 from api.routes.depth import router as depth_router
@@ -598,6 +616,24 @@ app.include_router(auth_oidc_router)
 app.include_router(sso_admin_router)
 app.include_router(automation_chain_router)
 app.include_router(academy_router)
+app.include_router(snapshots_router)
+app.include_router(ledger_router)
+app.include_router(decision_reviews_router)
+app.include_router(source_guard_router)
+app.include_router(replays_router)
+app.include_router(rule_precision_router)
+app.include_router(key_forecasts_router)
+app.include_router(normalisation_router)
+app.include_router(process_evidence_router)
+app.include_router(field_usage_router)
+app.include_router(blast_router)
+app.include_router(shadow_load_router)
+app.include_router(readiness_forecast_router)
+app.include_router(cutover_router)
+app.include_router(evidence_router)
+app.include_router(exposure_router)
+app.include_router(pruning_router)
+app.include_router(value_behaviour_router)
 
 from api.openapi_meta import install as _install_openapi
 

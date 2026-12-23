@@ -8,6 +8,8 @@ import { useFixture } from "@/lib/api/v2/fixture";
 import { useCan } from "@/lib/permissions";
 import { Button, Card, DataTable, DqsTriple, EmptyState, ErrorState, Field, FieldChip, Input, PageHeader, Select, Sheet, Skeleton, StatTile, Tabs, TrendArea, useAletheiaScope, useToast, ExportMenu } from "@/ui/kit";
 import { Gate, humanize, pct, useHref, when, useBack } from "./common";
+import { PairKeys } from "./PairKeys";
+import { BehaviourPairs } from "./BehaviourPairs";
 import { invalidateLoad, useDiffs, usePairLatest, usePairTrend } from "./hooks";
 import { useCrumbs } from "@/ui/screens/flow";
 
@@ -118,7 +120,7 @@ export function Pair({ id }: { id: string }) {
               <Select aria-label={t("Which comparison")} value={pick} onChange={(e) => setPick(e.target.value)}
                 options={[{ value: "", label: t("Latest comparison") }, ...(tr.data?.points ?? []).map((p) => ({ value: p.comparison_id, label: t("Comparison of {when}", { when: when(p.at) }) }))]} />
             ) : null}
-            <Tabs idBase="mx-pair" label={t("Pair detail")} value={tab} onChange={setTab} items={[{ id: "diffs", label: t("Differences"), badge: diffs.data ? String(diffs.data.total) : undefined }, { id: "tables", label: t("Tables") }, { id: "config", label: t("Config") }]} />
+            <Tabs idBase="mx-pair" label={t("Pair detail")} value={tab} onChange={setTab} items={[{ id: "diffs", label: t("Differences"), badge: diffs.data ? String(diffs.data.total) : undefined }, { id: "tables", label: t("Tables") }, { id: "config", label: t("Config") }, { id: "keys", label: t("Keys") }]} />
             {tab === "diffs" ? (
               <div id="mx-pair-panel-diffs" role="tabpanel">
                 <Select aria-label={t("Kind of difference")} value={kind} onChange={(e) => setKind(e.target.value as "" | CompareKind)} options={[{ value: "", label: t("All differences") }, ...(["missing", "extra", "differing"] as CompareKind[]).map((k) => ({ value: k, label: kindLabel(k) }))]} />
@@ -159,6 +161,7 @@ export function Pair({ id }: { id: string }) {
                 ) : <EmptyState heading={t("No tables compared yet")} body={t("Run a comparison to see each table.")} />}
               </div>
             ) : null}
+            {tab === "keys" ? <PairKeys sourceId={pair?.source.id ?? ""} targetId={pair?.target.id ?? ""} /> : null}
             {tab === "config" ? (
               <div id="mx-pair-panel-config" role="tabpanel">
                 {cmp?.config?.available && cmp.config.objects?.length ? (
@@ -175,6 +178,7 @@ export function Pair({ id }: { id: string }) {
                     ]}
                   />
                 ) : <EmptyState heading={t("No configuration comparison")} body={cmp?.config?.reason} />}
+                <BehaviourPairs systemId={pair?.source.id ?? ""} />
               </div>
             ) : null}
           </Card>

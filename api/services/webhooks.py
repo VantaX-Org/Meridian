@@ -266,7 +266,7 @@ def run_events(session, tenant_id: str, version_id: str) -> dict[str, int]:
          WHERE tenant_id = :t AND {finished_sql()} AND id <> CAST(:v AS uuid) AND run_at < :at
            AND metadata->>'system_id' IS NOT DISTINCT FROM :sid
            AND metadata->>'archived' IS DISTINCT FROM 'true'
-           AND metadata->>'purpose' IS DISTINCT FROM 'process_discovery'
+           AND COALESCE(metadata->>'purpose', '') NOT IN ('process_discovery', 'process_evidence')
          ORDER BY run_at DESC LIMIT 1"""), {"t": str(tenant_id), "v": version_id, "at": run["run_at"],
                                             "sid": run["sid"]}).mappings().first()
     if prev is None:

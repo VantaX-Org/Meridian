@@ -174,7 +174,7 @@ async def dq_result(
     run = (await db.execute(text(f"""
         SELECT id::text AS v, run_at, dqs_summary->:m AS summ FROM analysis_versions
          WHERE tenant_id = CAST(:t AS uuid) AND {finished_sql()} AND dqs_summary ? :m
-           AND metadata->>'purpose' IS DISTINCT FROM 'process_discovery'
+           AND COALESCE(metadata->>'purpose', '') NOT IN ('process_discovery', 'process_evidence')
          ORDER BY run_at DESC, id DESC LIMIT 1"""), {"t": t, "m": module})).mappings().first()
     if run is None or not isinstance(run["summ"], dict):
         raise HTTPException(status_code=404, detail="The object has no finished run")

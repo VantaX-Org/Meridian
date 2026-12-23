@@ -34,6 +34,34 @@ SPRO_REGISTRY: dict[str, list[SPROEntry]] = {
     # -----------------------------------------------------------------
     "accounts_payable": [
         {
+            "table": "T077K",
+            "fields": ["KTOKK", "NUMKR"],
+            "description": "Vendor account groups and number ranges",
+            "config_context": (
+                "Links each vendor account group to the number range its vendor numbers are drawn from."
+            ),
+            "governs_fields": ["LFA1.KTOKK"],
+            "impacts_features": ["number range assignment", "key collision forecast"],
+            "connector": "ecc",
+            "read_method": "rfc_read_table",
+        },
+        {
+            "table": "NRIV",
+            "fields": ["OBJECT", "SUBOBJECT", "NRRANGENR", "TOYEAR", "FROMNUMBER", "TONUMBER", "NRLEVEL", "EXTERNIND"],
+            "description": "Number range intervals",
+            "config_context": (
+                "Number range intervals with the highest number issued so far (NRLEVEL). Read to forecast key "
+                "and number collisions before systems, company codes or plants are merged."
+            ),
+            "governs_fields": ["LFA1.LIFNR"],
+            "impacts_features": [
+                "number range assignment",
+                "key collision forecast",
+            ],
+            "connector": "ecc",
+            "read_method": "rfc_read_table",
+        },
+        {
             "table": "T077Y",
             "fields": ["KTOKK", "TXT30"],
             "description": "Vendor account groups",
@@ -136,8 +164,24 @@ SPRO_REGISTRY: dict[str, list[SPROEntry]] = {
     # -----------------------------------------------------------------
     "accounts_receivable": [
         {
+            "table": "NRIV",
+            "fields": ["OBJECT", "SUBOBJECT", "NRRANGENR", "TOYEAR", "FROMNUMBER", "TONUMBER", "NRLEVEL", "EXTERNIND"],
+            "description": "Number range intervals",
+            "config_context": (
+                "Number range intervals with the highest number issued so far (NRLEVEL). Read to forecast key "
+                "and number collisions before systems, company codes or plants are merged."
+            ),
+            "governs_fields": ["KNA1.KUNNR"],
+            "impacts_features": [
+                "number range assignment",
+                "key collision forecast",
+            ],
+            "connector": "ecc",
+            "read_method": "rfc_read_table",
+        },
+        {
             "table": "T077D",
-            "fields": ["KTOKD", "TXT30"],
+            "fields": ["KTOKD", "NUMKR", "TXT30"],
             "description": "Customer account groups",
             "config_context": (
                 "Defines valid customer account groups controlling number range assignment, "
@@ -238,8 +282,24 @@ SPRO_REGISTRY: dict[str, list[SPROEntry]] = {
     # -----------------------------------------------------------------
     "material_master": [
         {
+            "table": "NRIV",
+            "fields": ["OBJECT", "SUBOBJECT", "NRRANGENR", "TOYEAR", "FROMNUMBER", "TONUMBER", "NRLEVEL", "EXTERNIND"],
+            "description": "Number range intervals",
+            "config_context": (
+                "Number range intervals with the highest number issued so far (NRLEVEL). Read to forecast key "
+                "and number collisions before systems, company codes or plants are merged."
+            ),
+            "governs_fields": ["MARA.MATNR"],
+            "impacts_features": [
+                "number range assignment",
+                "key collision forecast",
+            ],
+            "connector": "ecc",
+            "read_method": "rfc_read_table",
+        },
+        {
             "table": "T134",
-            "fields": ["MTART", "MTBEZ"],
+            "fields": ["MTART", "MTBEZ", "NUMKI", "NUMKE", "ENVOP"],
             "description": "Material types",
             "config_context": (
                 "Defines material types that control procurement type (internal/external), "
@@ -277,7 +337,7 @@ SPRO_REGISTRY: dict[str, list[SPROEntry]] = {
         },
         {
             "table": "T006",
-            "fields": ["MSEHI", "MSEHL", "DIMID"],
+            "fields": ["MSEHI", "MSEHL", "DIMID", "ZAEHL", "NENNR", "EXP10", "ADDKO", "ISOCODE", "PRIMARY", "ANDEC"],
             "description": "Units of measure",
             "config_context": (
                 "Defines base and alternative units of measure with conversion factors. "
@@ -319,6 +379,22 @@ SPRO_REGISTRY: dict[str, list[SPROEntry]] = {
     # Business Partner
     # -----------------------------------------------------------------
     "business_partner": [
+        {
+            "table": "NRIV",
+            "fields": ["OBJECT", "SUBOBJECT", "NRRANGENR", "TOYEAR", "FROMNUMBER", "TONUMBER", "NRLEVEL", "EXTERNIND"],
+            "description": "Number range intervals",
+            "config_context": (
+                "Number range intervals with the highest number issued so far (NRLEVEL). Read to forecast key "
+                "and number collisions before systems, company codes or plants are merged."
+            ),
+            "governs_fields": ["BUT000.PARTNER"],
+            "impacts_features": [
+                "number range assignment",
+                "key collision forecast",
+            ],
+            "connector": "ecc",
+            "read_method": "rfc_read_table",
+        },
         {
             "table": "TB001",
             "fields": ["BU_GROUP", "NRRNG", "XEXST"],
@@ -398,6 +474,66 @@ SPRO_REGISTRY: dict[str, list[SPROEntry]] = {
                 "account type control",
                 "reversal handling",
             ],
+            "connector": "ecc",
+            "read_method": "rfc_read_table",
+        },
+        {
+            "table": "T001",
+            "fields": ["BUKRS", "BUTXT", "FSTVA", "OPVAR"],
+            "description": "Company codes with their field status and posting period variants",
+            "config_context": (
+                "Gives each company code the field status variant that decides which field status groups its G/L accounts may use, and the posting period variant that decides which periods are open. Read to predict load errors on G/L accounts and open items (Wave 4 shadow load)."
+            ),
+            "governs_fields": ["SKB1.BUKRS", "BKPF.BUKRS"],
+            "impacts_features": ["field status variant", "posting period variant", "shadow load"],
+            "connector": "ecc",
+            "read_method": "rfc_read_table",
+        },
+        {
+            "table": "T004F",
+            "fields": ["BUKRS", "FSTAG"],
+            "description": "Field status groups per field status variant",
+            "config_context": (
+                "Defines the field status groups of each field status variant. A G/L account whose field status group is not defined for its company code's variant cannot be created. Read for the shadow load predictor SL-FS-GRP."
+            ),
+            "governs_fields": ["SKB1.FSTAG"],
+            "impacts_features": ["G/L account field status", "shadow load"],
+            "connector": "ecc",
+            "read_method": "rfc_read_table",
+        },
+        {
+            "table": "T001B",
+            "fields": ["BUKRS", "MKOAR", "FRYE1", "FRPE1", "TOYE1", "TOPE1"],
+            "description": "Posting period intervals per posting period variant",
+            "config_context": (
+                "Holds the open posting period intervals per account type of each posting period variant. A document dated outside every open interval is rejected. Read for the shadow load predictor SL-PERIOD."
+            ),
+            "governs_fields": ["BKPF.BUDAT", "BKPF.MONAT"],
+            "impacts_features": ["document posting", "shadow load"],
+            "connector": "ecc",
+            "read_method": "rfc_read_table",
+        },
+        {
+            "table": "T077S",
+            "fields": ["KTOKS", "FAUSS"],
+            "description": "G/L account groups",
+            "config_context": (
+                "Defines G/L account groups and the field status of the master records created under them. Read with the group tables of the other objects for the shadow load."
+            ),
+            "governs_fields": ["SKA1.KTOKS"],
+            "impacts_features": ["G/L account master creation", "field status control", "shadow load"],
+            "connector": "ecc",
+            "read_method": "rfc_read_table",
+        },
+        {
+            "table": "NRIV",
+            "fields": ["OBJECT", "SUBOBJECT", "NRRANGENR", "TOYEAR", "FROMNUMBER", "TONUMBER", "NRLEVEL", "EXTERNIND"],
+            "description": "Number range intervals",
+            "config_context": (
+                "Number range intervals with the highest number issued so far (NRLEVEL). Read for the shadow load number range predictors, including the accounting document range (company code in SUBOBJECT, fiscal year in TOYEAR)."
+            ),
+            "governs_fields": ["BKPF.BELNR"],
+            "impacts_features": ["number range assignment", "shadow load"],
             "connector": "ecc",
             "read_method": "rfc_read_table",
         },

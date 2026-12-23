@@ -86,6 +86,18 @@ Configuration to transport lists every check table with values the records use b
 
 When no target system is connected, Meridian checks values against the SAP standard baseline. A record that fails only on such values is marked provisional, because the target may already hold them. Connect the target and analyse again to confirm. The load simulation reads the run's stored findings; it does not touch the target system. The load plan gives the order in which the objects load.
 
+## Load prediction and the evidence pack
+
+**Load prediction.** The top of the **Load simulation** tab shows, before any load, which records the target would refuse and why. Four tiles give the records judged, the records predicted to fail, the provisional ones and the match rate of the newest comparison ("Not compared yet" until there is one). **Predicted errors** lists each cause in words, the field, the organisational unit, the records, the expected SAP message (class and number, with its text), the measured precision of the predictor and its basis: **Live configuration**, **Standard baseline** or **Learned**. Open a row to list its records; each links to its record page. **Not evaluated** lists the checks that could not run and the table that could not be read.
+
+Message class and number are never typed in by Meridian. They appear only after a real load log has shown them, so the first mock shows "Not learned yet" and later mocks show the message. A prediction on the standard baseline, with no target connected, is provisional and does not count against readiness. An empty list on the baseline is not proof that nothing would fail: the card says how many records were judged and on what basis.
+
+**After the mock.** Upload the load log from the mock (**Upload a load log**), or reconcile against the target. The upload previews the first rows, with personal columns masked, and fills in the column mapping you used for the same headers last time. Meridian then compares what failed with what was predicted. The two-by-two table gives predicted to fail against failed, then the match rate, precision and recall. With a log only, the records without an error are taken as loaded and the card says **Successes are inferred from the error log. Reconcile against the target for a measured rate.** Keys in the log that match no record are counted and listed, never dropped; check the key columns in the mapping. **Failures we did not predict** are grouped by message with sample records. **What was learned** lists the message mappings and the rules learned from the failures. A rule stops predicting once a loaded record carries its value; a person who may manage rules can dismiss one.
+
+**Evidence pack.** In the **Load files** tab each file has an **Evidence** column: **Signed** with the first eight characters of its hash, **Landed and agreed**, **Landed with differences**, **Building** or **Not built** (with **Build now**). Open it to see the counts and totals per object and organisational unit, the decisions applied by kind, the rule set, the ledger position, the key fingerprint, the hash and the signature, each with a copy button. After landing, the target figures sit beside the handed-over ones and each disagreement is marked. Amounts are shown per currency or unit exactly as the load file holds them; totals of different currencies are never added. **Verify now** runs every check and shows each result. If a check fails, the sheet names it and shows nothing else as trusted. **Download** gives the zip, which can be verified off the system.
+
+What the signature proves: that the pack was not changed after it was signed by anyone without this system's signing key. It does not prove that the key was never misused by someone who holds both the database owner role and the key-encryption key. What limits that is the fingerprint you record somewhere outside this system, the audit entry made when the pack was signed and the nightly verification. Record the fingerprint, shown under Administration, Sign-in and SCIM, Signing key. **Rotate** makes a new key; packs signed before the rotation still verify with the retired key.
+
 ## What you can do, by role
 
 The buttons depend on the role, and a button the role cannot use is not shown:
@@ -108,6 +120,25 @@ For every matched record each field is compared. A value that differs only by le
 The comparison also checks configuration: organisational units, value lists and check tables read from the source are looked for in the target by key, by normalised key and by description. Why the scores differ lists the rules whose pass rate moved most between source and target, each linked to the rule. Scores over time draws the three scores across comparisons.
 
 A table that cannot be compared says why: it was not extracted from one side, the extraction did not finish or holds only part of the table, or a key field is missing.
+
+## Key forecast
+
+Before systems, company codes or plants are merged, a key forecast shows which numbers would clash. Open it from **Load**, **Key forecast** (`/load/keys`), or from the **Keys** tab of a pair of systems. **New forecast** names the merge: the source systems or the plants or company codes that go into the target, and which of material, customer, vendor and business partner to check.
+
+- **Run forecast** compares the numbers of the stored data of both sides. Each key is one of: free in the target, the same object on both sides, a different object under one number, or the same object under another number. For a different object the reason is given in words, for example "1 of 4 identity fields equal", or "Same golden record" when the match is known. If the stored data of a side is missing, the forecast says so and does not start.
+- **Collisions** lists the keys and their range state. **Decide** records the number a key gets in the target. Someone else confirms a decision.
+- **Number ranges** shows each target range with how much is issued, how much is left and, when the creation dates allow it, the months left now and after the merge. Without dates it says "No date to forecast from".
+- **Mapping** shows the strategy proposed per group: keep the numbers, shift by an offset, move into an external range, new numbers from a range, or map to an existing number. Rules and decisions are confirmed by a second person. **Check mapping** lists what is still wrong. **Agree** is available only when the check passes, and the agreed mapping can be downloaded per object.
+- **Segments** compares plant and company code data, and says when two plants are valued in different company codes so valuation data is not compared.
+
+In a merge confirmation in master data, a line says when the merge maps a number in an open forecast.
+
+
+## Behaviour pairing and dormant records
+
+On **Pair**, tab **Config**, **Configuration values by behaviour** pairs codes by how they act. **Behaves the same** means the attributes agree and the score is shown; **Same name, different behaviour** flags a pair that would map wrongly by name. Open a row to see the attributes that agree and differ. When the target has no transactions yet the card says "Compared by configuration only: the target has no transactions yet." On **Maps** the column **Origin** shows **Behaviour** for a pair found this way.
+
+On the cleaning plan the card **Dormant records** counts records nothing has touched for the agreed months: how many can be left out and how many open documents block. Leaving a record out writes nothing to SAP.
 
 ## The numbers and where they come from
 

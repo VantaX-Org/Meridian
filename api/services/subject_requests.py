@@ -120,6 +120,17 @@ def _mentions(*exprs: str) -> str:
     return f"EXISTS (SELECT 1 FROM unnest(CAST(:keys AS text[])) k WHERE strpos({hay}, k) > 0)"
 
 
+# object (vendor, customer, material) -> the key field whose value is the object_id of an evidence row
+_OBJECT_FIELD = "CASE {obj} WHEN 'vendor' THEN 'LIFNR' WHEN 'customer' THEN 'KUNNR' WHEN 'material' THEN 'MATNR' END"
+
+
+def _object_value(id_col: str, obj_col: str) -> str:
+    """The row's bare key value equals a ``FIELD=value`` part of a subject key whose FIELD is the row object's key."""
+    return ("EXISTS (SELECT 1 FROM unnest(CAST(:keys AS text[])) k, unnest(string_to_array(k, '|')) p "
+            f"WHERE split_part(p, '=', 2) = {id_col} AND split_part(p, '=', 1) = "
+            + _OBJECT_FIELD.format(obj=obj_col) + ")")
+
+
 def _has_sample(expr: str) -> str:
     return f"jsonb_exists_any({expr}, CAST(:keys AS text[]))"
 
@@ -209,6 +220,16 @@ TARGETS: tuple[Target, ...] = (
            set=_drop_samples("affected_records", "sample_keys"),
            export="id, type, category, severity, status, title, created_at"),
     Target("exception_comments", also=_mentions("text")),
+    # Process evidence (Wave 3, docs/phase2/W3-process-spec.md 4). Totals and dormant candidates are keyed by the bare
+    # key value of one master record (object says which field); an assessment of a record, a merge request and the
+    # sample keys of a fix-after-create pattern carry full record keys.
+    Target("open_document_totals", also=_object_value("object_id", "object")),
+    Target("dormant_candidates", also=_object_value("object_id", "object")),
+    Target("blast_assessments", also="subject_kind = 'record' AND subject_id = ANY(CAST(:keys AS text[]))"),
+    Target("merge_requests", ("survivor_key", "merged_key"), action="scrub",
+           set="survivor_key = :erased, merged_key = :erased, overrides = CAST('{}' AS jsonb), reason = NULL"),
+    Target("fix_after_create_patterns", arrays=("sample_keys",), action="scrub",
+           set="sample_keys = ARRAY(SELECT x FROM unnest(sample_keys) x WHERE x <> ALL(CAST(:keys AS text[])))"),
     Target("audit_log", action="scrub", full_key_only=True, set="before_json = NULL, after_json = NULL"),
 )
 
@@ -366,6 +387,20 @@ def _mask(table: Any, keys: list[str]) -> Optional[Any]:
     return mask
 
 
+def _target_key_mask(table: Any, keys: list[str]) -> Optional[Any]:
+    """Rows of a key forecast file (``_keymaps/``) whose ``target_key`` is a single-field key of the subject: the
+    subject's number in the target system, which no source key column carries. None when nothing fits."""
+    import pyarrow as pa
+    import pyarrow.compute as pc
+
+    if "target_key" not in table.column_names:
+        return None
+    values = {next(iter(p.values())).strip() for p in map(key_parts, keys) if len(p) == 1 and next(iter(p.values())).strip()}
+    if not values:
+        return None
+    return pc.fill_null(pc.is_in(pc.cast(table.column("target_key"), pa.string()), value_set=pa.array(sorted(values))), False)
+
+
 def _blank_scan() -> dict[str, Any]:
     return {"files": {}, "rows": 0, "scanned_bytes": 0, "skipped": [], "errors": [], "complete": True}
 
@@ -464,21 +499,79 @@ def scan_snapshots(session: Any, tenant_id: str, keys: list[str], *, rewrite: bo
     return out
 
 
-def scan_all(session: Any, tenant_id: str, keys: list[str], *, rewrite: bool, collect: bool = False) -> dict[str, Any]:
-    """Staging extracts and export snapshots, merged into one scan result."""
-    a = scan_extracts(tenant_id, keys, rewrite=rewrite, collect=collect)
-    b = scan_snapshots(session, tenant_id, keys, rewrite=rewrite, collect=collect)
-    out = {"files": {**a["files"], **b["files"]}, "rows": a["rows"] + b["rows"],
-           "scanned_bytes": a["scanned_bytes"] + b["scanned_bytes"], "skipped": a["skipped"] + b["skipped"],
-           "errors": a["errors"] + b["errors"], "complete": a["complete"] and b["complete"]}
+def scan_shadow(session: Any, tenant_id: str, keys: list[str], *, rewrite: bool, collect: bool = False) -> dict[str, Any]:
+    """Same contract as ``scan_extracts``, for the shadow load's Parquet (``migration-shadow/<tenant>/<run>/``,
+    api/services/migration/shadow_store.py): predictions and the actual log rows hold record keys, so a subject's keys
+    are removed from every file of every run, and the stored hashes are refreshed."""
+    from api.services.migration import shadow_load, shadow_store
+
+    out = _blank_scan()
     if collect:
-        out["samples"] = {**a.get("samples", {}), **b.get("samples", {})}
+        out["samples"] = {}
+    usable = [k for k in keys if key_parts(k)]
+    if not usable:
+        return out
+    try:
+        runs = [str(r[0]) for r in session.execute(text(
+            "SELECT run_id FROM load_shadow_runs WHERE tenant_id = :t UNION "
+            "SELECT run_id FROM load_logs WHERE tenant_id = :t AND object_key IS NOT NULL"), {"t": str(tenant_id)})]
+    except Exception as e:
+        out["errors"].append(f"shadow load: {type(e).__name__}")
+        out["complete"] = False
+        return out
+    for run_id in runs:
+        found: set[str] = set()
+        try:
+            for k in shadow_store.object_keys(tenant_id, run_id):
+                if not k.endswith(".parquet"):
+                    continue
+                df = shadow_store.read_table(k).to_pandas()
+                df["SOURCE_RECORD"] = df["record_key"]
+                hits = _snapshot_hits(df, usable)
+                n = int(hits.sum())
+                if not n:
+                    continue
+                out["files"][k] = n
+                out["rows"] += n
+                found |= set(df.loc[hits, "record_key"])
+                if collect:
+                    out["samples"][k] = df[hits].drop(columns=["SOURCE_RECORD"]).head(EXPORT_ROWS_PER_FILE).to_dict("records")
+            if rewrite and found:
+                shadow_load.erase_subject(session, tenant_id, run_id, found)
+                session.commit()
+        except Exception as e:
+            logger.warning("subject shadow scan failed on run %s: %s", run_id, type(e).__name__)
+            out["errors"].append(f"shadow {run_id}: {type(e).__name__}")
+            out["complete"] = False
+    return out
+
+
+def sealed_objects(session: Any, tenant_id: str) -> frozenset[str]:
+    """Object names a snapshot manifest vouches for (api/services/snapshot_store.py). Only ``snapshot_store.compact``
+    may rewrite one, because it appends a generation instead of leaving a stale digest."""
+    return frozenset(r[0] for r in session.execute(text(
+        "SELECT DISTINCT object_key FROM snapshot_objects WHERE tenant_id = CAST(:t AS uuid)"), {"t": str(tenant_id)}))
+
+
+def scan_all(session: Any, tenant_id: str, keys: list[str], *, rewrite: bool, collect: bool = False,
+             sealed: frozenset[str] = frozenset()) -> dict[str, Any]:
+    """Staging extracts and export snapshots, merged into one scan result. ``sealed`` objects are found but never
+    rewritten here (see ``erase``)."""
+    a = scan_extracts(tenant_id, keys, rewrite=rewrite, collect=collect, sealed=sealed)
+    b = scan_snapshots(session, tenant_id, keys, rewrite=rewrite, collect=collect)
+    c = scan_shadow(session, tenant_id, keys, rewrite=rewrite, collect=collect)  # Wave 4 shadow load
+    out = {"files": {**a["files"], **b["files"], **c["files"]}, "rows": a["rows"] + b["rows"] + c["rows"],
+           "scanned_bytes": a["scanned_bytes"] + b["scanned_bytes"], "skipped": a["skipped"] + b["skipped"],
+           "errors": a["errors"] + b["errors"] + c["errors"], "complete": a["complete"] and b["complete"] and c["complete"]}
+    if collect:
+        out["samples"] = {**a.get("samples", {}), **b.get("samples", {}), **c.get("samples", {})}
     return out
 
 
 # ponytail: runs inside the request and holds one file in memory, bounded by MAX_OBJECT_BYTES and MAX_SCAN_BYTES;
 # move it to a Celery task if extract files outgrow a request.
-def scan_extracts(tenant_id: str, keys: list[str], *, rewrite: bool, collect: bool = False) -> dict[str, Any]:
+def scan_extracts(tenant_id: str, keys: list[str], *, rewrite: bool, collect: bool = False,
+                  sealed: frozenset[str] = frozenset()) -> dict[str, Any]:
     """Look in every ``staging/<tenant>/`` parquet file for rows of the subject; with ``rewrite`` remove them.
     Returns ``{files: {name: rows}, rows, scanned_bytes, skipped: [..], errors: [..], complete}`` and, with
     ``collect``, ``samples: {name: [row, ..]}``. ``complete`` is False when a file was too large to read or the
@@ -512,9 +605,17 @@ def scan_extracts(tenant_id: str, keys: list[str], *, rewrite: bool, collect: bo
             by_field = _by_field(pf.schema_arrow.names)
             needed = {by_field[f] for k in usable for f in key_parts(k)
                       if all(p in by_field for p in key_parts(k))}
+            keymap = "/_keymaps/" in name and "target_key" in pf.schema_arrow.names
+            if keymap:
+                needed.add("target_key")
             if not needed:
                 continue
-            mask = _mask(pf.read(columns=sorted(needed)), usable)
+            cols = pf.read(columns=sorted(needed))
+            mask = _mask(cols, usable)
+            if keymap:  # the subject's number in the target system sits in target_key (POPIA: erase it too)
+                tmask = _target_key_mask(cols, usable)
+                if tmask is not None:
+                    mask = tmask if mask is None else pc.or_(mask, tmask)
             if mask is None:
                 continue
             hit = pc.sum(mask).as_py() or 0
@@ -522,12 +623,13 @@ def scan_extracts(tenant_id: str, keys: list[str], *, rewrite: bool, collect: bo
                 continue
             out["files"][name] = hit
             out["rows"] += hit
-            if not (collect or rewrite):
+            rewrite_it = rewrite and name not in sealed  # a sealed object is compacted by snapshot_store, not here
+            if not (collect or rewrite_it):
                 continue
             table = pf.read()
             if collect:
                 out["samples"][name] = table.filter(mask).slice(0, EXPORT_ROWS_PER_FILE).to_pylist()
-            if rewrite:
+            if rewrite_it:
                 kept = table.filter(pc.invert(mask))
                 buf = io.BytesIO()
                 pq.write_table(kept, buf)
@@ -657,6 +759,32 @@ def _require_no_open_change(session: Any, tenant_id: str, keys: list[str]) -> No
                                                   "it, then run the erasure again.", 409)
 
 
+def _tombstone_and_compact(session: Any, tenant_id: str, scan: dict[str, Any], request_id: str, *,
+                           compact: bool) -> None:
+    """Tell every sealed snapshot the subject's rows were hidden (a ``tombstone`` event each), then rewrite the
+    sealed objects as a new generation when ``compact``. A failure is reported as an incomplete erasure."""
+    from api.services import snapshot_store
+
+    try:
+        snapshot_store.record_tombstones(session, tenant_id, scan["files"], request_id)
+        session.commit()
+    except Exception as e:  # noqa: BLE001 - the overlay already hides the rows; say the record is incomplete
+        session.rollback()
+        scan["errors"].append(f"tombstone: {type(e).__name__}")
+        scan["complete"] = False
+        return
+    if not compact:
+        return
+    for name in scan["files"]:
+        try:
+            snapshot_store.compact_files(session, tenant_id, {name: scan["files"][name]})
+        except Exception as e:  # noqa: BLE001
+            session.rollback()
+            logger.warning("snapshot compaction failed on %s: %s", name, type(e).__name__)
+            scan["errors"].append(f"{name}: {type(e).__name__}")
+            scan["complete"] = False
+
+
 def erase(session: Any, tenant_id: str, subject: str, actor: Actor, *, dry_run: bool, confirm: Optional[str] = None,
           reason: Optional[str] = None, dry_run_id: Optional[str] = None) -> dict[str, Any]:
     keys, shmac, kmac = _resolve(session, tenant_id, subject)
@@ -712,6 +840,10 @@ def erase(session: Any, tenant_id: str, subject: str, actor: Actor, *, dry_run: 
             raise SubjectError("already_executed", "That dry run was already executed. Run a new one.", 409) from e
         raise
     suppressed = _suppress(session, tenant_id, keys, rid, actor)
+    from api.services import ledger  # the decision ledger keeps what was decided and drops what it was decided about
+    ledger.erase_subject(session, tenant_id, keys)
+    from api.services import semantic_erasure  # key mapping overrides name the subject's keys
+    semantic_erasure.erase_subject(session, tenant_id, keys)
     _audit(session, tenant_id, actor, "subject_erase", rid, shmac, done,
            {"dry_run_id": dry_run_id, "suppressed_keys": suppressed})
     session.commit()  # database half is final; extracts follow and may fail without undoing it
@@ -720,7 +852,9 @@ def erase(session: Any, tenant_id: str, subject: str, actor: Actor, *, dry_run: 
     # a run may have started during the database half; a rewrite now could lose its writes or race its reads
     try:
         _require_quiet(session, tenant_id)
-        scan = scan_all(session, tenant_id, keys, rewrite=True)
+        now = settings.snapshot_erasure_compact_days == 0  # >0: the nightly task compacts; -1: overlay only
+        scan = scan_all(session, tenant_id, keys, rewrite=now, sealed=sealed_objects(session, tenant_id))
+        _tombstone_and_compact(session, tenant_id, scan, rid, compact=now)
     except SubjectError as e:
         scan = {**_blank_scan(), "errors": [e.code], "complete": False}
     doc = _storage_doc(scan)

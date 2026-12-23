@@ -17,6 +17,8 @@ import { gapText, labelText } from "@/lib/v2/labels";
 import { Gate, humanize, pct, useHref, Verdict, when, useBack } from "./common";
 import { useCan } from "@/ui/screens/admin/common";
 import { invalidateLoad, useRecon, useRecords, useRun } from "./hooks";
+import { ShadowLoad, MessageCode } from "./ShadowLoad";
+import { useEvidenceColumn } from "./EvidenceColumn";
 import { ReconRecords, StagingLoad, TargetWorkbook, ValueMapping } from "./RunExtras";
 import { modeLabel } from "./MigrationRuns";
 import { displayKey } from "@/lib/v2/work";
@@ -173,6 +175,8 @@ function Simulation({ id }: { id: string }) {
   const q = useLoadSimulation(id);
   const s = q.data;
   return (
+    <>
+    <ShadowLoad runId={id} />
     <Gate loading={q.isLoading} error={q.isError} retry={() => void q.refetch()} what={t("the load simulation")}>
       {s ? (
         <>
@@ -203,6 +207,8 @@ function Simulation({ id }: { id: string }) {
               { key: "f", label: t("Field"), render: (g) => <FieldChip code={g.field} description={g.field_text ?? undefined} /> },
               { key: "m", label: t("Message"), render: (g) => g.message },
               { key: "sv", label: t("Severity"), sort: (g) => g.severity, render: (g) => <Sev s={g.severity} /> },
+              { key: "pr", label: t("Predictor"), render: (g) => (g.predictor ? <FieldChip code={g.predictor} /> : "") },
+              { key: "em", label: t("Expected message"), render: (g) => (g.predictor ? <MessageCode m={g.expected_message ?? null} /> : "") },
               { key: "r", label: t("Records"), align: "end", sort: (g) => g.records, render: (g) => formatInt(g.records) },
               { key: "ct", label: t("Check table"), render: (g) => (g.check_table ? <FieldChip code={g.check_table} /> : "") },
               { key: "v", label: t("Top values"), render: (g) => g.values.slice(0, 3).map((v) => `${v.value ?? t("Empty")} (${v.records})`).join(", ") },
@@ -224,6 +230,7 @@ function Simulation({ id }: { id: string }) {
         </>
       ) : <EmptyState heading={t("No simulation for this run")} body={t("Run a simulation to see what the load would change.")} />}
     </Gate>
+    </>
   );
 }
 
@@ -350,6 +357,7 @@ function Files({ id, dry }: { id: string; dry: boolean }) {
   const fx = useFixture();
   const q = useQuery({ queryKey: ["ui", "load", fx, "events"], queryFn: getLoadEvents });
   const rows = (q.data?.items ?? []).filter((e) => e.run_id === id);
+  const ev = useEvidenceColumn(id);
   return (
     <>
       <div className="mx-links">
@@ -370,10 +378,12 @@ function Files({ id, dry }: { id: string; dry: boolean }) {
               { key: "w", label: t("Wave"), render: (e) => e.wave_name ?? "" },
               { key: "by", label: t("Handed over by"), render: (e) => e.exported_by_label ?? "" },
               { key: "at", label: t("Date"), sort: (e) => e.exported_at ?? "", render: (e) => when(e.exported_at) },
+              ...(ev.off ? [] : [{ key: "ev", label: t("Evidence"), render: (e: LoadEvent) => ev.cell(e.id) }]),
             ]}
           />
         ) : <EmptyState heading={t("No load file handed over yet")} body={t("Hand over the load file to see it here.")} />}
       </Gate>
+      {ev.sheet}
     </>
   );
 }

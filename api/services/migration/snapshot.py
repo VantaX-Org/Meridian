@@ -121,4 +121,8 @@ def prune(session, tenant_id, run_id) -> int:
         session.execute(text(
             "UPDATE migration_export_files SET snapshot_prefix = NULL, snapshot_sha256 = NULL, "
             "snapshot_error = 'removed: only the latest copies are kept' WHERE id = :i"), {"i": r.id})
+    if rows:  # an evidence pack whose copy is gone says "pruned" on verification, and this is the record of when
+        from api.services.purge import write_audit_row
+        write_audit_row(session, str(tenant_id), None, "snapshot.prune", "migration_run", str(run_id),
+                        {"export_ids": [str(r.id) for r in rows]})
     return len(rows)

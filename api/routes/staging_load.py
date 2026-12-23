@@ -97,6 +97,26 @@ def _work(tenant_id: str, run_id: uuid.UUID, migration_object: Optional[str], ch
                 conn.close()
 
 
+def _store_log(tenant_id: str, run_id: uuid.UUID, results: list[dict]) -> None:
+    """Wave 4: keep the messages the load returned as a load log of the run (source ``staging_load``), so the shadow
+    load can count them. They carry a type and a text and no record key. Never fails the load: it already ran."""
+    import logging
+
+    from api.config import settings
+
+    if not settings.shadow_load:
+        return
+    try:
+        from api.services.migration import shadow_load
+        from workers.db import get_sync_engine, tenant_session
+
+        with tenant_session(get_sync_engine(), tenant_id) as s:
+            shadow_load.store_staging_log(s, tenant_id, str(run_id), results)
+            s.commit()
+    except Exception:  # noqa: BLE001
+        logging.getLogger("meridian.shadow_load").warning("staging load messages not stored", exc_info=True)
+
+
 @router.get("/runs/{run_id}/staging")
 async def staging_dry_run(
     run_id: uuid.UUID,
@@ -137,6 +157,7 @@ async def staging_load(
             raise HTTPException(status_code=409, detail="The load needs approval by a second user first.")
     out = await run_in_threadpool(_work, str(tenant.id), run_id, body.migration_object, body.tables,
                                   "test" if body.testrun else "load")
+    await run_in_threadpool(_store_log, str(tenant.id), run_id, out["results"])
     await _audit(db, tenant, request, "staging_testrun" if body.testrun else "staging_load", run_id, 200,
                  {"by": str(current_user_id(request)), "migration_object": body.migration_object,
                   "results": [{k: r.get(k) for k in ("table", "status", "rows", "reason")} for r in out["results"]]})
