@@ -13,6 +13,11 @@ import type { DiscoveryStats, L4 } from "@/types/process-model";
 import { ActionMenu, BarList, Button, Card, Code, Confirm, DataTable, Field, Input, Select, Sheet, Stepper, useToast } from "@/ui/kit";
 import { errMsg } from "@/ui/screens/systems/shared";
 import { Async, Empty, num, useRead, when } from "./shared";
+import { EvidenceCard } from "./EvidenceCard";
+import { FieldActions } from "./FieldActions";
+import { useQuery } from "@tanstack/react-query";
+import { getFieldActions } from "@/lib/api/v2/field-usage";
+import { useFixture } from "@/lib/api/v2/fixture";
 
 const FRESH: Record<Freshness, () => string> = {
   fresh: () => t("Fresh"), due: () => t("Due"), stale: () => t("Stale"), failed: () => t("Failed"), paused: () => t("Paused"), manual: () => t("Manual"),
@@ -90,6 +95,8 @@ export function HealthCard({ systemId }: { systemId: string }) {
   };
   const free = (health.data ?? []).map((h) => h.l1).filter((id) => !byId.has(id));
   return (
+    <div className="mx-col">
+    <EvidenceCard systemId={systemId} />
     <Card title={t("Discovery health and schedules")} sub={t("Freshness of the latest run per process and the schedule behind it.")}
       action={can && free.length ? <Button variant="secondary" onClick={() => setSheet("new")}>{t("Add a schedule")}</Button> : undefined}>
       <Async q={health}>
@@ -128,14 +135,20 @@ export function HealthCard({ systemId }: { systemId: string }) {
       </Confirm>
       {sheet ? <ScheduleSheet key={typeof sheet === "string" ? sheet : sheet.id} systemId={systemId} free={free} edit={typeof sheet === "string" ? null : sheet} names={names} onClose={() => setSheet(null)} /> : null}
     </Card>
+    </div>
   );
 }
 
 type Row = { id: string; name: string; level: string; stats: DiscoveryStats };
 
 /** The as-is model mined from one run: every observed step with its volume, time and fitness. */
-export function ModelView({ runId }: { runId: string }) {
+export function ModelView({ runId, systemId }: { runId: string; systemId?: string }) {
   const q = useRead(["pd", "model", runId], () => getRunModel(runId));
+  const fx = useFixture();
+  const [open, setOpen] = useState<string | null>(null);
+  const [outside, setOutside] = useState(false);
+  // How many fields were written outside every modelled step; the link shows only when there are some.
+  const out = useQuery({ queryKey: ["v2", "field-actions-outside", fx, systemId], queryFn: () => getFieldActions(systemId as string, { outside_model: true, limit: 500 }), enabled: !!systemId, retry: false });
   return (
     <Async q={q}>
       {(doc) => {
@@ -151,6 +164,8 @@ export function ModelView({ runId }: { runId: string }) {
           <div className="mx-col">
             <BarList label={t("Cases by step")} items={top.map((r) => ({ id: r.id, label: r.name, value: r.stats.case_count, display: whole(r.stats.case_count) }))} />
             <DataTable<Row> label={t("Mined model")} rows={rows} rowKey={(r) => r.id} height={320}
+              onSelect={systemId ? (r) => setOpen(r.level === "L5" && open !== r.id ? r.id : null) : undefined}
+              expand={systemId ? { id: open, height: 300, render: (r) => <FieldActions systemId={systemId} query={{ l5_id: r.id }} /> } : undefined}
               columns={[
                 { key: "s", label: t("Step"), sort: (r) => r.id, render: (r) => <Code code={r.id} description={r.name} /> },
                 { key: "l", label: t("Level"), render: (r) => r.level },
@@ -159,6 +174,13 @@ export function ModelView({ runId }: { runId: string }) {
                 { key: "f", label: t("Fitness"), align: "end", sort: (r) => r.stats.fitness ?? -1, render: (r) => pct(r.stats.fitness) },
                 { key: "o", label: t("Observed"), render: (r) => (r.stats.observed ? t("Yes") : t("No")) },
               ]} />
+            {systemId && out.data?.items.length ? (
+              <>
+                <Button variant="ghost" aria-expanded={outside} onClick={() => setOutside(!outside)}>{t("Written outside the modelled process ({n})", { n: out.data.items.length })}</Button>
+                {outside ? <FieldActions systemId={systemId} query={{ outside_model: true }} /> : null}
+              </>
+            ) : null}
+            {systemId ? <p className="mx-muted">{t("Select a step to see the fields it changes in SAP.")}</p> : null}
           </div>
         );
       }}

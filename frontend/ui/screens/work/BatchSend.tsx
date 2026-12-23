@@ -1,6 +1,7 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { postSendBack } from "@/lib/api/v2/work";
 import { useState } from "react";
 import { errorSentence } from "@/lib/api/v2/client";
 import { useFixture } from "@/lib/api/v2/fixture";
@@ -19,6 +20,35 @@ const formatLabel = (f: ExportFormat): string => ({
   ltmc_xlsx: t("LTMC workbook"), mass_maintenance_zip: t("Mass maintenance package"), mdg_cr_json: t("MDG change request"),
 })[f];
 const refresh = (qc: ReturnType<typeof useQueryClient>) => qc.invalidateQueries({ queryKey: ["v2"] });
+
+/** True for a refusal the API makes with 409: the sentence it carries says what to do next. */
+export const isRefusal = (e: unknown): boolean => (e as { response?: { status?: number } } | null)?.response?.status === 409;
+
+/**
+ * The refusal of a send or an export, in the API's own sentence (for open documents found after approval it says to send the
+ * batch back). "Send back" returns the batch to its owner with the sentence as the reason; the batch is then approved again.
+ */
+export function SendRefusal({ error, batchId, fallback }: { error: unknown; batchId: string; fallback: string }) {
+  const qc = useQueryClient();
+  const toast = useToast();
+  const can = useCan()("approve");
+  const [ask, setAsk] = useState(false);
+  const sentence = errorSentence(error, fallback);
+  const back = useMutation({
+    mutationFn: () => postSendBack(batchId, sentence),
+    onSuccess: () => { setAsk(false); toast(t("The batch is sent back."), "good"); void refresh(qc); },
+    onError: (e) => { setAsk(false); toast(errorSentence(e, t("That did not work. Try again.")), "bad"); },
+  });
+  return (
+    <div className="mx-col" role="alert" data-testid="send-refusal">
+      <p>{sentence}</p>
+      <Button variant="secondary" disabled={!can || back.isPending} title={can ? t("Return the batch to its owner so it can be approved again.") : t("Your role cannot approve a batch.")} onClick={() => setAsk(true)}>{t("Send back")}</Button>
+      <Confirm open={ask} title={t("Send this batch back?")} confirmLabel={t("Send back")} cancelLabel={t("Cancel")} danger onCancel={() => setAsk(false)} onConfirm={() => back.mutate()}>
+        <p>{t("The batch goes back to its owner with this reason: {reason}", { reason: sentence })}</p>
+      </Confirm>
+    </div>
+  );
+}
 
 /**
  * Hand an approved batch over as a load file, then confirm the SAP load. Exporting writes nothing to SAP: it moves the
@@ -73,8 +103,9 @@ export function ExportPanel({ b }: { b: BatchRow }) {
         onCancel={() => { setAsk(null); exp.reset(); }} onConfirm={() => exp.mutate()}>
         <p>{t("{n} records of {name} go into one {format} file. Records without a proposed value are left out.", { n: whole(b.records), name: b.name, format: formatLabel(fmt) })}</p>
         <p>{b.status === "approved" ? t("The batch moves to waiting for the SAP load and the loader is told. Nothing reaches SAP.") : t("The status stays as it is; only the file trail grows.")}</p>
-        {exp.isError ? <p role="alert">{errorSentence(exp.error, t("The export failed."))}</p> : null}
+        {exp.isError && !isRefusal(exp.error) ? <p role="alert">{errorSentence(exp.error, t("The export failed."))}</p> : null}
       </Confirm>
+      {exp.isError && isRefusal(exp.error) ? <SendRefusal error={exp.error} batchId={b.id} fallback={t("The export failed.")} /> : null}
       <Confirm open={ask === "loaded"} title={t("Confirm the SAP load?")} confirmLabel={t("Confirm the load")} cancelLabel={t("Cancel")}
         onCancel={() => { setAsk(null); done.reset(); }} onConfirm={() => done.mutate()}>
         <p>{t("{n} records of {name} are marked Sent to SAP. The next run checks them. You cannot undo this.", { n: whole(b.records), name: b.name })}</p>

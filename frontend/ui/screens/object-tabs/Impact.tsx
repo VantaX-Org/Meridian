@@ -6,11 +6,17 @@ import { useFixture } from "@/lib/api/v2/fixture";
 import { getImpact, type ImpactRow } from "@/lib/api/v2/lineage";
 import { whole } from "@/lib/v2/format";
 import { t } from "@/lib/v2/i18n";
+import { Exposure } from "@/ui/screens/insights/Exposure";
 import { Card, DataTable, EmptyState, ErrorState, FieldChip, Skeleton } from "@/ui/kit";
 
 const typeText = (x: string) => ({ kpi: t("KPI"), process: t("Process"), feature: t("Feature") })[x] ?? x;
 
+/** What the failures reach, and the open documents sitting on the records with errors. */
 export function ImpactCard({ runId }: { runId: string | null }) {
+  return <><Reach runId={runId} />{runId ? <Exposure versionId={runId} /> : null}</>;
+}
+
+function Reach({ runId }: { runId: string | null }) {
   const fx = useFixture();
   const q = useQuery({ queryKey: ["v2", "lineage-impact", fx, runId] as const, queryFn: () => getImpact(runId as string), enabled: !!runId, retry: false });
   const title = t("What this run's failures reach");

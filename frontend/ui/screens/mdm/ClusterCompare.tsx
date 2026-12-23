@@ -13,6 +13,9 @@ import { alphaOut } from "@/lib/v2/format";
 import { Button, Card, EmptyState, ErrorState, Field, FieldChip, Skeleton } from "@/ui/kit";
 import { roleReason, useCan } from "@/lib/permissions";
 import { pct } from "./shared";
+import { useEvidenceSystem } from "@/lib/v2/evidence";
+import { OpenDocuments } from "@/ui/screens/work/OpenDocuments";
+import { HeldMerge } from "@/ui/screens/work/MergeRequests";
 import "./cluster-compare.css";
 
 type Cluster = CrossSystemList["clusters"][number];
@@ -37,6 +40,7 @@ export function ClusterCompare({ domain, clusters, busy, onMerge, onNotSame, onS
 }) {
   const can = useCan();
   const fx = useFixture();
+  const systemId = useEvidenceSystem();
   const [pick, setPick] = useState(clusters[0]?.id ?? "");
   const cl = clusters.find((c) => c.id === pick) ?? clusters[0];
   const rules = useSurvivorship(domain);
@@ -71,6 +75,13 @@ export function ClusterCompare({ domain, clusters, busy, onMerge, onNotSame, onS
         <Button variant="primary" disabled={busy || open.length === 0 || !can("approve")} title={why ?? t("Merge every record of this cluster into the survivor")} onClick={() => onMerge(open, survivor)}>{t("Merge into {survivor}", { survivor: alphaOut(survivor) })}</Button>
       </span>}
     >
+      <HeldMerge match={cl.pair_ids} />
+      {systemId ? others.map((k) => (
+        <section key={k} className="mx-section" aria-label={t("Open documents of the record merged away")}>
+          <p className="mx-cap">{t("Open documents of {key}, merged away if you merge", { key: alphaOut(k) })}</p>
+          <OpenDocuments source={{ kind: "record", systemId, module: domain, recordKey: k }} />
+        </section>
+      )) : null}
       {names.length === 0 ? <EmptyState heading={t("No stored field values for these records")} body={t("Run matching again to store the compared values.")} /> : (
         <div className="mx-cc-scroll">
           <table className="mx-cc">

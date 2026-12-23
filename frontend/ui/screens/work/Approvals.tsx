@@ -1,6 +1,8 @@
 "use client";
 
 import { ApproveImpact } from "./ApproveImpact";
+import { OpenDocuments } from "./OpenDocuments";
+import { MergeRequests } from "./MergeRequests";
 import { BatchHistory } from "./BatchHistory";
 import { useState } from "react";
 import { useSearchParams } from "next/navigation";
@@ -14,7 +16,7 @@ import { whole } from "@/lib/v2/format";
 import { t, useInterfaceLang } from "@/lib/v2/i18n";
 import { Button, Card, Confirm, DataTable, EmptyState, ErrorState, Field, FieldChip, Input, PageHeader, Select, Sheet, Skeleton, StatTile, Tabs, useAletheiaScope, useStacked } from "@/ui/kit";
 import { ObjChip } from "./ObjChip";
-import { ExportPanel, RunRecords } from "./BatchSend";
+import { ExportPanel, isRefusal, RunRecords, SendRefusal } from "./BatchSend";
 import { day, useDo, writebackOutcome } from "./shared";
 import { displayKey } from "@/lib/v2/work";
 import { useCrumbs, Flow } from "@/ui/screens/flow";
@@ -119,6 +121,7 @@ export function BatchDetail({ b }: { b: BatchRow }) {
         {b.verification ? <p>{t("After the load: {a} fixed, {b} still failing", { a: whole(b.verification.fixed), b: whole(b.verification.stillFailing) })}</p> : null}
         {block ? <p className="mx-muted">{block}</p> : null}
         {b.status === "draft" ? <ApproveImpact batchId={b.id} modules={b.modules} records={b.records} /> : null}
+        {b.status === "draft" ? <OpenDocuments source={{ kind: "assessment", subjectKind: "fix_batch", subjectId: b.id }} /> : null}
         <div className="mx-row">
           <Button variant="primary" title={!can("approve") ? t("Your role cannot approve a batch.") : b.status !== "draft" ? t("Only a draft batch can be approved or sent back.") : t("Approve the batch for loading.")} disabled={b.status !== "draft" || !can("approve")} onClick={() => setAsk("approve")}>{t("Approve")}</Button>
           <Button variant="secondary" title={!can("approve") ? t("Your role cannot approve a batch.") : b.status !== "draft" ? t("Only a draft batch can be approved or sent back.") : t("Send the batch back to its owner.")} disabled={b.status !== "draft" || !can("approve")} onClick={() => setAsk("back")}>{t("Send back")}</Button>
@@ -171,6 +174,7 @@ function Batches() {
               ]} />
           )}
         </Card>
+        <MergeRequests />
       </div>
       {stacked ? <Sheet open={!!sel} onClose={() => setPick(null)} label={t("Batch")} closeLabel={t("Close")}>{detail}</Sheet> : <div className="mx-col">{detail}</div>}
     </div>
@@ -210,13 +214,24 @@ function SendDetail({ b, live }: { b: BatchRow; live: boolean }) {
   const run = useDo();
   const ok = useCan()("approve");
   const [chk, setChk] = useState<BatchWritebackCheck | null>(null);
+  // A 409 from the send is a refusal with its own sentence (open documents found after approval); anything else is a toast.
+  const [refused, setRefused] = useState<unknown>(null);
+  const send = async () => {
+    setRefused(null);
+    try { await sendBatchWriteback(b.id); } catch (e) {
+      if (isRefusal(e)) setRefused(e); else await run(() => Promise.reject(e), () => "");
+      return;
+    }
+    await run(async () => undefined, () => t("The send has started."));
+  };
   return (
     <Card title={`${b.label} ${b.name}`} sub={t("{n} records", { n: whole(b.records) })}>
       {!live ? <p className="mx-muted">{t("Live write-back is off. The batch goes out as an export for the SAP load.")}</p> : null}
       <div className="mx-row">
         <Button variant="secondary" onClick={() => void run(() => checkBatchWriteback(b.id), (x) => t("Check done, {n} records can be sent.", { n: whole(x.bapi) })).then((x) => setChk(x))}>{t("Check with SAP")}</Button>
-        <Button variant="primary" title={!ok ? t("Your role cannot send a batch.") : !live ? t("Live write-back is off.") : b.status !== "approved" ? t("Approve the batch first.") : t("Write the batch to SAP.")} disabled={!live || b.status !== "approved" || !ok} onClick={() => void run(() => sendBatchWriteback(b.id), () => t("The send has started."))}>{t("Send to SAP")}</Button>
+        <Button variant="primary" title={!ok ? t("Your role cannot send a batch.") : !live ? t("Live write-back is off.") : b.status !== "approved" ? t("Approve the batch first.") : t("Write the batch to SAP.")} disabled={!live || b.status !== "approved" || !ok} onClick={() => void send()}>{t("Send to SAP")}</Button>
       </div>
+      {refused ? <SendRefusal error={refused} batchId={b.id} fallback={t("The send was refused.")} /> : null}
       {chk ? (
         <DataTable label={t("Fields in this batch")} rows={chk.fields} rowKey={(f) => `${f.record_key}-${f.field}`} height={240}
           columns={[

@@ -9,6 +9,7 @@ import { useCan } from "@/lib/permissions";
 import { Button, Card, DataTable, DqsTriple, EmptyState, ErrorState, Field, FieldChip, Input, PageHeader, Select, Sheet, Skeleton, StatTile, Tabs, TrendArea, useAletheiaScope, useToast, ExportMenu } from "@/ui/kit";
 import { Gate, humanize, pct, useHref, when, useBack } from "./common";
 import { PairKeys } from "./PairKeys";
+import { BehaviourPairs } from "./BehaviourPairs";
 import { invalidateLoad, useDiffs, usePairLatest, usePairTrend } from "./hooks";
 import { useCrumbs } from "@/ui/screens/flow";
 
@@ -177,6 +178,7 @@ export function Pair({ id }: { id: string }) {
                     ]}
                   />
                 ) : <EmptyState heading={t("No configuration comparison")} body={cmp?.config?.reason} />}
+                <BehaviourPairs systemId={pair?.source.id ?? ""} />
               </div>
             ) : null}
           </Card>

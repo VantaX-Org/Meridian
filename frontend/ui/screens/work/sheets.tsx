@@ -13,6 +13,7 @@ import type { SheetDef } from "@/ui/kit/SheetHost";
 import { Button, Confirm, DataTable, EmptyState, Field, FieldChip, Input, Skeleton, StatTile } from "@/ui/kit";
 import { BatchDetail } from "./Approvals";
 import { RecordDetail } from "./RecordDetail";
+import { OpenDocuments } from "./OpenDocuments";
 import { DecisionReviewSheet } from "./DecisionReviewSheet";
 import type { Review } from "@/lib/api/v2/ledger";
 import { day, useDo } from "./shared";
@@ -118,6 +119,11 @@ function WhatIf() {
       ) : null}
     </>
   );
+}
+
+/** The open documents of one record, with the line that says when SAP was read. */
+export function OpenDocumentsSheet({ arg }: { arg: { systemId: string; module: string; recordKey: string } }) {
+  return <OpenDocuments source={{ kind: "record", ...arg }} />;
 }
 
 export const workSheets: Record<string, SheetDef> = {
