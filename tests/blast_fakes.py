@@ -71,13 +71,15 @@ LAST_VIEWS: dict[str, str] = {}
 
 
 def evidence_con(system_type: str, rows: dict[str, list[dict]]) -> tuple[duckdb.DuckDBPyConnection, dict[str, str]]:
-    """A DuckDB connection with one table per SAP table (all VARCHAR, missing fields blank) and its view map."""
+    """A DuckDB connection with one table per SAP table (all VARCHAR, columns named ``TABLE.FIELD`` as stored, missing
+    fields blank) and its view map."""
     con = duckdb.connect()
     views: dict[str, str] = {}
     for table, cols in columns_of(system_type).items():
         data = rows.get(table, [])
         allc = sorted(cols | {k for r in data for k in r})
-        con.execute(f'CREATE TABLE "v_{table}" ({", ".join(f""""{c}" VARCHAR""" for c in allc)})')
+        # stored as production holds an evidence table: columns named TABLE.FIELD
+        con.execute(f'CREATE TABLE "v_{table}" ({", ".join(f""""{table}.{c}" VARCHAR""" for c in allc)})')
         for r in data:
             con.execute(f'INSERT INTO "v_{table}" VALUES ({", ".join("?" for _ in allc)})', [r.get(c, "") for c in allc])
         views[table] = f"v_{table}"

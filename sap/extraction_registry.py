@@ -58,7 +58,9 @@ class ExtractionTarget:
 # Text and classification filters (tenant settings extract.text_languages, extract.class_types; W6 spec 7.3)
 # ---------------------------------------------------------------------------
 
-DEFAULT_TEXT_LANGUAGES = ["EN"]  # what the registry has always read for MAKT
+# SAP stores the language key (SPRAS) as one internal character and RFC_READ_TABLE compares the stored value:
+# English is 'E'. The ISO form 'EN' matches no row.
+DEFAULT_TEXT_LANGUAGES = ["E"]
 DEFAULT_CLASS_TYPES = ["001"]
 MAX_CODES = 10
 _CODE = {"language": re.compile(r"^[A-Za-z0-9]{1,2}$"), "class type": re.compile(r"^[A-Za-z0-9]{3}$")}
@@ -415,7 +417,7 @@ ECC_EXTRACTIONS: dict[str, list[ExtractionTarget]] = {
         ExtractionTarget(
             source="SKAT",
             fields=["SAKNR", "KTOPL", "SPRAS", "TXT20", "TXT50"],
-            filter="SPRAS = 'EN'",
+            filter="SPRAS = 'E'",
             description="GL account descriptions (English)",
         ),
         ExtractionTarget(

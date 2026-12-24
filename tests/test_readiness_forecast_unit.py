@@ -142,22 +142,11 @@ def test_the_certificate_pdf_context_carries_the_signature():
 # ── organisational units and the process row, with the snapshot and the database faked ───────────────────────
 
 def _fake_snapshot(monkeypatch, tables: dict, tmp_path):
-    import pyarrow as pa
-
-    from api.config import settings
-    from api.services import columnar
-
-    monkeypatch.setattr(settings, "duckdb_temp_dir", str(tmp_path / "duck"))
+    """Sealed tables as production holds them (``TABLE.FIELD`` columns), read by the real ``columnar.table_view``."""
+    from tests.snapshot_support import sealed
 
     monkeypatch.setattr(rf, "_run_and_records", lambda *_a: ("run-1", 1000))
-
-    def view(con, _s, _t, _v, table, *, kind="table", columns=None, view=None):
-        if table not in tables:
-            raise LookupError(table)
-        con.register(view, pa.table(tables[table]))
-        return view
-
-    monkeypatch.setattr(columnar, "table_view", view)
+    sealed(monkeypatch, tmp_path, tables)
 
 
 def test_a_material_with_two_plants_is_under_both_and_one_without_is_client_level(monkeypatch, tmp_path):
