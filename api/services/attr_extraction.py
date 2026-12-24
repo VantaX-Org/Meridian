@@ -404,15 +404,23 @@ def _build_sql_views(con, module: str, langs: list[str], classes: list[str], upl
                        GROUP BY c.CLINT, e.ATINN)
         SELECT h.CLINT, h.ATINN FROM held h JOIN size s USING (CLINT)
          WHERE h.k >= {EXPECT_MIN_OBJECTS} AND h.k >= {EXPECT_MIN_SHARE} * s.n""")
-    parts = [f"SELECT TRIM(MATNR) AS object_key, SPRAS AS language, 'MAKT.MAKTX' AS source, MAKTX AS text FROM attr_makt "
-             f"WHERE SPRAS IN ({ll}) AND TRIM(COALESCE(MAKTX, '')) <> ''"]
+    # MARA and MAKT are optional: a version may not hold them, or may hold MARA without a configured field.
+    parts = []
+    if _columns(con, "attr_makt"):
+        parts.append(f"SELECT TRIM(MATNR) AS object_key, SPRAS AS language, 'MAKT.MAKTX' AS source, MAKTX AS text FROM attr_makt "
+                     f"WHERE SPRAS IN ({ll}) AND TRIM(COALESCE(MAKTX, '')) <> ''")
+    mara = _columns(con, "attr_mara")
     for s in sources(module):
         if s["kind"] == "field" and s["table"] == "MARA":
             for f in s["fields"]:
-                parts.append(f"SELECT TRIM(MATNR), NULL, 'MARA.{f}', {f} FROM attr_mara WHERE TRIM(COALESCE({f}, '')) <> ''")
+                if f in mara:
+                    parts.append(f"SELECT TRIM(MATNR), NULL, 'MARA.{f}', {f} FROM attr_mara WHERE TRIM(COALESCE({f}, '')) <> ''")
     if upload_view:
         parts.append(f"SELECT TRIM(OBJECT_KEY), LANGUAGE, 'UPLOAD.' || COALESCE(TEXT_ID, ''), TEXT FROM {upload_view} "
                      f"WHERE TRIM(COALESCE(TEXT, '')) <> ''")
+    if not parts:
+        parts.append("SELECT CAST(NULL AS VARCHAR) AS object_key, CAST(NULL AS VARCHAR) AS language, "
+                     "CAST(NULL AS VARCHAR) AS source, CAST(NULL AS VARCHAR) AS text WHERE FALSE")
     con.execute("CREATE OR REPLACE TEMP VIEW attr_texts AS " + " UNION ALL ".join(parts))
 
 
@@ -734,6 +742,13 @@ def _artefact_row(obj: str, t: dict, m: dict) -> dict:
             "confidence": round(m["conf"], 4), "outcome": m["outcome"], "existing_value": m.get("existing_value")}
 
 
+def _columns(con, view: str) -> set[str]:
+    """Columns of a registered view; empty when the version does not hold the table."""
+    if not con.execute("SELECT 1 FROM duckdb_views() WHERE view_name = ?", [view]).fetchone():
+        return set()
+    return {r[0] for r in con.execute(f"DESCRIBE {view}").fetchall()}
+
+
 def _pairs(con, tgts: list[dict]) -> None:
     """(object, target, stored value, record unit) for every expected characteristic of an object's classes and every
     structured field."""
@@ -742,14 +757,15 @@ def _pairs(con, tgts: list[dict]) -> None:
                  FROM attr_cls_obj c JOIN attr_expected e ON e.CLINT = c.CLINT
                  LEFT JOIN attr_exist x ON x.raw = c.raw AND x.ATINN = e.ATINN
                 GROUP BY c.object_key, e.ATINN"""]
+    mara = _columns(con, "attr_mara")
     for t in tgts:
-        if t["kind"] != "field":
+        if t["kind"] != "field" or t["field"] not in mara:
             continue
         f = t["field"]
         num = t["format"] in ("QUAN", "DEC", "CURR", "FLTP")
         ex = (f"CASE WHEN COALESCE(TRY_CAST({f} AS DOUBLE), 0) = 0 THEN NULL ELSE CAST(CAST({f} AS DOUBLE) AS VARCHAR) END"
               if num else f"NULLIF(TRIM(COALESCE({f}, '')), '')")
-        un = f"NULLIF(TRIM({t['unit_field']}), '')" if t.get("unit_field") else "NULL"
+        un = f"NULLIF(TRIM({t['unit_field']}), '')" if t.get("unit_field") in mara else "NULL"
         parts.append(f"SELECT TRIM(MATNR), '{t['id']}', {ex}, {un} FROM attr_mara")
     con.execute("CREATE OR REPLACE TEMP TABLE attr_pairs AS " + " UNION ALL ".join(parts))
 

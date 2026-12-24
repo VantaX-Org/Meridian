@@ -75,3 +75,17 @@ def test_a_whole_run_writes_the_artefact_from_qualified_tables(store, monkeypatc
         colour = [r for r in rows if r["target"] == "0000000100"]
         assert len(colour) == 101 and {r["value"] for r in colour} == {"RED"} and {r["language"] for r in colour} == {"E"}
         assert s.execute(text("SELECT status FROM attr_extraction_runs WHERE id = CAST(:r AS uuid)"), {"r": rid}).scalar() == "done"
+
+
+def test_a_version_without_mara_still_builds_texts(monkeypatch, tmp_path):
+    """Production version 174c7c7b held no MARA: the MARA field sources drop out, MAKT texts remain."""
+    t = attr_support.tables(cabn_flags=False)
+    t.pop("MARA")
+    sealed(monkeypatch, tmp_path, t)
+    monkeypatch.setattr(settings, "attr_model", "off")
+    monkeypatch.setattr(svc, "_languages", lambda s, t: ["E"])
+    monkeypatch.setattr(svc, "_class_types", lambda s=None, t=None: ["001"])
+    with columnar.connect() as con:
+        svc._pairs(con, svc.targets(con, None, "t", "v", MOD))
+        assert con.execute("SELECT count(*) FROM attr_texts WHERE source LIKE 'MARA.%'").fetchone() == (0,)
+        assert con.execute("SELECT count(*) FROM attr_texts WHERE source = 'MAKT.MAKTX'").fetchone()[0] > 0
