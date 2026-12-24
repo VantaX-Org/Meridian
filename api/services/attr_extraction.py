@@ -328,9 +328,29 @@ def _same_num(stored: str, num: float | None) -> bool:
 # ── DuckDB pipeline ──────────────────────────────────────────────────────────
 
 
-def _class_types() -> list[str]:
+def extract_settings(session, tenant_id: str) -> dict[str, list[str] | None]:
+    """The tenant's ``extract.text_languages`` and ``extract.class_types`` (None where not set), checked again on the way
+    out: a stored value that no longer passes the check is treated as not set."""
+    from sap.extraction_registry import clean_codes
+
+    out: dict[str, list[str] | None] = {"text_languages": None, "class_types": None}
+    for name, kind in (("text_languages", "language"), ("class_types", "class type")):
+        row = session.execute(text("SELECT value FROM tenant_settings WHERE tenant_id = CAST(:t AS uuid) AND key = :k"),
+                              {"t": tenant_id, "k": f"extract.{name}"}).fetchone()
+        try:
+            out[name] = clean_codes(json.loads(row[0]) if row and isinstance(row[0], str) else (row[0] if row else None), kind) if row else None
+        except ValueError:
+            out[name] = None
+    return out
+
+
+def _class_types(session=None, tenant_id: str | None = None) -> list[str]:
+    """The tenant's class types when it set them, else ``MERIDIAN_ATTR_CLASS_TYPES``."""
     from api.config import settings
 
+    if session is not None and tenant_id:
+        if mine := extract_settings(session, tenant_id)["class_types"]:
+            return mine
     return [x.strip() for x in settings.attr_class_types.split(",") if x.strip()] or ["001"]
 
 
@@ -339,12 +359,13 @@ def _q(v: str) -> str:
 
 
 def _languages(session, tenant_id: str) -> list[str]:
+    """``attr.languages``, else the tenant's ``extract.text_languages``, else English (``E``)."""
     row = session.execute(text("SELECT value FROM tenant_settings WHERE tenant_id = CAST(:t AS uuid) AND key = 'attr.languages'"),
                           {"t": tenant_id}).fetchone()
     raw = row[0] if row else None
     raw = raw if isinstance(raw, str) else (json.dumps(raw) if raw is not None else "")
     langs = [x.strip().strip('"[]') for x in raw.split(",") if x.strip().strip('"[]')]
-    return langs or ["E"]
+    return langs or extract_settings(session, tenant_id)["text_languages"] or ["E"]
 
 
 def _register(con, session, tenant_id: str, version_id: str, module: str) -> dict[str, str]:
@@ -399,7 +420,7 @@ def targets(con, session, tenant_id: str, version_id: str, module: str) -> list[
     """Characteristics that objects of a class usually hold (at least 5% of the class and at least 20 objects), with
     their allowed values, plus the structured fields of ``sap/attr_targets.yaml``."""
     _register(con, session, tenant_id, version_id, module)
-    _build_sql_views(con, module, _languages(session, tenant_id), _class_types(), None)
+    _build_sql_views(con, module, _languages(session, tenant_id), _class_types(session, tenant_id), None)
     rows = con.execute("""
         SELECT c.ATINN, c.ATNAM, c.ATFOR, c.ANZST, c.ANZDZ, c.MSEHI, c.ATEIN, c.ATSON, c.ATINT
           FROM attr_cabn c WHERE c.ATINN IN (SELECT ATINN FROM attr_expected)""").fetchall()
@@ -426,7 +447,7 @@ def targets(con, session, tenant_id: str, version_id: str, module: str) -> list[
 def mine_lexicon(con, session, tenant_id: str, version_id: str, module: str) -> int:
     """Token to value pairs from objects that already hold a value: at least 20 objects and 95% agreement."""
     _register(con, session, tenant_id, version_id, module)
-    _build_sql_views(con, module, _languages(session, tenant_id), _class_types(), None)
+    _build_sql_views(con, module, _languages(session, tenant_id), _class_types(session, tenant_id), None)
     rows = con.execute("""
         WITH tok AS (SELECT DISTINCT object_key, UNNEST(regexp_extract_all(UPPER(text), '[A-Z0-9][A-Z0-9./-]*')) AS token
                        FROM attr_texts),
@@ -587,7 +608,7 @@ def run(session, tenant_id: str, run_id: str) -> dict:
             mine_lexicon(con, session, tenant_id, version_id, module)
             session.commit()
             up = _upload_views(con, session, tenant_id, module)
-            _build_sql_views(con, module, _languages(session, tenant_id), _class_types(), up)
+            _build_sql_views(con, module, _languages(session, tenant_id), _class_types(session, tenant_id), up)
             idx = _index(tgts)
             lex: dict[str, list] = {}
             for tg, tok, val, conf in session.execute(text(
@@ -846,7 +867,7 @@ def _stamp(conf: float | None) -> str:
     return "high" if (conf or 0) >= 0.9 else "medium" if (conf or 0) >= 0.7 else "low"
 
 
-def remediation_item(module: str, r: dict, value: str, *, method_label: str | None = None) -> dict:
+def remediation_item(module: str, r: dict, value: str, *, method_label: str | None = None, klart: str | None = None) -> dict:
     """The remediation item for one extraction. A characteristic is keyed like its AUSP row (object, characteristic
     internal number, class type) and writes ATWRT, or ATFLV for a number; a field is ``TABLE.FIELD`` of the object."""
     span = f' from "{r["span_text"]}"' if r.get("span_text") else ""
@@ -857,7 +878,7 @@ def remediation_item(module: str, r: dict, value: str, *, method_label: str | No
     else:
         num = str(value).replace(".", "", 1).replace("-", "", 1).isdigit() and r.get("unit") is not None
         table, fld = "AUSP", "ATFLV" if num else "ATWRT"
-        key = f"OBJEK={r['object_key']}|ATINN={r['target']}|KLART={_class_types()[0]}"
+        key = f"OBJEK={r['object_key']}|ATINN={r['target']}|KLART={klart or _class_types()[0]}"
         field, check = f"AUSP.{fld}", f"ATTR:{r['target']}"
     return {"issue_id": None, "scope": "attribute_extraction", "module": module, "check_id": check, "record_key": key,
             "grain": table, "field": field, "current_value": r.get("existing_value"), "proposed_value": value,
@@ -906,6 +927,7 @@ def decide(session, tenant_id: str, ids: list[str], action: str, corrected: dict
         {"t": tenant_id, "ids": ids}).mappings().all()}
     skipped: list[dict] = []
     items: list = []
+    klart = _class_types(session, tenant_id)[0]
     done: list[tuple[dict, str | None]] = []
     seen: set[tuple] = set()
     for i in ids:
@@ -928,7 +950,8 @@ def decide(session, tenant_id: str, ids: list[str], action: str, corrected: dict
             seen.add((r["run_id"], r["object_key"], r["target"]))
             value = str((corrected or {})["value"]).strip() if action == "correct" else r["value"]
             done.append((r, value))
-            items.append(remediation_item(r["module"], {**r, "unit": (corrected or {}).get("unit", r["unit"]) if action == "correct" else r["unit"]}, value))
+            items.append(remediation_item(r["module"], {**r, "unit": (corrected or {}).get("unit", r["unit"]) if action == "correct" else r["unit"]}, value,
+                                         klart=klart))
     batch_id = None
     if items:
         b = remediation.store_batch(session, tenant_id, "Attribute extraction", json.dumps({"source": "attribute_extraction"}),
@@ -943,7 +966,7 @@ def decide(session, tenant_id: str, ids: list[str], action: str, corrected: dict
                                 WHERE id = CAST(:id AS uuid)"""),
                         {"s": status, "cv": value if action == "correct" else None, "u": getattr(actor, "id", None),
                          "l": getattr(actor, "label", None), "id": str(r["id"]), "b": batch_id,
-                         "ck": f"ATTR:{r['target']}", "rk": _record_key(r)})
+                         "ck": f"ATTR:{r['target']}", "rk": _record_key(r, klart)})
         if action != "reject":
             session.execute(text("""UPDATE attr_extractions SET status = 'superseded' WHERE tenant_id = CAST(:t AS uuid)
                                     AND run_id = CAST(:run AS uuid) AND key_hash = :kh AND target = :tg AND status = 'open'"""),
@@ -953,9 +976,9 @@ def decide(session, tenant_id: str, ids: list[str], action: str, corrected: dict
     return {"updated": len(done), "skipped": skipped, "batch_id": batch_id}
 
 
-def _record_key(r: dict) -> str:
+def _record_key(r: dict, klart: str | None = None) -> str:
     return (f"MATNR={r['object_key']}" if r["target_kind"] == "field"
-            else f"OBJEK={r['object_key']}|ATINN={r['target']}|KLART={_class_types()[0]}")
+            else f"OBJEK={r['object_key']}|ATINN={r['target']}|KLART={klart or _class_types()[0]}")
 
 
 def _learn(session, tenant_id: str, r: dict, value: str) -> None:
@@ -995,12 +1018,68 @@ def accept_bulk(session, tenant_id: str, run_id: str, target: str, method: str, 
     if tbl.num_rows > BULK_MAX:
         return {"accepted": 0, "batch_id": None, "error": "too_many", "count": tbl.num_rows}
     rows = tbl.to_pylist()
-    items = [remediation_item(module, {**r, "run_id": run_id}, r["value"]) for r in rows]
+    for lo in range(0, len(rows), 1000):  # a value already decided (or superseded) is not accepted again
+        chunk = rows[lo:lo + 1000]
+        done = {(o, tg) for o, tg in session.execute(text("""
+            SELECT DISTINCT x->>'object_key', x->>'target'
+              FROM jsonb_array_elements(CAST(:rows AS jsonb)) x
+              JOIN attr_extractions e ON e.tenant_id = CAST(:t AS uuid) AND e.run_id = CAST(:r AS uuid)
+               AND e.key_hash = ledger_key_hash(CAST(:t AS uuid), :m, x->>'object_key') AND e.target = x->>'target'
+               AND e.status <> 'open'"""), {"rows": json.dumps([{"object_key": r["object_key"], "target": r["target"]} for r in chunk]),
+                                            "t": tenant_id, "r": run_id, "m": module}).fetchall()}
+        for r in chunk:
+            r["_skip"] = (r["object_key"], r["target"]) in done
+    rows = [r for r in rows if not r.pop("_skip")]
+    klart = _class_types(session, tenant_id)[0]
+    items = [remediation_item(module, {**r, "run_id": run_id}, r["value"], klart=klart) for r in rows]
     if not items:
-        return {"accepted": 0, "batch_id": None}
+        return {"accepted": 0, "decided": 0, "batch_id": None}
     b = remediation.store_batch(session, tenant_id, f"Attribute extraction, {target}", json.dumps({"source": "attribute_extraction"}),
                                 items, getattr(actor, "id", None), getattr(actor, "label", None))
-    return {"accepted": len(items), "batch_id": b["id"]}
+    decided = 0
+    for lo in range(0, len(rows), 1000):
+        decided += _decide_bulk(session, tenant_id, run_id, module, b["id"], rows[lo:lo + 1000], items[lo:lo + 1000], actor)
+    return {"accepted": len(items), "decided": decided, "batch_id": b["id"]}
+
+
+def _decide_bulk(session, tenant_id: str, run_id: str, module: str, batch_id: str, rows: list[dict], items: list[dict],
+                 actor) -> int:
+    """Decision rows for one chunk of a bulk accept, as ``decide`` writes them for one: an open row of the same value is
+    accepted, a value that exists only in the artefact is inserted accepted, and the other open proposals for the same
+    object and target become superseded. Linked to the remediation item the batch created for the value."""
+    payload = json.dumps([{**{k: r.get(k) for k in ("object_key", "target_kind", "target", "target_name", "value", "unit", "source",
+                                                      "language", "span_start", "span_end", "span_text", "method", "confidence",
+                                                      "existing_value")},
+                           "ck": it["check_id"], "rk": it["record_key"]} for r, it in zip(rows, items)])
+    p = {"t": tenant_id, "r": run_id, "m": module, "b": batch_id, "rows": payload, "u": getattr(actor, "id", None),
+         "l": getattr(actor, "label", None)}
+    item = ("(SELECT id FROM remediation_items i WHERE i.batch_id = CAST(:b AS uuid) AND i.check_id = x->>'ck' "
+            "AND i.record_key = x->>'rk' LIMIT 1)")
+    n = session.execute(text(f"""
+        UPDATE attr_extractions e SET status = 'accepted', decided_by = CAST(:u AS uuid), decided_by_label = :l,
+               decided_at = now(), item_id = {item}
+          FROM jsonb_array_elements(CAST(:rows AS jsonb)) x
+         WHERE e.tenant_id = CAST(:t AS uuid) AND e.run_id = CAST(:r AS uuid) AND e.status = 'open'
+           AND e.key_hash = ledger_key_hash(CAST(:t AS uuid), :m, x->>'object_key') AND e.target = x->>'target'
+           AND e.method = x->>'method' AND e.value IS NOT DISTINCT FROM x->>'value'"""), p).rowcount
+    n += session.execute(text(f"""
+        INSERT INTO attr_extractions (tenant_id, run_id, module, object_key, key_hash, target_kind, target, target_name, value,
+               unit, source, language, span_start, span_end, span_text, method, confidence, outcome, existing_value, status,
+               decided_by, decided_by_label, decided_at, item_id)
+        SELECT CAST(:t AS uuid), CAST(:r AS uuid), :m, x->>'object_key', ledger_key_hash(CAST(:t AS uuid), :m, x->>'object_key'),
+               x->>'target_kind', x->>'target', x->>'target_name', x->>'value', x->>'unit', x->>'source', x->>'language',
+               (x->>'span_start')::int, (x->>'span_end')::int, x->>'span_text', x->>'method', (x->>'confidence')::numeric,
+               'review', x->>'existing_value', 'accepted', CAST(:u AS uuid), :l, now(), {item}
+          FROM jsonb_array_elements(CAST(:rows AS jsonb)) x
+         WHERE NOT EXISTS (SELECT 1 FROM attr_extractions e WHERE e.tenant_id = CAST(:t AS uuid) AND e.run_id = CAST(:r AS uuid)
+               AND e.key_hash = ledger_key_hash(CAST(:t AS uuid), :m, x->>'object_key') AND e.target = x->>'target'
+               AND e.method = x->>'method' AND e.value IS NOT DISTINCT FROM x->>'value')"""), p).rowcount
+    session.execute(text("""
+        UPDATE attr_extractions e SET status = 'superseded'
+          FROM jsonb_array_elements(CAST(:rows AS jsonb)) x
+         WHERE e.tenant_id = CAST(:t AS uuid) AND e.run_id = CAST(:r AS uuid) AND e.status = 'open'
+           AND e.key_hash = ledger_key_hash(CAST(:t AS uuid), :m, x->>'object_key') AND e.target = x->>'target'"""), p)
+    return n
 
 
 def export(session, tenant_id: str, run_id: str) -> bytes:
@@ -1009,16 +1088,70 @@ def export(session, tenant_id: str, run_id: str) -> bytes:
                                    FROM attr_extractions WHERE tenant_id = CAST(:t AS uuid) AND run_id = CAST(:r AS uuid)
                                    AND target_kind = 'characteristic' AND status IN ('accepted','corrected')
                                    ORDER BY object_key, target"""), {"t": tenant_id, "r": run_id}).fetchall()
+    klart = _class_types(session, tenant_id)[0]
     out = io.StringIO()
     w = csv.writer(out)
     w.writerow(["OBJECT_KEY", "KLART", "ATINN", "ATNAM", "VALUE", "UNIT", "DECIDED_BY"])
     for ok, tg, nm, v, un, by in rows:
-        w.writerow([ok, _class_types()[0], tg, nm, v, un or "", by or ""])
+        w.writerow([ok, klart, tg, nm, v, un or "", by or ""])
     return out.getvalue().encode("utf-8")
 
 
+def _object_keys(record_keys: list[str]) -> set[str]:
+    """The object keys an erasure names: a key as given, and the ``MATNR`` or ``OBJEK`` value of a ``FIELD=value|...`` key."""
+    out = set(record_keys)
+    for k in record_keys:
+        for part in k.split("|"):
+            f, _, v = part.partition("=")
+            if v and f.strip().upper() in ("MATNR", "OBJEK"):
+                out.add(v.strip())
+    return out
+
+
+def _erase_artefacts(session, tenant_id: str, keys: set[str]) -> int:
+    """Rewrite each run artefact of the tenant that holds one of ``keys`` without those rows, replace the object, and update
+    the run's sha256 and counts. A storage or Parquet failure propagates: the erasure fails, it is never reported done.
+    A gate review that sampled the old file keeps its answers; its ``artefact_sha256`` no longer matches the run's.
+
+    ponytail: each artefact is read whole (up to BULK_MAX-scale rows); stream by row group if a run outgrows memory."""
+    import pyarrow as pa
+    import pyarrow.compute as pc
+    import pyarrow.parquet as pq
+
+    from api.config import settings
+    from api.services import storage
+
+    n = 0
+    for run_id, key in session.execute(text(
+            "SELECT id::text, object_key FROM attr_extraction_runs WHERE tenant_id = CAST(:t AS uuid) "
+            "AND object_key IS NOT NULL AND status = 'done'"), {"t": tenant_id}).fetchall():
+        tbl = pq.read_table(io.BytesIO(storage.download_file(settings.minio_bucket_uploads, key)))
+        hit = pc.is_in(tbl["object_key"], value_set=pa.array(sorted(keys), type=pa.string()))
+        removed = int(pc.sum(hit.cast(pa.int64())).as_py() or 0)
+        if not removed:
+            continue
+        kept = tbl.filter(pc.invert(hit))
+        buf = io.BytesIO()
+        pq.write_table(kept, buf)
+        data = buf.getvalue()
+        storage.upload_file(settings.minio_bucket_uploads, key, data, "application/octet-stream", suppress=False)
+        by_method: dict[str, int] = {}
+        for m in kept["method"].to_pylist():
+            by_method[m] = by_method.get(m, 0) + 1
+        outcomes = {o: 0 for o in ("proposed", "review", "conflict", "ambiguous", "unit_unknown")}
+        for o in kept["outcome"].to_pylist():
+            outcomes[o if o in outcomes else "review"] += 1
+        session.execute(text("""UPDATE attr_extraction_runs SET sha256 = :s,
+                                counts = counts || CAST(:c AS jsonb) WHERE id = CAST(:r AS uuid)"""),
+                        {"s": hashlib.sha256(data).hexdigest(), "r": run_id,
+                         "c": json.dumps({**outcomes, "by_method": by_method, "artefact_rows": kept.num_rows})})
+        n += removed
+    return n
+
+
 def erase_subject(session, tenant_id: str, record_keys: list[str]) -> int:
-    """Null the keys and texts of rows about the subject's records (the keys are matched by keyed hash)."""
+    """Null the keys and texts of rows about the subject's records (the keys are matched by keyed hash), and remove the
+    subject's rows from every stored run artefact. Returns the number of review rows nulled."""
     mods = [m for (m,) in session.execute(text("SELECT DISTINCT module FROM attr_extractions WHERE tenant_id = CAST(:t AS uuid)"),
                                           {"t": tenant_id}).fetchall()]
     n = 0
@@ -1028,4 +1161,5 @@ def erase_subject(session, tenant_id: str, record_keys: list[str]) -> int:
                                          existing_value = NULL WHERE tenant_id = CAST(:t AS uuid) AND module = :m
                                          AND key_hash = ledger_key_hash(CAST(:t AS uuid), :m, :k)"""),
                                  {"t": tenant_id, "m": m, "k": k}).rowcount
+    _erase_artefacts(session, tenant_id, _object_keys(record_keys))
     return n

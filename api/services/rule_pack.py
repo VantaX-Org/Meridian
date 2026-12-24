@@ -578,7 +578,7 @@ def import_with(session, tenant_id: str, doc: dict, actor, *, sections: list[str
             from checks import layers as L
 
             if L.rule_org_field(entry_rule, get_dictionary("s4hana")) is None:
-                refused.append({"section": "entries", "key": key, "why": "The rule's table has no company code, plant or country field."})
+                refused.append({"section": "entries", "key": key, "why": "The rule's table has none of the six layer fields (company code, plant, country, valuation area, sales organisation, purchasing organisation)."})
                 count("entries", "skipped")
                 continue
             if key in conflicts and f"entries:{key}" not in taken:
@@ -739,7 +739,7 @@ def entry_save(session, tenant_id: str, actor, *, rule_id: str, layer_id: str, a
         raise PackError([f"Rule {rule_id} is not known."])
     field = L.rule_org_field(rule, get_dictionary("s4hana"))
     if field is None:
-        raise PackError(["This rule's table has no company code, plant or country field, so it can only be set globally."])
+        raise PackError(["This rule's table has none of the six layer fields (company code, plant, country, valuation area, sales organisation, purchasing organisation), so it can only be set globally."])
     if action == "severity" and severity not in SEVERITIES:
         raise PackError(["A severity entry needs a severity."])
     if action == "body":

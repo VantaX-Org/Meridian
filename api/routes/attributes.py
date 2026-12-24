@@ -8,6 +8,8 @@ POST /api/v1/attributes/items/decide                   accept | correct | reject
 POST /api/v1/attributes/runs/{id}/accept-bulk          through the precision gate (409 sample_review_required)
 GET  /api/v1/attributes/objects/{module}/{object_key}  one object's proposals
 GET  /api/v1/attributes/runs/{id}/export               classification load file (CSV), audited
+GET  /api/v1/attributes/extract-settings               language and class type of the text extract (view)
+PUT  /api/v1/attributes/extract-settings               set them (manage_settings), audited; not behind the attribute switch
 GET  /api/v1/attributes/lexicon, PUT /lexicon/{id}     steward switch of a lexicon entry
 POST /api/v1/attributes/sources                        register an uploaded text file for a module
 
@@ -32,6 +34,7 @@ from api.middleware.licence import licensed_module
 from api.routes.record_issues import _rls
 from api.services import attr_extraction as svc
 from api.services import jobs
+from api.services.tenant_settings import put_setting
 from api.services.object_access import require_object, require_writable
 from api.services.rbac import current_user_id, current_user_label, require_permission, scope_from_path, write_audit
 
@@ -76,7 +79,20 @@ class DecideOut(BaseModel):
 
 class BulkOut(BaseModel):
     accepted: int
+    decided: int = 0
     batch_id: Optional[str] = None
+
+
+class ExtractSettingsIn(BaseModel):
+    """None resets that setting to its default; a list replaces it (checked in sap.extraction_registry.clean_codes)."""
+    text_languages: Optional[list[str]] = Field(None, max_length=10)
+    class_types: Optional[list[str]] = Field(None, max_length=10)
+
+
+class ExtractSettingsOut(BaseModel):
+    text_languages: list[str]
+    class_types: list[str]
+    defaults: dict[str, list[str]]
 
 
 class LexiconSetOut(BaseModel):
@@ -245,7 +261,7 @@ async def accept_bulk(run_id: uuid.UUID, body: BulkIn, request: Request, db: Asy
         await db.rollback()
         return JSONResponse(status_code=413, content={"detail": out["error"], "count": out["count"]})
     await write_audit(db, tenant.id, request, "attribute_bulk_accepted", "attr_extraction_run", str(run_id), None,
-                      {"target": body.target, "method": body.method, "accepted": out["accepted"]})
+                      {"target": body.target, "method": body.method, "accepted": out["accepted"], "decided": out.get("decided", 0)})
     await db.commit()
     return out
 
@@ -313,3 +329,42 @@ async def add_source(body: SourceIn, request: Request, db: AsyncSession = Depend
     await write_audit(db, tenant.id, request, "attribute_source_added", "attr_source", str(sid), None, {"module": body.module})
     await db.commit()
     return {"id": str(sid), "module": body.module, "kind": "upload", "file_id": str(body.file_id), "label": body.label}
+
+
+def _extract_settings_out(mine: dict) -> dict:
+    from sap import extraction_registry as reg
+
+    return {"text_languages": mine["text_languages"] or reg.DEFAULT_TEXT_LANGUAGES,
+            "class_types": mine["class_types"] or reg.DEFAULT_CLASS_TYPES,
+            "defaults": {"text_languages": reg.DEFAULT_TEXT_LANGUAGES, "class_types": reg.DEFAULT_CLASS_TYPES}}
+
+
+@router.get("/attributes/extract-settings", response_model=ExtractSettingsOut)
+async def get_extract_settings(request: Request, db: AsyncSession = Depends(get_db), tenant: Tenant = Depends(get_tenant),
+                               _role: str = Depends(require_permission("view", scope=scope_from_path))):
+    await _rls(db, tenant)
+    return _extract_settings_out(await db.run_sync(lambda s: svc.extract_settings(s, str(tenant.id))))
+
+
+@router.put("/attributes/extract-settings", response_model=ExtractSettingsOut)
+async def put_extract_settings(body: ExtractSettingsIn, request: Request, db: AsyncSession = Depends(get_db),
+                               tenant: Tenant = Depends(get_tenant),
+                               _role: str = Depends(require_permission("manage_settings", scope=scope_from_path))):
+    from sap.extraction_registry import clean_codes
+
+    try:
+        new = {"extract.text_languages": clean_codes(body.text_languages, "language") if body.text_languages is not None else None,
+               "extract.class_types": clean_codes(body.class_types, "class type") if body.class_types is not None else None}
+    except ValueError as e:
+        raise HTTPException(status_code=422, detail=str(e))
+    await _rls(db, tenant)
+    for k, v in new.items():
+        if v is None:
+            await db.execute(text("DELETE FROM tenant_settings WHERE tenant_id = :t AND key = :k"), {"t": tenant.id, "k": k})
+        else:
+            await put_setting(db, tenant.id, k, v, current_user_id(request))
+    mine = await db.run_sync(lambda s: svc.extract_settings(s, str(tenant.id)))
+    await write_audit(db, tenant.id, request, "attributes.extract_settings", "tenant_settings", "extract", None,
+                      {k.split(".", 1)[1]: v for k, v in new.items()})
+    await db.commit()
+    return _extract_settings_out(mine)
