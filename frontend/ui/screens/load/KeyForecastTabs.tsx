@@ -53,6 +53,8 @@ export function SummaryTab({ runId, onRun }: { runId?: string; onRun: () => void
         </Card>
       ))}
       {cov?.tables_missing?.length ? <p className="mx-muted">{t("Not read: {tables}", { tables: [...new Set(cov.tables_missing.map((m) => m.table))].join(", ") })}</p> : null}
+      {cov?.fuzzy_not_scored ? <p className="mx-muted">{t("{n, plural, one {# clashing number was not scored for a likely match (over the limit)} other {# clashing numbers were not scored for a likely match (over the limit)}}", { n: whole(cov.fuzzy_not_scored) })}</p> : null}
+      {cov?.fuzzy_unavailable ? <p className="mx-muted">{t("{n, plural, one {# clashing number could not be scored: no match rules are active for its object} other {# clashing numbers could not be scored: no match rules are active for their object}}", { n: whole(cov.fuzzy_unavailable) })}</p> : null}
       {cov?.ranges_unresolved?.length ? <p className="mx-muted">{t("Number ranges not resolved for {groups}", { groups: [...new Set(cov.ranges_unresolved.map((m) => `${m.object}:${m.group_value || "*"}`))].join(", ") })}</p> : null}
     </div>
   );

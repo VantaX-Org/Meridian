@@ -22,3 +22,10 @@ export function changeText(r: Review): string {
   if (r.changed_by) return t("Changed by {user} on {date}", { user: r.changed_by, date });
   return t("Changed in SAP, no change document");
 }
+
+/** The sentence a source edit review gives about the field it judged: nothing when no field detail was read. */
+export function judgedFieldText(r: Pick<Review, "judged_field_changed">): string | null {
+  if (r.judged_field_changed === true) return t("The field this decision judged was changed.");
+  if (r.judged_field_changed === false) return t("The judged field was not changed.");
+  return null;
+}

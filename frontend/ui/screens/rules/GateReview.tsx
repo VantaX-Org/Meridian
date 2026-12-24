@@ -12,7 +12,7 @@ import { compactCount, pct } from "./format";
 import { gateTone, gateWord, modeSentence } from "./gateText";
 import { useGateMode, useGateReview } from "./gateQueries";
 
-const STRATA = (f: string) => (f === "BUKRS" ? t("company codes") : f === "WERKS" ? t("plants") : f);
+const STRATA = (f: string) => (f === "BUKRS" ? t("company codes") : f === "WERKS" ? t("plants") : f === "LAND1" ? t("countries") : f === "BWKEY" ? t("valuation areas") : f === "VKORG" ? t("sales organisations") : f === "EKORG" ? t("purchasing organisations") : f);
 const VERDICTS: { v: Verdict; label: () => string }[] = [
   { v: "correct", label: () => t("Right to flag") },
   { v: "wrong", label: () => t("Should not be flagged") },

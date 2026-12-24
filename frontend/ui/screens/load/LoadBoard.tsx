@@ -17,6 +17,7 @@ import { humanize, useHref, when } from "./common";
 import Link from "next/link";
 import { useLoadPlan, usePairLatest, usePairs, useRecords } from "./hooks";
 import "./loadboard.css";
+import { KeyMappingBlock } from "./KeyMappingBlock";
 
 const labels = () => ({ atRisk: t("At risk"), go: t("Go"), cap70: t("Cap at 70"), cap85: t("Cap at 85"), measured: (n: number) => t("Measured {n}", { n }) });
 
@@ -158,6 +159,7 @@ export function LoadBoard() {
               <p className="lb-note">{t("The load fixed {fixed} rules and broke {broke}.", { fixed, broke })}</p>
             </Card>
           )}
+          <KeyMappingBlock km={cmp?.key_mapping} />
           {sc?.migration_run_id ? <Failures runId={sc.migration_run_id} tables={tables} /> : null}
           <Card title={t("Reconciliation")} sub={cmp?.summary ? t("{n, plural, one {# record} other {# records}} in the target", { n: cmp.summary.in_target }) : undefined}
             action={<span className="lb-actions"><Button variant="secondary" href={href(`/load/compare/${pair.id}`)}>{t("Open missing records")}</Button><ExportMenu label={t("Export reconciliation")} disabled={!cmp} tip={cmp ? undefined : t("Run a comparison first.")} formats={[{ id: "xlsx", label: t("Excel workbook") }]} onExport={exportRecon} /></span>}>

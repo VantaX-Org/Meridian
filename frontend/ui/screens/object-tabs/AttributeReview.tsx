@@ -63,7 +63,7 @@ function Body({ module, runId }: { module: string; runId: string }) {
   });
   const bulk = useMutation({
     mutationFn: (a: { target: string; method: string }) => acceptBulk(runId, a.target, a.method),
-    onSuccess: (r) => { void refresh(); toast(t("{n} values accepted", { n: r.accepted }), "good"); },
+    onSuccess: (r) => { void refresh(); toast(r.decided === undefined ? t("{n} values accepted", { n: r.accepted }) : t("{n} values accepted, {m} decisions recorded", { n: r.accepted, m: r.decided }), "good"); },
     onError: (e) => { const r = reviewOf409(e); if (r) sheet.open("rule-gate-review", { id: r.id }); else toast(errorSentence(e, t("The values could not be accepted.")), "bad"); },
   });
   if (q.isLoading) return <Skeleton lines={5} label={t("Loading attributes")} />;

@@ -15,6 +15,7 @@ import { TemplateSheet } from "./screens/mdm/catalogue/TemplateSheet";
 import { GateReviewSheet } from "./screens/rules/GateReview";
 import { AttributeReviewSheet } from "./screens/object-tabs/AttributeReview";
 import { LayerEntrySheet } from "./screens/rules/RuleW5Cards";
+import { RebuildSheet, type RebuildArg } from "./screens/admin/RebuildSheet";
 import { OverrideSheet, RuleSheet2, ScenarioSheet } from "./screens/load/KeySheets";
 
 /** The sheets any screen can open with useSheet().open(id, arg). Add one entry per sheet; keep its body in the screen's own folder. */
@@ -49,6 +50,8 @@ export const SHEETS: Record<string, SheetDef> = {
   "rule-gate-review": { get label() { return t("Sample review"); }, render: (a) => createElement(GateReviewSheet, { arg: a as { id: string } }) },
   "attribute-review": { get label() { return t("Attributes found in text"); }, render: (a) => createElement(AttributeReviewSheet, { arg: a as { module: string; runId: string } }) },
   "rule-layer-edit": { get label() { return t("Rule layer"); }, render: (a) => createElement(LayerEntrySheet, { arg: a as Parameters<typeof LayerEntrySheet>[0]["arg"] }) },
+  // phase 2 wave 6
+  "report-rebuild": { get label() { return t("Rebuild and check"); }, render: (a) => createElement(RebuildSheet, { arg: a as RebuildArg }) },
   // batch 4
   ...workSheets,
 };

@@ -70,6 +70,8 @@ export interface Review {
   before_values: Record<string, string | null> | null;
   after_values: Record<string, string | null> | null;
   changed_fields: string[];
+  /** Source edits only: true when a field the rule reads was changed, false when only other fields were, null when no field detail was read. */
+  judged_field_changed?: boolean | null;
   /** Source edits only: whether the change came before or after the decision. */
   timing: "before_decision" | "after_decision" | "unknown" | null;
   match: "record" | "object" | null;
@@ -84,7 +86,7 @@ export interface Review {
 
 export interface ReviewList { items: Review[]; next: string | null; total: number }
 export interface ReviewSummary { open: { input_changed: number; source_edit: number }; mine: number; shadow: number; oldest_at: string | null }
-export interface ReviewQuery { kind?: ReviewKind; status?: ReviewStatus; module?: string; mine?: boolean; limit?: number; after?: string }
+export interface ReviewQuery { kind?: ReviewKind; status?: ReviewStatus; module?: string; mine?: boolean; judged?: boolean; limit?: number; after?: string }
 export type ReviewAction = "confirm" | "revise" | "dismiss";
 export interface ResolveResult { updated: number; skipped: { id: string; reason: string }[] }
 

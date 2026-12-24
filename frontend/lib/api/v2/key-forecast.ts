@@ -10,7 +10,7 @@ export type KeyObjectId = "material" | "customer" | "vendor" | "business_partner
 export type CollisionClass = "free" | "same_object" | "different_object" | "duplicate_of";
 export type RangeState = "fits_external" | "in_internal_issued" | "in_internal_ahead" | "outside_all" | "unchecked_by_config" | "unresolved";
 export type Strategy = "keep" | "offset" | "external_range" | "renumber_internal";
-export type Evidence = "golden_cluster" | "match_score" | "pair_constraint" | "identity_fields" | "none";
+export type Evidence = "golden_cluster" | "match_score" | "pair_constraint" | "identity_fields" | "fuzzy_score" | "none";
 export type OverrideAction = "map_to_existing" | "new_number" | "keep" | "exclude";
 export type Decision = "proposed" | "confirmed" | "rejected";
 export type ViolationCode = "two_sources_one_target" | "target_exists" | "key_too_long" | "target_in_internal_ahead" | "decision_missing" | "group_without_rule";
@@ -35,6 +35,10 @@ export interface Coverage {
   identity_fields_missing: { object: string; field: string; system_id: string }[];
   range_exhausted?: unknown[];
   nriv_not_read?: { system_id: string; object: string; range_object: string }[];
+  /** Clashing keys over the scoring cap, kept in their earlier class (Wave 6). */
+  fuzzy_not_scored?: number;
+  /** Clashing keys not scored because the object's domain has no active match rule (Wave 6). */
+  fuzzy_unavailable?: number;
 }
 export interface Run {
   id: string; scenario_id: string; status: "queued" | "running" | "done" | "failed"; inputs: unknown;
@@ -52,6 +56,8 @@ export interface Collision {
   source_system_id: string; source_key: string; group_value: string; class: CollisionClass; target_key: string | null; evidence: Evidence;
   fields_compared: number | null; fields_equal: number | null; range_state: RangeState; reached_in_months: number | null;
   strategy: Strategy | null; proposed_target_key: string | null; needs_decision: boolean; override: CollisionOverride | null;
+  /** The match score when the evidence is fuzzy_score, else null. Absent on an older API. */
+  score?: number | null;
 }
 export interface MappingRule { id: string; object: string; source_system_id: string; group_value: string; strategy: Strategy; params: Record<string, unknown>; basis: { records?: number; collisions?: number } | null; status: Decision; proposed_by_label: string | null; decided_by_label: string | null }
 export type CollisionOverride = Pick<Override, "id" | "action" | "target_key" | "origin" | "status" | "note">;

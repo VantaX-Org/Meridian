@@ -130,6 +130,9 @@ export interface ReportFile {
   created_at: string;
   /** The viewer made it, or is a reports admin. */
   can_delete: boolean;
+  /** The file can be rebuilt from its run and checked against the stored digest. Absent on an older API. */
+  rebuildable?: boolean;
+  sha256?: string | null;
 }
 
 export interface ReportFilePage {

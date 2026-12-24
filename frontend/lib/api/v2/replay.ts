@@ -73,6 +73,10 @@ export interface SourceGuardRun {
   tables_compared: number;
   tables_not_compared: string[];
   changedocs: boolean;
+  /** How much of the changed field detail the check read: none, partial (cut at the row cap) or full. Absent on an older API. */
+  field_detail?: "none" | "partial" | "full";
+  /** Reviews opened because the judged field itself was changed. */
+  flagged_judged?: number;
   created_at: string;
 }
 

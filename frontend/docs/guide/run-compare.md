@@ -46,6 +46,7 @@ A replay runs the rules again on the stored data of a run and proves whether the
 - **Differs from the original run** gives the counts: findings new and gone, records new and gone. **See differences** lists them; **Download** saves the findings, records or work list file.
 - **Not comparable** names why: the engine build changed, records were erased since, the run's rules predate tracking, or you chose today's rules.
 - A run whose data was purged cannot be replayed, and a run stored before digests were kept says so.
+- **Field detail.** The source check line says whether the changed fields were read in full, in part (the read stopped at its row limit) or not at all, and how many reviews were opened because the judged field itself changed.
 - **Stored data** on Extract shows when each pull was sealed, its digest, whether it still matches, any erasure on request, and, for a pull of changes only, how many signed-off records were edited in SAP since their decision.
 
 ## The numbers and where they come from

@@ -23,9 +23,9 @@ const seed = (): Review[] => [
   { id: "rv-2", kind: "input_changed", status: "open", module: "business_partner", check_id: "BP-ADDR-004", rule_message: "Region does not match the postal code", grain: "ADRC", record_key: "PARTNER=300017", decision: "waive", decided_at: ago(14), decided_by: "Pieter Naidoo",
     before_values: { "ADRC.REGION": "GP", "ADRC.POST_CODE1": "2000" }, after_values: { "ADRC.REGION": "WC", "ADRC.POST_CODE1": "2000" }, changed_fields: ["ADRC.REGION"], timing: null, match: null, changed_by: null, changed_tcode: null, changed_at: null, change_count: null, version_id: "b0600000-0000-4000-8000-000000000006", issue_id: "is-2", created_at: ago(1) },
   { id: "rv-3", kind: "source_edit", status: "open", module: "material_master", check_id: "MM-GRP-002", rule_message: "Material group is blank", grain: "MARA", record_key: "MATNR=100207", decision: "reject", decided_at: ago(6), decided_by: "Demo steward",
-    before_values: null, after_values: null, changed_fields: ["MARA.MATKL"], timing: "after_decision", match: "record", changed_by: "SAPUSER42", changed_tcode: "MM02", changed_at: ago(3), change_count: 2, version_id: "b0600000-0000-4000-8000-000000000006", issue_id: "is-3", created_at: ago(2) },
+    before_values: null, after_values: null, changed_fields: ["MARA.MATKL"], judged_field_changed: true, timing: "after_decision", match: "record", changed_by: "SAPUSER42", changed_tcode: "MM02", changed_at: ago(3), change_count: 2, version_id: "b0600000-0000-4000-8000-000000000006", issue_id: "is-3", created_at: ago(2) },
   { id: "rv-4", kind: "source_edit", status: "open", module: "material_master", check_id: "MM-BUOM-001", rule_message: "Base unit of measure is not in the allowed list", grain: "MARA", record_key: "MATNR=100209", decision: "waive", decided_at: ago(5), decided_by: "Aisha Dlamini",
-    before_values: null, after_values: null, changed_fields: [], timing: "before_decision", match: "object", changed_by: null, changed_tcode: null, changed_at: null, change_count: null, version_id: "b0600000-0000-4000-8000-000000000006", issue_id: "is-4", created_at: ago(2) },
+    before_values: null, after_values: null, changed_fields: [], judged_field_changed: null, timing: "before_decision", match: "object", changed_by: null, changed_tcode: null, changed_at: null, change_count: null, version_id: "b0600000-0000-4000-8000-000000000006", issue_id: "is-4", created_at: ago(2) },
 ];
 let reviews = seed();
 export const resetLedgerFixture = () => { reviews = seed(); };
@@ -51,7 +51,7 @@ export function ledgerRead(path: string, params: Record<string, unknown> = {}): 
   if (path === "/decision-reviews/summary") return summary();
   if (path === "/decision-reviews") {
     const status = String(params.status ?? "open");
-    const items = reviews.filter((r) => r.status === status && (!params.kind || r.kind === params.kind) && (!params.module || r.module === params.module) && (params.mine !== true || r.decided_by === "Demo steward"));
+    const items = reviews.filter((r) => r.status === status && (!params.kind || r.kind === params.kind) && (!params.module || r.module === params.module) && (params.mine !== true || r.decided_by === "Demo steward") && (params.judged === undefined || r.judged_field_changed === params.judged));
     return { items, next: null, total: items.length };
   }
   return NONE_LEDGER;

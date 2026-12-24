@@ -1,5 +1,5 @@
 /** Attributes-from-text fixtures, shaped like api/routes/attributes.py (Wave 5 spec 9.3). The on-premises model is off, as it is by default. */
-import type { AttrItem, AttrRun, AttrStatusResponse, Decision } from "../attributes";
+import type { AttrItem, AttrRun, AttrStatusResponse, Decision, ExtractSettings } from "../attributes";
 
 export const NONE_ATTRIBUTES = Symbol("not an attributes path");
 const nf = () => Object.assign(new Error("not_found"), { status: 404, response: { status: 404, data: { detail: "not_found" } } });
@@ -13,7 +13,10 @@ const item = (n: number, o: Partial<AttrItem> & { text?: string; span?: string }
 };
 let items: AttrItem[] = [];
 let runs: AttrRun[] = [];
+const freshSettings = (): ExtractSettings => ({ text_languages: ["E"], class_types: ["001"], defaults: { text_languages: ["E"], class_types: ["001"] } });
+let extractSettings: ExtractSettings = freshSettings();
 export const resetAttributesFixture = () => {
+  extractSettings = freshSettings();
   items = [
     item(1, {}),
     item(2, { target: "GRADE", target_name: "Strength grade", value: "8.8", unit: null, span: "8.8", method: "allowed_value", confidence: 0.95, confidence_basis: "observed" }),
@@ -28,6 +31,7 @@ export const attributesStatusFixture: AttrStatusResponse = { enabled: true, mode
 
 export function attributesRead(path: string, params: Record<string, unknown> = {}): unknown {
   if (path === "/attributes/status") return attributesStatusFixture;
+  if (path === "/attributes/extract-settings") return extractSettings;
   if (path === "/attributes/runs") return { items: runs.filter((r) => !params.module || r.module === params.module) };
   const run = /^\/attributes\/runs\/([^/]+)(\/items)?$/.exec(path);
   if (run) {
@@ -43,6 +47,14 @@ export function attributesRead(path: string, params: Record<string, unknown> = {
 }
 
 export function attributesWrite(method: string, path: string, body: Record<string, unknown>): unknown {
+  if (method === "PUT" && path === "/attributes/extract-settings") {
+    const b = body as { text_languages?: string[]; class_types?: string[] };
+    const langs = b.text_languages ?? [], types = b.class_types ?? [];
+    const bad = langs.find((x) => !/^[A-Za-z0-9]{1,2}$/.test(x)) ?? types.find((x) => !/^[A-Za-z0-9]{3}$/.test(x));
+    if (bad !== undefined || langs.length > 10 || types.length > 10) throw Object.assign(new Error("invalid"), { response: { status: 422, data: { detail: `${bad ?? "The list"} is not a valid value` } } });
+    extractSettings = { ...extractSettings, text_languages: langs, class_types: types };
+    return extractSettings;
+  }
   if (method === "POST" && path === "/attributes/runs") return { id: "ar-2", job_id: "job-attr" };
   if (method === "POST" && path === "/attributes/items/decide") {
     const d = body as unknown as Decision;
@@ -50,6 +62,6 @@ export function attributesWrite(method: string, path: string, body: Record<strin
     items = items.map((i) => (i.id && d.ids.includes(i.id) ? { ...i, status } : i));
     return { updated: d.ids.length, skipped: [], batch_id: "B-attr-1" };
   }
-  if (method === "POST" && /^\/attributes\/runs\/[^/]+\/accept-bulk$/.test(path)) return { accepted: items.filter((i) => i.outcome === "proposed" && i.status === "open").length, batch_id: "B-attr-2" };
+  if (method === "POST" && /^\/attributes\/runs\/[^/]+\/accept-bulk$/.test(path)) return { accepted: items.filter((i) => i.outcome === "proposed" && i.status === "open").length, decided: items.filter((i) => i.outcome === "proposed" && i.status === "open").length, batch_id: "B-attr-2" };
   return NONE_ATTRIBUTES;
 }

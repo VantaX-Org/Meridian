@@ -11,6 +11,7 @@ import { exportRequest } from "@/lib/v2/export-centre";
 import { t } from "@/lib/v2/i18n";
 import { ActionMenu, Button, Card, Code, Confirm, DataTable, EmptyState, Field, Input, Select, Sheet, Toggle, useSheet, ExportMenu } from "@/ui/kit";
 import { Row, Sec, useAct, when } from "./ops/shared";
+import { useCan } from "./common";
 
 const kb = (n: number) => `${formatInt(Math.max(1, Math.round(n / 1024)))} KB`;
 
@@ -31,6 +32,7 @@ export function Reports({ lead }: { lead?: ReactNode } = {}) {
   const opt = useScheduleOptions();
   const exp = useExportOptions();
   const sheet = useSheet();
+  const canAudit = useCan()("view_audit");
   const { run, busy } = useAct("reports");
   const [name, setName] = useState("");
   const [kind, setKind] = useState("");
@@ -96,7 +98,9 @@ export function Reports({ lead }: { lead?: ReactNode } = {}) {
               { key: "act", label: t("Actions"), render: (r) => (
                 <Row>
                   <ExportMenu label={t("Download")} disabled={busy} tip={busy ? t("Working…") : t("Download this file")} formats={[{ id: "file", label: r.file_name }]} onExport={() => downloadReportFile(r.id, r.file_name)} />
-                  <ActionMenu label={t("More actions")} items={[{ id: "del", label: t("Remove"), danger: true, disabled: busy, title: busy ? t("Wait for the last action to finish.") : undefined, onClick: () => setDrop({ kind: "file", id: r.id, name: r.file_name }) }]} />
+                  <ActionMenu label={t("More actions")} items={[
+                    ...(r.rebuildable && canAudit ? [{ id: "rebuild", label: t("Rebuild and check"), title: t("Build this file again from its run and compare it with the stored one"), onClick: () => sheet.open("report-rebuild", { id: r.id, name: r.file_name, versionId: r.version_id, runLabel: r.run_label }) }] : []),
+                    { id: "del", label: t("Remove"), danger: true, disabled: busy, title: busy ? t("Wait for the last action to finish.") : undefined, onClick: () => setDrop({ kind: "file", id: r.id, name: r.file_name }) }]} />
                 </Row>
               ) },
             ]} />

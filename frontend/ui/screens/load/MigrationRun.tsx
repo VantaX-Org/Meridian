@@ -19,6 +19,7 @@ import { useCan } from "@/ui/screens/admin/common";
 import { invalidateLoad, useRecon, useRecords, useRun } from "./hooks";
 import { ShadowLoad, MessageCode } from "./ShadowLoad";
 import { useEvidenceColumn } from "./EvidenceColumn";
+import { KeyMappingBlock } from "./KeyMappingBlock";
 import { ReconRecords, StagingLoad, TargetWorkbook, ValueMapping } from "./RunExtras";
 import { modeLabel } from "./MigrationRuns";
 import { displayKey } from "@/lib/v2/work";
@@ -98,7 +99,7 @@ export function MigrationRun({ id }: { id: string }) {
           {tab === "gaps" ? <Gaps gaps={gaps} /> : null}
           {tab === "findings" ? <Findings id={id} modules={run?.modules ?? []} /> : null}
           {tab === "sim" ? <Simulation id={id} /> : null}
-          {tab === "values" ? <ValueMapping id={id} modules={run?.modules ?? []} /> : null}
+          {tab === "values" ? <><KeyMappingBlock km={run?.key_mapping} /><ValueMapping id={id} modules={run?.modules ?? []} /></> : null}
           {tab === "recon" ? <Recon id={id} q={recon} /> : null}
           {tab === "records" ? <Records id={id} /> : null}
           {tab === "approval" ? <Approval id={id} /> : null}

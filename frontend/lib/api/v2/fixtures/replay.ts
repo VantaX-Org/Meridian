@@ -29,7 +29,7 @@ let replays = seed();
 let serial = 2;
 export const resetReplayFixture = () => { replays = seed(); serial = 2; };
 
-const GUARD: SourceGuardRun = { version_id: "b0600000-0000-4000-8000-000000000006", baseline_version_id: "b0500000-0000-4000-8000-000000000005", status: "done", decisions_checked: 120, flagged: 2, flagged_named: 1, tables_compared: 9, tables_not_compared: ["EKPO"], changedocs: true, created_at: ago(2) };
+const GUARD: SourceGuardRun = { version_id: "b0600000-0000-4000-8000-000000000006", baseline_version_id: "b0500000-0000-4000-8000-000000000005", status: "done", decisions_checked: 120, flagged: 2, flagged_named: 1, tables_compared: 9, tables_not_compared: ["EKPO"], changedocs: true, field_detail: "partial", flagged_judged: 1, created_at: ago(2) };
 
 const diffItem = (change: ReplayDiffItem["change"], key: string[], line: ReplayDiffLine): ReplayDiffItem =>
   ({ change, key, original: change === "new" ? null : line, replay: change === "gone" ? null : line });
