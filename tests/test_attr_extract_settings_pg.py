@@ -22,8 +22,8 @@ async def test_routes_permissions_audit_and_isolation(monkeypatch):
     await deps.engine.dispose()
     async with client:
         got = (await client.get(URL, headers=V)).json()
-        assert got == {"text_languages": ["EN"], "class_types": ["001"],
-                       "defaults": {"text_languages": ["EN"], "class_types": ["001"]}}
+        assert got == {"text_languages": ["E"], "class_types": ["001"],
+                       "defaults": {"text_languages": ["E"], "class_types": ["001"]}}
         assert (await client.put(URL, headers=V, json={"class_types": ["023"]})).status_code == 403
         assert (await client.put(URL, headers=H, json={"text_languages": ["ENG"]})).status_code == 422
         assert (await client.put(URL, headers=H, json={"class_types": ["0'1"]})).status_code == 422

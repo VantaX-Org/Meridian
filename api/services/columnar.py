@@ -153,10 +153,14 @@ def filesystem() -> "pyarrow.fs.FileSystem":
 
 
 def table_view(con, session, tenant_id: str, version_id: str, table: str, *, kind: str = "table",
-               columns: list[str] | None = None, view: str | None = None) -> str:
+               columns: list[str] | None = None, view: str | None = None, bare: bool = False) -> str:
     """Registers the table in the connection and returns the view name. A table with pending tombstones is read
     through a filtered copy in the connection's scratch directory, never raw. ``columns`` is advisory: DuckDB
-    pushes the projection of the query into the Arrow scan, so only the selected columns are read."""
+    pushes the projection of the query into the Arrow scan, so only the selected columns are read.
+
+    A sealed table (``kind="table"``) holds its columns as ``TABLE.FIELD``, exactly as extraction wrote them; delta
+    sets and change documents hold plain field names. ``bare=True`` gives a view whose columns are the plain field
+    names whatever the stored form (``MAKT.SPRAS`` is read as ``SPRAS``), for SQL written against SAP field names."""
     import pyarrow.dataset as ds
 
     from api.config import settings
@@ -179,8 +183,27 @@ def table_view(con, session, tenant_id: str, version_id: str, table: str, *, kin
     else:
         dataset = ds.dataset(bucket_key, format="parquet", filesystem=fs)
     name = view or f"v_{kind}_{abs(hash((version_id, table))) % 10**9}"
-    con.register(name, dataset)
+    if not bare:
+        con.register(name, dataset)
+        return name
+    con.register(f"{name}__stored", dataset)
+    return bare_view(con, f"{name}__stored", name)
+
+
+def bare_view(con, source: str, name: str) -> str:
+    """A view ``name`` over ``source`` whose columns are the plain field names (``MAKT.SPRAS`` as ``SPRAS``)."""
+    stored = [d[0] for d in con.execute(f"SELECT * FROM {_q(source)} LIMIT 0").description]
+    con.execute(f"CREATE OR REPLACE TEMP VIEW {_q(name)} AS SELECT {bare_select(stored)} FROM {_q(source)}")
     return name
+
+
+def bare_select(stored: list[str]) -> str:
+    """The select list that names stored columns by their plain field name: ``"MAKT.SPRAS" AS "SPRAS"``. The first
+    column wins when two stored names give the same field."""
+    out: dict[str, str] = {}
+    for c in stored:
+        out.setdefault(c.rpartition(".")[2], c)
+    return ", ".join(f"{_q(c)} AS {_q(b)}" for b, c in out.items())
 
 
 def register_rows(con, view: str, batches: "pa.RecordBatchReader | pa.Table") -> str:

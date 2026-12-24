@@ -435,12 +435,12 @@ def exposure_failing(session, tenant_id: str, version_id: str, metric: str):
 def _exposure_rows(con, session, run: dict, metric: str, *, limit: int, after: str | None, by_amount: bool) -> list[dict]:
     """Documents (one row per document and currency) of the failing records' master records, from the snapshot.
     ``failing_tbl`` is registered on ``con``."""
-    from api.services import blast, process_evidence as pe
+    from api.services import blast
 
     stype = blast._system_type(session, str(run["system_id"]))
     e = blast.entry(stype, _EXPOSURE_OBJECT[metric], EXPOSURE_METRICS[metric])
     assert e is not None  # the catalogue holds every metric in EXPOSURE_METRICS
-    views = pe.views(con, session, run, [*e["tables"], *e["amount_tables"]])
+    views = blast.evidence_views(con, session, run, [*e["tables"], *e["amount_tables"]])
     if any(t not in views for t in e["tables"]):
         raise blast.EvidenceError(410, "The evidence snapshot behind this exposure is no longer available.")
     with_amt = bool(e.get("amount")) and blast._amount_available(e, views)

@@ -376,7 +376,7 @@ def _register(con, session, tenant_id: str, version_id: str, module: str) -> dic
     missing = [t for t in CLASSIFICATION if t not in have]
     if missing:
         raise MissingTables(missing)
-    names = {t: columnar.table_view(con, session, tenant_id, version_id, t, view=f"attr_{t.lower()}")
+    names = {t: columnar.table_view(con, session, tenant_id, version_id, t, view=f"attr_{t.lower()}", bare=True)
              for t in (*CLASSIFICATION, "MARA", "MAKT") if t in have}
     return names
 
@@ -394,7 +394,7 @@ def _build_sql_views(con, module: str, langs: list[str], classes: list[str], upl
         CREATE OR REPLACE TEMP VIEW attr_exist AS
         SELECT TRIM(OBJEK) AS raw, ATINN,
                CASE WHEN TRIM(COALESCE(ATWRT, '')) <> '' THEN TRIM(ATWRT)
-                    WHEN COALESCE(CAST(ATFLV AS DOUBLE), 0) <> 0 THEN CAST(CAST(ATFLV AS DOUBLE) AS VARCHAR) END AS val
+                    WHEN COALESCE(TRY_CAST(ATFLV AS DOUBLE), 0) <> 0 THEN CAST(TRY_CAST(ATFLV AS DOUBLE) AS VARCHAR) END AS val
           FROM attr_ausp WHERE KLART IN ({kl}) AND MAFID = 'O'""")
     con.execute(f"""
         CREATE OR REPLACE TEMP VIEW attr_expected AS
@@ -421,14 +421,17 @@ def targets(con, session, tenant_id: str, version_id: str, module: str) -> list[
     their allowed values, plus the structured fields of ``sap/attr_targets.yaml``."""
     _register(con, session, tenant_id, version_id, module)
     _build_sql_views(con, module, _languages(session, tenant_id), _class_types(session, tenant_id), None)
-    rows = con.execute("""
-        SELECT c.ATINN, c.ATNAM, c.ATFOR, c.ANZST, c.ANZDZ, c.MSEHI, c.ATEIN, c.ATSON, c.ATINT
-          FROM attr_cabn c WHERE c.ATINN IN (SELECT ATINN FROM attr_expected)""").fetchall()
+    have = {r[0] for r in con.execute("DESCRIBE attr_cabn").fetchall()}
+    # A CABN extracted before a field was in the registry lacks it (never a failed run). The cautious reading stands
+    # in: single-value when ATEIN is not held, so a second value is ambiguous and never proposed beside a stored one.
+    cabn = ", ".join(f"c.{f}" if f in have else ("'X'" if f == "ATEIN" else "NULL") + f" AS {f}"
+                     for f in ("ATINN", "ATNAM", "ATFOR", "ANZST", "ANZDZ", "MSEHI", "ATEIN", "ATSON", "ATINT"))
+    rows = con.execute(f"SELECT {cabn} FROM attr_cabn c WHERE c.ATINN IN (SELECT ATINN FROM attr_expected)").fetchall()
     out = []
     flag = lambda v: str(v or "").strip().upper() in ("X", "1", "Y", "TRUE")  # noqa: E731
     vals: dict[str, list] = {}
     for atinn, atwrt, flv, flb in con.execute(
-            "SELECT ATINN, ATWRT, ATFLV, ATFLB FROM attr_cawn WHERE ATINN IN (SELECT ATINN FROM attr_expected)").fetchall():
+            "SELECT ATINN, ATWRT, TRY_CAST(ATFLV AS DOUBLE), TRY_CAST(ATFLB AS DOUBLE) FROM attr_cawn WHERE ATINN IN (SELECT ATINN FROM attr_expected)").fetchall():
         vals.setdefault(atinn, []).append((atwrt, flv, flb))
     for atinn, atnam, atfor, anzst, anzdz, msehi, atein, atson, atint in rows:
         v = vals.get(atinn, [])
@@ -893,7 +896,7 @@ def _allowed_values(session, tenant_id: str, run_id: str, atinn: str) -> list[st
         v = session.execute(text("SELECT version_id::text FROM attr_extraction_runs WHERE id = CAST(:r AS uuid)"),
                             {"r": run_id}).scalar()
         with columnar.connect() as con:
-            view = columnar.table_view(con, session, tenant_id, v, "CAWN", view="attr_cawn")
+            view = columnar.table_view(con, session, tenant_id, v, "CAWN", view="attr_cawn", bare=True)
             return [str(x[0]).strip() for x in con.execute(f"SELECT ATWRT FROM {view} WHERE TRIM(ATINN) = ?", [atinn]).fetchall() if x[0]]
     except Exception:  # noqa: BLE001
         return None

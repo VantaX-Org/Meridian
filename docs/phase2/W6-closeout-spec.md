@@ -491,19 +491,19 @@ pair accepts nothing.
 ### 7.3 Language and class type per tenant
 
 The material text extract read `MAKT` with a fixed language and the classification tables with class type `001`.
-Both are now tenant settings (`tenant_settings`), with the old values as defaults, so an untouched tenant reads
-exactly what it read before:
+Both are now tenant settings (`tenant_settings`):
 
 | Key | Default | Used by |
 |---|---|---|
-| `extract.text_languages` | the value the registry holds today | The `MAKT` filter (`SPRAS`), and the default of `attr.languages` |
+| `extract.text_languages` | `E` | The `MAKT` filter (`SPRAS`), and the default of `attr.languages` |
 | `extract.class_types` | `001` | The `AUSP`, `KSSK`, `KLAH` and `INOB` filters (`KLART`), and attribute extraction in place of the process-wide `MERIDIAN_ATTR_CLASS_TYPES`, which stays as the fallback |
 
-Only the `MAKT` text filter is governed by the language setting. The general ledger text filter on `SKAT` is not
-touched. The registry's default language value is `EN`, character for character what it was. SAP holds the language
-key internally as one character (`E`), and nothing on this path converts `EN`, so the default very probably reads no
-`MAKT` rows on a real system through this path. It is left unchanged here because changing what is read from a
-customer's SAP system is a decision, not a close-out fix; a tenant can now set `E` itself. See section 14.
+Only the `MAKT` text filter is governed by the language setting. SAP holds the language key internally as one
+character (`E` for English) and `RFC_READ_TABLE` compares the stored value, so a filter on the ISO code `EN` reads no
+row. The registry held `EN` until v0.0.841; a check against stored data on a live system confirmed the stored keys
+are one character (`E`, `D`, `P`), and the default was changed to `E` as a decision of its own (section 14). The
+fixed general ledger text filter on `SKAT` was changed from `EN` to `E` for the same reason. A tenant that had set
+`extract.text_languages` itself keeps its value.
 
 Values are validated before they reach a filter: a language is one or two letters or digits; a class type is three
 letters or digits; at most ten of each. Anything else is refused with 422, so no text from a setting is ever placed
@@ -579,13 +579,19 @@ a layer on the new fields or changed a setting.
 | 8 | Does fuzzy scoring write match scores? | No. It is a dry run through the one match engine. |
 | 9 | What does a score between the thresholds mean? | Different, and a person decides. |
 | 10 | Which organisational fields are added? | `BWKEY`, `VKORG`, `EKORG`. `LGORT`, `KOKRS`, `VSTEL`, `VTWEG`, `SPART` and `GSBER` are left out, with the reason in 6.2. |
-| 11 | Where do language and class type live? | `tenant_settings`, validated, defaults unchanged. |
+| 11 | Where do language and class type live? | `tenant_settings`, validated. Class type default unchanged; language default corrected from `EN` to `E` after the build (section 14). |
 | 12 | Cause of the unreliable test | Both failed attempts stopped at the first "Your decision is saved." after the fix on the first record, never reaching the second decision. `useDo` (`frontend/ui/screens/work/shared.ts`) waited for every active query to refetch before it showed the confirmation, so a slow list refetch on a loaded runner held the message past the 30 second limit. The confirmation now shows as soon as the decision is stored and the refetch follows; the test waits for the decision call itself. With that fixed the test failed at its second step every time, which showed a second fault the old assertion had hidden: "Not an issue" in the record panel sent no reason, the API refuses a sign-off without one (400), and the old test passed that step only because the first save's message was still on the page. The panel now asks for the reason before it signs a finding off, as the teach queue does, and the test gives one. |
 
 ## 14. Open after the build
 
-- The `MAKT` default language value `EN` (7.3) should be confirmed against a live system and, if it reads nothing,
-  changed to `E` as a decision of its own.
+- Closed after the build: the `MAKT` default language value was `EN` (7.3). Stored data of a live system holds
+  one-character keys, so the default and the `SKAT` filter are now `E`
+  (`tests/test_extract_text_filters.py`).
+- Closed after the build: sealed tables hold their columns as `TABLE.FIELD`. Attribute extraction, the
+  organisational units of the readiness forecast and the open document totals were written against plain field names
+  and failed on stored data with a binder error. They now read through `columnar.table_view(..., bare=True)` or
+  `columnar.bare_view`, test fixtures are built as stored (`tests/snapshot_support.py`), and
+  `scripts/verify_phase2_on_snapshot.py` proves every Phase 2 reader against a stored version without writing.
 - `T001K`, `TVKO` and `T024E` could be added to the configuration sync so that a layer on the new fields resolves
   before a run has read them. Not done here: it would be a new read on the customer's system.
 - The report loaders in scope were given tie-breaks where an ORDER BY was not unique; every list in every report was

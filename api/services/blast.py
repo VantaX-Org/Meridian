@@ -216,6 +216,14 @@ class _Sql:
         return f"CASE WHEN {f} = {_lit(sg['positive'])} THEN 1 WHEN {f} IN ('S', 'H') THEN -1 ELSE 1 END"
 
 
+def evidence_views(con, session, run: dict, tables: list[str]) -> dict[str, str]:
+    """``process_evidence.views`` with plain field names. The stored columns are ``TABLE.FIELD``; ``_Sql`` writes
+    ``alias."FIELD"``, so it reads the tables through this projection."""
+    from api.services import columnar
+
+    return {t: columnar.bare_view(con, v, f"{v}__plain") for t, v in _pe().views(con, session, run, tables).items()}
+
+
 def _lit(v: str) -> str:
     return "'" + v.replace("'", "''") + "'"
 
@@ -250,7 +258,6 @@ def build(con, session, run: dict) -> dict:
     """Stage "open_documents": fills open_document_totals from the catalogue. Returns {"object/kind": {status, rows}}."""
     from api.services import automation_settings
 
-    pe = _pe()
     tid = str(run.get("tenant_id") or session.execute(text("SELECT current_setting('app.tenant_id')")).scalar())
     rid, sid = str(run["id"]), str(run["system_id"])
     system_type = run.get("system_type") or session.execute(
@@ -258,7 +265,7 @@ def build(con, session, run: dict) -> dict:
     window = int(automation_settings.load_sync(session, tid)["blast"]["payment_window_days"])
     window_end = date.today() + timedelta(days=window)
     need = sorted({t for e in catalogue(system_type) for t in [*e["tables"], *e["amount_tables"]]})
-    views = pe.views(con, session, run, need)
+    views = evidence_views(con, session, run, need)
     session.execute(text("DELETE FROM open_document_totals WHERE evidence_run_id = CAST(:r AS uuid) "
                          "AND tenant_id = CAST(:t AS uuid)"), {"r": rid, "t": tid})
     result: dict[str, dict] = {}
@@ -469,7 +476,7 @@ def documents(session, tenant_id: str, system_id: str, object: str, object_id: s
         raise EvidenceError(404, "Unknown document kind.")
     con = duckdb.connect()
     con.execute("SET memory_limit = '256MB'; SET threads = 1")
-    views = _pe().views(con, session, run, [*e["tables"], *e["amount_tables"]])
+    views = evidence_views(con, session, run, [*e["tables"], *e["amount_tables"]])
     if any(t not in views for t in e["tables"]):
         raise EvidenceError(410, "The evidence snapshot behind these totals is no longer available.")
     with_amt = bool(e.get("amount")) and _amount_available(e, views)

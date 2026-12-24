@@ -269,7 +269,7 @@ def org_units_of(session: Any, tenant_id: str, wave: Any, module: str) -> dict[s
 
     try:
         with columnar.connect() as con:
-            av = columnar.table_view(con, session, str(tenant_id), run_id, tables[0], view="ru_anchor")
+            av = columnar.table_view(con, session, str(tenant_id), run_id, tables[0], view="ru_anchor", bare=True)
             anchors = {r[0] for r in con.execute(f"SELECT DISTINCT {key_sql(fields)} FROM {av}").fetchall()}
             units: dict[str, set[str]] = {}
             for i, t in enumerate(x for x in tables if x in cfg):
@@ -279,7 +279,7 @@ def org_units_of(session: Any, tenant_id: str, wave: Any, module: str) -> dict[s
                 if spec["field"] not in cols or not all(f in cols for f in fields):
                     continue
                 try:
-                    v = columnar.table_view(con, session, str(tenant_id), run_id, t, view=f"ru_{i}")
+                    v = columnar.table_view(con, session, str(tenant_id), run_id, t, view=f"ru_{i}", bare=True)
                 except LookupError:
                     continue
                 for k, code in con.execute(f"SELECT DISTINCT {key_sql(fields)}, "
