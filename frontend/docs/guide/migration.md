@@ -121,12 +121,15 @@ The comparison also checks configuration: organisational units, value lists and 
 
 A table that cannot be compared says why: it was not extracted from one side, the extraction did not finish or holds only part of the table, or a key field is missing.
 
+The comparison also shows **Agreed key mapping** when a key forecast has been agreed: how many keys the agreed mapping translated before the records were matched, and for an object where it was not applied, why (too many changed keys, or the mapping file is missing). When some keys were created after the agreement, the card says "The agreed mapping is older than this data. Run the forecast again." and counts them; records still waiting for numbers from the target are counted too. The same card sits on the **Value mapping** tab of a migration run. Nothing is shown while no forecast is agreed.
+
 ## Key forecast
 
 Before systems, company codes or plants are merged, a key forecast shows which numbers would clash. Open it from **Load**, **Key forecast** (`/load/keys`), or from the **Keys** tab of a pair of systems. **New forecast** names the merge: the source systems or the plants or company codes that go into the target, and which of material, customer, vendor and business partner to check.
 
 - **Run forecast** compares the numbers of the stored data of both sides. Each key is one of: free in the target, the same object on both sides, a different object under one number, or the same object under another number. For a different object the reason is given in words, for example "1 of 4 identity fields equal", or "Same golden record" when the match is known. If the stored data of a side is missing, the forecast says so and does not start.
 - **Collisions** lists the keys and their range state. **Decide** records the number a key gets in the target. Someone else confirms a decision.
+- **Match score.** A clashing number whose two records look alike is scored with the match rules of the object. The reason then reads "Match score {score}". The summary says how many clashing numbers were not scored, because they were over the limit or because the object has no active match rules.
 - **Number ranges** shows each target range with how much is issued, how much is left and, when the creation dates allow it, the months left now and after the merge. Without dates it says "No date to forecast from".
 - **Mapping** shows the strategy proposed per group: keep the numbers, shift by an offset, move into an external range, new numbers from a range, or map to an existing number. Rules and decisions are confirmed by a second person. **Check mapping** lists what is still wrong. **Agree** is available only when the check passes, and the agreed mapping can be downloaded per object.
 - **Segments** compares plant and company code data, and says when two plants are valued in different company codes so valuation data is not compared.

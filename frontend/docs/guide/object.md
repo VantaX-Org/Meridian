@@ -110,4 +110,6 @@ Then start again from step 1 for the objects that still need work.
 
 ## Found in text
 
+Under **Admin**, **Engine**, **Sources** shows the text languages and class types that extraction reads for your tenant. An administrator (manage settings) can choose **Change**; a value that is not a language or class type is refused with the reason. The change takes effect at the next extraction. Accepting all ready values at once records one decision per value, and the confirmation says how many were recorded.
+
 Material pages show **Found in text**: values the descriptions hold for characteristics and fields, with the marked place in the source text. Each value is **Ready to accept**, **Disagrees with SAP**, **Two values found** or **Unit not known**. Accept it, or correct it (the value and the unit are asked for). The Fixes tab shows how many are ready and opens the review. If the classification tables are not in the extraction, the page names the missing tables. The reader runs only on your own network; when Aletheia is off, only the built-in parser is used and no text leaves your network.

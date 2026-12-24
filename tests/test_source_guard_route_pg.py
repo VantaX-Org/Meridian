@@ -42,7 +42,8 @@ def test_runs_shape_permissions_and_isolation(monkeypatch):
             assert item["status"] == "done" and item["decisions_checked"] == 5 and item["flagged"] == 2
             assert item["flagged_named"] == 1 and item["tables_not_compared"] == ["ZTAB"] and item["changedocs"] is True
             assert set(item) == {"version_id", "baseline_version_id", "status", "decisions_checked", "flagged",
-                                 "flagged_named", "tables_compared", "tables_not_compared", "changedocs", "created_at"}
+                                 "flagged_named", "tables_compared", "tables_not_compared", "changedocs", "field_detail",
+                                 "flagged_judged", "created_at"}
             assert (await c.get("/api/v1/source-guard/runs?system_id=S2", headers=sup.headers(adm))).json() == {"items": []}
             return None
 

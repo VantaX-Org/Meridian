@@ -14,7 +14,7 @@ import { exportRequest } from "@/lib/v2/export-centre";
 import { useCatalogue, useExportOptions, useReportHistory, useScheduleOptions, useSchedules } from "@/lib/v2/admin-queries";
 import { useTimeline } from "@/lib/v2/runs-queries";
 import { t, useInterfaceLang } from "@/lib/v2/i18n";
-import { BarList, Button, EmptyState, Field, Input, Select, Sheet, Skeleton, useAletheiaScope } from "@/ui/kit";
+import { BarList, Button, EmptyState, Field, Input, Select, Sheet, Skeleton, useAletheiaScope, useSheet } from "@/ui/kit";
 import { useCan } from "../../admin/common";
 import { EditSchedule } from "../../admin/Reports";
 import { Row, useAct, when } from "../../admin/ops/shared";
@@ -70,6 +70,7 @@ export function ReportsFusion() {
   const [sheetId, setSheetId] = useState<"" | "new" | "edit">("");
   const sheet = { open: (id: "new" | "edit") => setSheetId(id), close: () => setSheetId(""), is: (id: string) => sheetId === id };
   const can = useCan();
+  const rebuild = useSheet();
   const { run, busy } = useAct("reports");
   const [dataset, setDataset] = useState("");
   const [moduleId, setModuleId] = useState("");
@@ -229,7 +230,8 @@ export function ReportsFusion() {
                         <td><strong>{f.name}</strong><small>{f.run_label ?? ""} <span className="fx-tag">{f.format}</span></small></td>
                         <td>{when(f.created_at)}</td>
                         <td>{f.created_by_label ?? t("Schedule")}</td>
-                        <td className="fx-end"><Button variant="ghost" disabled={busy} title={t("Download {name}", { name: f.file_name })} onClick={() => run(() => downloadReportFile(f.id, f.file_name).then(() => undefined), t("Report opened."))}>{t("Download")}</Button></td>
+                        <td className="fx-end"><Button variant="ghost" disabled={busy} title={t("Download {name}", { name: f.file_name })} onClick={() => run(() => downloadReportFile(f.id, f.file_name).then(() => undefined), t("Report opened."))}>{t("Download")}</Button>
+                          {f.rebuildable && can("view_audit") ? <Button variant="ghost" title={t("Build this file again from its run and compare it with the stored one")} onClick={() => rebuild.open("report-rebuild", { id: f.id, name: f.file_name, versionId: f.version_id, runLabel: f.run_label })}>{t("Rebuild and check")}</Button> : null}</td>
                       </tr>
                     ))}
                   </tbody>

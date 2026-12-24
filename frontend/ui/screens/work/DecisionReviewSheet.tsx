@@ -7,7 +7,7 @@ import { t } from "@/lib/v2/i18n";
 import { Badge, Button, DataTable, ErrorState, Field, FieldChip, Input, Skeleton, useSheet } from "@/ui/kit";
 import { useQ } from "../people/common";
 import { useResolveReviews } from "./DecisionReviews";
-import { changeText, decisionWords } from "./decisionText";
+import { changeText, decisionWords, judgedFieldText } from "./decisionText";
 import { fieldText } from "./shared";
 
 /** One review: the values before and after, the decision's note, and the three ways to settle it. */
@@ -36,6 +36,8 @@ export function DecisionReviewSheet({ review: r }: { review: Review }) {
       <p><code className="mx-code">{r.record_key}</code> <FieldChip code={r.check_id} description={r.rule_message ?? ""} /></p>
       <p>{decisionWords(r)}{r.decided_by ? `, ${r.decided_by}` : ""}</p>
       <p>{changeText(r)}</p>
+      {r.kind === "source_edit" && r.changed_fields.length ? <p>{t("Fields changed: {list}", { list: r.changed_fields.join(", ") })}</p> : null}
+      {r.kind === "source_edit" && judgedFieldText(r) ? <p role="status">{judgedFieldText(r)}</p> : null}
       {r.timing === "before_decision" ? <p className="mx-muted" role="status">{t("This record had already changed in SAP when the decision was made.")}</p> : null}
       {rows.length ? (
         <DataTable label={t("Values before and after")} rows={rows} rowKey={(x) => x.field} height={240}

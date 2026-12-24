@@ -19,7 +19,7 @@ from sap.ddic import Dictionary
 
 from api.services.branded_xlsx import guard_frame, strip_illegal_chars_frame
 
-from .engine import Mapping
+from .engine import Mapping, follow_map
 
 
 def build_load_tables(frames: TableFrames, module_tables: dict[str, list[str]], mappings: dict[str, list[Mapping]],
@@ -57,9 +57,9 @@ def build_load_tables(frames: TableFrames, module_tables: dict[str, list[str]], 
                         vals = vals.map(lambda v, vm=vm: vm.get(v) if isinstance(v, str) else v)
                     elif target_dict is not None:
                         tf = target_dict.field(t_table, t_field)
-                        if tf is not None and tf.check_ref in vms:
-                            vm = vms[tf.check_ref]
-                            vals = vals.map(lambda v, vm=vm: vm.get(v, v) if isinstance(v, str) else v)
+                        ref = None if tf is None else m.target if tf.key and m.target in vms else tf.check_ref
+                        if ref in vms:
+                            vals = follow_map(vals, vms[ref])
                     frame[t_field] = vals.values
                 for t_table, frame in by_target.items():
                     sink.setdefault(t_table, []).append(frame)

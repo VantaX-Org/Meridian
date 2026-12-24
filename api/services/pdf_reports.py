@@ -31,6 +31,7 @@ from api.routes.findings import composite_dqs
 from api.services.deterministic_report import compute_readiness_status
 from api.services.scoring import critical_over_tolerance, impact
 from api.services import report_commentary as rc
+from api.services.report_render import fixed_epoch, note_args, record_inputs, render_clock
 from api.services.report_pdf import TEMPLATE_DIR
 from api.services.insights_impact import DEFAULT_CURRENCY, tenant_currency
 from api.services.report_theme import PRINT_TOKENS, band_colour
@@ -154,8 +155,10 @@ def render(template: str, ctx: dict) -> bytes:
     """Render one report template to PDF bytes."""
     from weasyprint import HTML  # lazy: native libs
 
+    record_inputs(template, ctx)
     html = _env().get_template(template).render(**ctx)
-    return HTML(string=html, base_url=TEMPLATE_DIR).write_pdf()
+    with fixed_epoch(render_clock()):
+        return HTML(string=html, base_url=TEMPLATE_DIR).write_pdf()
 
 
 # ── inline SVG charts (no JS) ────────────────────────────────────────────────
@@ -378,7 +381,7 @@ def _system_line(system: Optional[dict]) -> str:
 
 
 def _now(generated_at: Optional[datetime]) -> datetime:
-    return generated_at or datetime.now(timezone.utc)
+    return generated_at or render_clock()
 
 
 # ── analysis run ─────────────────────────────────────────────────────────────
@@ -1022,7 +1025,7 @@ def load_previous_dqs(s: Session, tid: str, version: dict, scoring: dict) -> Opt
         SELECT dqs_summary FROM analysis_versions
          WHERE tenant_id = :t AND {lineage_sql()} = :lineage
            AND run_at < :run_at AND dqs_summary IS NOT NULL
-         ORDER BY run_at DESC LIMIT 1""",
+         ORDER BY run_at DESC, id DESC LIMIT 1""",
         t=tid, lineage=lineage, run_at=version["run_at"])
     if not row:
         return None
@@ -1061,16 +1064,16 @@ def load_cleaning(s: Session, tid: str, vid: Optional[str]) -> Optional[dict]:
             SELECT r.name, r.object_type, r.category, r.risk_level, COUNT(*) AS applied, MAX(q.applied_at) AS last_at
               FROM cleaning_queue q JOIN cleaning_rules r ON r.id = q.rule_id
              WHERE q.tenant_id = :t AND q.status = 'applied' {vf}
-             GROUP BY 1, 2, 3, 4 ORDER BY applied DESC, r.name LIMIT 25""", **p),
+             GROUP BY 1, 2, 3, 4 ORDER BY applied DESC, r.name, r.object_type, r.category, r.risk_level LIMIT 25""", **p),
         "audit": _all(s, f"""
             SELECT a.action, COUNT(*) AS n, COUNT(DISTINCT a.record_key) AS records, MAX(a.created_at) AS last_at
               FROM cleaning_audit a {'JOIN cleaning_queue q ON q.id = a.queue_id' if vid else ''}
-             WHERE a.tenant_id = :t {vf} GROUP BY 1 ORDER BY n DESC""", **p),
+             WHERE a.tenant_id = :t {vf} GROUP BY 1 ORDER BY n DESC, 1""", **p),
         "dedup": _one(s, "SELECT COUNT(*) AS total, COUNT(*) FILTER (WHERE status = 'pending') AS pending, "
                          "COUNT(*) FILTER (WHERE status = 'merged') AS merged FROM dedup_candidates "
                          "WHERE tenant_id = :t", t=tid),
         "record_fixes": _all(s, f"SELECT status, COUNT(*) AS n FROM record_fixes WHERE tenant_id = :t "
-                                f"{'AND version_id = :v' if vid else ''} GROUP BY 1 ORDER BY 2 DESC", **p),
+                                f"{'AND version_id = :v' if vid else ''} GROUP BY 1 ORDER BY 2 DESC, 1", **p),
     }
     if s.execute(text("SELECT to_regclass('remediation_batches')")).scalar() is None:
         data["batches"] = None
@@ -1081,11 +1084,11 @@ def load_cleaning(s: Session, tid: str, vid: Optional[str]) -> Optional[dict]:
                    COUNT(*) FILTER (WHERE i.recon_status = 'fixed') AS fixed,
                    COUNT(*) FILTER (WHERE i.recon_status = 'still_failing') AS still_failing
               FROM remediation_batches b LEFT JOIN remediation_items i ON i.batch_id = b.id
-             WHERE b.tenant_id = :t GROUP BY b.id ORDER BY b.created_at DESC LIMIT 25""", t=tid)
+             WHERE b.tenant_id = :t GROUP BY b.id ORDER BY b.created_at DESC, b.id LIMIT 25""", t=tid)
         data["proposals"] = _all(s, """
             SELECT COALESCE(proposal_source, 'none') AS source, COUNT(*) AS n,
                    COUNT(*) FILTER (WHERE proposed_value IS NOT NULL) AS with_value
-              FROM remediation_items WHERE tenant_id = :t GROUP BY 1 ORDER BY 2 DESC""", t=tid)
+              FROM remediation_items WHERE tenant_id = :t GROUP BY 1 ORDER BY 2 DESC, 1""", t=tid)
         data["proposal_samples"] = _all(s, """
             SELECT check_id, field, current_value, proposed_value, COUNT(*) AS n
               FROM remediation_items WHERE tenant_id = :t AND proposed_value IS NOT NULL
@@ -1208,6 +1211,7 @@ def build(s: Session, tid: str, kind: str, vid: Optional[str] = None, vid1: Opti
          module: Optional[str] = None, matnr: Optional[str] = None, runs: int = 12) -> Optional[bytes]:
     """Load one report's data for a tenant and render it. ``None`` when the run is not found
     (or, for an extraction report, the run was not extracted from SAP)."""
+    note_args("pdf", kind=kind, vid=vid, vid1=vid1, module=module, matnr=matnr, runs=runs)
     tenant_name = s.execute(text("SELECT name FROM tenants WHERE id = :t"), {"t": tid}).scalar() or ""
     kw: dict[str, Any] = {"tenant_name": tenant_name}
     scoring = load_scoring(s, tid)

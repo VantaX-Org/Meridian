@@ -220,6 +220,7 @@ def _detail(r) -> dict:
             "source_version_id": r.source_version_id and str(r.source_version_id),
             "target_version_id": r.target_version_id and str(r.target_version_id),
             "summary": r.summary, "tables": r.tables or [], "config": r.config, "scores": r.scores,
+            "key_mapping": (r.summary or {}).get("key_mapping"),
             "record_counts": {t: len(v) for t, v in (r.records or {}).items()}}
 
 
@@ -250,6 +251,7 @@ class ComparisonOut(BaseModel):
     tables: Any = None
     config: Any = None
     scores: Any = None
+    key_mapping: Any = None  # the agreed key mapping applied: report, not_in_mapping, awaiting_numbers
     record_counts: dict[str, int] = {}
 
 

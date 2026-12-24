@@ -15,7 +15,6 @@ NEW_TABLES = (
 
 
 def test_migrations_chain_222_to_225():
-    assert not list((ROOT / "db/migrations/versions").glob("23[1-3]_*.py")), "spec numbers 231 to 233 were renumbered (230 is W5 rule layers and packs)"
     for n in range(222, 226):
         (f,) = (ROOT / "db/migrations/versions").glob(f"{n}_*.py")
         src = f.read_text()

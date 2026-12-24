@@ -7,6 +7,7 @@ import { errorSentence } from "@/lib/api/v2/client";
 import { roleReason, useCan } from "@/lib/permissions";
 import { t } from "@/lib/v2/i18n";
 import { Badge, Button, Card, ErrorState, Skeleton, useSheet, useToast } from "@/ui/kit";
+import { ExtractSettingsCard } from "./ExtractSettingsCard";
 import { is404, useAttrRuns, useAttrStatus } from "./attrQueries";
 
 /** The on-premises model line: where the text goes, or that nothing leaves the built-in parser. */
@@ -69,5 +70,10 @@ export function ReadingTextCard() {
   if (is404(q.error)) return null;
   if (q.isLoading) return <Skeleton lines={2} label={t("Loading attributes")} />;
   if (q.isError || !q.data) return <ErrorState heading={t("The attributes could not be loaded")} retryLabel={t("Try again")} onRetry={() => void q.refetch()} />;
-  return <Card title={t("Reading text")} sub={t("Finds values for characteristics in descriptions")}><ModelLine model={q.data.model} />{q.data.enabled ? null : <p className="mx-muted">{t("Reading text is off for this tenant.")}</p>}</Card>;
+  return (
+    <>
+      <Card title={t("Reading text")} sub={t("Finds values for characteristics in descriptions")}><ModelLine model={q.data.model} />{q.data.enabled ? null : <p className="mx-muted">{t("Reading text is off for this tenant.")}</p>}</Card>
+      <ExtractSettingsCard />
+    </>
+  );
 }

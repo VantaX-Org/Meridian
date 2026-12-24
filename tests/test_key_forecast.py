@@ -265,7 +265,7 @@ def test_result_files_hold_keys_and_codes_only_and_are_deterministic(con, tmp_pa
     t = pq.read_table(path)
     assert t.column_names == ["KNA1.KUNNR", "source_system_id", "object", "group_value", "class", "target_key", "evidence",
                               "fields_compared", "fields_equal", "range_state", "reached_in_months", "strategy",
-                              "proposed_target_key", "needs_decision"]
+                              "proposed_target_key", "needs_decision", "score"]
     rows = t.to_pylist()
     assert [r["class"] for r in rows] == ["different_object", "free"]       # the keys that need a decision come first
     assert {r["KNA1.KUNNR"]: r["proposed_target_key"] for r in rows} == {"0000001000": "0000011000", "0000001001": "0000011001"}

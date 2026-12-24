@@ -230,6 +230,15 @@ class Settings(BaseSettings):
     source_guard: bool = Field(default=True, validation_alias="MERIDIAN_SOURCE_GUARD")
     source_guard_notify: bool = Field(default=True, validation_alias="MERIDIAN_SOURCE_GUARD_NOTIFY")
     replay: bool = Field(default=True, validation_alias="MERIDIAN_REPLAY")
+    # Phase 2 wave 6 (docs/phase2/W6-closeout-spec.md section 1): close-out of what waves 1 to 5 deferred.
+    report_rebuild: bool = Field(default=True, validation_alias="MERIDIAN_REPORT_REBUILD")
+    # One more SAP read (CDPOS, field names only) per delta extraction, so an administrator turns it on.
+    source_guard_fields: bool = Field(default=False, validation_alias="MERIDIAN_SOURCE_GUARD_FIELDS")
+    source_guard_cdpos_max_rows: int = Field(default=200_000, validation_alias="MERIDIAN_SOURCE_GUARD_CDPOS_MAX_ROWS")
+    key_mapping_apply: bool = Field(default=True, validation_alias="MERIDIAN_KEY_MAPPING_APPLY")
+    key_mapping_max_rows: int = Field(default=2_000_000, validation_alias="MERIDIAN_KEY_MAPPING_MAX_ROWS")
+    key_fuzzy: bool = Field(default=True, validation_alias="MERIDIAN_KEY_FUZZY")
+    key_fuzzy_max_pairs: int = Field(default=20_000, validation_alias="MERIDIAN_KEY_FUZZY_MAX_PAIRS")
 
     @field_validator("ledger_carry_forward", mode="before")
     @classmethod

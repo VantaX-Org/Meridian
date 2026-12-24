@@ -131,7 +131,7 @@ def store_side_object(tenant_id: str, version_id: str, kind: str, table: str, da
 
 
 def changedocs_bytes(frames: list) -> Optional[bytes]:
-    """The change documents a delta read as one parquet (plain CDHDR field names), None when it read none."""
+    """The change documents (or their CDPOS positions) a delta read as one parquet (plain field names), None when it read none."""
     import pandas as pd
 
     docs = [f for f in frames if f is not None and len(f)]
@@ -618,10 +618,14 @@ def _extract(self, tenant_id, system_id, modules, include_config, sync_type, sco
                     del data
             if request is not None and settings.snapshot_manifest and (cd := changedocs_bytes(request.changedocs)):
                 sealed.append(store_side_object(tenant_id, version_id, "changedocs", "CDHDR", cd))
+                if cp := changedocs_bytes(request.cdpos):
+                    sealed.append(store_side_object(tenant_id, version_id, "changedocs", "CDPOS", cp))
             fell_back = request is None or any(c["table"] == "CDHDR:delta" and c["status"] == "delta_fallback"
                                                for c in coverage)
             delta_meta = {"full_at": started["started_at"]} if fell_back else \
                 {"baseline_version_id": baseline["id"], "since": dplan[0], "full_at": dplan[1]}
+            if request is not None and request.cdpos_state.get("partial"):
+                delta_meta["cdpos_partial"] = True  # read by the source edit guard
             progress({"step": "saving", "percent": 99})
             jobs.update_job(tenant_id, job_id, stage="store", message="Storing data")
             # refresh the live configuration the value rules compare against

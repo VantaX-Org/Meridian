@@ -7,7 +7,7 @@ import { useWorkRecord } from "@/lib/v2/work-queries";
 import { STATUS_LABEL } from "@/lib/v2/work";
 import { t } from "@/lib/v2/i18n";
 import { labelText } from "@/lib/v2/labels";
-import { Button, DetailPanel, useSheet, EmptyState, ErrorState, FieldChip, Field, Input, Skeleton, StatTile } from "@/ui/kit";
+import { Button, Confirm, DetailPanel, useSheet, EmptyState, ErrorState, FieldChip, Field, Input, Skeleton, StatTile } from "@/ui/kit";
 import { Comments } from "./Comments";
 import { DecisionTrail, ReviewBanner } from "./DecisionTrail";
 import { sevLabel, sevOf, fieldText, day, suggestedHint, useDo } from "./shared";
@@ -19,6 +19,9 @@ export function RecordDetail({ module, recordKey, version }: { module: string; r
   const [tab, setTab] = useState("overview");
   const [undo, setUndo] = useState<{ id: string; msg: string } | null>(null);
   const [val, setVal] = useState<Record<string, string>>({});
+  // "Not an issue" signs the finding off, and a sign-off needs a reason (the API refuses one without)
+  const [ask, setAsk] = useState<string | null>(null);
+  const [note, setNote] = useState("");
   const run = useDo();
   const sheets = useSheet();
   const rec = useWorkRecord(module, recordKey, version);
@@ -26,12 +29,23 @@ export function RecordDetail({ module, recordKey, version }: { module: string; r
   if (rec.isError || !rec.data) return <ErrorState heading={t("The record could not be loaded")} retryLabel={t("Try again")} onRetry={() => void rec.refetch()} />;
   const d = rec.data;
   const top = d.issues[0];
-  const decide = async (check: string, action: "accept" | "edit" | "not_an_issue", value?: string) => {
-    const r = await run(() => postDecide([{ module, record_key: recordKey, check_id: check, action, value }], version), () => t("Your decision is saved."));
+  const decide = async (check: string, action: "accept" | "edit" | "not_an_issue", value?: string, why?: string) => {
+    const r = await run(() => postDecide([{ module, record_key: recordKey, check_id: check, action, value, note: why }], version), () => t("Your decision is saved."));
     if (r?.action_id) setUndo({ id: r.action_id, msg: t("Your decision is saved.") });
+  };
+  const signOff = () => {
+    const check = ask;
+    if (!check || !note.trim()) return;
+    setAsk(null);
+    void decide(check, "not_an_issue", undefined, note.trim());
   };
   return (
     <>
+      <Confirm open={ask !== null} title={t("Mark this finding as not an issue?")} confirmLabel={t("Not an issue")} cancelLabel={t("Cancel")}
+        onCancel={() => setAsk(null)} onConfirm={signOff}>
+        <Field label={t("Reason")}><Input value={note} onChange={(e) => setNote(e.target.value)} /></Field>
+        {note.trim() ? null : <p role="status" className="mx-muted">{t("Give a reason.")}</p>}
+      </Confirm>
       <ReviewBanner module={module} recordKey={recordKey} />
       <DetailPanel idBase="mx-work" label={t("Record detail")} tabsLabel={t("Record detail views")}
         header={<>
@@ -98,7 +112,7 @@ export function RecordDetail({ module, recordKey, version }: { module: string; r
                             <Button variant="ghost" title={t("Put Meridian's suggested value back in the box")} onClick={() => setVal({ ...val, [i.check_id]: sug })}>{t("Reset to suggestion")}</Button>
                           ) : null}
                           <Button disabled={!d.can.fix} title={d.can.fix ? t("The current value is right; close this finding without a change") : t("Your role cannot fix records.")}
-                            onClick={() => void decide(i.check_id, "not_an_issue")}>{t("Not an issue")}</Button>
+                            onClick={() => { setNote(""); setAsk(i.check_id); }}>{t("Not an issue")}</Button>
                         </div>
                         {why ? <p role="status" className="mx-muted">{why}</p> : null}
                       </>

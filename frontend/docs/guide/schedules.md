@@ -16,6 +16,10 @@ Reports are files built from a stored run: the board pack, the analyst workbook,
 
 Choose the report, the run it is built from ("Built from the run you choose") and, optionally, one object. The report is built by a worker and appears in the list when it is ready.
 
+## Rebuild and check a stored report
+
+A file in the built list made from a run has the action **Rebuild and check**, for people who hold the view audit permission. It builds the file again from the same run, with the same data and the same report layout, and compares it with the stored file by digest. When they match, the sheet says "This file was rebuilt from run {run} and is identical, byte for byte." and shows both digests. When the data behind the report has changed since the file was made, for example the company was renamed or a person's data was erased, the sheet names what changed and says the file was not expected to match. Under the sentence, each reason that stops the full guarantee is given in words: the run was never replayed (**Replay this run** starts one), the replay differs, the report layout changed, or the file differs. A file made before rebuilding was possible, one with no run, and a signed certificate cannot be rebuilt, and the sheet says which. Earlier checks of the same file are listed under the result. The stored file is never changed.
+
 ## The schedule inspector
 
 Open a schedule for its facts (next run, last run and its result), then: name, report (Board pack (PDF), Analyst workbook (XLSX), Analysis report (PDF), Trend report (PDF), Rule catalogue (PDF)), **Which run** ("The latest finished run", "The latest file upload" or the latest run of one system), an optional object, the cadence (every day, week or month, the day and the time in the tenant's time zone), the recipients (people of the tenant and the alert channels that take reports) and **Schedule is on**. Actions: **Save the schedule**, **Pause**, **Run it now** ("It is built on the worker and delivered to the recipients; the next scheduled run is unchanged.") and **Delete** ("No more reports are built or sent from this schedule. Files it already made stay in the list.").

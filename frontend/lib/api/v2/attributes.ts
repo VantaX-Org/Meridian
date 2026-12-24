@@ -54,7 +54,15 @@ export const listLexicon = (module: string): Promise<{ items: LexiconEntry[] }> 
 export const setLexiconEntry = (id: string, enabled: boolean): Promise<{ id: string; enabled: boolean }> => v2Send("PUT", `/attributes/lexicon/${seg(id)}`, { enabled });
 export const listAttrItems = (runId: string, q: { status?: string; target?: string; outcome?: string; limit?: number; after?: string } = {}): Promise<AttrItemPage> => v2Get(`/attributes/runs/${seg(runId)}/items`, q);
 export const decideAttrs = (d: Decision): Promise<{ updated: number; skipped: { id: string; reason: string }[]; batch_id: string | null }> => v2Send("POST", "/attributes/items/decide", { corrected: null, ...d });
-export const acceptBulk = (runId: string, target: string, method: string): Promise<{ accepted: number; batch_id: string | null }> => v2Send("POST", `/attributes/runs/${seg(runId)}/accept-bulk`, { target, method });
+export const acceptBulk = (runId: string, target: string, method: string): Promise<{ accepted: number; decided?: number; batch_id: string | null }> => v2Send("POST", `/attributes/runs/${seg(runId)}/accept-bulk`, { target, method });
 export const getObjectAttrs = (module: string, objectKey: string): Promise<{ items: AttrItem[] }> => v2Get(`/attributes/objects/${seg(module)}/${objectKey.split("/").map(seg).join("/")}`);
 /** The review a 409 `sample_review_required` of accept-bulk carries. */
 export type { GateReview };
+
+/** The tenant's text languages and classification class types for extraction (Wave 6 spec 7.3), with the values an untouched tenant reads. */
+export interface ExtractSettings { text_languages: string[]; class_types: string[]; defaults: { text_languages: string[]; class_types: string[] } }
+export type ExtractSettingsInput = Pick<ExtractSettings, "text_languages" | "class_types">;
+/** GET /attributes/extract-settings (needs view). */
+export const getExtractSettings = (): Promise<ExtractSettings> => v2Get("/attributes/extract-settings");
+/** PUT /attributes/extract-settings (needs manage_settings). Answers 422 for a value that is not a language or class type. */
+export const putExtractSettings = (body: ExtractSettingsInput): Promise<ExtractSettings> => v2Send("PUT", "/attributes/extract-settings", body);

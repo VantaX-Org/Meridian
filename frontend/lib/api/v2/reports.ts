@@ -14,6 +14,38 @@ export type { CatalogueEntry, ReportFilePage, ReportSchedule, ReportScheduleInpu
 /** GET /reports/catalogue: every report kind with the address that builds it for the run and object chosen. */
 export const getCatalogue = (q: { version_id?: string; module?: string; compare?: string; record?: string } = {}): Promise<CatalogueEntry[]> => v2Get("/reports/catalogue", q);
 export const getReportHistory = (q: { kind?: string; limit?: number; offset?: number } = {}): Promise<ReportFilePage> => v2Get("/reports/history", q);
+
+/** Why a stored file cannot be rebuilt (409 not_rebuildable), or a given replay cannot be used (409 replay_not_usable). */
+export type RebuildRefusal = { detail: "not_rebuildable" | "replay_not_usable"; reason: string };
+/** What the check found: `match` is byte for byte, `inputs_changed` names the data that moved, `mismatch` is a defect. */
+export type RebuildStatus = "match" | "inputs_changed" | "mismatch" | "failed";
+export interface RebuildOut {
+  id: string;
+  file_id: string;
+  replay_id: string | null;
+  status: RebuildStatus;
+  original_sha256: string | null;
+  sha256: string | null;
+  inputs_changed: string[];
+  findings_match: boolean | null;
+  guarantee: { byte_exact: boolean; reasons: string[] };
+  error: string | null;
+  duration_s: number | null;
+  requested_by_label: string | null;
+  created_at: string;
+}
+/** POST /reports/history/{id}/rebuild (needs export and view_audit): builds the file again and compares it with the stored one. */
+export const rebuildReportFile = (id: string, body: { replay_id?: string } = {}): Promise<RebuildOut> => v2Send("POST", `/reports/history/${enc(id)}/rebuild`, body);
+/** GET /reports/history/{id}/rebuilds: earlier rebuilds, newest first, at most 20. */
+export const getReportRebuilds = (id: string): Promise<{ items: RebuildOut[] }> => v2Get(`/reports/history/${enc(id)}/rebuilds`);
+/** The refusal a 409 carries, or null when the error is something else. */
+export function rebuildRefusal(err: unknown): RebuildRefusal | null {
+  const r = (err as { response?: { status?: number; data?: { detail?: unknown; reason?: unknown } } } | null)?.response;
+  const d = r?.data;
+  if (r?.status !== 409 || !d || (d.detail !== "not_rebuildable" && d.detail !== "replay_not_usable")) return null;
+  return { detail: d.detail, reason: typeof d.reason === "string" ? d.reason : "" };
+}
+
 export const deleteReportFile = (id: string): Promise<void> => v2Send("DELETE", `/reports/history/${enc(id)}`);
 export const downloadReportFile = (id: string, name: string): Promise<string> => v2Download(`/reports/history/${enc(id)}/download`, undefined, name);
 

@@ -63,6 +63,14 @@ export interface ConfigObject {
   in_source: number; in_target: number; only_in_target: number;
 }
 
+/** What the agreed key forecast did to a comparison or a migration run. Absent, or with no objects, when no forecast is agreed. */
+export interface KeyMapping {
+  scenario_id: string;
+  agreed_at: string;
+  objects: Record<string, { mapped: number; applied: boolean; reason: null | "too_large" | "no_file"; awaiting_numbers?: number }>;
+  not_in_mapping?: number;
+}
+
 export interface Comparison {
   id: string;
   pair_id: string;
@@ -75,6 +83,7 @@ export interface Comparison {
   tables: TableCompare[];
   config: { available: boolean; reason?: string; objects?: ConfigObject[]; only_in_source?: string[]; only_in_target?: string[] } | null;
   scores: CompareScores | null;
+  key_mapping?: KeyMapping;
 }
 
 export interface DiffRow { table: string; table_text: string; kind: CompareKind; key: string; field: string | null; field_text: string; source: string | null; target: string | null }

@@ -200,13 +200,21 @@ test("5. steward: a decision and a proposed fix in Work", async ({ page, request
   const firstKey = await open(0);
   // the box comes prefilled with Meridian's suggestion; the steward types over it
   await detail.getByLabel(/^New value/).first().fill("1000009101");
+  // wait for the decide call itself, not for a message that the first save leaves on the page
+  const decided = () => page.waitForResponse((r) => r.url().includes("/work/decide") && r.request().method() === "POST", { timeout: 60_000 });
+  const firstSave = decided();
   await detail.getByTestId("fix-primary").first().click();
-  await expect(page.getByText("Your decision is saved.").first()).toBeVisible({ timeout: 30_000 });
+  expect((await firstSave).ok()).toBe(true);
   // a decision: not an issue, on the second record
   const secondKey = await open(1);
   expect(secondKey).not.toBe(firstKey);
+  // a sign-off needs a reason: the button opens a dialog that asks for it
   await detail.getByRole("button", { name: "Not an issue" }).first().click();
-  await expect(page.getByText("Your decision is saved.").first()).toBeVisible({ timeout: 30_000 });
+  const why = page.getByRole("alertdialog");
+  await why.getByLabel("Reason").fill("Agreed with the business: the value is right");
+  const secondSave = decided();
+  await why.getByRole("button", { name: "Not an issue" }).click();
+  expect((await secondSave).ok()).toBe(true);
   await expect.poll(drafted, { timeout: 30_000 }).toBeGreaterThan(before);
   note(`draft batch items ${before} -> ${await drafted()}; fixed ${firstKey}, not an issue ${secondKey}`);
 });

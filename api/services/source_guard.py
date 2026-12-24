@@ -93,8 +93,10 @@ def _decisions(session, tenant_id: str, scope: str, version_id: str) -> list[dic
         SELECT dc.ledger_id::text AS ledger_id, dc.check_id, dc.grain, dc.record_key, dc.decided_at,
                dc.snapshot_version_id::text AS snap,
                COALESCE(ri.assigned_to, dc.actor_user_id)::text AS assignee,
-               COALESCE(NULLIF(sv.metadata->>'downloaded_at', ''), sv.run_at::text) AS snapshot_at
+               COALESCE(NULLIF(sv.metadata->>'downloaded_at', ''), sv.run_at::text) AS snapshot_at,
+               COALESCE(dl.field_set, '{}') AS field_set
           FROM decision_current dc
+          LEFT JOIN decision_ledger dl ON dl.id = dc.ledger_id AND dl.tenant_id = dc.tenant_id
           LEFT JOIN record_issues ri ON ri.id = dc.issue_id AND ri.tenant_id = dc.tenant_id
           LEFT JOIN analysis_versions sv ON sv.id = dc.snapshot_version_id AND sv.tenant_id = dc.tenant_id
          WHERE dc.tenant_id = CAST(:t AS uuid) AND dc.scope = :s AND dc.decision = ANY(:d)
@@ -167,6 +169,73 @@ def _change_docs(con, columnar, session, tenant_id: str, version_id: str, wanted
     return {r["ledger_id"]: r for r in _rows(columnar, con, sql)}
 
 
+MAX_CHANGED_FIELDS = 50
+
+
+def field_name(grain: str, fname: str, chngind: str | None) -> str:
+    """``TABNAME.FNAME``; SAP's ``KEY`` marker is a created or deleted row."""
+    if (fname or "").strip() == "KEY":
+        ind = (chngind or "").strip()
+        fname = "(row created)" if ind == "I" else "(row deleted)" if ind in ("D", "E") else "KEY"
+    return f"{grain}.{fname.strip()}"
+
+
+def narrow_positions(positions: list[dict], grain: str, record_key: str | None,
+                     class_tables: frozenset[str]) -> tuple[list[str], list[str]]:
+    """(reported fields, judging fields) of one decision's change positions. A position of the grain table counts
+    when its TABKEY holds every key value of the decision; one of another table of the object class is reported but
+    never judged. Reported is sorted, distinct and cut at ``MAX_CHANGED_FIELDS``."""
+    values = [v.strip() for _, v in parse_key(record_key) if v.strip()]
+    reported: set[str] = set()
+    own: set[str] = set()
+    for p in positions:
+        tab = (p.get("TABNAME") or "").strip()
+        name = field_name(tab, p.get("FNAME") or "", p.get("CHNGIND"))
+        if tab == grain:
+            if all(v in (p.get("TABKEY") or "") for v in values):
+                reported.add(name)
+                own.add(name)
+        elif tab in class_tables:
+            reported.add(name)
+    return sorted(reported)[:MAX_CHANGED_FIELDS], sorted(own)
+
+
+def judged_changed(own: list[str], reported: list[str], field_set: list[str] | None, grain: str) -> bool | None:
+    """True when a changed field of the grain table is one the rule reads (``field_set`` is the rule's field list as
+    the input hash uses it, ``TABLE.FIELD``); False when positions exist and none is; None without field detail."""
+    judged = {f if "." in f else f"{grain}.{f}" for f in (field_set or []) if f}
+    if not reported or not judged:
+        return None
+    return bool(judged & set(own))
+
+
+def _positions(con, columnar, session, tenant_id: str, version_id: str, wanted: list[dict]) -> dict[str, list[dict]]:
+    """ledger_id -> distinct CDPOS positions of its object's change documents after the decision's snapshot."""
+    import pyarrow as pa
+    columnar.table_view(con, session, tenant_id, version_id, "CDPOS", kind="changedocs", view="cdpos")
+    need = {"OBJECTCLAS", "OBJECTID", "CHANGENR", "TABNAME", "FNAME"}
+    have_p, have_h = _columns(con, "cdpos"), _columns(con, "cdhdr")
+    if not need <= have_p or not {"OBJECTCLAS", "OBJECTID", "CHANGENR", "UDATE"} <= have_h:
+        return {}
+
+    def pc(n: str) -> str:
+        return f"COALESCE(CAST(p.{_q(n)} AS VARCHAR), '')" if n in have_p else "''"
+
+    utime = "COALESCE(CAST(c.\"UTIME\" AS VARCHAR), '000000')" if "UTIME" in have_h else "'000000'"
+    stamp = f"(COALESCE(CAST(c.\"UDATE\" AS VARCHAR), '') || {utime})"
+    columnar.register_rows(con, "objpos", pa.table({k: [w[k] for w in wanted] for k in ("ledger_id", "cls", "objid", "since")}))
+    sql = (f"SELECT DISTINCT o.ledger_id AS ledger_id, {pc('TABNAME')} AS \"TABNAME\", {pc('TABKEY')} AS \"TABKEY\", "
+           f"{pc('FNAME')} AS \"FNAME\", {pc('CHNGIND')} AS \"CHNGIND\" FROM objpos o "
+           f'JOIN cdhdr c ON TRIM(CAST(c."OBJECTCLAS" AS VARCHAR)) = o.cls AND TRIM(CAST(c."OBJECTID" AS VARCHAR)) = o.objid '
+           f'AND {stamp} > o.since '
+           f'JOIN cdpos p ON TRIM(CAST(p."OBJECTCLAS" AS VARCHAR)) = o.cls AND TRIM(CAST(p."OBJECTID" AS VARCHAR)) = o.objid '
+           f'AND TRIM(CAST(p."CHANGENR" AS VARCHAR)) = TRIM(CAST(c."CHANGENR" AS VARCHAR))')
+    out: dict[str, list[dict]] = defaultdict(list)
+    for r in _rows(columnar, con, sql):
+        out[r["ledger_id"]].append(r)
+    return out
+
+
 def _notify(session, tenant_id: str, opened_by_assignee: dict[str | None, int]) -> None:
     """One inbox row per assignee: a count and a link. Never a record value or an SAP user name."""
     from api.services.notifications import create_notification_sync
@@ -184,33 +253,36 @@ def _skip(session, tenant_id, version_id, baseline, scope, why, started) -> dict
 def _store(session, tenant_id: str, version_id: str, baseline: str | None, scope: str, status: str,
            vals: dict, started: float) -> dict:
     row = {"decisions_checked": 0, "flagged": 0, "flagged_named": 0, "tables_compared": 0, "tables_not_compared": [],
-           "changedocs": False, "detail": {}, **vals}
+           "changedocs": False, "field_detail": "none", "flagged_judged": 0, "detail": {}, **vals}
     import json
     session.execute(text("""
         INSERT INTO source_guard_runs (tenant_id, version_id, baseline_version_id, scope, status, decisions_checked,
                                        flagged, flagged_named, tables_compared, tables_not_compared, changedocs,
-                                       detail, duration_s)
+                                       field_detail, flagged_judged, detail, duration_s)
         VALUES (CAST(:t AS uuid), CAST(:v AS uuid), CAST(:b AS uuid), :s, :st, :dc, :f, :fn, :tc, :tn, :cd,
-                CAST(:dt AS jsonb), :dur)
+                :fd, :fj, CAST(:dt AS jsonb), :dur)
         ON CONFLICT (tenant_id, version_id) DO UPDATE SET baseline_version_id = EXCLUDED.baseline_version_id,
             scope = EXCLUDED.scope, status = EXCLUDED.status, decisions_checked = EXCLUDED.decisions_checked,
             flagged = EXCLUDED.flagged, flagged_named = EXCLUDED.flagged_named,
             tables_compared = EXCLUDED.tables_compared, tables_not_compared = EXCLUDED.tables_not_compared,
-            changedocs = EXCLUDED.changedocs, detail = EXCLUDED.detail, duration_s = EXCLUDED.duration_s,
+            changedocs = EXCLUDED.changedocs, field_detail = EXCLUDED.field_detail,
+            flagged_judged = EXCLUDED.flagged_judged, detail = EXCLUDED.detail, duration_s = EXCLUDED.duration_s,
             created_at = now()"""),
         {"t": tenant_id, "v": version_id, "b": baseline, "s": scope, "st": status, "dc": row["decisions_checked"],
          "f": row["flagged"], "fn": row["flagged_named"], "tc": row["tables_compared"],
-         "tn": row["tables_not_compared"], "cd": row["changedocs"], "dt": json.dumps(row["detail"]),
+         "tn": row["tables_not_compared"], "cd": row["changedocs"], "fd": row["field_detail"],
+         "fj": row["flagged_judged"], "dt": json.dumps(row["detail"]),
          "dur": round(time.monotonic() - started, 3)})
     return {"status": status, **{k: row[k] for k in ("decisions_checked", "flagged", "flagged_named", "tables_compared",
-                                                      "tables_not_compared", "changedocs")}, **row["detail"]}
+                                                      "tables_not_compared", "changedocs", "field_detail",
+                                                      "flagged_judged")}, **row["detail"]}
 
 
 def run(session, tenant_id: str, version_id: str) -> dict:
     from api.config import settings
     from api.services import columnar, decision_reviews, snapshot_store
     from api.services.purge import write_audit_row
-    from sap.change_documents import class_of
+    from sap.change_documents import CLASS_TABLES, class_of
 
     started = time.monotonic()
     tenant_id, version_id = str(tenant_id), str(version_id)
@@ -230,7 +302,10 @@ def run(session, tenant_id: str, version_id: str) -> dict:
         return _skip(session, tenant_id, version_id, baseline, base, "not a delta extraction", started)
 
     deltas = snapshot_store.current_objects(session, tenant_id, version_id, "delta")
-    has_cdhdr = bool(snapshot_store.current_objects(session, tenant_id, version_id, "changedocs"))
+    cdocs = snapshot_store.current_objects(session, tenant_id, version_id, "changedocs")
+    has_cdhdr = bool(cdocs)
+    has_cdpos = settings.source_guard_fields and "CDPOS" in cdocs and "CDHDR" in cdocs
+    cdpos_partial = bool((meta.get("delta") or {}).get("cdpos_partial"))
     compared = _compared_tables(session, tenant_id, version_id)
     offset = meta.get("sap_utc_offset_seconds")
     decisions = _decisions(session, tenant_id, base, version_id)
@@ -268,28 +343,45 @@ def run(session, tenant_id: str, version_id: str) -> dict:
             wanted.append({"ledger_id": lid, "cls": c[0], "objid": kv[c[1]].strip(),
                            "since": utc_to_sap_local(_utc(d["snapshot_at"]), offset)})
         docs = _change_docs(con, columnar, session, tenant_id, version_id, wanted)
+        positions: dict[str, list[dict]] = {}
+        if has_cdpos and wanted and docs:
+            try:
+                positions = _positions(con, columnar, session, tenant_id, version_id, wanted)
+            except Exception:  # field detail is an extra: the guard goes on as in Wave 1
+                logger.exception("source guard: CDPOS positions not read for %s", version_id)
+                has_cdpos = False
 
     hits = [(lid, "record") for lid in record_hits] + [(lid, "object") for lid in sorted(object_only) if lid in docs]
-    flagged_named = 0
+    flagged_named = flagged_judged = 0
     opened: dict[str | None, int] = defaultdict(int)
     for lid, match in hits:
         d, doc = index[lid], docs.get(lid)
         at = sap_local_to_utc(doc["udate"], doc["utime"], offset) if doc else None
         named = bool(doc and (doc["who"] or "").strip())
         flagged_named += named
+        fields: list[str] = []
+        judged: bool | None = None
+        if has_cdpos and doc:
+            cls = class_of(d["grain"])
+            fields, own = narrow_positions(positions.get(lid, []), d["grain"], d["record_key"],
+                                           CLASS_TABLES[cls[0]][1] if cls else frozenset())
+            judged = judged_changed(own, fields, d.get("field_set"), d["grain"])
         rid = decision_reviews.open_review(
             session, tenant_id, lid, "source_edit", version_id, timing=timing_of(at, d["decided_at"]), match=match,
             changed_by=(doc["who"].strip() or None) if doc and named else None,
             changed_tcode=((doc["tcode"] or "").strip() or None) if doc else None, changed_at=at,
             change_number=((doc["nr"] or "").strip() or None) if doc else None,
-            change_count=int(doc["n"]) if doc else None)
+            change_count=int(doc["n"]) if doc else None, changed_fields=fields, judged_field_changed=judged)
         if rid:
             opened[d["assignee"]] += 1
+            flagged_judged += judged is True
     if opened and settings.source_guard_notify:
         _notify(session, tenant_id, opened)
     out = _store(session, tenant_id, version_id, baseline, base, "done", {
         "decisions_checked": len(decisions), "flagged": len(hits), "flagged_named": flagged_named,
         "tables_compared": n_compared, "tables_not_compared": sorted(not_compared), "changedocs": has_cdhdr,
+        "field_detail": "none" if not has_cdpos else "partial" if cdpos_partial else "full",
+        "flagged_judged": flagged_judged,
         "detail": {"opened": sum(opened.values()), "record_matches": len(record_hits), "object_matches": len(hits) - len(record_hits)},
     }, started)
     write_audit_row(session, tenant_id, None, "source_guard.run", "analysis_version", version_id,
@@ -301,7 +393,8 @@ def run(session, tenant_id: str, version_id: str) -> dict:
 def last_runs(session, tenant_id: str, system_id: str | None, limit: int = 20) -> list[dict]:
     rows = session.execute(text("""
         SELECT version_id::text AS version_id, baseline_version_id::text AS baseline_version_id, status,
-               decisions_checked, flagged, flagged_named, tables_compared, tables_not_compared, changedocs, created_at
+               decisions_checked, flagged, flagged_named, tables_compared, tables_not_compared, changedocs, field_detail,
+               flagged_judged, created_at
           FROM source_guard_runs
          WHERE tenant_id = CAST(:t AS uuid) AND (CAST(:s AS text) IS NULL OR scope = :s)
          ORDER BY created_at DESC LIMIT :n"""),

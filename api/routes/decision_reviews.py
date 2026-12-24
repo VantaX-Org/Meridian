@@ -41,6 +41,7 @@ class Review(BaseModel):
     changed_tcode: Optional[str] = None
     changed_at: Optional[str] = None
     change_count: Optional[int] = None
+    judged_field_changed: Optional[bool] = None
     version_id: Optional[str] = None
     issue_id: Optional[str] = None
     created_at: Optional[str] = None
@@ -82,7 +83,7 @@ async def _rls(db: AsyncSession, tenant: Tenant) -> None:
 @router.get("", response_model=ReviewPage, dependencies=[Depends(require_permission("view"))])
 async def list_reviews(
     request: Request, kind: Optional[Literal["input_changed", "source_edit"]] = None, status: str = "open",
-    module: Optional[str] = None, mine: bool = False, limit: int = Query(50, ge=1, le=500),
+    module: Optional[str] = None, mine: bool = False, judged: Optional[bool] = None, limit: int = Query(50, ge=1, le=500),
     after: Optional[uuid.UUID] = None,
     db: AsyncSession = Depends(get_db), tenant: Tenant = Depends(get_tenant),
 ):
@@ -91,7 +92,7 @@ async def list_reviews(
     if mine and not me:
         return ReviewPage(items=[], next=None, total=0)
     page = await db.run_sync(lambda s: decision_reviews.list_reviews(
-        s, str(tenant.id), kind=kind, status=status, module=module, assignee=me, limit=limit,
+        s, str(tenant.id), kind=kind, status=status, module=module, assignee=me, judged=judged, limit=limit,
         after=str(after) if after else None))
     return ReviewPage(items=[Review(**r) for r in page["items"]], next=page["next"], total=page["total"])
 

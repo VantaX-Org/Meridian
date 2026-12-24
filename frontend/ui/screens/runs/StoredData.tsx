@@ -23,6 +23,7 @@ function Guard({ versionId }: { versionId: string }) {
         ? <p>{t("{n, plural, one {# signed-off record was edited in SAP since its decision} other {# signed-off records were edited in SAP since their decision}}", { n: run.flagged })}{" "}
           <Button variant="secondary" href={withFixture("/work/queues?review=source_edit", fx)}>{t("Review them")}</Button></p>
         : <p>{t("No signed-off record was edited in SAP since its decision.")}</p>}
+      {run.field_detail ? <p className="mx-muted">{run.field_detail === "full" ? t("Field detail: full") : run.field_detail === "partial" ? t("Field detail: partial") : t("Field detail: none")}{run.flagged_judged ? ` ${t("{n, plural, one {# review opened because the judged field was changed} other {# reviews opened because the judged field was changed}}", { n: run.flagged_judged })}` : ""}</p> : null}
       {run.tables_not_compared.length ? <p className="mx-muted">{t("Not checked: {tables}", { tables: run.tables_not_compared.join(", ") })}</p> : null}
     </div>
   );
