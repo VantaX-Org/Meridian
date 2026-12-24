@@ -1,7 +1,7 @@
 # Meridian Phase 2, Wave 6: close-out
 
 Author: NXT Meridian
-Status: specification, written before the build
+Status: specification, written before the build and corrected after it where the build found the facts to differ (section 14)
 Base: `main` at `ad66ba58a` (v0.0.840, migrations up to 230)
 Migrations: 231 and 232, chaining from `230`
 
@@ -104,7 +104,9 @@ provides each and a test holds each.
 ### 2.3 Tables (migration 231)
 
 `report_files` gains: `render_at timestamptz NULL`, `render_inputs jsonb NULL`, `renderer text NULL`. All are NULL for
-files stored before this wave; such a file cannot be rebuilt and the route says so.
+files stored before this wave; such a file cannot be rebuilt and the route says so. `render_inputs` also holds `args` (the
+builder and the arguments it was called with, because a report's kind alone does not say which earlier run a
+comparison used or which material a record sheet is for) and `bundle` (true when one download held several reports).
 
 New table **`report_rebuilds`**, append only:
 
@@ -133,12 +135,15 @@ and on a mismatch the digests and the changed input keys are the finding.
 
 1. Load the file row. Refuse with `not_rebuildable` and a reason when: it has no `version_id` (`no_run`); it has no
    `render_at` (`stored_before_wave_6`); its kind is not in `REBUILDABLE` (`kind`); its `source` is not a render
-   (`certificate` and other signed files are verified by their signature, not rebuilt).
+   (`certificate` and other signed files are verified by their signature, not rebuilt); it bundles several reports
+   (`bundle`, the cleaning zip).
    `REBUILDABLE` = `board`, `workbook`, `executive`, `analysis`, `extraction`, `cleaning`, `trend`, `owners`,
    `object`, `cleaning_workbook`, `compare`, `record`. The `analysis` kind is rebuilt by rendering, never by reading
-   the stored PDF back.
+   the stored PDF back. An analysis download that hands out the PDF the worker stored at the end of the run was
+   not rendered in the request, records no inputs, and is refused as `stored_before_wave_6`.
 2. Replay: the given `replay_id`, else the newest `done` replay of the version with `rules = 'as_run'`. A given replay
-   that is of another version, not done, or not `as_run` is refused (409). With a replay, `findings_match` is computed
+   that is of another version (`not_a_replay_of_this_run`), not done or not `as_run`
+   (`not_a_finished_replay_with_the_rules_as_run`) is refused (409). With a replay, `findings_match` is computed
    (link 2). Without one the rebuild still runs, `findings_match` is NULL and the reason `no_replay` is listed.
 3. Inside `pinned(file.render_at)`, build the report again with the stored `kind`, `version_id` and `params`, without
    storing it. Compare the new input digests with `render_inputs`.
@@ -167,7 +172,10 @@ truth, and the erased values are not brought back.
 
 `ReportFileOut` (the history list) gains `rebuildable: bool` and `sha256`.
 
-The render runs in the request, as a download does. Auditors and administrators hold `view_audit`.
+The render runs in the request, as a download does, in a worker thread with its own tenant session (the replay
+digest reader streams rows, which the request's async session cannot do, and the PDF render must not hold the event
+loop). The 409 bodies are top level: `{"detail": ..., "reason": ...}`. `status` in `RebuildOut` is one of `match`,
+`mismatch`, `inputs_changed`, `failed`. Auditors and administrators hold `view_audit`.
 
 ### 2.6 Screen
 
@@ -215,8 +223,9 @@ change documents:
   values can be personal data.
 - Selection: by `OBJECTCLAS` and `OBJECTID` in batches, which is the leading part of the table's key, so the read is
   indexed. Only the objects `CDHDR` returned are asked for.
-- Cap: reading stops at `MERIDIAN_SOURCE_GUARD_CDPOS_MAX_ROWS`; the extraction records `cdpos_partial = true` and the
-  guard reports field detail as partial.
+- Cap: reading stops at `MERIDIAN_SOURCE_GUARD_CDPOS_MAX_ROWS`; the extraction records `cdpos_partial = true` in the
+  run's `metadata.delta` and the guard reports field detail as partial. A read that ends exactly at the cap is
+  reported as partial.
 - A failure of this read never fails the extraction: it is logged, and the guard runs as before without field detail.
 - The frame is sealed as a second side object of kind `changedocs`, table `CDPOS`, beside `CDHDR`.
 
@@ -235,7 +244,8 @@ For each decision the guard flags, when a `CDPOS` object is sealed for the versi
    a created or deleted row) is written as `TABNAME.(row created)` or `TABNAME.(row deleted)` from `CHNGIND` (`I`, `D`,
    `E`).
 4. `judged_field_changed`: true when a changed field is one the rule reads (the rule's `field` and the fields named in
-   its condition, as `checks.runner` already lists them for the input hash); false when positions exist and none is;
+   its condition, which the ledger already holds per decision as `decision_ledger.field_set`, the set behind the input
+   hash); false when positions exist and none is;
    NULL when there is no field detail.
 
 The match, timing and who-and-when rules of Wave 1 are unchanged. A review that already exists is not rewritten.
@@ -284,7 +294,9 @@ applied wherever a source key is translated: system comparison, the migration en
 ### 4.2 How
 
 The agreed mapping is the file the forecast already writes at agreement: `mapping.<object>.parquet`, one row per
-source key with its target key. It is built from the confirmed rules and confirmed overrides, and validated before
+source key: the key (column named `TABLE.KEY`, padded), `source_system_id`, `target_key` and `basis`
+(`override:<action>`, `same_object`, `rule:<strategy>` or `none`). An excluded record is `override:exclude` with no
+target key; a renumbered one is `rule:renumber_internal` with no target key. It is built from the confirmed rules and confirmed overrides, and validated before
 agreement. Applying the file, not the rules, means comparison and migration use exactly what was agreed and
 validated, with no second implementation of the offset arithmetic.
 
@@ -299,9 +311,9 @@ def agreed_key_maps(session, tenant_id: str, module: str, source_system_id: str 
   `source_system_id`, for the key objects of `module`.
 - Reads the rows of the mapping file for that source system where the target key differs from the source key and the
   row is not excluded.
-- Returns `{key field: {source key: target key}}` keyed the way `load_value_maps` keys its result, and a report:
-  `{"scenario_id", "agreed_at", "objects": {object: {"mapped": n, "applied": bool, "reason": null | "too_large" |
-  "no_file"}}}`.
+- Returns `{"KNA1.KUNNR": {source key: target key}}`, keyed `TABLE.FIELD` the way `load_value_maps` keys its result,
+  and a report: `{"scenario_id", "agreed_at", "objects": {object: {"mapped": n, "applied": bool, "reason": null |
+  "too_large" | "no_file", "awaiting_numbers": n}}}`.
 - More changed keys than `MERIDIAN_KEY_MAPPING_MAX_ROWS`: the object is not applied and the reason is `too_large`.
 - Returns `({}, {})` when the flag is off, either system id is missing, or no scenario is agreed.
 
@@ -309,7 +321,13 @@ def agreed_key_maps(session, tenant_id: str, module: str, source_system_id: str 
 `transfer_value_mappings` for the same field, so a decided exception still wins over a rule. Every caller of
 `load_value_maps` (migration analysis, load simulation, reconciliation) therefore applies the mapping, and so does a
 field whose check table is the key's table (`tf.check_ref`), which is how a partner or reference field follows its
-header. System comparison (`api/routes/system_compare.py` and its worker) loads the same maps for its key fields.
+header. The key field itself is translated too, in the migration engine and in the load file export, which it was
+not before (a key has no check table of its own). Numeric keys are matched without their leading zeros. System
+comparison (`workers/tasks/run_system_compare.py`) loads the same maps for its key fields and for the fields of the
+module's other tables that refer to the key.
+
+Not translated, by design: a reference field whose check table is not the key's table; the record keys Meridian
+shows on findings, which stay the source keys; any module with no agreed scenario for the pair.
 
 A renumbered group (`renumber_internal`) has no target key before SAP issues one. Those records are not mapped, are
 counted, and are named in the report as `awaiting_numbers`.
@@ -324,7 +342,8 @@ data. Run the forecast again."
   comparison result carries `key_mapping` (the report above plus `not_in_mapping` and `awaiting_numbers`).
 - Migration run detail carries the same `key_mapping` block.
 
-No route is added. `key_mapping` is added to the comparison result model and the migration run model.
+No route is added. On a comparison the block is `key_mapping` (stored in the comparison summary): the report above
+plus `not_in_mapping` and `message`. On a migration run it is `key_mapping: {module: block}`.
 
 ### 4.4 Tests
 
@@ -352,14 +371,18 @@ In `key_forecast`, after the four kinds of evidence and before a clashing key fa
 1. Candidates: clashing keys with evidence `none` (identity fields unequal or missing), per source system and object,
    in key order, at most `MERIDIAN_KEY_FUZZY_MAX_PAIRS`. Keys over the cap keep their Wave 2 class and are counted in
    `coverage.fuzzy_not_scored`.
-2. Each pair (the source record, the target record with the same number) is scored with
-   `match_engine.score_candidate_pair(..., dry_run=True)` under the tenant's active match rules for the object's
-   domain. Nothing is written to `match_scores`. A domain with no active match rules is not scored, and
-   `coverage.fuzzy_unavailable` says so.
+2. Each pair (the source record, the target record with the same number) is scored under the tenant's active match
+   rules for the object's domain by `merge_explain.explain_pair`, the function the match engine itself scores with,
+   with the engine's own thresholds. `match_engine.score_candidate_pair` is not called per pair: it issues two
+   queries for every pair and, for a rule of type `semantic`, can call a language model. The forecast loads the rules
+   once, leaves semantic rules out, and so stays deterministic and model free. Nothing is written to `match_scores`.
+   A domain with no usable rule, or whose rule fields are on neither sealed side, is not scored, and
+   `coverage.fuzzy_unavailable` counts those keys. Only rule fields of the object's own table are read.
 3. The engine's own thresholds decide: its auto-match action gives `same_object`; its auto-dismiss action gives
    `different_object`; anything between stays `different_object` and is marked `needs_decision`, so a person decides
    it as an override. When unsure, different: the Wave 2 rule stands.
-4. Evidence value `fuzzy_score` is added to `EVIDENCE`; the collision row carries the score.
+4. Evidence value `fuzzy_score` is added to `EVIDENCE`; the collision row carries the score (0 to 1, four places).
+   A collisions file written before this wave has no score column and lists with `score` null.
 
 Only the fields the match rules name are read, from the sealed extractions both sides already hold. No value leaves
 the worker.
@@ -399,6 +422,9 @@ dictionary:
 Order of preference when a table carries several: `BUKRS`, `WERKS`, `LAND1`, `BWKEY`, `VKORG`, `EKORG`. The first
 three keep their order, so no rule that is layered today changes.
 
+Where a table carries a plant as well, the plant decides: `EINE` has `WERKS`, so it is layered by plant, not by
+purchasing organisation. Tables layered by `EKORG` are those where it is the first of the six, such as `LFM1`.
+
 A purchasing organisation that serves several company codes has an empty `T024E.BUKRS`. It belongs to no country:
 its records stay in the global layer and are counted in `details.layer_unassigned`. The same holds for any value not
 found in its table. Nothing is assigned by guesswork.
@@ -417,14 +443,17 @@ found in its table. Nothing is assigned by guesswork.
 - `checks/layers.py`: `ORG_FIELDS` extended; `resolve_values` resolves the three new fields through their table and
   `T001`; `frame_tables` and `_config_rows` also take `T001K`, `TVKO` and `T024E` (configuration snapshot first, the
   run's extract second, as today). A layer whose table is missing is left out and named in `__layers_unresolved__`,
-  as today.
+  as today, and for the new fields the entry also names the tables to read (`needs`).
+- `T001K`, `TVKO` and `T024E` are not in the configuration sync (`sap/spro_tables.py`). They are read with a run
+  whenever the run reads a table that carries `BWKEY`, `VKORG` or `EKORG` (`sap/extraction_plan.py`, organisational
+  context), so they reach a layer through the run's own extract. No SAP read was added for them.
 - The refusal text for a table with no organisational field lists the six fields.
 - No table changes. No route changes. The resolved value lists sit in the overrides dict, so the replay bundle
   captures them as before.
 
 ### 6.4 Tests
 
-`tests/checks/test_layers_org_fields.py`: a rule on `MVKE` is layered by `VKORG`; on `EINE` by `EKORG`; on `MBEW` by
+`tests/checks/test_layers_org_fields.py`: a rule on `MVKE` is layered by `VKORG`; on `LFM1` by `EKORG`; on `MBEW` by
 `BWKEY`; a table with `BUKRS` and `VKORG` still uses `BUKRS`; an `EKORG` with empty `T024E.BUKRS` is unassigned and
 counted; a missing `TVKO` leaves the layer unresolved and named; the merged result equals the sum of its variants.
 
@@ -439,7 +468,8 @@ counted; a missing `TVKO` leaves the layer unresolved and named; the merged resu
 of the tenant that holds one of the subject's keys, without those rows, replaces the object, and updates
 `attr_extraction_runs.sha256` and the row count. A gate review that sampled the old file keeps its answers; its
 `artefact_sha256` no longer matches, so a bulk accept on that run asks for a new sample. A file that cannot be
-rewritten fails the erasure loudly; it is never reported as done.
+rewritten fails the erasure loudly; it is never reported as done. In the artefact a key is matched both as given and
+as the `MATNR` or `OBJEK` value of a `FIELD=value` record key, which is the form an erasure request passes.
 
 Test `tests/test_attr_erasure_artefact_pg.py`: after erasure the artefact holds no row with the key, other rows are
 intact, the digest changed, and a second erasure is a no-op.
@@ -451,7 +481,8 @@ approving the batch then writes the ledger row, and the calibration counts it. A
 It now writes the same rows: for each accepted value an `attr_extractions` row with `status = 'accepted'`,
 `decided_by`, `decided_by_label`, `decided_at` and `item_id` (inserted when the value existed only in the artefact,
 updated when a row was open), in one statement per 1,000 values. Other open proposals for the same object and target
-become `superseded`, as in a single accept. The response gains `decided: n`.
+become `superseded`, as in a single accept. The response gains `decided: n`. An inserted row has `outcome = 'review'`,
+the value the table's check allows for a row a person decided.
 
 Test `tests/test_attr_bulk_accept_pg.py`: after a bulk accept every accepted value has a decision row linked to its
 item; approving the batch writes one ledger row per value; calibration counts them; a second bulk accept of the same
@@ -467,6 +498,12 @@ exactly what it read before:
 |---|---|---|
 | `extract.text_languages` | the value the registry holds today | The `MAKT` filter (`SPRAS`), and the default of `attr.languages` |
 | `extract.class_types` | `001` | The `AUSP`, `KSSK`, `KLAH` and `INOB` filters (`KLART`), and attribute extraction in place of the process-wide `MERIDIAN_ATTR_CLASS_TYPES`, which stays as the fallback |
+
+Only the `MAKT` text filter is governed by the language setting. The general ledger text filter on `SKAT` is not
+touched. The registry's default language value is `EN`, character for character what it was. SAP holds the language
+key internally as one character (`E`), and nothing on this path converts `EN`, so the default very probably reads no
+`MAKT` rows on a real system through this path. It is left unchanged here because changing what is read from a
+customer's SAP system is a decision, not a close-out fix; a tenant can now set `E` itself. See section 14.
 
 Values are validated before they reach a filter: a language is one or two letters or digits; a class type is three
 letters or digits; at most ten of each. Anything else is refused with 422, so no text from a setting is ever placed
@@ -486,8 +523,8 @@ permission, the audit row, tenant isolation.
 ## 8. Missing tests
 
 - `tests/test_run_checks_gate_blocked_pg.py`: a run with one custom rule that has no passed gate review and one that
-  has: the first is not run, the run's `metadata.gate_blocked` names it with its reason, the second runs; with the
-  gate off nothing is blocked and the key is absent. This runs the task, not a unit of it.
+  has: the first is not run, the run's `metadata.gate_blocked` lists its rule id, the second runs; with the gate
+  off or advising nothing is blocked and the list is empty (the task always writes the key). This runs the task, not a unit of it.
 - `frontend/ui/screens/rules/RuleFix.test.tsx`: sending a rule for review that answers 409 `rule_tests_changed` shows
   the message, reloads the tests and leaves the rule in draft.
 
@@ -543,4 +580,14 @@ a layer on the new fields or changed a setting.
 | 9 | What does a score between the thresholds mean? | Different, and a person decides. |
 | 10 | Which organisational fields are added? | `BWKEY`, `VKORG`, `EKORG`. `LGORT`, `KOKRS`, `VSTEL`, `VTWEG`, `SPART` and `GSBER` are left out, with the reason in 6.2. |
 | 11 | Where do language and class type live? | `tenant_settings`, validated, defaults unchanged. |
-| 12 | Cause of the unreliable test | Filled in by the build. |
+| 12 | Cause of the unreliable test | Both failed attempts stopped at the first "Your decision is saved." after the fix on the first record, never reaching the second decision. `useDo` (`frontend/ui/screens/work/shared.ts`) waited for every active query to refetch before it showed the confirmation, so a slow list refetch on a loaded runner held the message past the 30 second limit. The confirmation now shows as soon as the decision is stored and the refetch follows; the test waits for the decision call itself. The cause is inferred from the failure point and the code path; the traces of the failed runs were not available. |
+
+## 14. Open after the build
+
+- The `MAKT` default language value `EN` (7.3) should be confirmed against a live system and, if it reads nothing,
+  changed to `E` as a decision of its own.
+- `T001K`, `TVKO` and `T024E` could be added to the configuration sync so that a layer on the new fields resolves
+  before a run has read them. Not done here: it would be a new read on the customer's system.
+- The acceptance test fix (section 10) is proven only by the test passing repeatedly in CI from here on.
+- The report loaders in scope were given tie-breaks where an ORDER BY was not unique; every list in every report was
+  not audited one by one. A rebuild that reports `mismatch` with unchanged inputs would be the sign of a missed one.

@@ -78,7 +78,7 @@ meridian/
 │   │   ├── events.py                ← SSE for real-time job status
 │   │   ├── snapshots.py, ledger.py, decision_reviews.py, source_guard.py, replays.py  ← Phase 2 wave 1
 │   │   ├── shadow_load.py, readiness_forecast.py, cutover.py, evidence.py  ← Phase 2 wave 4 (programme: predicted load errors, exit dates, cutover simulation, signed evidence packs)
-│   │   ├── rule_gate.py, attributes.py, rule_packs.py  ← Phase 2 wave 5 (precision gate and intent check, attributes from text, rule layers and signed packs; record contracts extend contract_breaches.py). Specification: docs/phase2/W5-scale-aletheia-spec.md
+│   │   ├── rule_gate.py, attributes.py, rule_packs.py  ← Phase 2 wave 5 (precision gate and intent check, attributes from text, rule layers and signed packs; record contracts extend contract_breaches.py). Specification: docs/phase2/W5-scale-aletheia-spec.md. Wave 6 close-out (report rebuild in report_library.py and services/report_render.py, CDPOS field detail in the source guard, agreed key mappings applied, more layer fields): docs/phase2/W6-closeout-spec.md
 │   │   └── ...                      ← upload, findings, reports, analytics, etc.
 │   └── services/
 │       ├── connectivity_manager.py  ← unified connection, extraction, health check
@@ -123,9 +123,9 @@ meridian/
 │   │   └── ...                      ← cleaning, sync, PDF, notifications, etc.
 │   └── scheduler.py                 ← 44 beat tasks inc. health check every 30min
 │
-├── db/                              ← SQLAlchemy schema + Alembic migrations (head 230)
+├── db/                              ← SQLAlchemy schema + Alembic migrations (head 232)
 │   ├── schema.py                    ← all models inc. ConfigImpactResult, ConfigSnapshot, SystemModuleMap
-│   ├── migrations/versions/         ← 198 migration files (head 230; 221 is W3 integration, 222-225 are W4, 226-230 are W5)
+│   ├── migrations/versions/         ← 200 migration files (head 232; 221 is W3 integration, 222-225 are W4, 226-230 are W5, 231-232 are W6 close-out: report rebuild, source guard field detail)
 │   └── seeds/config_impact_rules.yaml ← 53 feature impact rules
 │
 ├── llm/provider.py                  ← swappable LLM with request_timeout=120

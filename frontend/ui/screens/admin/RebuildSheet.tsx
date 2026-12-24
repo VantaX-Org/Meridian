@@ -17,6 +17,7 @@ export function refusalWords(reason: string): string {
     case "no_run": return t("This file was not made from a run, so there is nothing to build it again from.");
     case "stored_before_wave_6": return t("This file was stored before rebuilding was possible.");
     case "kind": return t("This kind of report cannot be rebuilt.");
+    case "bundle": return t("This file bundles several reports. Rebuild each report on its own.");
     case "source": return t("This file is a signed certificate. Check its signature instead.");
     default: return t("This file cannot be rebuilt.");
   }
@@ -24,7 +25,9 @@ export function refusalWords(reason: string): string {
 
 /** Why the replay chosen cannot be used (409 replay_not_usable), in words. */
 function replayWords(reason: string): string {
-  return reason ? t("The replay of this run cannot be used for the check ({reason}).", { reason }) : t("The replay of this run cannot be used for the check.");
+  if (reason === "not_a_replay_of_this_run") return t("That replay is of another run, so it cannot be used for the check.");
+  if (reason === "not_a_finished_replay_with_the_rules_as_run") return t("Only a finished replay with the rules as they were in the run can be used for the check.");
+  return t("The replay of this run cannot be used for the check.");
 }
 
 /** Why the full guarantee does not hold, in words. */

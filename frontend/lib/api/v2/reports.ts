@@ -18,7 +18,7 @@ export const getReportHistory = (q: { kind?: string; limit?: number; offset?: nu
 /** Why a stored file cannot be rebuilt (409 not_rebuildable), or a given replay cannot be used (409 replay_not_usable). */
 export type RebuildRefusal = { detail: "not_rebuildable" | "replay_not_usable"; reason: string };
 /** What the check found: `match` is byte for byte, `inputs_changed` names the data that moved, `mismatch` is a defect. */
-export type RebuildStatus = "match" | "inputs_changed" | "mismatch" | "error";
+export type RebuildStatus = "match" | "inputs_changed" | "mismatch" | "failed";
 export interface RebuildOut {
   id: string;
   file_id: string;
