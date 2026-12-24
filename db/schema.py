@@ -4183,6 +4183,7 @@ class DecisionReview(Base):
     changed_at = Column(DateTime(timezone=True), nullable=True)
     change_number = Column(Text, nullable=True)
     change_count = Column(Integer, nullable=True)
+    judged_field_changed = Column(Boolean, nullable=True)
     issue_id = Column(UUID(as_uuid=True), nullable=True)
     item_id = Column(UUID(as_uuid=True), nullable=True)
     assigned_to = Column(UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
@@ -4242,11 +4243,14 @@ class SourceGuardRun(Base):
     tables_compared = Column(Integer, nullable=False, server_default="0")
     tables_not_compared = Column(ARRAY(Text), nullable=False, server_default="{}")
     changedocs = Column(Boolean, nullable=False, server_default=text("false"))
+    field_detail = Column(Text, nullable=False, server_default="none")  # none | partial | full (migration 232)
+    flagged_judged = Column(Integer, nullable=False, server_default="0")
     detail = Column(JSONB, nullable=True)
     duration_s = Column(Float, nullable=True)
     created_at = _now_col()
     __table_args__ = (
         CheckConstraint("status IN ('done', 'skipped', 'failed')", name="ck_source_guard_runs_status"),
+        CheckConstraint("field_detail IN ('none','partial','full')", name="ck_source_guard_runs_field_detail"),
         UniqueConstraint("tenant_id", "version_id", name="uq_source_guard_runs_version"),
     )
 

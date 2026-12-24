@@ -394,7 +394,7 @@ def backfill(session, tenant_id: str, version_id: str) -> str | None:
     for n, _ in storage.list_prefix(bucket, delta_prefix(tenant_id, version_id)):
         if n.endswith(".parquet"):
             t = table_of_object(n)
-            found.append(("changedocs" if t == "CDHDR" else "delta", t, n))
+            found.append(("changedocs" if t in ("CDHDR", "CDPOS") else "delta", t, n))
     if not any(k == "table" for k, _, _ in found):
         return None
     objects = [_stream_describe(bucket, n, t, k) for k, t, n in found]

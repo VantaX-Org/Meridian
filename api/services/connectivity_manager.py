@@ -294,6 +294,10 @@ class DeltaRequest:
     # the change documents _delta_keys read (plain field names), kept for the snapshot's CDHDR object
     # (api/services/snapshot_store.py); a list so the frozen request can collect them
     changedocs: list = field(default_factory=list, compare=False)
+    # the CDPOS positions of those change documents (field names only), and whether the read stopped at its cap;
+    # only filled when MERIDIAN_SOURCE_GUARD_FIELDS is on
+    cdpos: list = field(default_factory=list, compare=False)
+    cdpos_state: dict = field(default_factory=dict, compare=False)
 
 
 _SIGNALS = ("SIGTERM", "SIGINT", "SIGHUP")
@@ -907,6 +911,22 @@ class ConnectivityManager:
         return frames, coverage
 
     @staticmethod
+    def _read_cdpos(connector, dictionary, all_docs: pd.DataFrame, delta: DeltaRequest) -> None:
+        """Field detail for the source edit guard. A failure is logged and never fails the extraction."""
+        from api.config import settings
+        if not settings.source_guard_fields:
+            return
+        from sap.change_documents import read_cdpos
+        try:
+            df, partial = read_cdpos(connector, dictionary, all_docs, settings.source_guard_cdpos_max_rows)
+        except Exception as e:
+            logger.warning("CDPOS read failed, the guard runs without field detail: %s", e)
+            return
+        if df is not None:
+            delta.cdpos.append(df)
+            delta.cdpos_state["partial"] = partial
+
+    @staticmethod
     def _delta_keys(connector, dictionary, plans: dict, delta: DeltaRequest,
                     coverage: list[dict]) -> tuple[dict[str, set[str]], dict[str, tuple[str, str]]]:
         """Changed object ids per class since ``delta.since`` (from CDHDR), and the planned tables
@@ -930,6 +950,7 @@ class ConnectivityManager:
             return {}, {}
         all_docs = pd.concat(read, ignore_index=True)
         delta.changedocs.append(all_docs)
+        ConnectivityManager._read_cdpos(connector, dictionary, all_docs, delta)
         changed = changed_keys(all_docs)
         coverage.append({"table": "CDHDR:delta", "purpose": "delta", "status": "delta", "since": delta.since,
                          "changed": {c: len(changed[c]) for c in classes}})

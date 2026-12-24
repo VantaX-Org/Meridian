@@ -34,6 +34,8 @@ class GuardRunOut(BaseModel):
     tables_compared: int = Field(description="Tables with decisions that could be checked.")
     tables_not_compared: list[str] = Field(description="Tables with decisions that could not be checked.")
     changedocs: bool = Field(description="True when change documents were extracted for this run.")
+    field_detail: str = Field("none", description="none, partial or full: how much of the changed-field detail (CDPOS) the run had.")
+    flagged_judged: int = Field(0, description="Reviews opened where a field the decision judged was changed.")
     created_at: datetime = Field(description="When the guard ran.")
 
 
