@@ -73,10 +73,11 @@ def load_overrides(session, tables: dict[str, list[dict]] | None = None) -> dict
     if settings.rule_layers:  # regional and country entries (checks/layers.py); the lists are explicit, so a replay applies the same
         from checks import layers
         by_rule, unresolved = layers.load_for_overrides(session, tables)
+        needs = getattr(unresolved, "needs", None)
         for rid, entries in by_rule.items():
             out.setdefault(rid, {})["layers"] = entries
         if unresolved:  # a layer whose countries cannot be mapped is named for the run's metadata, never applied by guesswork
-            out[layers.UNRESOLVED_KEY] = {"codes": unresolved}
+            out[layers.UNRESOLVED_KEY] = {"codes": unresolved, **({"needs": needs} if needs else {})}  # needs: tables to sync
     if blocked:
         out["__gate_blocked__"] = sorted(blocked)  # type: ignore[assignment]  # the caller records it as the run's ``gate_blocked``
     return out

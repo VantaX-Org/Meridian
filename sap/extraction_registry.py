@@ -19,6 +19,7 @@ Usage::
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass, field, replace
 from datetime import date
 from typing import Optional
@@ -51,6 +52,49 @@ class ExtractionTarget:
     @property
     def verified(self) -> bool:
         return self.status != PREVIEW
+
+
+# ---------------------------------------------------------------------------
+# Text and classification filters (tenant settings extract.text_languages, extract.class_types; W6 spec 7.3)
+# ---------------------------------------------------------------------------
+
+DEFAULT_TEXT_LANGUAGES = ["EN"]  # what the registry has always read for MAKT
+DEFAULT_CLASS_TYPES = ["001"]
+MAX_CODES = 10
+_CODE = {"language": re.compile(r"^[A-Za-z0-9]{1,2}$"), "class type": re.compile(r"^[A-Za-z0-9]{3}$")}
+
+
+def clean_codes(values: object, kind: str) -> list[str]:
+    """Upper-cased, de-duplicated codes. ``kind`` is ``language`` (1 or 2 letters or digits) or ``class type`` (exactly 3).
+    At most ten, at least one. ValueError otherwise: a code from a setting is never placed in a WHERE clause unchecked."""
+    if not isinstance(values, (list, tuple)) or not values:
+        raise ValueError(f"Give at least one {kind}.")
+    out: list[str] = []
+    for v in values:
+        if not isinstance(v, str) or not _CODE[kind].match(v.strip()):
+            raise ValueError(f"A {kind} is {'one or two' if kind == 'language' else 'exactly three'} letters or digits.")
+        if v.strip().upper() not in out:
+            out.append(v.strip().upper())
+    if len(out) > MAX_CODES:
+        raise ValueError(f"At most {MAX_CODES} values.")
+    return out
+
+
+def _in(field_name: str, codes: list[str]) -> str:
+    return f"{field_name} = '{codes[0]}'" if len(codes) == 1 else f"{field_name} IN ({', '.join(repr(c) for c in codes)})"
+
+
+def text_filters(settings: Optional[dict] = None) -> dict[str, str]:
+    """The WHERE text of the tables attribute extraction reads, by source: ``MAKT`` (language) and ``AUSP``, ``KSSK``,
+    ``KLAH``, ``INOB`` (class type). ``settings`` may hold ``text_languages`` and ``class_types``; a missing or None
+    value is the default, which gives the registry's own filters exactly."""
+    s = settings or {}
+    langs = clean_codes(s["text_languages"], "language") if s.get("text_languages") is not None else DEFAULT_TEXT_LANGUAGES
+    klart = _in("KLART", clean_codes(s["class_types"], "class type") if s.get("class_types") is not None else DEFAULT_CLASS_TYPES)
+    return {"MAKT": _in("SPRAS", langs), "AUSP": klart, "KSSK": klart, "KLAH": klart, "INOB": f"{klart} AND OBTAB = 'MARA'"}
+
+
+_TF = text_filters()
 
 
 PREVIEW = "preview"
@@ -185,7 +229,7 @@ ECC_EXTRACTIONS: dict[str, list[ExtractionTarget]] = {
         ExtractionTarget(
             source="MAKT",
             fields=["MATNR", "SPRAS", "MAKTX"],
-            filter="SPRAS = 'EN'",
+            filter=_TF["MAKT"],
             description="Material descriptions (English)",
         ),
         # Classification, read by attribute extraction to find gaps (W5 spec 6.2). Class type 001 is the
@@ -203,25 +247,25 @@ ECC_EXTRACTIONS: dict[str, list[ExtractionTarget]] = {
         ExtractionTarget(
             source="AUSP",
             fields=["OBJEK", "ATINN", "ATZHL", "MAFID", "KLART", "ATWRT", "ATFLV", "ATFLB"],
-            filter="KLART = '001'",
+            filter=_TF["AUSP"],
             description="Characteristic values of objects",
         ),
         ExtractionTarget(
             source="KSSK",
             fields=["OBJEK", "MAFID", "KLART", "CLINT"],
-            filter="KLART = '001'",
+            filter=_TF["KSSK"],
             description="Object to class assignments",
         ),
         ExtractionTarget(
             source="KLAH",
             fields=["CLINT", "KLART", "CLASS"],
-            filter="KLART = '001'",
+            filter=_TF["KLAH"],
             description="Classes",
         ),
         ExtractionTarget(
             source="INOB",
             fields=["CUOBJ", "KLART", "OBTAB", "OBJEK"],
-            filter="KLART = '001' AND OBTAB = 'MARA'",
+            filter=_TF["INOB"],
             description="Internal object numbers of materials",
         ),
         ExtractionTarget(

@@ -2,8 +2,8 @@
 
 A rule's effective definition for a record is the global definition, changed by the record's region entry if any, changed
 by its country entry if any; the most specific layer wins. Which layer a record belongs to is decided by an
-organisational field of the rule's own table: ``BUKRS`` (country from T001.LAND1), ``WERKS`` (country from T001W.LAND1) or
-``LAND1`` itself. ``checks.overrides.load_overrides`` turns each layer into explicit lists of those values, so the replay
+organisational field of the rule's own table: ``BUKRS`` (country from T001.LAND1), ``WERKS`` (country from T001W.LAND1), ``LAND1`` itself, or (wave 6) ``BWKEY``,
+``VKORG``, ``EKORG`` (company code from T001K, TVKO, T024E, then T001.LAND1). ``checks.overrides.load_overrides`` turns each layer into explicit lists of those values, so the replay
 bundle holds exactly what ran; ``variants`` makes one scoped copy of the rule per layer entry and ``merge`` puts the
 results back into one, under the rule's own id.
 
@@ -16,13 +16,17 @@ from typing import TYPE_CHECKING, Any
 if TYPE_CHECKING:
     from checks.base import CheckResult
 
-ORG_FIELDS = ("BUKRS", "WERKS", "LAND1")
+ORG_FIELDS = ("BUKRS", "WERKS", "LAND1", "BWKEY", "VKORG", "EKORG")
+# organisational field -> (its table, its key, the column that leads to a company code); the company code leads to T001.LAND1.
+# A blank or unknown company code leaves the value unassigned: it stays in the global layer (W6 spec 6.1).
+_VIA_COMPANY = {"BWKEY": ("T001K", "BWKEY"), "VKORG": ("TVKO", "VKORG"), "EKORG": ("T024E", "EKORG")}
+LAYER_TABLES = ("T001", "T001W", "T001K", "TVKO", "T024E")
 UNRESOLVED_KEY = "__layers_unresolved__"
 _KIND_RANK = {"region": 0, "country": 1}
 
 
 def org_field(columns: list[str], table: str) -> str | None:
-    """``TABLE.FIELD`` of the table's organisational field (BUKRS, then WERKS, then LAND1) among ``columns`` (bare field
+    """``TABLE.FIELD`` of the table's organisational field (the order of ``ORG_FIELDS``) among ``columns`` (bare field
     names, or ``TABLE.FIELD`` of any table), or None: such a rule can only be set globally."""
     have = {c.rpartition(".")[2] for c in columns if "." not in c or c.partition(".")[0] == table}
     return next((f"{table}.{f}" for f in ORG_FIELDS if f in have), None)
@@ -67,6 +71,11 @@ def variants(rule: dict, entries: list[dict], org_values: dict[str, list[str]]) 
     if base_applies is None:
         return [rule]
     out = [{**rule, "applies_when": base_applies, "_layer": {"layer": "global", "kind": "global", "action": "base"}}]
+    assigned = next((e["assigned"] for e in ordered if e.get("assigned") is not None), None)
+    if assigned is not None:  # a probe over the values no country owns: counted in details.layer_unassigned, never reported
+        probe = _scoped(rule.get("applies_when"), field, None, assigned)
+        if probe is not None:
+            out.append({**rule, "applies_when": probe, "_layer": {"layer": "unassigned", "kind": "global", "action": "unassigned"}})
     for e in ordered:
         vals = [v for v in own[id(e)] if e.get("kind") == "country" or v not in countries]
         applies = _scoped(rule.get("applies_when"), field, vals, None)
@@ -130,6 +139,9 @@ def merge(rule: dict, results: list["CheckResult"]) -> "CheckResult":  # noqa: F
     for r in results:
         if r.error:
             return r
+    act = lambda r: (r.details.get("_layer") or {}).get("action")  # noqa: E731
+    unassigned = [r for r in results if act(r) == "unassigned"]
+    results = [r for r in results if act(r) != "unassigned"]
     live = [r for r in results if (r.details.get("_layer") or {}).get("action") != "disable"]
     gone = [r for r in results if (r.details.get("_layer") or {}).get("action") == "disable"]
     if not live:
@@ -160,6 +172,8 @@ def merge(rule: dict, results: list["CheckResult"]) -> "CheckResult":  # noqa: F
                               "affected": int(r.affected_count),
                               **({"severity": r.details["_layer"]["severity"]} if (r.details.get("_layer") or {}).get("severity") else {})}
                              for r in live]
+    if unassigned:
+        out.details["layer_unassigned"] = int(unassigned[0].total_count)
     if gone:
         out.details["layer_excluded"] = {(r.details.get("_layer") or {}).get("layer", "?"): int(r.total_count) for r in gone}
     if affected > len(out.failing_record_keys):
@@ -171,22 +185,30 @@ def merge(rule: dict, results: list["CheckResult"]) -> "CheckResult":  # noqa: F
 # ── the stored layers, as overrides ──────────────────────────────────────────────────────────────────────────────
 
 def frame_tables(frames) -> dict[str, list[dict]]:
-    """Rows of T001 and T001W of the run's own extract (small configuration tables), keyed by table, for
+    """Rows of the layer tables (``LAYER_TABLES``) of the run's own extract (small configuration tables), keyed by table, for
     ``load_for_overrides``. A table that is not a plain frame, or not extracted, is left out."""
     import pandas as pd
 
     out: dict[str, list[dict]] = {}
-    for t in ("T001", "T001W"):
+    for t in LAYER_TABLES:
         df = (getattr(frames, "frames", None) or {}).get(t)
         if isinstance(df, pd.DataFrame) and len(df):
             out[t] = df.rename(columns=lambda c, t=t: c[len(t) + 1:] if c.startswith(t + ".") else c).to_dict("records")
     return out
 
 
+class Unresolved(list):
+    """Layer codes that could not be resolved; ``needs`` maps each to the wave 6 tables to sync (empty for the older fields)."""
+
+    needs: dict[str, list[str]]
+
+
 def load_for_overrides(session, tables: dict[str, list[dict]] | None = None) -> tuple[dict[str, list[dict]], list[str]]:
     """``({rule id: [layer entry]}, unresolved layer codes)`` for ``checks.overrides.load_overrides``: each layer entry
     carries explicit organisational values, resolved from T001 and T001W of the configuration snapshots (``tables``, rows
-    of the run's own extract, are the second source). A layer whose values cannot be resolved is named, not applied."""
+    of the run's own extract, are the second source). A layer whose values cannot be resolved is named, not applied;
+    the returned list carries ``needs``."""
+    needs: dict[str, list[str]] = {}
     from sqlalchemy import text
 
     layers = {str(r["id"]): dict(r) for r in session.execute(text(
@@ -211,19 +233,46 @@ def load_for_overrides(session, tables: dict[str, list[dict]] | None = None) -> 
         values = resolve_values(field, layer["kind"], layer["code"], list(layer["countries"] or []), cfg)
         if values is None:
             unresolved.add(layer["code"])
+            if m := missing_tables(field, cfg):
+                needs[layer["code"]] = sorted(set(needs.get(layer["code"], [])) | set(m))
             continue
-        out.setdefault(e["rule_id"], []).append({
-            "layer": layer["code"], "kind": layer["kind"], "field": field, "values": values, "action": e["action"],
-            "severity": e["severity"], "body": e["body"]})
-    return out, sorted(unresolved)
+        entry = {"layer": layer["code"], "kind": layer["kind"], "field": field, "values": values, "action": e["action"],
+                 "severity": e["severity"], "body": e["body"]}
+        if field.rpartition(".")[2] in _VIA_COMPANY:  # every value some country owns, so the rest can be counted
+            entry["assigned"] = sorted(_land_of(field.rpartition(".")[2], cfg) or {})
+        out.setdefault(e["rule_id"], []).append(entry)
+    codes = Unresolved(sorted(unresolved))
+    codes.needs = needs
+    return out, codes
+
+
+def _land_of(field: str, cfg: dict[str, list[dict]]) -> dict[str, str] | None:
+    """Value of an organisational field -> its country, for the three wave 6 fields (through their table, then T001);
+    None when a table on the path is not known. A blank or unknown company code leaves the value out: it is unassigned."""
+    table, key = _VIA_COMPANY[field]
+    rows, companies = cfg.get(table), cfg.get("T001")
+    if not rows or not companies:
+        return None
+    land = {str(c.get("BUKRS")).strip(): str(c.get("LAND1") or "").strip() for c in companies if c.get("BUKRS")}
+    return {str(r[key]).strip(): land[b] for r in rows if r.get(key)
+            if (b := str(r.get("BUKRS") or "").strip()) and land.get(b)}
+
+
+def missing_tables(field: str, cfg: dict[str, list[dict]]) -> list[str]:
+    """The tables a layer on ``field`` still needs (only the wave 6 fields name them; the older ones keep their message)."""
+    f = field.rpartition(".")[2]
+    return [t for t in (_VIA_COMPANY[f][0], "T001") if not cfg.get(t)] if f in _VIA_COMPANY else []
 
 
 def resolve_values(field: str, kind: str, code: str, countries: list[str], cfg: dict[str, list[dict]]) -> list[str] | None:
-    """The BUKRS, WERKS or LAND1 values of a layer, or None when the table that maps them to a country is not known."""
+    """The values of a layer on an organisational field, or None when a table that maps them to a country is not known."""
     lands = sorted(set(countries) if kind == "region" else {code})
     f = field.rpartition(".")[2]
     if f == "LAND1":
         return lands
+    if f in _VIA_COMPANY:
+        by = _land_of(f, cfg)
+        return None if by is None else sorted(v for v, c in by.items() if c in lands)
     table, key = ("T001", "BUKRS") if f == "BUKRS" else ("T001W", "WERKS")
     rows = cfg.get(table)
     if not rows:
@@ -237,7 +286,7 @@ def _config_rows(session, tables: dict[str, list[dict]] | None) -> dict[str, lis
     cfg: dict[str, list[dict]] = {}
     try:
         for name, data in session.execute(text(
-                "SELECT config_table, config_data FROM config_snapshots WHERE config_table IN ('T001', 'T001W') "
+                "SELECT config_table, config_data FROM config_snapshots WHERE config_table IN ('T001', 'T001W', 'T001K', 'TVKO', 'T024E') "
                 "AND tenant_id = CAST(current_setting('app.tenant_id', true) AS uuid) "
                 "ORDER BY source = 'live' DESC, synced_at DESC")).fetchall():
             if isinstance(data, list) and data and name not in cfg:  # the live snapshot first
