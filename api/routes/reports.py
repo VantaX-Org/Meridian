@@ -32,7 +32,8 @@ logger = logging.getLogger("meridian.reports")
 
 
 def _store_in_history(tenant_id: str, kind: str, data: bytes, file_name: str, content_type: str,
-                      version_id: Optional[str], params: dict, user_id: Optional[str], email: Optional[str]) -> None:
+                      version_id: Optional[str], params: dict, user_id: Optional[str], email: Optional[str],
+                      render: Optional[dict] = None) -> None:
     """Background, after the file has gone out: keep it in report_files (migration 089). Never
     raises; a failure costs the history row, never the download."""
     from api.services.report_history import store_report_file
@@ -50,7 +51,7 @@ def _store_in_history(tenant_id: str, kind: str, data: bytes, file_name: str, co
                 version_id = None
             store_report_file(session, tenant_id, kind=kind, data=data, file_name=file_name,
                               content_type=content_type, version_id=version_id, params=params, source="download",
-                              created_by=user_id, created_by_email=email)
+                              created_by=user_id, created_by_email=email, **(render or {}))
             session.commit()
     except Exception as e:
         logger.warning("report %s not kept in history (%s)", kind, type(e).__name__)
@@ -76,6 +77,10 @@ class HistoryRoute(APIRoute):
             return handler
 
         async def with_history(request: Request) -> Response:
+            from api.services import report_render
+
+            # one record of what is rendered; the builders (in worker threads) write to this same object
+            rec = report_render.begin()
             response = await handler(request)
             try:
                 disposition = response.headers.get("content-disposition", "")
@@ -89,7 +94,7 @@ class HistoryRoute(APIRoute):
                     uid = _uuid_or_none(getattr(request.state, "local_user_id", None))
                     task = BackgroundTask(_store_in_history, str(tenant_id), kind, bytes(body), file_name,
                                           response.media_type or response.headers.get("content-type", ""),
-                                          vid, params, uid, getattr(request.state, "local_user_email", None))
+                                          vid, params, uid, getattr(request.state, "local_user_email", None), rec.fields())
                     if response.background is None:
                         response.background = task
                     else:  # keep the route's own background work, then store

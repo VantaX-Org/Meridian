@@ -5,7 +5,7 @@ Layers match pdf_reports: sync loaders, a pure ``workbook_context`` that returns
 Totals rows on Modules sum counts, never scores.
 """
 import json
-from datetime import datetime, timezone
+from datetime import datetime
 from collections.abc import Mapping
 from typing import Optional
 
@@ -19,6 +19,7 @@ from api.services.branded_xlsx import (
     ROW_CAP, ColumnKind, ColumnSpec, ConditionalRule, RuleKind, SheetSpec, build_workbook, xlsx_filename)
 from api.services.pdf_reports import (
     DIMENSIONS, _all, _rows_checked, _rule, dimension_scores, fmt_module, load_scoring)
+from api.services.report_render import note_args, render_clock
 from api.services.scoring import scoring_config, tier
 
 SCHEMA_VERSION = "1"
@@ -64,9 +65,9 @@ def load_readiness_cells(s: Session, tid: str, vid: str) -> list[dict]:
     dqs = {m: (d or {}).get("composite_score") for m, d in summary.items() if isinstance(d, dict)}
     out = []
     for w in _all(s, "SELECT id, name, modules, min_readiness, min_dqs FROM migration_waves WHERE tenant_id = :t "
-                     "ORDER BY target_date NULLS LAST, name", t=tid):
+                     "ORDER BY target_date NULLS LAST, name, id", t=tid):
         run = (_all(s, "SELECT gap_summary FROM migration_runs WHERE tenant_id = :t AND wave_id = :w "
-                       "AND status = 'analysed' ORDER BY completed_at DESC LIMIT 1", t=tid, w=str(w["id"])) or [{}])[0]
+                       "AND status = 'analysed' ORDER BY completed_at DESC, id DESC LIMIT 1", t=tid, w=str(w["id"])) or [{}])[0]
         for c in build_wave_cells(w["name"], list(w["modules"] or []), (run or {}).get("gap_summary") or {},
                                   dqs, w["min_readiness"], w["min_dqs"]):
             out.append({"module": c.module, "wave": c.wave, "verdict": c.verdict, "blocker_count": c.blocker_count,
@@ -331,7 +332,7 @@ def workbook_context(data: dict, *, scoring: dict, generated_at: Optional[dateti
                      app_version: str = "") -> dict:
     """Pure builder: the ten sheets plus the cover fields."""
     cfg = scoring_config(scoring)
-    now = generated_at or datetime.now(timezone.utc)
+    now = generated_at or render_clock()
     v = data["version"]
     overall = composite_dqs([v.get("dqs_summary") or {}], scoring=scoring)
     tiers = {"composite": tier(overall["composite"], cfg["thresholds"]) if overall["composite"] is not None else None}
@@ -348,6 +349,7 @@ def build(s: Session, tid: str, vid: str, compare: Optional[str] = None,
     """``(xlsx bytes, filename)``, or ``None`` when the run is not found."""
     from api.services.pdf_reports import _app_version
 
+    note_args("workbook", vid=vid, compare=compare, module=module)
     data = load_workbook_data(s, tid, vid, compare, module)
     if not data:
         return None

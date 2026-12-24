@@ -284,7 +284,7 @@ def run_slot(session: Session, tenant_id: str, sched: dict, due_at: datetime, *,
                 content_type=gen.content_type, version_id=gen.version_id, params=params,
                 source="run_now" if manual else "schedule", schedule_id=str(sched["id"]),
                 created_by=str(sched["created_by"]) if sched.get("created_by") else None,
-                name=sched["name"] or None)
+                name=sched["name"] or None, **(getattr(gen, "render", None) or {}))
             session.commit()
             if file_id is None:
                 notes.append("not kept in history (storage unavailable or file too large)")

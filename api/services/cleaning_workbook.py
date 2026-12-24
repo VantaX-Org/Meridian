@@ -21,7 +21,7 @@ Layers match workbook_report: sync loaders, a pure ``cleaning_context`` that ret
 and ``build`` that renders bytes.
 """
 import json
-from datetime import datetime, timezone
+from datetime import datetime
 from typing import Any, Iterable, Optional
 
 from sqlalchemy import text
@@ -30,6 +30,7 @@ from sqlalchemy.orm import Session
 from api.services.branded_xlsx import ROW_CAP, ColumnSpec, ConditionalRule, SheetSpec, build_workbook, xlsx_filename
 from api.services.pdf_reports import _all, fmt_module
 from api.services.cycle_limits import zip_parts
+from api.services.report_render import normalise_xlsx, note_args, render_clock
 from api.services.sf_roundtrip import MARKER, MAX_UPLOAD_BYTES, marker_rows
 from api.services.upload_checks import fingerprint
 
@@ -577,7 +578,8 @@ def build(s: Session, tid: str, vid: str, module: str,
     if data is None:
         return None
     refuse_download(data["run"], module)
-    generated_at = generated_at or datetime.now(timezone.utc)
+    note_args("cleaning_workbook", vid=vid, module=module)
+    generated_at = generated_at or render_clock()
     rules = rule_meta(module)
     rows = _rows(data["findings"], data["records"], rules)
     plan_sheet = aletheia_plan_sheet(s, tid, vid, module)
@@ -612,4 +614,5 @@ def build(s: Session, tid: str, vid: str, module: str,
     if len(bodies) == 1:
         return bodies[0], name
     stem = name.rsplit(".", 1)[0]
-    return zip_parts([(b, f"{stem}-part-{i + 1}-of-{len(bodies)}.xlsx") for i, b in enumerate(bodies)], stem), f"{stem}.zip"
+    parts = [(b, f"{stem}-part-{i + 1}-of-{len(bodies)}.xlsx") for i, b in enumerate(bodies)]
+    return normalise_xlsx(zip_parts(parts, stem), generated_at), f"{stem}.zip"

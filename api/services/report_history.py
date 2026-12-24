@@ -150,6 +150,7 @@ def store_report_file(
     content_type: Optional[str] = None, version_id: Optional[str] = None, params: Optional[dict] = None,
     source: str = "download", schedule_id: Optional[str] = None, created_by: Optional[str] = None,
     created_by_email: Optional[str] = None, name: Optional[str] = None,
+    render_at: Optional[datetime] = None, render_inputs: Optional[dict] = None, renderer: Optional[str] = None,
 ) -> Optional[str]:
     """Keep one generated file: the object store first, the capped Postgres column if the store
     fails. Returns the new report_files id, or None when the file could not be kept (too large,
@@ -181,10 +182,11 @@ def store_report_file(
     session.execute(text("""
         INSERT INTO report_files (id, tenant_id, kind, name, version_id, format, file_name, content_type,
                                   size_bytes, sha256, storage_key, content, params, source, schedule_id,
-                                  created_by, created_by_email, manifest_sha256, ledger_seq, rule_set)
+                                  created_by, created_by_email, manifest_sha256, ledger_seq, rule_set,
+                                  render_at, render_inputs, renderer)
         VALUES (:id, :t, :kind, :name, CAST(:v AS uuid), :fmt, :fn, :ct, :size, :sha, :key, :content,
                 CAST(:params AS jsonb), :source, CAST(:sid AS uuid), CAST(:by AS uuid), :email,
-                :manifest_sha256, :ledger_seq, :rule_set)
+                :manifest_sha256, :ledger_seq, :rule_set, :render_at, CAST(:render_inputs AS jsonb), :renderer)
     """), {
         **_provenance(session, str(tenant_id), version_id),
         "id": file_id, "t": str(tenant_id), "kind": kind, "name": name or report_name(kind),
@@ -192,7 +194,8 @@ def store_report_file(
         "sha": hashlib.sha256(data).hexdigest(), "key": key, "content": content,
         "params": json.dumps(params or {}, default=str), "source": source,
         "sid": str(schedule_id) if schedule_id else None, "by": str(created_by) if created_by else None,
-        "email": created_by_email,
+        "email": created_by_email, "render_at": render_at, "renderer": renderer,
+        "render_inputs": json.dumps(render_inputs, default=str) if render_inputs else None,
     })
     return file_id
 
@@ -227,6 +230,7 @@ class Generated:
     file_name: str
     content_type: str
     version_id: Optional[str]
+    render: Optional[dict] = None  # render_at, render_inputs, renderer for store_report_file (report_render.Recording)
 
 
 def resolve_run(session: Session, tenant_id: str, scope: Optional[str]) -> Optional[str]:
@@ -256,6 +260,16 @@ def _stored_analysis_pdf(session: Session, tenant_id: str, vid: str) -> Optional
 def generate_report(session: Session, tenant_id: str, kind: str, params: dict) -> Optional[Generated]:
     """Render one report the way its download route does. Raises NoRun when the scope has no
     finished run; None when the builder found nothing to report on."""
+    from api.services.report_render import recording
+
+    with recording() as rec:
+        out = _generate(session, tenant_id, kind, params)
+    if out is not None and rec.inputs and out.render is None:
+        out.render = rec.fields()
+    return out
+
+
+def _generate(session: Session, tenant_id: str, kind: str, params: dict) -> Optional[Generated]:
     import json
 
     if kind.startswith("export_"):
