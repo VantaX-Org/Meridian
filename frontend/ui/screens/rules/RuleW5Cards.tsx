@@ -73,7 +73,7 @@ export function RuleLayersCard({ id }: { id: string }) {
   if (q.isLoading || l.isLoading) return <Skeleton lines={3} label={t("Loading layers")} />;
   if (q.isError || l.isError || !q.data || !l.data) return <ErrorState heading={t("The layers could not be loaded")} retryLabel={t("Try again")} onRetry={() => { void q.refetch(); void l.refetch(); }} />;
   const r = q.data;
-  if (!r.org_field) return <Card title={t("Layers")}><p className="mx-muted">{t("This rule can only be set globally: its table has no company code or plant.")}</p></Card>;
+  if (!r.org_field) return <Card title={t("Layers")}><p className="mx-muted">{t("This rule can only be set globally: its table has no company code, plant, country, valuation area, sales organisation or purchasing organisation.")}</p></Card>;
   const rows: LayerRow[] = [...r.regions, ...r.countries];
   return (
     <Card title={t("Layers")} sub={t("The most specific layer wins. Set by {field}.", { field: r.org_field })}>

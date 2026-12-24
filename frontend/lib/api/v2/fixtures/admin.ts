@@ -13,6 +13,7 @@ import type { CatalogueEntry, ReportFile, ReportSchedule, ReportScheduleInput } 
 import type { MigrationWave } from "@/types/api";
 import type { Preferences } from "@/lib/preferences";
 import type { RunSchedule, ScheduleCreate } from "@/lib/api/v2/admin";
+import type { RebuildOut } from "@/lib/api/v2/reports";
 
 interface Profile { id: string; system_id: string; domain: string; tables: string[]; schedule_cron: string | null; active: boolean; last_run_at: string | null; next_run_at: string | null; extraction_mode: "full" | "delta" }
 
@@ -93,6 +94,7 @@ interface State {
   digest: Record<string, unknown>;
   prefs: Preferences;
   history: ReportFile[];
+  rebuilds: Record<string, RebuildOut[]>;
   schedules: ReportSchedule[];
   waves: MigrationWave[];
   requests: Record<string, unknown>[];
@@ -232,6 +234,8 @@ function build(): State {
     created_by_label: String(by),
     created_at: ago(i * 3 + 1, 6),
     can_delete: true,
+    rebuildable: i !== 5,
+    sha256: i === 5 ? null : `${String(i + 1).repeat(64).slice(0, 64)}`,
   }));
   const schedules: ReportSchedule[] = [
     mkSchedule("sch-1", { name: "Board pack for the steering committee", kind: "board", format: "pdf", params: { scope: "latest", module: null }, cadence: "weekly", time_of_day: "07:00", weekday: 0, day_of_month: null, timezone: "Africa/Johannesburg", recipient_user_ids: ["u-2"], recipient_channel_ids: ["ch-1"], enabled: true }, { last: "sent", lastAt: ago(2, 5), next: "2026-08-10T05:00:00Z" }),
@@ -284,6 +288,7 @@ function build(): State {
     digest: { email: "dq-team@demo-corp.example", teams_webhook: "", daily_digest: false, weekly_summary: true, monthly_report: true },
     prefs: { theme: "system", density: "default", locale: "en-GB", timezone: "Africa/Johannesburg", notifications: { digest: "weekly", immediate_critical: true, channels: { email: true } } },
     history,
+    rebuilds: {},
     schedules,
     waves,
     requests: [{ id: "ar-1", user_id: "u-4", resource: "fixes", action: "approve", system_id: SYS_ECC, module: "material_master", reason: "I cover approvals while Lerato is away.", status: "open", decided_by: null, decided_at: null, created_at: ago(1) }],
@@ -757,6 +762,8 @@ export function adminFixtureResponse(path: string, params: Record<string, unknow
     const list = s.history.filter((h) => !params.kind || h.kind === params.kind);
     return { total: list.length, limit: Number(params.limit ?? 50), offset: Number(params.offset ?? 0), items: clone(list) };
   }
+  const rb = /^\/reports\/history\/([^/]+)\/rebuilds$/.exec(path);
+  if (rb) return { items: clone(s.rebuilds[decodeURIComponent(rb[1])] ?? []) };
   if (path === "/reports/schedules") return clone(s.schedules);
   if (path === "/reports/schedules/options") return scheduleOptions();
   if (path === "/reports/exports/options") return exportOptions();
@@ -1165,6 +1172,24 @@ export function adminFixtureWrite(method: string, path: string, body: unknown, p
   if (hist && method === "DELETE") {
     s.history = s.history.filter((h) => h.id !== decodeURIComponent(hist[1]));
     return undefined;
+  }
+  const rbk = /^\/reports\/history\/([^/]+)\/rebuild$/.exec(path);
+  if (rbk && method === "POST") {
+    const id = decodeURIComponent(rbk[1]);
+    const f = s.history.find((h) => h.id === id);
+    if (!f) throw new AdminNotFound(path);
+    if (!f.rebuildable) throw Object.assign(new Error("not_rebuildable"), { response: { status: 409, data: { detail: "not_rebuildable", reason: "no_run" } } });
+    // Fixture rule: a workbook behaves as if the tenant was renamed since; everything else rebuilds byte for byte.
+    const changed = f.kind === "workbook";
+    const out: RebuildOut = {
+      id: nextId("rb"), file_id: id, replay_id: null, status: changed ? "inputs_changed" : "match",
+      original_sha256: f.sha256 ?? null, sha256: changed ? "c".repeat(64) : f.sha256 ?? null,
+      inputs_changed: changed ? ["tenant_name"] : [], findings_match: null,
+      guarantee: { byte_exact: false, reasons: changed ? ["no_replay", "inputs_changed", "file_differs"] : ["no_replay"] },
+      error: null, duration_s: 0.4, requested_by_label: "Demo user", created_at: NOW,
+    };
+    (s.rebuilds[id] ??= []).unshift(out);
+    return clone(out);
   }
   if (method === "POST" && path === "/reports/exports") return { job_id: nextId("job") };
   if (method === "POST" && path === "/reports/schedules") {

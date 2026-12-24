@@ -19,7 +19,7 @@ const RUN: Run = {
       { object: "customer", NRRANGENR: "XX", EXTERNIND: "X", FROMNUMBER: "0000500000", TONUMBER: "0000599999", issued_to: "0000500000", left: 99999, rate: null, rate_basis: null, months_left: null, incoming: 0, left_after: null, months_left_after: null, overlaps: [] },
   ],
   segments: { objects: { [`material:${SRC}`]: { tables: [{ table: "MARC", both: 4200, source_only: 800, target_only: 5000, fields: [{ field: "MARC.DISMM", differing: 310 }, { field: "MARC.EKGRP", differing: 120 }], comparable: true, reason: null }, { table: "MBEW", both: 0, source_only: 0, target_only: 0, fields: [], comparable: false, reason: "The plants are valued in different company codes, so valuation data is not compared." }] } } },
-  coverage: { tables_missing: [], ranges_unresolved: [{ object: "material", system_id: SRC, group_value: "ZRAW" }], identity_fields_missing: [], range_exhausted: [], nriv_not_read: [] },
+  coverage: { tables_missing: [], ranges_unresolved: [{ object: "material", system_id: SRC, group_value: "ZRAW" }], identity_fields_missing: [], range_exhausted: [], nriv_not_read: [], fuzzy_not_scored: 4, fuzzy_unavailable: 0 },
   result_sha256: "ab12cd34ef56".padEnd(64, "0"), error: null, requested_by_label: "Demo steward", created_at: ago(2), finished_at: ago(2),
 };
 const seedScenarios = (): Scenario[] => [
@@ -31,6 +31,7 @@ const seedCollisions = (): Collision[] => [
   coll("100200", { class: "same_object", evidence: "golden_cluster", fields_equal: 4, strategy: "keep", proposed_target_key: "100200" }),
   coll("100201", {}),
   coll("100202", { evidence: "pair_constraint", fields_compared: null, fields_equal: null }),
+  coll("100206", { class: "same_object", evidence: "fuzzy_score", score: 0.93, fields_compared: null, fields_equal: null, strategy: "keep", proposed_target_key: "100206" }),
   coll("100203", { class: "different_object", evidence: "none", fields_compared: 1, fields_equal: 1, needs_decision: true, proposed_target_key: null, strategy: null }),
   coll("100204", { class: "free", target_key: null, evidence: "none", range_state: "in_internal_ahead", reached_in_months: 18, strategy: "keep", proposed_target_key: "100204" }),
   coll("100205", { class: "duplicate_of", target_key: "100999", evidence: "match_score", fields_compared: null, fields_equal: null, strategy: null, proposed_target_key: "100999" }),

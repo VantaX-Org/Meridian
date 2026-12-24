@@ -20,6 +20,7 @@ let runs = [
     target_release: "s4hana", target_connected: true, modules: ["material_master", "business_partner"], status: "analysed",
     readiness_verdict: "no-go", readiness_score: 87.4, critical_count: 3, records_total: 48_210, records_blocked: 6_071,
     error_detail: null, created_at: "2026-07-31T06:12:00Z", completed_at: "2026-07-31T06:41:00Z",
+    key_mapping: { scenario_id: "ks-0001", agreed_at: "2026-07-30T09:00:00Z", objects: { MATNR: { mapped: 1_240, applied: true, reason: null }, KUNNR: { mapped: 0, applied: false, reason: "too_large" } }, not_in_mapping: 12, awaiting_numbers: 340 },
   },
   {
     id: "mig-0001", mode: "s4_dry_run", source_system_id: ECC, dest_system_id: null, source_version_id: "v-mm",

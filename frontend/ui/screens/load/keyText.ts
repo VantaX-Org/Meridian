@@ -9,11 +9,12 @@ export const classWords = (c: CollisionClass): string => (c === "free" ? t("Free
 export const rangeWords = (s: RangeState): string =>
   ({ fits_external: t("Fits an external range"), in_internal_issued: t("Already issued by the target"), in_internal_ahead: t("Free now, the target counter will reach it"), outside_all: t("Outside every range"), unchecked_by_config: t("Not checked against ranges"), unresolved: t("Range not resolved") } as Record<RangeState, string>)[s];
 
-export function whyWords(c: Pick<Collision, "evidence" | "fields_compared" | "fields_equal">): string {
+export function whyWords(c: Pick<Collision, "evidence" | "fields_compared" | "fields_equal" | "score">): string {
   const e: Evidence = c.evidence;
   return e === "golden_cluster" ? t("Same golden record")
     : e === "match_score" ? t("Matched above the merge threshold")
     : e === "pair_constraint" ? t("Marked as different by a steward")
+    : e === "fuzzy_score" ? (c.score === null || c.score === undefined ? t("Matched by score") : t("Match score {score}", { score: String(Math.round(c.score * 100) / 100) }))
     : e === "identity_fields" ? t("{a} of {b} identity fields equal", { a: c.fields_equal ?? 0, b: c.fields_compared ?? 0 })
     : t("Not enough fields to compare");
 }

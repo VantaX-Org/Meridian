@@ -53,13 +53,14 @@ export function DecisionReviews() {
   const run = params.get("run");
   const [review, setReview] = useUrlParam<Filter>("review", "open", FILTERS);
   const [mine, setMine] = useState(false);
+  const [judged, setJudged] = useState(false);
   const [picked, setPicked] = useState<string[]>([]);
   const [ask, setAsk] = useState<ReviewAction | null>(null);
   const [note, setNote] = useState("");
   const [needNote, setNeedNote] = useState(false);
   const { resolve, pending } = useResolveReviews();
   const kind = review === "open" ? undefined : review;
-  const list = useQ(["decision-reviews", kind ?? "all", mine], () => getDecisionReviews({ kind, mine: mine || undefined, limit: 500 }));
+  const list = useQ(["decision-reviews", kind ?? "all", mine, judged], () => getDecisionReviews({ kind, mine: mine || undefined, judged: judged || undefined, limit: 500 }));
   const sum = useQ(["decision-reviews-summary"], getDecisionReviewSummary);
   const flip = (k: Filter) => { setPicked([]); setReview(review === k ? "open" : k); };
   const close = () => { setAsk(null); setNote(""); setNeedNote(false); };
@@ -112,6 +113,7 @@ export function DecisionReviews() {
         <span className="mx-chips">
           <Chip selected={review === "input_changed"} onClick={() => flip("input_changed")} count={sum.data?.open.input_changed}>{t("Values changed")}</Chip>
           <Chip selected={review === "source_edit"} onClick={() => flip("source_edit")} count={sum.data?.open.source_edit}>{t("Edited in SAP")}</Chip>
+          <Chip selected={judged} onClick={() => { setJudged(!judged); setPicked([]); }}>{t("Judged field changed")}</Chip>
           <Chip selected={mine} onClick={() => { setMine(!mine); setPicked([]); }} count={sum.data?.mine}>{t("Mine")}</Chip>
         </span>
       }>

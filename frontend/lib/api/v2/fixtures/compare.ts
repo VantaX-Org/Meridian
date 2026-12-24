@@ -61,6 +61,7 @@ const summary = { tables: 3, comparable: 2, in_source: 42_520, in_target: 42_360
 const comparison: Comparison = {
   id: "cmp-0002", pair_id: "pair-0001", status: "done", progress: { stage: "done", done: 3, total: 3 }, error: null,
   created_at: "2026-07-31T06:00:00Z", completed_at: "2026-07-31T06:04:00Z", summary, tables, scores,
+  key_mapping: { scenario_id: "ks-0001", agreed_at: "2026-07-30T09:00:00Z", objects: { MATNR: { mapped: 1_240, applied: true, reason: null }, KUNNR: { mapped: 0, applied: false, reason: "too_large" } }, not_in_mapping: 12, awaiting_numbers: 340 },
   config: {
     available: true, only_in_source: ["T001L"], only_in_target: [],
     objects: [

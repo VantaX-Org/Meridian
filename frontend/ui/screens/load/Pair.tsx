@@ -12,6 +12,7 @@ import { PairKeys } from "./PairKeys";
 import { BehaviourPairs } from "./BehaviourPairs";
 import { invalidateLoad, useDiffs, usePairLatest, usePairTrend } from "./hooks";
 import { useCrumbs } from "@/ui/screens/flow";
+import { KeyMappingBlock } from "./KeyMappingBlock";
 
 const kindLabel = (k: CompareKind): string => (k === "missing" ? t("Missing in target") : k === "extra" ? t("Only in target") : t("Differs"));
 
@@ -103,6 +104,7 @@ export function Pair({ id }: { id: string }) {
               points={(tr.data?.points ?? []).filter((p) => p.actual !== null).map((p) => ({ axis: when(p.at), title: when(p.at), value: p.actual as number }))}
             />
           </Card>
+          <KeyMappingBlock km={cmp?.key_mapping} />
           {s ? (
             <Card title={t("Comparison")}>
               <dl className="mx-tiles">
