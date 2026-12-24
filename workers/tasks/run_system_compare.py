@@ -120,7 +120,14 @@ def run_system_compare(self, tenant_id, comparison_id):
             sf, s_inc, s_part = _frames(session, smeta, sdict, wanted)
             tf, t_inc, t_part = _frames(session, tmeta, tdict, wanted)
             names = sorted(wanted & (set(sf.frames) | set(tf.frames)))
-            maps = load_value_maps(session, pair.module, src_id, tgt_id)
+            key_mapping: dict = {}
+            maps = load_value_maps(session, pair.module, src_id, tgt_id, key_mapping)
+            if key_mapping:  # the agreed key mapping reaches the reference fields of the other tables too
+                from api.services.key_forecast import follow_key_maps, note_not_in_mapping
+                from api.services.golden_keys import object_of
+                ko = object_of(pair.module)
+                follow_key_maps(maps, {f"{ko.table}.{ko.key}"} & set(maps), tdict, names)
+                note_not_in_mapping(session, tenant_id, pair.module, src_id, tgt_id, sf, key_mapping)
             sconv, tconv = conversions_for(session, src_id), conversions_for(session, tgt_id)
             key_map = pair.key_map or {}
             tables, records, pairs = [], {}, {}
@@ -141,7 +148,7 @@ def run_system_compare(self, tenant_id, comparison_id):
             scores = _scores(session, tenant_id, pair, sv, tv)
             _progress(session, comparison_id, {"stage": "done", "done": len(names), "total": len(names)})
             return _finish(session, comparison_id, "done", None, source_version_id=sv, target_version_id=tv,
-                           summary=totals(tables), tables=tables, records=records, pairs=pairs, config=config,
+                           summary={**totals(tables), **({"key_mapping": key_mapping} if key_mapping else {})}, tables=tables, records=records, pairs=pairs, config=config,
                            scores=scores)
         except SoftTimeLimitExceeded:
             session.rollback()

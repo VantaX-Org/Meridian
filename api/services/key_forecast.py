@@ -37,7 +37,7 @@ if TYPE_CHECKING:
 logger = logging.getLogger("meridian.key_forecast")
 
 CLASSES = ("free", "same_object", "different_object", "duplicate_of")
-EVIDENCE = ("golden_cluster", "match_score", "pair_constraint", "identity_fields", "none")
+EVIDENCE = ("golden_cluster", "match_score", "pair_constraint", "identity_fields", "fuzzy_score", "none")
 RANGE_STATES = ("fits_external", "in_internal_issued", "in_internal_ahead", "outside_all", "unchecked_by_config",
                 "unresolved")
 STRATEGIES = ("keep", "offset", "external_range", "renumber_internal")
@@ -303,12 +303,18 @@ def _install_udf(con) -> None:
 def classify_source(con, ko: KeyObject, tgt: Side, src: Side, *, tag: str, width: int, cfg: TargetConfig,
                     evidence_fn: Callable[[Any, str, str], tuple[list[tuple], list[tuple]]] | None = None,
                     group_map: dict[str, str] | None = None, as_of: date | None = None, older: Side | None = None,
-                    headroom: float = 0.2, same_system: bool = False) -> Collected:
+                    headroom: float = 0.2, same_system: bool = False,
+                    fuzzy_fn: Callable[[Any, str, "Side", "Side"], list[tuple] | None] | None = None,
+                    fuzzy_cap: int = 0) -> Collected:
     """Classify every source key against the target (spec steps 1 to 8) for one source system.
 
     ``evidence_fn(con, clash_view, src_id) -> (evidence_rows, duplicate_rows)``: ``(key, class, evidence)`` for clashing
     keys and ``(source_key, target_key, evidence)`` for same objects under another number; supplied by the database
-    layer (golden clusters, match scores, pair constraints). Without it only identity fields decide."""
+    layer (golden clusters, match scores, pair constraints). Without it only identity fields decide.
+
+    ``fuzzy_fn(con, candidate_view, src, tgt) -> [(key, class, evidence, score, needs_decision)] | None`` scores the
+    clashing keys that none of those decided (W6 spec 5). None means the domain cannot be scored. At most ``fuzzy_cap``
+    candidates, in key order, are scored; the rest keep their Wave 2 class and are counted in ``fuzzy_not_scored``."""
     coverage: dict[str, Any] = {"tables_missing": [], "identity_fields_missing": [], "ranges_unresolved": []}
     key_col = f"{ko.table}.{ko.key}"
     gcol = f"{ko.table}.{ko.group}"
@@ -395,6 +401,26 @@ def classify_source(con, ko: KeyObject, tgt: Side, src: Side, *, tag: str, width
     con.execute(f"CREATE OR REPLACE TEMP TABLE ev_{tag} AS SELECT k, min(cls) AS cls, min(evidence) AS evidence "
                 f"FROM ev_raw_{tag} GROUP BY k")
 
+    fz_rows: list[tuple] = []
+    coverage["fuzzy_not_scored"] = coverage["fuzzy_unavailable"] = 0
+    if fuzzy_fn is not None and not same_system and fuzzy_cap > 0:
+        con.execute(f"CREATE OR REPLACE TEMP TABLE fzall_{tag} AS SELECT j.k FROM j_{tag} j LEFT JOIN ev_{tag} e ON e.k = j.k "
+                    f"LEFT JOIN dup_{tag} d ON d.a = j.k WHERE j.clash AND e.k IS NULL AND d.a IS NULL "
+                    f"AND NOT (j.cmp >= 2 AND j.eq = j.cmp)")
+        n_cand = con.execute(f"SELECT count(*) FROM fzall_{tag}").fetchone()[0]
+        con.execute(f"CREATE OR REPLACE TEMP TABLE fzc_{tag} AS SELECT k FROM fzall_{tag} ORDER BY k LIMIT {int(fuzzy_cap)}")
+        got = fuzzy_fn(con, f"fzc_{tag}", src, tgt) if n_cand else []
+        if got is None:
+            coverage["fuzzy_unavailable"] = n_cand
+        else:
+            fz_rows = got
+            coverage["fuzzy_not_scored"] = n_cand - len(fz_rows)
+    con.register(f"fz_{tag}", pa.table({"k": pa.array([r[0] for r in fz_rows], pa.string()),
+                                        "cls": pa.array([r[1] for r in fz_rows], pa.string()),
+                                        "evidence": pa.array([r[2] for r in fz_rows], pa.string()),
+                                        "score": pa.array([r[3] for r in fz_rows], pa.float64()),
+                                        "review": pa.array([r[4] for r in fz_rows], pa.bool_())}))
+
     # numeric view of source and target keys
     con.execute(f"CREATE OR REPLACE TEMP TABLE sk_{tag} AS SELECT k, g, TRY_CAST(CASE WHEN regexp_matches(k, '^[0-9]{{1,36}}$') "
                 f"THEN k END AS HUGEINT) AS kn FROM {s}")
@@ -465,11 +491,13 @@ def classify_source(con, ko: KeyObject, tgt: Side, src: Side, *, tag: str, width
         f"WHEN d.a IS NOT NULL THEN 'duplicate_of' "
         f"WHEN NOT j.clash THEN 'free' "
         f"WHEN e.cls IS NOT NULL THEN e.cls "
+        f"WHEN f.k IS NOT NULL THEN f.cls "
         f"WHEN j.cmp >= 2 AND j.eq = j.cmp THEN 'same_object' ELSE 'different_object' END AS class, "
         f"CASE WHEN d.a IS NOT NULL AND NOT (j.clash AND e.cls = 'same_object') THEN d.b "
         f"WHEN j.clash THEN j.tk END AS target_key, "
         f"CASE WHEN j.clash AND e.cls = 'same_object' THEN e.evidence "
         f"WHEN d.a IS NOT NULL THEN d.evidence WHEN NOT j.clash THEN 'none' WHEN e.cls IS NOT NULL THEN e.evidence "
+        f"WHEN f.k IS NOT NULL THEN f.evidence "
         f"WHEN j.cmp >= 2 THEN 'identity_fields' ELSE 'none' END AS evidence, "
         f"CASE WHEN j.clash THEN CAST(j.cmp AS INTEGER) END AS fields_compared, "
         f"CASE WHEN j.clash THEN CAST(j.eq AS INTEGER) END AS fields_equal, "
@@ -479,8 +507,8 @@ def classify_source(con, ko: KeyObject, tgt: Side, src: Side, *, tag: str, width
         f"WHEN x.ahead_hit = 1 THEN 'in_internal_ahead' ELSE 'outside_all' END AS range_state, "
         f"CASE WHEN x.ext_hit = 0 AND x.issued_hit = 0 AND x.ahead_hit = 1 AND x.months IS NOT NULL "
         f"THEN round(x.months, 2) END AS reached_in_months, "
-        f"x.kn, x.tg, j.meins_diff AND j.clash AS meins_diff "
-        f"FROM j_{tag} j JOIN st_{tag} x ON x.k = j.k LEFT JOIN ev_{tag} e ON e.k = j.k "
+        f"x.kn, x.tg, j.meins_diff AND j.clash AS meins_diff, f.score AS score, COALESCE(f.review, false) AS fz_review "
+        f"FROM j_{tag} j JOIN st_{tag} x ON x.k = j.k LEFT JOIN ev_{tag} e ON e.k = j.k LEFT JOIN fz_{tag} f ON f.k = j.k "
         f"LEFT JOIN dup_{tag} d ON d.a = j.k LEFT JOIN gr_{tag} gr ON gr.g = x.tg")
 
     # summary, per group
@@ -592,7 +620,8 @@ def write_collisions(con, ko: KeyObject, tables: list[tuple[str, str]], path: st
         parts.append(f"SELECT k AS {_q(key_col)}, '{sid.replace(chr(39), '')}' AS source_system_id, '{ko.object}' AS object, "
                      f"g AS group_value, class, target_key, evidence, fields_compared, fields_equal, range_state, "
                      f"reached_in_months, strategy, proposed_target_key, "
-                     f"(class = 'different_object' AND (evidence = 'none' OR strategy IS NULL)) AS needs_decision FROM {name}")
+                     f"(class = 'different_object' AND (evidence = 'none' OR strategy IS NULL OR fz_review)) AS needs_decision, "
+                     f"score FROM {name}")
     sql = ("SELECT * FROM (" + " UNION ALL ".join(parts) + f") ORDER BY class, source_system_id, {_q(key_col)}")
     quoted = path.replace("'", "''")
     return int(con.execute(f"COPY ({sql}) TO '{quoted}' (FORMAT PARQUET, ROW_GROUP_SIZE {ROW_GROUP})").fetchone()[0])
@@ -1098,6 +1127,56 @@ def _evidence_fn(session, tenant_id: str, ko: KeyObject, tgt_id: str, width: int
     return fn
 
 
+def _fuzzy_fn(session, tenant_id: str, ko: KeyObject, width: int):
+    """Scores the clashing keys that no evidence decided, with the tenant's active match rules for the object's domain.
+
+    Same maths as ``match_engine.score_candidate_pair(..., dry_run=True)`` (it calls ``merge_explain.explain_pair`` with
+    the engine's own thresholds), but the rules are read once and the semantic comparator is never called, so the
+    forecast stays deterministic, calls no model and issues no query per pair. A ``semantic`` rule is left out.
+    Rule fields are read from ``ko.table`` of both sealed extractions: ``FIELD`` or ``TABLE.FIELD``, any case.
+    Returns None when the domain has no usable rule (``fuzzy_unavailable``)."""
+    from api.services.merge_explain import AUTO_MERGE, REVIEW_FLOOR, explain_pair
+
+    rules = [dict(r._mapping) for r in session.execute(text(
+        "SELECT field, match_type, weight, threshold FROM match_rules WHERE tenant_id = CAST(:t AS uuid) AND domain = :d "
+        "AND active = true AND match_type <> 'semantic' ORDER BY weight DESC, field, match_type"),
+        {"t": str(tenant_id), "d": ko.domain})]
+
+    def fn(con, view: str, src: Side, tgt: Side) -> list[tuple] | None:
+        usable = []
+        for r in rules:
+            tbl, _, fld = str(r["field"]).upper().rpartition(".")
+            col = f"{ko.table}.{fld}"
+            if tbl in ("", ko.table) and col in src.columns.get(ko.table, ()) and col in tgt.columns.get(ko.table, ()):
+                usable.append((r, col))
+        if not usable:
+            return None
+        cols = sorted({c for _r, c in usable})
+
+        def side_sql(sd: Side) -> str:
+            sel = ", ".join(f"CAST({_q(c)} AS VARCHAR) AS v{i}" for i, c in enumerate(cols))
+            order = ", ".join(f"v{i}" for i in range(len(cols)))
+            return (f"SELECT * FROM (SELECT {_nk(_q(ko.table + '.' + ko.key), width)} AS k, {sel} FROM {sd.views[ko.table]}) "
+                    f"WHERE k IN (SELECT k FROM {view}) QUALIFY row_number() OVER (PARTITION BY k ORDER BY {order}) = 1")
+
+        n = len(cols)
+        rows = con.execute(f"SELECT a.k, {', '.join(f'a.v{i}' for i in range(n))}, {', '.join(f'b.v{i}' for i in range(n))} "
+                           f"FROM ({side_sql(src)}) a JOIN ({side_sql(tgt)}) b ON a.k = b.k ORDER BY a.k").fetchall()
+        out: list[tuple] = []
+        rl = [{**r, "field": c} for r, c in usable]
+        for row in rows:
+            a, b = dict(zip(cols, row[1:1 + n])), dict(zip(cols, row[1 + n:]))
+            ex = explain_pair(rl, a, b, auto_merge=AUTO_MERGE, review_floor=REVIEW_FLOOR)
+            if not ex["weight_total"]:
+                continue  # every compared field was empty on a side: nothing to score, the Wave 2 class stands
+            band = ex["band"]
+            out.append((row[0], "same_object" if band == "auto_merge" else "different_object", "fuzzy_score",
+                        float(ex["total"]), band == "steward_review"))
+        return out
+
+    return fn
+
+
 # --- running -------------------------------------------------------------------------------------------------------
 
 def _open_side(con, session, tenant_id: str, spec: dict, tag: str, tables: list[str], org: list[str] | None = None) -> tuple[Side, list[str]]:
@@ -1267,7 +1346,7 @@ def _execute(session, tenant_id: str, run: Any, scen: Any, work: str) -> dict:
     ranges_all: list[dict] = []
     segments: dict[str, Any] = {"objects": {}}
     coverage: dict[str, Any] = {"tables_missing": [], "ranges_unresolved": [], "identity_fields_missing": [],
-                                "range_exhausted": [], "nriv_not_read": []}
+                                "range_exhausted": [], "nriv_not_read": [], "fuzzy_not_scored": 0, "fuzzy_unavailable": 0}
     files: list[str] = []
     with columnar.connect() as con:
         for obj in scen.objects:
@@ -1301,9 +1380,13 @@ def _execute(session, tenant_id: str, run: Any, scen: Any, work: str) -> dict:
                     c = classify_source(con, ko, tgt, src, tag=f"{obj}{si}", width=width, cfg=cfg,
                                         group_map=_group_map(session, tenant_id, ko, src.system_id, tgt.system_id),
                                         older=older, headroom=settings.key_forecast_headroom,
-                                        evidence_fn=_evidence_fn(session, tenant_id, ko, tgt.system_id, width))
+                                        evidence_fn=_evidence_fn(session, tenant_id, ko, tgt.system_id, width),
+                                        fuzzy_fn=_fuzzy_fn(session, tenant_id, ko, width) if settings.key_fuzzy else None,
+                                        fuzzy_cap=settings.key_fuzzy_max_pairs)
                     scfg = range_config(ko, _config_rows(session, tenant_id, src.system_id, ["NRIV"]), range_obj[obj])
                     collected.append((c, src, scfg))
+                    coverage["fuzzy_not_scored"] += c.coverage["fuzzy_not_scored"]
+                    coverage["fuzzy_unavailable"] += c.coverage["fuzzy_unavailable"]
                     coverage["identity_fields_missing"] += [{"object": obj, "field": f, "system_id": src.system_id}
                                                             for f in c.coverage["identity_fields_missing"]]
                     coverage["ranges_unresolved"] += [{"object": obj, "system_id": src.system_id, "group_value": g}
@@ -1459,11 +1542,12 @@ def collisions_page(session, tenant_id: str, run_id: str, object: str, *, cls: s
         data = _dataset(f"{run.result_prefix}{object}.parquet")
     except (FileNotFoundError, OSError):
         return {"items": [], "next": None}
+    score = "score" if "score" in data.schema.names else "CAST(NULL AS DOUBLE) AS score"  # files before Wave 6 have none
     with columnar.connect(memory_mb=columnar.API_MEMORY_MB, threads=1) as con:
         con.register("f", data)
         rows = con.execute(
             f"SELECT source_system_id, {_q(key_col)}, group_value, class, target_key, evidence, fields_compared, fields_equal, "
-            "range_state, reached_in_months, strategy, proposed_target_key, needs_decision FROM f "
+            f"range_state, reached_in_months, strategy, proposed_target_key, needs_decision, {score} FROM f "
             "WHERE (? IS NULL OR class = ?) AND (? IS NULL OR group_value = ?) AND (? IS NULL OR needs_decision = ?) "
             f"AND (? IS NULL OR (class, source_system_id, {_q(key_col)}) > (?, ?, ?)) "
             f"ORDER BY class, source_system_id, {_q(key_col)} LIMIT ?",
@@ -1484,6 +1568,7 @@ def collisions_page(session, tenant_id: str, run_id: str, object: str, *, cls: s
     items = [{"source_system_id": r[0], "source_key": r[1], "group_value": r[2], "class": r[3], "target_key": r[4],
               "evidence": r[5], "fields_compared": r[6], "fields_equal": r[7], "range_state": r[8],
               "reached_in_months": r[9], "strategy": r[10], "proposed_target_key": r[11], "needs_decision": bool(r[12]),
+              "score": r[13],
               "override": ov.get((r[0], r[1]))} for r in rows]
     return {"items": items, "next": nxt}
 
@@ -1943,3 +2028,129 @@ def _stream_file(key: str, fmt: str, key_col: str) -> Iterator[bytes]:
                 # a key starting with = + - @ would run as a formula in a spreadsheet: SAP keys never do, but guard it
                 w.writerow([("'" + str(v) if isinstance(v, str) and v[:1] in "=+-@" else ("" if v is None else v)) for v in row])
             yield buf.getvalue().encode()
+
+
+# --- the agreed mapping applied elsewhere (W6 spec 4) --------------------------------------------------------------
+
+def read_mapping(data: Any, key_col: str, source_system_id: str, max_rows: int) -> tuple[dict[str, str], dict]:
+    """The keys a ``mapping.<object>.parquet`` dataset changes for one source system: ``({source key: target key}, info)``.
+
+    Only rows whose target key differs from the source key and is not null (an excluded record has none) are read, and
+    only the two columns, after the matching rows are counted: over ``max_rows`` nothing is read and ``info["reason"]``
+    is ``too_large``. ``info["awaiting_numbers"]`` counts the records of a renumbered group, which have no target key
+    until SAP issues one.
+    # ponytail: a Python dict, one entry per changed key (about 100 bytes each, so 2,000,000 is about 200 MB). Above
+    # that, join the file in DuckDB instead of loading it, which is the upgrade this ceiling stands for."""
+    import pyarrow.compute as pc
+
+    mine = pc.field("source_system_id") == source_system_id
+    info: dict[str, Any] = {"mapped": 0, "applied": False, "reason": None,
+                            "awaiting_numbers": data.count_rows(filter=mine & (pc.field("basis") == "rule:renumber_internal")
+                                                                & pc.field("target_key").is_null())}
+    flt = mine & pc.field("target_key").is_valid() & (pc.field(key_col) != pc.field("target_key"))
+    info["mapped"] = int(data.count_rows(filter=flt))
+    if info["mapped"] > max_rows:
+        info["reason"] = "too_large"
+        return {}, info
+    t = data.to_table(columns=[key_col, "target_key"], filter=flt)
+    info["applied"] = True
+    return dict(zip(t.column(0).to_pylist(), t.column(1).to_pylist())), info
+
+
+def _agreed_scenario(session, tenant_id: str, ko: KeyObject, source_system_id: str, target_system_id: str) -> Any:
+    return session.execute(text(
+        "SELECT id::text, agreed_at FROM key_merge_scenarios WHERE tenant_id = CAST(:t AS uuid) AND status = 'agreed' "
+        "AND target_system_id = CAST(:g AS uuid) AND :o = ANY(objects) AND sources @> CAST(:s AS jsonb) "
+        "ORDER BY agreed_at DESC NULLS LAST, id LIMIT 1"),
+        {"t": str(tenant_id), "g": str(target_system_id), "o": ko.object,
+         "s": json.dumps([{"system_id": str(source_system_id)}])}).first()
+
+
+def agreed_key_maps(session, tenant_id: str, module: str, source_system_id: str | None,
+                    target_system_id: str | None) -> tuple[dict[str, dict[str, str]], dict]:
+    """The agreed key mapping of the newest agreed forecast for this system pair, keyed like ``load_value_maps``:
+    ``{"KNA1.KUNNR": {source key: target key}}`` (``TABLE.FIELD`` of the object's key, the ``target_field`` that ``agree``
+    writes its exceptions under). The report is ``{"scenario_id", "agreed_at", "objects": {object: {"mapped", "applied",
+    "reason", "awaiting_numbers"}}}``. ``({}, {})`` when the flag is off, a system id is missing, the module is not a key
+    object or no forecast is agreed for the pair."""
+    from api.config import settings
+
+    ko = golden_keys.object_of(module)
+    if not settings.key_mapping_apply or not source_system_id or not target_system_id or ko is None:
+        return {}, {}
+    scen = _agreed_scenario(session, tenant_id, ko, source_system_id, target_system_id)
+    if scen is None:
+        return {}, {}
+    report: dict[str, Any] = {"scenario_id": scen[0], "agreed_at": scen[1].isoformat() if scen[1] else None, "objects": {}}
+    run = session.execute(text("SELECT result_prefix FROM key_forecast_runs WHERE tenant_id = CAST(:t AS uuid) "
+                               "AND scenario_id = CAST(:s AS uuid) AND status = 'done' ORDER BY created_at DESC LIMIT 1"),
+                          {"t": str(tenant_id), "s": scen[0]}).first()
+    key_col = f"{ko.table}.{ko.key}"
+    try:
+        if run is None or not run[0]:
+            raise FileNotFoundError
+        keys, info = read_mapping(_dataset(f"{run[0]}mapping.{ko.object}.parquet"), key_col, str(source_system_id),
+                                  settings.key_mapping_max_rows)
+    except (FileNotFoundError, OSError):
+        report["objects"][ko.object] = {"mapped": 0, "applied": False, "reason": "no_file", "awaiting_numbers": 0}
+        return {}, report
+    report["objects"][ko.object] = info
+    return ({key_col: keys} if info["applied"] and keys else {}), report
+
+
+def count_not_in_mapping(session, tenant_id: str, module: str, source_system_id: str, target_system_id: str,
+                         source_keys: list[str]) -> int | None:
+    """How many of the source's current keys the agreed mapping file has no row for (it is older than the data), or
+    None when there is no agreed file to compare with. Keys are matched in SAP's internal form (digits zero-padded)."""
+    from api.services import columnar
+
+    ko = golden_keys.object_of(module)
+    if ko is None:
+        return None
+    scen = _agreed_scenario(session, tenant_id, ko, source_system_id, target_system_id)
+    run = scen and session.execute(text(
+        "SELECT result_prefix FROM key_forecast_runs WHERE tenant_id = CAST(:t AS uuid) AND scenario_id = CAST(:s AS uuid) "
+        "AND status = 'done' ORDER BY created_at DESC LIMIT 1"), {"t": str(tenant_id), "s": scen[0]}).first()
+    if not run or not run[0]:
+        return None
+    import pyarrow as pa
+
+    width = key_width(ko)
+    pad = lambda k: k.rjust(width, "0") if k.isdigit() and len(k) < width else k  # noqa: E731
+    try:
+        data = _dataset(f"{run[0]}mapping.{ko.object}.parquet")
+    except (FileNotFoundError, OSError):
+        return None
+    with columnar.connect(memory_mb=columnar.API_MEMORY_MB, threads=1) as con:
+        con.register("m", data)
+        con.register("k", pa.table({"k": pa.array(sorted({pad(str(x).strip()) for x in source_keys if str(x).strip()}), pa.string())}))
+        row = con.execute(f"SELECT count(*) FROM k WHERE k NOT IN (SELECT {_q(f'{ko.table}.{ko.key}')} FROM m "
+                          f"WHERE source_system_id = ?)", [str(source_system_id)]).fetchone()
+        return int(row[0]) if row else 0
+
+
+def follow_key_maps(maps: dict[str, dict[str, str]], key_fields: set[str], dictionary: Any, tables: list[str]) -> None:
+    """Adds, in place, the key map of ``KNA1.KUNNR`` under every field of ``tables`` whose check table field it is
+    (``KNB1.KUNNR``, ``VBAK.KUNNR``), unless that field has a map of its own, so a comparison translates a partner or
+    reference field as well as the key."""
+    for t in tables:
+        tb = dictionary.table(t)
+        for f in (tb.fields.values() if tb else ()):
+            if f.check_ref in key_fields and f.qualified not in maps:
+                maps[f.qualified] = maps[f.check_ref]
+
+
+def note_not_in_mapping(session, tenant_id: str, module: str, source_system_id: str, target_system_id: str,
+                        frames: Any, report: dict) -> None:
+    """Adds ``not_in_mapping`` (and the sentence to show when it is above zero) to a ``key_mapping`` report, from the key
+    column of the object's table in ``frames`` (``TableFrames``). Nothing is added without a report or a key column."""
+    ko = golden_keys.object_of(module)
+    df = frames.frames.get(ko.table) if ko else None
+    col = f"{ko.table}.{ko.key}" if ko else ""
+    if not report or df is None or col not in df.columns:
+        return
+    n = count_not_in_mapping(session, tenant_id, module, source_system_id, target_system_id, df[col].dropna().astype(str).tolist())
+    if n is not None:
+        report["not_in_mapping"] = n
+        if n:
+            report["message"] = "The agreed mapping is older than this data. Run the forecast again."

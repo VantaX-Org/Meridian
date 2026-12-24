@@ -117,6 +117,7 @@ class Collision(BaseModel):
     strategy: Optional[str] = None
     proposed_target_key: Optional[str] = None
     needs_decision: bool
+    score: Optional[float] = None  # match score of a pair scored by the match engine (evidence fuzzy_score)
     override: Optional[dict[str, Any]] = None
 
     model_config = {"populate_by_name": True}
