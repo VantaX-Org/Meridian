@@ -19,15 +19,16 @@ def open_review(session, tenant_id: str, ledger_id: str, kind: str, version_id: 
                 before: dict | None = None, after: dict | None = None, changed_fields: list[str] | None = None,
                 timing: str | None = None, match: str | None = None, changed_by: str | None = None,
                 changed_tcode: str | None = None, changed_at: datetime | None = None,
-                change_number: str | None = None, change_count: int | None = None) -> str | None:
+                change_number: str | None = None, change_count: int | None = None,
+                judged_field_changed: bool | None = None) -> str | None:
     """The review id, or None when a live review (open or shadow) already covers the decision."""
     row = session.execute(text("""
         INSERT INTO decision_reviews (tenant_id, ledger_id, scope, module, check_id, grain, record_key, key_hash, kind,
                status, version_id, before_values, after_values, changed_fields, timing, match, changed_by,
-               changed_tcode, changed_at, change_number, change_count, issue_id, assigned_to)
+               changed_tcode, changed_at, change_number, change_count, judged_field_changed, issue_id, assigned_to)
         SELECT l.tenant_id, l.id, l.scope, l.module, l.check_id, l.grain, l.record_key, l.key_hash, :kind, :status,
                CAST(:vid AS uuid), CAST(:before AS jsonb), CAST(:after AS jsonb), CAST(:fields AS text[]), :timing,
-               :match, :by, :tcode, :at, :cn, :cc, l.issue_id,
+               :match, :by, :tcode, :at, :cn, :cc, :jfc, l.issue_id,
                (SELECT u.id FROM users u WHERE u.id = coalesce(
                     (SELECT ri.assigned_to FROM record_issues ri WHERE ri.id = l.issue_id), l.actor_user_id))
           FROM decision_ledger l WHERE l.id = CAST(:lid AS uuid) AND l.tenant_id = CAST(:tid AS uuid)
@@ -38,7 +39,7 @@ def open_review(session, tenant_id: str, ledger_id: str, kind: str, version_id: 
          "after": json.dumps(after) if after is not None else None,
          "fields": "{" + ",".join('"' + f.replace('"', '\\"') + '"' for f in (changed_fields or [])) + "}",
          "timing": timing, "match": match, "by": changed_by, "tcode": changed_tcode, "at": changed_at,
-         "cn": change_number, "cc": change_count}).fetchone()
+         "cn": change_number, "cc": change_count, "jfc": judged_field_changed}).fetchone()
     return row[0] if row else None
 
 
@@ -55,7 +56,7 @@ def _review(r) -> dict:
 _SELECT = """
     SELECT r.id, r.kind, r.status, r.module, r.check_id, f.details->>'message' AS rule_message, r.grain, r.record_key,
            l.decision, l.decided_at, l.actor_label AS decided_by, r.before_values, r.after_values, r.changed_fields,
-           r.timing, r.match, r.changed_by, r.changed_tcode, r.changed_at, r.change_count, r.version_id, r.issue_id,
+           r.timing, r.match, r.changed_by, r.changed_tcode, r.changed_at, r.change_count, r.judged_field_changed, r.version_id, r.issue_id,
            r.created_at
       FROM decision_reviews r
       JOIN decision_ledger l ON l.id = r.ledger_id
@@ -63,14 +64,15 @@ _SELECT = """
 """
 
 
-def list_reviews(session, tenant_id: str, *, kind=None, status="open", module=None, assignee=None,
+def list_reviews(session, tenant_id: str, *, kind=None, status="open", module=None, assignee=None, judged=None,
                  limit: int = 50, after: str | None = None) -> dict:
     """Newest first. ``assignee`` is a user id (the ``mine`` filter); ``after`` the id of the last row of the page."""
-    p = {"t": str(tenant_id), "k": kind, "s": status, "m": module, "a": assignee, "after": after,
+    p = {"t": str(tenant_id), "k": kind, "s": status, "m": module, "a": assignee, "after": after, "j": judged,
          "lim": max(1, min(int(limit), 500))}
     where = """r.tenant_id = CAST(:t AS uuid) AND (CAST(:k AS text) IS NULL OR r.kind = :k)
                AND (CAST(:s AS text) IS NULL OR r.status = :s) AND (CAST(:m AS text) IS NULL OR r.module = :m)
-               AND (CAST(:a AS text) IS NULL OR r.assigned_to = CAST(:a AS uuid))"""
+               AND (CAST(:a AS text) IS NULL OR r.assigned_to = CAST(:a AS uuid))
+               AND (CAST(:j AS boolean) IS NULL OR r.judged_field_changed = CAST(:j AS boolean))"""
     total = session.execute(text(f"SELECT count(*) FROM decision_reviews r WHERE {where}"), p).scalar() or 0
     rows = session.execute(text(f"""{_SELECT} WHERE {where}
            AND (CAST(:after AS text) IS NULL OR (r.created_at, r.id) < (SELECT created_at, id FROM decision_reviews

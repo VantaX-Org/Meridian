@@ -35,6 +35,38 @@ def cdhdr_fields(table) -> list[str]:
     return [f for f in DELTA_CDHDR_FIELDS if f in table.fields]
 
 
+def cdpos_fields(table) -> list[str]:
+    """The CDPOS fields the source edit guard reads: those of ``CDPOS_FIELDS`` the dictionary table holds. Never
+    VALUE_OLD or VALUE_NEW, which can be personal data."""
+    return [f for f in CDPOS_FIELDS if f in table.fields]
+
+
+def read_cdpos(connector, dictionary: Dictionary, cdhdr: pd.DataFrame, max_rows: int) -> tuple[Optional[pd.DataFrame], bool]:
+    """Positions of the change documents ``cdhdr`` returned (mapped classes only), as (frame, partial). Read per class
+    and batch of object ids, so each read hits the key prefix (OBJECTCLAS, OBJECTID). Stops at ``max_rows`` (partial).
+    None when the system's dictionary has no CDPOS. A read error propagates: the caller logs it and goes on."""
+    from sap.extraction_plan import in_lists
+
+    t = dictionary.table("CDPOS")
+    if t is None or max_rows <= 0:
+        return None, False
+    cols = cdpos_fields(t)
+    parts: list[pd.DataFrame] = []
+    total = 0
+    for cls, ids in sorted(changed_keys(cdhdr).items()):
+        for clause in in_lists("OBJECTID", ids):
+            if total >= max_rows:
+                break
+            df = connector.read_table_full("CDPOS", cols, list(t.keys), where=f"OBJECTCLAS = '{cls}' AND {clause}",
+                                           max_rows=max_rows - total)
+            parts.append(df)
+            total += len(df)
+    if not parts:
+        return None, False
+    out = pd.concat(parts, ignore_index=True)
+    return out.head(max_rows), total >= max_rows
+
+
 def class_of(table: str) -> Optional[tuple[str, str]]:
     """(object class, OBJECTID key field) whose change documents log ``table``, else None."""
     for cls, (key, tables) in CLASS_TABLES.items():
