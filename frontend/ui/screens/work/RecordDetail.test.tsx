@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, screen, waitFor } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { renderWithQuery } from "@/__tests__/render";
 import { SheetHost, ToastHost } from "@/ui/kit";
 import { SHEETS } from "@/ui/sheets";
@@ -51,6 +51,21 @@ describe("RecordDetail", () => {
     tab("Fix");
     fireEvent.click(screen.getByTestId("fix-primary"));
     expect(await screen.findByText("Your decision is saved.")).toBeTruthy();
+  });
+
+  it("asks for the reason before it signs a finding off as not an issue", async () => {
+    m.getRecord.mockResolvedValue(record());
+    m.postDecide.mockResolvedValue({ updated: 1, action_id: "act-2" });
+    mount();
+    await screen.findByText("Demo bolt");
+    tab("Fix");
+    fireEvent.click(screen.getByRole("button", { name: "Not an issue" }));
+    const dlg = await screen.findByRole("alertdialog");
+    fireEvent.click(within(dlg).getByRole("button", { name: "Not an issue" }));
+    expect(m.postDecide).not.toHaveBeenCalled();
+    fireEvent.change(within(dlg).getByLabelText("Reason"), { target: { value: "Unit is agreed with the plant" } });
+    fireEvent.click(within(dlg).getByRole("button", { name: "Not an issue" }));
+    await waitFor(() => expect(m.postDecide).toHaveBeenCalledWith([expect.objectContaining({ check_id: "MM142", action: "not_an_issue", note: "Unit is agreed with the plant" })], undefined));
   });
 
   it("blocks fixing for a role that cannot fix and says why", async () => {

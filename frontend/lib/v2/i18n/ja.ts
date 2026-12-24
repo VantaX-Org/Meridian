@@ -21197,6 +21197,7 @@ export const ja: Readonly<Record<MessageKey, string>> = {
   "This file bundles several reports. Rebuild each report on its own.": "このファイルは複数のレポートをまとめたものです。レポートごとに再構築してください。",
   "That replay is of another run, so it cannot be used for the check.": "そのリプレイは別の実行のものなので、確認には使用できません。",
   "Only a finished replay with the rules as they were in the run can be used for the check.": "確認に使用できるのは、実行時のルールで完了したリプレイのみです。",
+  "Mark this finding as not an issue?": "この検出結果を問題なしとしますか？",
   "This kind of report cannot be rebuilt.": "この種類のレポートは再構築できません。",
   "This file is a signed certificate. Check its signature instead.": "このファイルは署名付きの証明書です。代わりに署名を確認してください。",
   "This file cannot be rebuilt.": "このファイルは再構築できません。",

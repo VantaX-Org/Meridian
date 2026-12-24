@@ -208,8 +208,12 @@ test("5. steward: a decision and a proposed fix in Work", async ({ page, request
   // a decision: not an issue, on the second record
   const secondKey = await open(1);
   expect(secondKey).not.toBe(firstKey);
-  const secondSave = decided();
+  // a sign-off needs a reason: the button opens a dialog that asks for it
   await detail.getByRole("button", { name: "Not an issue" }).first().click();
+  const why = page.getByRole("alertdialog");
+  await why.getByLabel("Reason").fill("Agreed with the business: the value is right");
+  const secondSave = decided();
+  await why.getByRole("button", { name: "Not an issue" }).click();
   expect((await secondSave).ok()).toBe(true);
   await expect.poll(drafted, { timeout: 30_000 }).toBeGreaterThan(before);
   note(`draft batch items ${before} -> ${await drafted()}; fixed ${firstKey}, not an issue ${secondKey}`);

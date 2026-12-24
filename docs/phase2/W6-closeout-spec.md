@@ -580,7 +580,7 @@ a layer on the new fields or changed a setting.
 | 9 | What does a score between the thresholds mean? | Different, and a person decides. |
 | 10 | Which organisational fields are added? | `BWKEY`, `VKORG`, `EKORG`. `LGORT`, `KOKRS`, `VSTEL`, `VTWEG`, `SPART` and `GSBER` are left out, with the reason in 6.2. |
 | 11 | Where do language and class type live? | `tenant_settings`, validated, defaults unchanged. |
-| 12 | Cause of the unreliable test | Both failed attempts stopped at the first "Your decision is saved." after the fix on the first record, never reaching the second decision. `useDo` (`frontend/ui/screens/work/shared.ts`) waited for every active query to refetch before it showed the confirmation, so a slow list refetch on a loaded runner held the message past the 30 second limit. The confirmation now shows as soon as the decision is stored and the refetch follows; the test waits for the decision call itself. The cause is inferred from the failure point and the code path; the traces of the failed runs were not available. |
+| 12 | Cause of the unreliable test | Both failed attempts stopped at the first "Your decision is saved." after the fix on the first record, never reaching the second decision. `useDo` (`frontend/ui/screens/work/shared.ts`) waited for every active query to refetch before it showed the confirmation, so a slow list refetch on a loaded runner held the message past the 30 second limit. The confirmation now shows as soon as the decision is stored and the refetch follows; the test waits for the decision call itself. With that fixed the test failed at its second step every time, which showed a second fault the old assertion had hidden: "Not an issue" in the record panel sent no reason, the API refuses a sign-off without one (400), and the old test passed that step only because the first save's message was still on the page. The panel now asks for the reason before it signs a finding off, as the teach queue does, and the test gives one. |
 
 ## 14. Open after the build
 
@@ -588,6 +588,5 @@ a layer on the new fields or changed a setting.
   changed to `E` as a decision of its own.
 - `T001K`, `TVKO` and `T024E` could be added to the configuration sync so that a layer on the new fields resolves
   before a run has read them. Not done here: it would be a new read on the customer's system.
-- The acceptance test fix (section 10) is proven only by the test passing repeatedly in CI from here on.
 - The report loaders in scope were given tie-breaks where an ORDER BY was not unique; every list in every report was
   not audited one by one. A rebuild that reports `mismatch` with unchanged inputs would be the sign of a missed one.

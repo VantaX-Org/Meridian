@@ -13,7 +13,9 @@ import hashlib
 import io
 import json
 import logging
+import os
 import re
+import threading
 import time
 import zipfile
 from contextlib import contextmanager
@@ -43,6 +45,27 @@ def whole(dt: datetime) -> datetime:
     if dt.tzinfo is None:
         dt = dt.replace(tzinfo=timezone.utc)
     return dt.astimezone(timezone.utc).replace(microsecond=0)
+
+
+_EPOCH_LOCK = threading.Lock()
+
+
+@contextmanager
+def fixed_epoch(at: datetime) -> Iterator[None]:
+    """SOURCE_DATE_EPOCH set to ``at`` while a PDF is written. fontTools stamps the time of day into every font it
+    subsets (the head table's modified field) unless this is set, so two renders a second apart differed on Linux.
+    # ponytail: the variable is process wide, so PDF writes are serialised by one lock; they hold the GIL anyway.
+    Move to a per-call option if WeasyPrint grows one."""
+    with _EPOCH_LOCK:
+        old = os.environ.get("SOURCE_DATE_EPOCH")
+        os.environ["SOURCE_DATE_EPOCH"] = str(int(at.timestamp()))
+        try:
+            yield
+        finally:
+            if old is None:
+                os.environ.pop("SOURCE_DATE_EPOCH", None)
+            else:
+                os.environ["SOURCE_DATE_EPOCH"] = old
 
 
 def render_clock() -> datetime:

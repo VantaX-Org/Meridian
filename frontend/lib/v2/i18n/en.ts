@@ -21196,6 +21196,7 @@ export const en = {
   "This file bundles several reports. Rebuild each report on its own.": "This file bundles several reports. Rebuild each report on its own.",
   "That replay is of another run, so it cannot be used for the check.": "That replay is of another run, so it cannot be used for the check.",
   "Only a finished replay with the rules as they were in the run can be used for the check.": "Only a finished replay with the rules as they were in the run can be used for the check.",
+  "Mark this finding as not an issue?": "Mark this finding as not an issue?",
   "This kind of report cannot be rebuilt.": "This kind of report cannot be rebuilt.",
   "This file is a signed certificate. Check its signature instead.": "This file is a signed certificate. Check its signature instead.",
   "This file cannot be rebuilt.": "This file cannot be rebuilt.",

@@ -21197,6 +21197,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "This file bundles several reports. Rebuild each report on its own.": "Diese Datei bündelt mehrere Berichte. Bauen Sie jeden Bericht einzeln neu auf.",
   "That replay is of another run, so it cannot be used for the check.": "Diese Wiederholung gehört zu einem anderen Lauf und kann für die Prüfung nicht verwendet werden.",
   "Only a finished replay with the rules as they were in the run can be used for the check.": "Für die Prüfung kann nur eine abgeschlossene Wiederholung mit den Regeln des ursprünglichen Laufs verwendet werden.",
+  "Mark this finding as not an issue?": "Diesen Befund als kein Problem kennzeichnen?",
   "This kind of report cannot be rebuilt.": "Dieser Berichtstyp kann nicht neu aufgebaut werden.",
   "This file is a signed certificate. Check its signature instead.": "Diese Datei ist ein signiertes Zertifikat. Prüfen Sie stattdessen die Signatur.",
   "This file cannot be rebuilt.": "Diese Datei kann nicht neu aufgebaut werden.",

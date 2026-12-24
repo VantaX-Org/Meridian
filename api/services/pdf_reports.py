@@ -31,7 +31,7 @@ from api.routes.findings import composite_dqs
 from api.services.deterministic_report import compute_readiness_status
 from api.services.scoring import critical_over_tolerance, impact
 from api.services import report_commentary as rc
-from api.services.report_render import note_args, record_inputs, render_clock
+from api.services.report_render import fixed_epoch, note_args, record_inputs, render_clock
 from api.services.report_pdf import TEMPLATE_DIR
 from api.services.insights_impact import DEFAULT_CURRENCY, tenant_currency
 from api.services.report_theme import PRINT_TOKENS, band_colour
@@ -157,7 +157,8 @@ def render(template: str, ctx: dict) -> bytes:
 
     record_inputs(template, ctx)
     html = _env().get_template(template).render(**ctx)
-    return HTML(string=html, base_url=TEMPLATE_DIR).write_pdf()
+    with fixed_epoch(render_clock()):
+        return HTML(string=html, base_url=TEMPLATE_DIR).write_pdf()
 
 
 # ── inline SVG charts (no JS) ────────────────────────────────────────────────
