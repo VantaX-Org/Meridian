@@ -27,6 +27,7 @@ from openpyxl.utils import get_column_letter
 from openpyxl.worksheet.datavalidation import DataValidation
 from openpyxl.worksheet.worksheet import Worksheet
 
+from api.services.report_render import normalise_xlsx, record_inputs, render_clock, whole
 from api.services.report_theme import PRINT_TOKENS
 
 if TYPE_CHECKING:
@@ -583,11 +584,14 @@ def build_workbook(
     """Build a branded workbook: a "Cover" sheet first (active on open), an "Instructions" sheet
     (unless a spec already is a guide sheet), plus one styled data sheet per entry in ``sheets``.
     ``instructions`` adds workbook-specific steps to the generated guide. See module docstring."""
-    generated_at = generated_at or datetime.now(timezone.utc)
+    generated_at = generated_at or render_clock()
     if not any(s.title in GUIDE_TITLES for s in sheets):
         sheets = [instructions_sheet(sheets, instructions), *sheets]
 
+    record_inputs("workbook", {"tenant_name": tenant_name, "run_label": run_label, "run_id": run_id, "title": title,
+                               "sheets": sheets, "generated_at": generated_at})
     wb = Workbook()
+    wb.properties.created = wb.properties.modified = whole(generated_at).replace(tzinfo=None)
     cover_ws = wb.active
     cover_ws.title = "Cover"
 
@@ -622,7 +626,7 @@ def build_workbook(
 
     buf = io.BytesIO()
     wb.save(buf)
-    return buf.getvalue()
+    return normalise_xlsx(buf.getvalue(), generated_at)
 
 
 def xlsx_response(data: bytes, filename: str) -> Response:
@@ -637,7 +641,7 @@ def xlsx_response(data: bytes, filename: str) -> Response:
 
 def _export_filename(kind: str, run_label: Optional[str], ext: str, generated_at: Optional[datetime] = None) -> str:
     """``meridian-{kind}-{run_label_slug}-{YYYYMMDD-HHMM-SAST}.{ext}``."""
-    generated_at = generated_at or datetime.now(timezone.utc)
+    generated_at = generated_at or render_clock()
     sast = _to_sast(generated_at)
     slug = "-".join((run_label or "export").lower().split())
     slug = "".join(c if c.isalnum() or c == "-" else "-" for c in slug).strip("-") or "export"

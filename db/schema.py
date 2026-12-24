@@ -2870,6 +2870,10 @@ class ReportFile(Base):
     manifest_sha256 = Column(Text, nullable=True)
     ledger_seq = Column(BigInteger, nullable=True)
     rule_set = Column(Text, nullable=True)
+    # What the file was rendered from (migration 231): the render clock, input digests and the renderer.
+    render_at = Column(DateTime(timezone=True), nullable=True)
+    render_inputs = Column(JSONB, nullable=True)
+    renderer = Column(Text, nullable=True)
     created_at = Column(DateTime(timezone=True), nullable=False, server_default=text("now()"))
 
     __table_args__ = (
@@ -4267,6 +4271,30 @@ class RunInputBundle(Base):
     engine_version = Column(Text, nullable=True)
     created_at = _now_col()
     __table_args__ = (UniqueConstraint("tenant_id", "sha256", name="uq_run_input_bundles_sha256"),)
+
+
+class ReportRebuild(Base):
+    """One rebuild check of a stored report file (migration 231, api/services/report_render.py). Append only."""
+    __tablename__ = "report_rebuilds"
+    id = _uuid_pk()
+    tenant_id = _tenant_col()
+    file_id = Column(UUID(as_uuid=True), ForeignKey("report_files.id", ondelete="CASCADE"), nullable=False)
+    replay_id = Column(UUID(as_uuid=True), nullable=True)
+    status = Column(Text, nullable=False)  # match | mismatch | inputs_changed | failed
+    original_sha256 = Column(Text, nullable=False)
+    sha256 = Column(Text, nullable=True)
+    inputs_changed = Column(ARRAY(Text), nullable=False, server_default="{}")
+    findings_match = Column(Boolean, nullable=True)
+    guarantee = Column(JSONB, nullable=False, server_default=text("'{}'::jsonb"))
+    error = Column(Text, nullable=True)
+    duration_s = Column(Float, nullable=True)
+    requested_by = Column(UUID(as_uuid=True), nullable=True)
+    requested_by_label = Column(Text, nullable=True)
+    created_at = _now_col()
+    __table_args__ = (
+        CheckConstraint("status IN ('match','mismatch','inputs_changed','failed')", name="ck_report_rebuilds_status"),
+        Index("ix_report_rebuilds_file", "tenant_id", "file_id", text("created_at DESC")),
+    )
 
 
 class ReplayRun(Base):

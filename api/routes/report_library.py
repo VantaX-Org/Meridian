@@ -3,6 +3,8 @@
   GET    /api/v1/reports/history                  paged list, newest first, ``kind`` filter
   GET    /api/v1/reports/history/{id}/download    the stored file
   DELETE /api/v1/reports/history/{id}             the creator, or a reports admin
+  POST   /api/v1/reports/history/{id}/rebuild     render the stored report again and compare (needs view_audit too)
+  GET    /api/v1/reports/history/{id}/rebuilds    the rebuild checks of one file, newest first
   GET    /api/v1/reports/schedules                every schedule of the tenant
   GET    /api/v1/reports/schedules/options        report types, recipients, systems, the tenant time zone
   POST   /api/v1/reports/schedules                create
@@ -25,15 +27,19 @@ from typing import Any, Literal, Optional
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from api.config import settings
 from api.deps import Tenant, get_db, get_tenant
 from api.services import report_history as rh
+from api.services import report_render
 from api.services.branded_xlsx import content_disposition  # noqa: F401  (re-exported)
 from api.services import rbac
-from api.services.rbac import require_permission
+from api.services.purge import Actor
+from api.services.rbac import current_user_id, current_user_label, require_permission
 
 router = APIRouter(prefix="/api/v1/reports", tags=["report-library"],
                    dependencies=[Depends(require_permission("export"))])
@@ -104,6 +110,8 @@ class ReportFileOut(BaseModel):
     created_by_label: Optional[str]
     created_at: datetime
     can_delete: bool
+    rebuildable: bool = False
+    sha256: Optional[str] = None
 
 
 class ReportFilePage(BaseModel):
@@ -127,7 +135,8 @@ async def list_history(request: Request, kind: Optional[str] = Query(None, max_l
     rows = (await db.execute(text(f"""
         SELECT f.id, f.kind, f.name, f.version_id, av.label AS run_label, av.run_at, f.format, f.file_name,
                f.size_bytes, f.source, f.schedule_id, f.created_by,
-               COALESCE(u.name, f.created_by_email) AS created_by_label, f.created_at
+               COALESCE(u.name, f.created_by_email) AS created_by_label, f.created_at, f.sha256, f.render_at,
+               f.render_inputs - 'keys' AS render_inputs
           FROM report_files f
           LEFT JOIN analysis_versions av ON av.id = f.version_id AND av.tenant_id = f.tenant_id
           LEFT JOIN users u ON u.id = f.created_by AND u.tenant_id = f.tenant_id
@@ -138,7 +147,9 @@ async def list_history(request: Request, kind: Optional[str] = Query(None, max_l
     uid = _uid(request)
     items = [ReportFileOut(
         **{k: (str(r[k]) if r[k] is not None and k in ("id", "version_id", "schedule_id", "created_by") else r[k])
-           for k in r.keys()},
+           for k in r.keys() if k not in ("render_at", "render_inputs")},
+        rebuildable=bool(settings.report_rebuild and report_render.rebuildable(
+            {**r, "version_id": r["version_id"]})),
         can_delete=admin or (uid is not None and r["created_by"] is not None and str(r["created_by"]) == uid),
     ) for r in rows]
     return ReportFilePage(total=int(total), limit=limit, offset=offset, items=items)
@@ -185,6 +196,100 @@ async def delete_history(file_id: str, request: Request, db: AsyncSession = Depe
     await db.commit()
     await asyncio.to_thread(rh.remove_report_object, row.storage_key)
     return Response(status_code=204)
+
+
+class RebuildIn(BaseModel):
+    replay_id: Optional[str] = Field(None, max_length=64)
+
+
+class RebuildGuarantee(BaseModel):
+    byte_exact: bool
+    reasons: list[str]
+
+
+class RebuildOut(BaseModel):
+    id: str
+    file_id: str
+    replay_id: Optional[str]
+    status: Literal["match", "mismatch", "inputs_changed", "failed"]
+    original_sha256: str
+    sha256: Optional[str]
+    inputs_changed: list[str]
+    findings_match: Optional[bool]
+    guarantee: RebuildGuarantee
+    error: Optional[str]
+    duration_s: Optional[float]
+    requested_by_label: Optional[str]
+    created_at: datetime
+
+
+class RebuildList(BaseModel):
+    items: list[RebuildOut]
+
+
+_REBUILD_COLS = ("id::text AS id, file_id::text AS file_id, replay_id::text AS replay_id, status, original_sha256, "
+                 "sha256, inputs_changed, findings_match, guarantee, error, duration_s, requested_by_label, created_at")
+
+
+def _is_uuid(v: str) -> bool:
+    try:
+        uuid.UUID(v)
+        return True
+    except ValueError:
+        return False
+
+
+def _rebuild_enabled() -> None:
+    if not settings.report_rebuild:
+        raise HTTPException(status_code=404, detail="Not found.")
+
+
+@router.post("/history/{file_id}/rebuild", response_model=RebuildOut,
+             dependencies=[Depends(require_permission("view_audit"))])
+async def rebuild_history(file_id: str, request: Request, body: Optional[RebuildIn] = None,
+                          db: AsyncSession = Depends(get_db), tenant: Tenant = Depends(get_tenant)) -> Any:
+    """Render a stored report again under the clock it was made with and compare it with the stored file, link by
+    link (docs/phase2/W6 section 2). The stored file is never changed; each check is recorded."""
+    _rebuild_enabled()
+    tid = str(tenant.id)
+    fid = _parse_id(file_id, "Report")
+    actor = Actor(user_id=current_user_id(), email=current_user_label(), method=request.method, path=request.url.path)
+    replay_id = body.replay_id if body else None
+    if replay_id and not _is_uuid(replay_id):
+        return JSONResponse(status_code=409, content={"detail": "replay_not_usable", "reason": "not_a_replay_of_this_run"})
+
+    def run() -> dict:
+        # a sync session in a worker thread, as the download builders use: the replay digests read with a
+        # server-side cursor, which an async session cannot, and WeasyPrint must not hold the event loop
+        from workers.db import get_sync_engine, tenant_session
+
+        with tenant_session(get_sync_engine(), tid) as session:
+            out = report_render.rebuild(session, tid, fid, replay_id=replay_id, actor=actor)
+            session.commit()
+            return out
+
+    try:
+        out = await asyncio.to_thread(run)
+    except LookupError:
+        raise HTTPException(status_code=404, detail="Report not found.")
+    except report_render.RebuildRefused as e:
+        return JSONResponse(status_code=409, content={"detail": e.code, "reason": e.reason})
+    request.state.audit_written = True
+    return out
+
+
+@router.get("/history/{file_id}/rebuilds", response_model=RebuildList)
+async def list_rebuilds(file_id: str, db: AsyncSession = Depends(get_db), tenant: Tenant = Depends(get_tenant)) -> Any:
+    _rebuild_enabled()
+    tid = await _rls(db, tenant)
+    fid = _parse_id(file_id, "Report")
+    if not (await db.execute(text("SELECT 1 FROM report_files WHERE id = CAST(:f AS uuid) AND tenant_id = CAST(:t AS uuid)"),
+                             {"f": fid, "t": tid})).scalar():
+        raise HTTPException(status_code=404, detail="Report not found.")
+    rows = (await db.execute(text(
+        f"SELECT {_REBUILD_COLS} FROM report_rebuilds WHERE tenant_id = CAST(:t AS uuid) AND file_id = CAST(:f AS uuid) "
+        "ORDER BY created_at DESC, id DESC LIMIT 20"), {"f": fid, "t": tid})).mappings().all()
+    return {"items": [dict(r) for r in rows]}
 
 
 # ── schedules ────────────────────────────────────────────────────────────────
