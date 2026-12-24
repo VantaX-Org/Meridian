@@ -33,9 +33,10 @@ export function useDo() {
   return async function run<T>(fn: () => Promise<T>, done: (r: T) => string | Outcome): Promise<T | null> {
     try {
       const r = await fn();
-      await qc.invalidateQueries({ queryKey: ["v2"] });
+      // confirm first: invalidateQueries waits for every active query to refetch, so a slow list would hold the confirmation back
       const o = done(r);
       if (typeof o === "string") toast(o, "good"); else toast(o.text, o.tone);
+      await qc.invalidateQueries({ queryKey: ["v2"] });
       return r;
     } catch (e) {
       toast(errorSentence(e, t("That did not work. Try again.")), "bad");

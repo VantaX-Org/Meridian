@@ -768,8 +768,8 @@ All under `/api/v1`, with `Depends(licensed_module())`, tenant RLS set as the si
 | `GET /rule-precision` | `view` | `state` (`measured`, `unrated`, `shadow`, `proposed`, `advisory`), `module`, `limit`, `after` | `{policy, mode, items: [RulePrecision], next}` |
 | `GET /rule-precision/{check_id}` | `view` | | `{rule: RulePrecision, revisions: [{revision, rule_hash, source, tenant_version, first_seen_at, real, reject, precision}], demotions: [Demotion]}`; 404 when the rule never ran |
 | `GET /rule-precision/policy` | `view` | | `{floor, min_decisions, confidence, min_actors, bulk_cap, agreed_by_label, agreed_at, suggested_floor: 0.8, target: 0.9}` |
-| `PUT /rule-precision/policy` | `admin` | `{floor (0.5 to target), min_decisions (10 to 1000), confidence (0.8 to 0.99), min_actors (1 to 5), bulk_cap (1 to 1000)}` | The policy; audited |
-| `POST /rule-precision/recompute` | `admin` | | 202 `{job_id}` |
+| `PUT /rule-precision/policy` | `manage_settings` | `{floor (0.5 to target), min_decisions (10 to 1000), confidence (0.8 to 0.99), min_actors (1 to 5), bulk_cap (1 to 1000)}` | The policy; audited |
+| `POST /rule-precision/recompute` | `manage_settings` | | 202 `{job_id}` |
 | `POST /rule-demotions/{id}/confirm` | `approve` | | `Demotion`; 409 when not `proposed` |
 | `POST /rule-demotions/{id}/restore` | `manage_rules` | `{note}` (required) | `Demotion`; 409 when not `advisory` |
 | `POST /rule-demotions/{id}/dismiss` | `manage_rules` | `{note}` (required) | `Demotion`; 409 when not `proposed` or `shadow` |
@@ -791,7 +791,7 @@ Existing responses gain fields, not paths: findings and work rows gain `rule_rev
 | `POST /key-forecasts/scenarios` | `analyse` | `{name, kind, target: {system_id, version_id?, org?}, sources: [{system_id, version_id?, org?: [str]}], objects: [str]}` | 201 `Scenario`; 400 for an org kind without `target.org`, an unknown object, or a source equal to the target with no org |
 | `GET /key-forecasts/scenarios/{id}` | `view` | | `Scenario` with `latest_run` |
 | `PATCH /key-forecasts/scenarios/{id}` | `analyse` | Any field of the create body; `status: 'archived'` | `Scenario`; 409 when `agreed` |
-| `DELETE /key-forecasts/scenarios/{id}` | `admin` | | 204; removes its runs and stored files |
+| `DELETE /key-forecasts/scenarios/{id}` | `manage_settings` | | 204; removes its runs and stored files |
 | `POST /key-forecasts/scenarios/{id}/run` | `analyse` | | 202 `{run_id, job_id}`; 409 when a side has no sealed snapshot |
 | `GET /key-forecasts/runs/{run_id}` | `view` | | `Run` |
 | `GET /key-forecasts/runs/{run_id}/collisions` | `view`, object scope | `object` (required), `class`, `group`, `needs_decision`, `limit`, `after` | `{items: [Collision], next}` |
@@ -826,7 +826,7 @@ The collisions and segments pages are bounded reads through `columnar` in the AP
 | `POST /normalisation/templates/{id}/transition` | as `lifecycle.TRANSITIONS` | `{to}` | `Template`; activating retires the previous active version of the same scope; the author cannot approve |
 | `POST /normalisation/templates/preview` | `view` | `{body, material_type, language, version_id?, sample (1 to 50)}` | `{items: [{record_key, before, after, status, dropped, unknown}], conforming, total_sampled}` |
 | `GET /normalisation/conformance` | `view` | `version_id?`, `object_type` | The `normalisation_runs` summary of the version (newest when omitted), or 404 |
-| `POST /normalisation/learn` | `admin` | | 202 `{job_id}` |
+| `POST /normalisation/learn` | `manage_settings` | | 202 `{job_id}` |
 
 `Term`: `id`, `kind`, `language`, `material_type`, `term`, `preferred`, `status`, `origin`, `support`, `against`, `conflict`, `impact_n`, `proposed_by_label`, `decided_by_label`, `decided_at`.
 `Template`: `id`, `name`, `material_type`, `material_group`, `language`, `version`, `state`, `body`, `note`, `created_by_label`, `approved_by_label`, `approved_at`.
@@ -879,7 +879,7 @@ States: these are fields on data the screens already load; a null value renders 
 
 Where the owner looks: the Rules screen. `frontend/ui/screens/rules/Rules.tsx` gains a seventh view `precision` ("Precision"), rendered by a new file `frontend/ui/screens/rules/Precision.tsx` with its test.
 
-- Policy card. With no floor: "No precision floor is agreed. Rules are measured and nothing is demoted." with the action "Agree a floor" (needs `admin`), which opens a sheet (register `precision-policy` in `frontend/ui/sheets.ts`, body in `frontend/ui/screens/rules/RuleSheet.tsx`) with the floor filled as 80%, 30 decisions, 95%, two people. With a floor: "Floor {floor}, agreed by {name} on {date}" and "Change".
+- Policy card. With no floor: "No precision floor is agreed. Rules are measured and nothing is demoted." with the action "Agree a floor" (needs `manage_settings`), which opens a sheet (register `precision-policy` in `frontend/ui/sheets.ts`, body in `frontend/ui/screens/rules/RuleSheet.tsx`) with the floor filled as 80%, 30 decisions, 95%, two people. With a floor: "Floor {floor}, agreed by {name} on {date}" and "Change".
 - Shadow line when the mode is `shadow`: "Shadow mode: {n} rules would be advisory. Nothing was changed."
 - Table: rule (`FieldChip`), object, revision, precision with its interval drawn as a bar against the floor and the target (the kit has no interval part today; lane D builds it from the score ruler part and lists it in `ui/kit/README.md`), "{reject} of {n} not an issue", people, state chip (Measured, Needs more reviews, Proposed, Advisory, Shadow), open records to review. Chips filter by state.
 - Row actions by state: "Confirm as advisory" (`approve`), "Restore" and "Dismiss" (`manage_rules`, each asks for a reason), "Open tuning proposal" when the rule has one (existing `RuleFix` flow), "Review its records" (the queue filtered to the rule).
