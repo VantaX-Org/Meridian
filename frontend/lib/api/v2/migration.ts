@@ -60,8 +60,8 @@ export interface MigrationRun {
   completed_at: string | null;
   /** The wave the run belongs to; a fix batch can only be drafted for a wave's run. */
   wave_id?: string | null;
-  /** The agreed key forecast applied to this run (Wave 6). Absent when none is agreed. */
-  key_mapping?: KeyMapping;
+  /** The agreed key forecast applied to this run, per module (Wave 6). Absent when none is agreed. */
+  key_mapping?: Record<string, KeyMapping> | null;
 }
 
 export interface GapGroup {

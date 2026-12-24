@@ -67,9 +67,8 @@ export interface ConfigObject {
 export interface KeyMapping {
   scenario_id: string;
   agreed_at: string;
-  objects: Record<string, { mapped: number; applied: boolean; reason: null | "too_large" | "no_file" }>;
-  not_in_mapping: number;
-  awaiting_numbers: number;
+  objects: Record<string, { mapped: number; applied: boolean; reason: null | "too_large" | "no_file"; awaiting_numbers?: number }>;
+  not_in_mapping?: number;
 }
 
 export interface Comparison {

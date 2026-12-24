@@ -96,7 +96,7 @@ describe("Source edit review card", () => {
   });
 });
 
-const km = (o: Partial<KeyMapping> = {}): KeyMapping => ({ scenario_id: "ks-1", agreed_at: "2026-12-01T10:00:00Z", objects: { MATNR: { mapped: 1240, applied: true, reason: null }, KUNNR: { mapped: 0, applied: false, reason: "too_large" }, LIFNR: { mapped: 0, applied: false, reason: "no_file" } }, not_in_mapping: 0, awaiting_numbers: 0, ...o });
+const km = (o: Partial<KeyMapping> = {}): KeyMapping => ({ scenario_id: "ks-1", agreed_at: "2026-12-01T10:00:00Z", objects: { MATNR: { mapped: 1240, applied: true, reason: null }, KUNNR: { mapped: 0, applied: false, reason: "too_large" }, LIFNR: { mapped: 0, applied: false, reason: "no_file" } }, not_in_mapping: 0, ...o });
 
 describe("Key mapping block", () => {
   it("counts the keys translated and says why an object was not applied", () => {
@@ -108,7 +108,7 @@ describe("Key mapping block", () => {
     expect(screen.queryByText(/waiting for numbers/)).toBeNull();
   });
   it("says the mapping is older than the data and counts records awaiting numbers", () => {
-    render(<KeyMappingBlock km={km({ not_in_mapping: 12, awaiting_numbers: 340 })} />);
+    render(<KeyMappingBlock km={km({ not_in_mapping: 12, objects: { MATNR: { mapped: 5, applied: true, reason: null, awaiting_numbers: 340 } } })} />);
     expect(screen.getByText(/The agreed mapping is older than this data. Run the forecast again./)).toBeTruthy();
     expect(screen.getByText("340 records are waiting for numbers from the target and are not mapped yet.")).toBeTruthy();
   });
