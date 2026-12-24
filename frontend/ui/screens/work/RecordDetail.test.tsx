@@ -43,6 +43,16 @@ describe("RecordDetail", () => {
     await waitFor(() => expect(m.postDecide).toHaveBeenCalledWith([{ module: "material_master", record_key: "MATNR=100", check_id: "MM142", action: "accept", value: undefined }], undefined));
   });
 
+  it("confirms a saved decision even while the refetch after it is still running", async () => {
+    m.getRecord.mockResolvedValueOnce(record()).mockReturnValue(new Promise(() => undefined));
+    m.postDecide.mockResolvedValue({ updated: 1, action_id: "act-1" });
+    mount();
+    await screen.findByText("Demo bolt");
+    tab("Fix");
+    fireEvent.click(screen.getByTestId("fix-primary"));
+    expect(await screen.findByText("Your decision is saved.")).toBeTruthy();
+  });
+
   it("blocks fixing for a role that cannot fix and says why", async () => {
     m.getRecord.mockResolvedValue(record({ can: { fix: false } }));
     mount();
