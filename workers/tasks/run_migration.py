@@ -79,9 +79,13 @@ def save_seed(session, tenant_id, module, target_type, mappings) -> None:
 
 
 def load_value_maps(session: Session, module: str, source_system_id: str | None = None,
-                    target_system_id: str | None = None) -> dict[str, dict[str, str]]:
+                    target_system_id: str | None = None, key_report: dict | None = None) -> dict[str, dict[str, str]]:
     """Confirmed maps of ``module`` plus the 'config' module's (a config map applies to every module).
-    Global first, then (source, no target), then (source, target) — later wins; within a scope the module's own rows beat config rows."""
+    Global first, then (source, no target), then (source, target) — later wins; within a scope the module's own rows beat config rows.
+
+    With both systems named, the agreed key mapping of a key forecast (``key_forecast.agreed_key_maps``) goes under
+    the confirmed rows of the same field, so a decided exception wins over a rule. ``key_report``, when given, is filled
+    with that mapping's report (empty when none applies)."""
     from api.services.config_pairing import SCOPE_SQL
 
     out: dict[str, dict[str, str]] = {}
@@ -96,6 +100,15 @@ def load_value_maps(session: Session, module: str, source_system_id: str | None 
          "tgt": str(target_system_id) if target_system_id else None},
     ).fetchall():
         out.setdefault(tf, {})[sv] = tv
+    if source_system_id and target_system_id:
+        from api.services.key_forecast import agreed_key_maps
+
+        tenant = session.execute(text("SELECT current_setting('app.tenant_id', true)")).scalar()
+        agreed, report = agreed_key_maps(session, tenant, module, source_system_id, target_system_id) if tenant else ({}, {})
+        for tf, m in agreed.items():
+            out[tf] = {**m, **out.get(tf, {})}
+        if key_report is not None:
+            key_report.update(report)
     return out
 
 
@@ -252,7 +265,11 @@ def run_migration(self, tenant_id, run_id, mode, source_system_id, dest_system_i
                     save_seed(session, tenant_id, module, target_type, seed)
                     session.commit()
                     mappings = seed
-                value_maps = load_value_maps(session, module, source_system_id, dest_system_id)
+                key_report: dict = {}
+                value_maps = load_value_maps(session, module, source_system_id, dest_system_id, key_report)
+                if key_report:
+                    from api.services.key_forecast import note_not_in_mapping
+                    note_not_in_mapping(session, tenant_id, module, source_system_id, dest_system_id, frames, key_report)
                 target_values: dict = {}
                 gaps, res = analyze(module, frames, tables, mappings, target_dict, value_maps,
                                     target_config, None, bool(dest_system_id) and not dry_run,
@@ -292,6 +309,7 @@ def run_migration(self, tenant_id, run_id, mode, source_system_id, dest_system_i
                                    # the findings the cockpit's Blockers tab lists (cockpit.BLOCKING_GAP_WHERE)
                                    "blocking_gaps": sum(1 for g in gaps if g.severity in BLOCKING_SEVERITIES),
                                    "source_tables": tables,
+                                   **({"key_mapping": key_report} if key_report else {}),
                                    "dest_dqs": _dest_dqs(session, tenant_id, version_id, module, target_type,
                                                          target_values, mappings, gaps, frames, tables,
                                                          source_dict, target_dict),

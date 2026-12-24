@@ -123,6 +123,13 @@ def seed_mappings(source_tables: dict[str, list[str]], source_dict: Dictionary, 
     return out
 
 
+def follow_map(values: pd.Series, vm: dict[str, str]) -> pd.Series:
+    """``values`` with each found in ``vm`` replaced, others kept. Numeric codes match without their leading zeros, so a
+    key held as ``100`` meets a map written ``0000000100`` (the target value is returned as the map holds it)."""
+    un = {(k.lstrip("0") or "0") if k.isdigit() else k: t for k, t in vm.items()}
+    return values.map(lambda v: un.get((v.lstrip("0") or "0") if v.isdigit() else v, v) if isinstance(v, str) else v)
+
+
 def analyze(
     module: str,
     frames: TableFrames,
@@ -220,11 +227,12 @@ def analyze(
                     _per_record(gaps, blocked[table], module, "value_unmapped", "critical", miss, rk, df, col,
                                 values, None, table, m.target,
                                 f"no value mapping from {col} to {m.target}", "value_map")
-                elif tf.check_ref and tf.check_ref in value_maps:
-                    # a confirmed config map (module 'config', target_field = the check table's CHECKTABLE.FIELD)
+                elif (tf.key and m.target in value_maps) or (tf.check_ref and tf.check_ref in value_maps):
+                    # a confirmed config map (module 'config', target_field = the check table's CHECKTABLE.FIELD), or the
+                    # agreed key mapping of a key forecast (target_field = the key itself, which reference fields follow)
                     # ponytail: maps by one field; a compound-key config value maps only its differing field
-                    vm = value_maps[tf.check_ref]
-                    mapped = values.map(lambda v, vm=vm: vm.get(v, v) if isinstance(v, str) else v)
+                    ref = m.target if tf.key and m.target in value_maps else str(tf.check_ref)
+                    mapped = follow_map(values, value_maps[ref])
                 target_values.setdefault((table, t_table), {})[t_name] = mapped.where(populated)
                 _value_gaps(gaps, blocked[table], module, df, col, values, mapped, populated & mapped.notna(),
                             rk, table, m.target, tf, target_config, target_connected, config_basis)

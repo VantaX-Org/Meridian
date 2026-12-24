@@ -289,7 +289,9 @@ async def get_run(
     )
     breakdown = [_row(x) for x in agg.fetchall()]
     structural = (await db.execute(text(_STRUCTURAL_SQL), {"rid": run_id})).scalar()
-    return {"run": _row(run), "gap_breakdown": breakdown, "structural_critical": int(structural or 0)}
+    key_mapping = {m: d["key_mapping"] for m, d in (run.gap_summary or {}).items() if isinstance(d, dict) and d.get("key_mapping")}
+    return {"run": _row(run), "gap_breakdown": breakdown, "structural_critical": int(structural or 0),
+            "key_mapping": key_mapping}
 
 
 # Per-record load-ready/load-fail status, aggregated from migration_gap_findings. Only records
