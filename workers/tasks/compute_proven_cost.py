@@ -36,10 +36,8 @@ _UPSERT_EXPOSURE = text("""
 def compute_exposure(session: Session, version_id: str, tenant_id: str, system_id: str | None) -> dict[str, int]:
     """Exposure from open documents (docs/phase2/W3-process-spec.md section 12): the metrics whose kind the evidence
     snapshot read. Stale rows of a metric that can no longer be computed are removed, so no old amount stays."""
-    import duckdb
-
     from api.config import settings
-    from api.services import process_evidence as pe, proven_cost as pc
+    from api.services import columnar, process_evidence as pe, proven_cost as pc
 
     if not settings.process_evidence or not system_id:
         return {}
@@ -52,16 +50,13 @@ def compute_exposure(session: Session, version_id: str, tenant_id: str, system_i
     run = pe.current(session, tenant_id, str(system_id))
     if run is None:
         return {}
-    con = duckdb.connect()
-    try:
+    with columnar.connect() as con:
         for r in rows:
             try:
                 r["items"] = pc.exposure_items(con, session, run, r["metric"],
                                                pc.exposure_failing(session, tenant_id, version_id, r["metric"]))
             except Exception as e:  # noqa: BLE001 - the amount stays traceable through the document list endpoint
                 logger.warning(f"compute_proven_cost {version_id}: exposure items of {r['metric']}: {type(e).__name__}")
-    finally:
-        con.close()
     session.execute(_UPSERT_EXPOSURE, [{
         "t": tenant_id, "v": version_id, "metric": r["metric"], "amount": r["amount"], "currency": r["currency"],
         "by_currency": json.dumps(r["by_currency"] or {}),

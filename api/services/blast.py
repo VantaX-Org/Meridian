@@ -462,7 +462,7 @@ def documents(session, tenant_id: str, system_id: str, object: str, object_id: s
               org_key: str = "", limit: int = 50, after: str | None = None) -> dict:
     """The documents behind one total: a bounded DuckDB read (256 MB, one thread, at most 200 rows) of the snapshot.
     One row per document and currency; ``after`` is the ``cursor`` of the last row. Raises EvidenceError 404 or 410."""
-    import duckdb
+    from api.services import columnar
 
     if not 1 <= limit <= 200:
         raise ValueError("limit is 1 to 200")
@@ -474,30 +474,29 @@ def documents(session, tenant_id: str, system_id: str, object: str, object_id: s
     e = entry(_system_type(session, system_id), object, kind)
     if e is None:
         raise EvidenceError(404, "Unknown document kind.")
-    con = duckdb.connect()
-    con.execute("SET memory_limit = '256MB'; SET threads = 1")
-    views = evidence_views(con, session, run, [*e["tables"], *e["amount_tables"]])
-    if any(t not in views for t in e["tables"]):
-        raise EvidenceError(410, "The evidence snapshot behind these totals is no longer available.")
-    with_amt = bool(e.get("amount")) and _amount_available(e, views)
-    q = _Sql(e, views, with_amt)
-    obj, org = q.keys()
-    cur = q.s(e["currency"]) if with_amt else "''"
-    amt = f"SUM({q.sign()} * TRY_CAST({q.col(e['amount'])} AS DECIMAL(28, 4)))" if with_amt else "NULL"
-    dt = q.d(e["date"]) if e.get("date") else "CAST(NULL AS DATE)"
-    due = q.due() or "CAST(NULL AS DATE)"
-    where = " AND ".join([f"{obj} = ?"] + ([f"{org} = ?"] if org_key else []))
-    params: list[Any] = [object_id] + ([org_key] if org_key else [])
-    sql = (f"SELECT doc, cur, items, date_, due_, amt, doc || chr(31) || cur AS sort_key FROM (SELECT {q.doc()} AS doc, "
-           f"{cur} AS cur, COUNT(*) AS items, MIN({dt}) AS date_, MIN({due}) AS due_, {amt} AS amt "
-           f"{q.source_and(where)} GROUP BY 1, 2) t {'WHERE doc || chr(31) || cur > ?' if after else ''} "
-           f"ORDER BY sort_key LIMIT {limit + 1}")
-    rows = con.execute(sql, params + ([after] if after else [])).fetchall()
-    page = rows[:limit]
-    items = [{"doc_key": r[0], "currency": r[1] or None, "items": int(r[2]), "date": r[3].isoformat() if r[3] else None,
-              "due_date": r[4].isoformat() if r[4] else None, "amount": float(r[5]) if r[5] is not None else None,
-              "follow_on": None, "cursor": r[6]} for r in page]
-    return {"evidence": _evidence_out(run, False), "items": items, "next": page[-1][6] if len(rows) > limit else None}
+    with columnar.connect(memory_mb=256, threads=1) as con:
+        views = evidence_views(con, session, run, [*e["tables"], *e["amount_tables"]])
+        if any(t not in views for t in e["tables"]):
+            raise EvidenceError(410, "The evidence snapshot behind these totals is no longer available.")
+        with_amt = bool(e.get("amount")) and _amount_available(e, views)
+        q = _Sql(e, views, with_amt)
+        obj, org = q.keys()
+        cur = q.s(e["currency"]) if with_amt else "''"
+        amt = f"SUM({q.sign()} * TRY_CAST({q.col(e['amount'])} AS DECIMAL(28, 4)))" if with_amt else "NULL"
+        dt = q.d(e["date"]) if e.get("date") else "CAST(NULL AS DATE)"
+        due = q.due() or "CAST(NULL AS DATE)"
+        where = " AND ".join([f"{obj} = ?"] + ([f"{org} = ?"] if org_key else []))
+        params: list[Any] = [object_id] + ([org_key] if org_key else [])
+        sql = (f"SELECT doc, cur, items, date_, due_, amt, doc || chr(31) || cur AS sort_key FROM (SELECT {q.doc()} AS doc, "
+               f"{cur} AS cur, COUNT(*) AS items, MIN({dt}) AS date_, MIN({due}) AS due_, {amt} AS amt "
+               f"{q.source_and(where)} GROUP BY 1, 2) t {'WHERE doc || chr(31) || cur > ?' if after else ''} "
+               f"ORDER BY sort_key LIMIT {limit + 1}")
+        rows = con.execute(sql, params + ([after] if after else [])).fetchall()
+        page = rows[:limit]
+        items = [{"doc_key": r[0], "currency": r[1] or None, "items": int(r[2]), "date": r[3].isoformat() if r[3] else None,
+                  "due_date": r[4].isoformat() if r[4] else None, "amount": float(r[5]) if r[5] is not None else None,
+                  "follow_on": None, "cursor": r[6]} for r in page]
+        return {"evidence": _evidence_out(run, False), "items": items, "next": page[-1][6] if len(rows) > limit else None}
 
 
 def _amount_available(e: dict, views: dict) -> bool:

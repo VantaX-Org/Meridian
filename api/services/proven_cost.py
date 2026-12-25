@@ -473,19 +473,16 @@ def exposure_items(con, session, run: dict, metric: str, failing: pa.Table, limi
 def exposure_documents(session, tenant_id: str, version_id: str, system_id: str, metric: str, *, run_id: str,
                        limit: int, after: str | None) -> dict:
     """A page of the documents behind one exposure metric (API process, 256 MB, one thread)."""
-    import duckdb
-
-    from api.services import blast, process_evidence as pe
+    from api.services import blast, columnar, process_evidence as pe
 
     run = pe.current(session, tenant_id, system_id)
     if run is None or str(run["id"]) != run_id:
         raise blast.EvidenceError(410, "The evidence this exposure was computed from is no longer the current one.")
     if blast.purged(session, tenant_id, run):
         raise blast.EvidenceError(410, "The evidence snapshot behind this exposure was purged.")
-    con = duckdb.connect()
-    con.execute("SET memory_limit = '256MB'; SET threads = 1")
-    con.register("failing_tbl", exposure_failing(session, tenant_id, version_id, metric))
-    rows = _exposure_rows(con, session, run, metric, limit=limit + 1, after=after, by_amount=False)
+    with columnar.connect(memory_mb=256, threads=1) as con:
+        con.register("failing_tbl", exposure_failing(session, tenant_id, version_id, metric))
+        rows = _exposure_rows(con, session, run, metric, limit=limit + 1, after=after, by_amount=False)
     page = rows[:limit]
     return {"items": [{k: v for k, v in r.items() if k != "detail"} for r in page],
             "next": page[-1]["cursor"] if len(rows) > limit else None}

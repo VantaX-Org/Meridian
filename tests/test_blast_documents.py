@@ -21,8 +21,11 @@ def evidence(monkeypatch):
     bf.install_views(monkeypatch)
     bf.patch_evidence(monkeypatch, views)
     monkeypatch.setattr(blast, "purged", lambda s, t, r: False)
-    import duckdb
-    monkeypatch.setattr(duckdb, "connect", lambda *a, **k: con)  # the API process opens its own; the fake views live here
+    import contextlib
+
+    from api.services import columnar
+    # the API process opens its own; the fake views live here
+    monkeypatch.setattr(columnar, "connect", lambda *a, **k: contextlib.nullcontext(con))
     return con, views
 
 
