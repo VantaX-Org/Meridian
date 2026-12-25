@@ -196,3 +196,14 @@ def test_tenant_isolation(env, app_engine):
         c = ses.execute(text("SELECT count(*) FROM dormant_candidates WHERE tenant_id = CAST(:t AS uuid)"),
                         {"t": env.tid}).scalar()
         assert c == 0
+
+
+@pg
+def test_a_master_without_an_optional_column_skips_its_object_only(env, monkeypatch):
+    """A production snapshot of KNA1 without LOEVM: the customer object is skipped and named, vendors still build."""
+    master = dict(w.MASTER)
+    master["KNA1"] = (["KUNNR", "ERDAT"], [["C1", w.OLD]])
+    monkeypatch.setattr(w, "MASTER", master)
+    out = env.build()
+    assert "customer" in out["skipped"] and "LOEVM" in out["skipped"]["customer"]
+    assert env.one("V1")["eligible"]

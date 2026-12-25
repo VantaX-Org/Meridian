@@ -246,6 +246,10 @@ def not_ready_sets(session: Any, tenant_id: str, wave: Any) -> dict[str, dict[st
     return out
 
 
+def _columns(con: Any, view: str) -> set[str]:
+    return {d[0] for d in con.execute(f"SELECT * FROM {view} LIMIT 0").description}
+
+
 def org_units_of(session: Any, tenant_id: str, wave: Any, module: str) -> dict[str, set[str]]:
     """'kind:code' -> anchor keys, read from the unit tables of the sealed snapshot of the module's newest run. An
     anchor with no unit row is in ``client:(client)``. Empty when no snapshot can be read."""
@@ -270,6 +274,8 @@ def org_units_of(session: Any, tenant_id: str, wave: Any, module: str) -> dict[s
     try:
         with columnar.connect() as con:
             av = columnar.table_view(con, session, str(tenant_id), run_id, tables[0], view="ru_anchor", bare=True)
+            if not set(fields) <= _columns(con, av):
+                return {}
             anchors = {r[0] for r in con.execute(f"SELECT DISTINCT {key_sql(fields)} FROM {av}").fetchall()}
             units: dict[str, set[str]] = {}
             for i, t in enumerate(x for x in tables if x in cfg):
@@ -281,6 +287,8 @@ def org_units_of(session: Any, tenant_id: str, wave: Any, module: str) -> dict[s
                 try:
                     v = columnar.table_view(con, session, str(tenant_id), run_id, t, view=f"ru_{i}", bare=True)
                 except LookupError:
+                    continue
+                if not {spec["field"], *fields} <= _columns(con, v):  # the dictionary has it, the sealed table not
                     continue
                 for k, code in con.execute(f"SELECT DISTINCT {key_sql(fields)}, "
                                            f"trim(CAST(\"{spec['field']}\" AS VARCHAR)) FROM {v}").fetchall():

@@ -439,6 +439,8 @@ def _upsert(session, run: dict, cands: list[dict]) -> int:
 def build(con, session, run: dict) -> dict:
     """Stage "dormant". Replaces the candidates of the objects whose evidence was readable; a candidate that is no
     longer dormant (or an approved one that gained a blocker) becomes ``superseded``."""
+    import duckdb
+
     from api.services import automation_settings, process_evidence
 
     tenant_id, system_id = str(run["tenant_id"]), str(run["system_id"])
@@ -466,11 +468,19 @@ def build(con, session, run: dict) -> dict:
         if not masters[spec["record"]["table"]]:
             skipped[object_] = "no data quality snapshot holds " + spec["record"]["table"]
             continue
-        rows, levels = compute_object(con, object_, views, masters, coverage, cutoff,
-                                      _load_totals(session, run, object_), kinds.get(object_, {}), run)
+        try:
+            rows, levels = compute_object(con, object_, views, masters, coverage, cutoff,
+                                          _load_totals(session, run, object_), kinds.get(object_, {}), run)
+        except duckdb.Error as e:  # a sealed table without an optional column: skip this object, not the stage
+            skipped[object_] = f"{type(e).__name__}: {str(e).splitlines()[0][:200]}"
+            continue
         cands += [c for c in rows if c.pop("_new")]
         evaluated += [(object_, lv) for lv in levels]
-    cfg = _config_candidates(con, session, run, views, coverage, cutoff)
+    try:
+        cfg = _config_candidates(con, session, run, views, coverage, cutoff)
+    except duckdb.Error as e:
+        skipped["config_value"] = f"{type(e).__name__}: {str(e).splitlines()[0][:200]}"
+        cfg = []
     cands += [c for c in cfg if c.pop("_new")]
     evaluated += sorted({(c["object"], "config_value") for c in cfg})
     n = _upsert(session, run, cands)

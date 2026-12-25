@@ -267,3 +267,16 @@ def test_snapshot_reads_use_columnar_connect():
     found = {str(p.relative_to(root)) for d in ("api", "workers") for p in (root / d).rglob("*.py")
              if "duckdb.connect(" in p.read_text()}
     assert found <= allowed, found - allowed
+
+
+def test_full_rows_without_its_key_column_yields_nothing(local_store, monkeypatch):
+    """The back-fill of a sealed table that lacks a key column reads nothing, as changed_rows does, not a binder error."""
+    from api.services import record_contracts
+
+    tenant = "11111111-1111-1111-1111-111111111111"
+    key = f"staging/{tenant}/v1/KNVV.parquet"
+    _put(local_store, key, pd.DataFrame({"KNVV.KUNNR": ["1"], "KNVV.VKORG": ["1000"]}))
+    _fake_snapshot(monkeypatch, {("table", "KNVV"): key}, pending=set())
+    with columnar.connect(memory_mb=256, threads=1) as con:
+        got = list(record_contracts.full_rows(con, None, tenant, "v1", "KNVV", ["KNVV.VKORG"], ["KUNNR", "VTWEG"]))
+    assert got == []

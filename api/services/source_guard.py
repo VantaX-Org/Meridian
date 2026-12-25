@@ -303,7 +303,7 @@ def run(session, tenant_id: str, version_id: str) -> dict:
 
     deltas = snapshot_store.current_objects(session, tenant_id, version_id, "delta")
     cdocs = snapshot_store.current_objects(session, tenant_id, version_id, "changedocs")
-    has_cdhdr = bool(cdocs)
+    has_cdhdr = "CDHDR" in cdocs
     has_cdpos = settings.source_guard_fields and "CDPOS" in cdocs and "CDHDR" in cdocs
     cdpos_partial = bool((meta.get("delta") or {}).get("cdpos_partial"))
     compared = _compared_tables(session, tenant_id, version_id)
