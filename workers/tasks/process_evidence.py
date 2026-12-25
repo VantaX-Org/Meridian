@@ -171,10 +171,23 @@ def build_evidence(self, tenant_id: str, system_id: str, run_id: str, version_id
         release_lock(tenant_id, system_id, token)
 
 
+def stop_reason(session: Session, tenant_id: str, system_id: str) -> str:
+    """Why a run stopped: the system's own health when it cannot be reached, else the generic message."""
+    from api.services.process_evidence import ERR_STOPPED
+
+    row = session.execute(text(
+        "SELECT health_status, health_message FROM sap_systems WHERE tenant_id = CAST(:t AS uuid) "
+        "AND id = CAST(:s AS uuid)"), {"t": tenant_id, "s": system_id}).fetchone()
+    if row and row[0] in ("unreachable", "auth_failed"):
+        what = "refused the logon" if row[0] == "auth_failed" else "could not be reached"
+        return f"The SAP system {what}: {(row[1] or '').strip()[:300]}".rstrip(": ")
+    return ERR_STOPPED
+
+
 @celery_app.task(name="workers.tasks.process_evidence.abort", bind=True, soft_time_limit=300, time_limit=360)
 def abort(self, tenant_id: str, system_id: str, run_id: str, token: str) -> dict:
     """The chain's error callback: fail a run that is still waiting, free the lock."""
-    from api.services import jobs, process_evidence as pe
+    from api.services import jobs
     from workers.tasks.run_process_discovery import release_lock
 
     if _disabled():
@@ -182,14 +195,15 @@ def abort(self, tenant_id: str, system_id: str, run_id: str, token: str) -> dict
         return {"status": "disabled"}
     try:
         with tenant_session(get_sync_engine(), tenant_id) as session:
+            error = stop_reason(session, tenant_id, system_id)
             n = session.execute(text(
                 "UPDATE process_evidence_runs SET status = 'failed', error = :e, finished_at = now() "
                 "WHERE tenant_id = CAST(:t AS uuid) AND id = CAST(:r AS uuid) "
                 "AND status IN ('queued', 'extracting', 'building')"),
-                {"e": pe.ERR_STOPPED, "t": tenant_id, "r": run_id}).rowcount
+                {"e": error, "t": tenant_id, "r": run_id}).rowcount
             session.commit()
         if n:
-            jobs.finish_job(tenant_id, f"pe-{run_id}", "failed", error=pe.ERR_STOPPED)
+            jobs.finish_job(tenant_id, f"pe-{run_id}", "failed", error=error)
     finally:
         release_lock(tenant_id, system_id, token)
     return {"status": "aborted", "run_id": run_id}
