@@ -52,6 +52,10 @@ def test_every_reader_passes_on_a_qualified_snapshot_and_nothing_is_written(monk
     assert {"attr_extraction: targets, texts and gaps (deterministic stages)", "normalisation: MAKT descriptions by language",
             "readiness_forecast: organisational units", "record_contracts: full_rows, changed_rows, schema_drift",
             "delta_extraction: columnar comparison side query", "key_forecast: key and group columns"} <= passed, out
+    for n in ("rule_precision: standing decisions, review queue and open issues (the measure reads)",
+              "rule_pack: layers, overrides and one rule's layer view"):
+        assert by[n][0] == "PASS", out
+    assert by["ledger_carry: what carry-forward would classify for this version (read part)"][0] in ("PASS", "SKIP"), out
     assert "400 texts" in by["attr_extraction: targets, texts and gaps (deterministic stages)"][1]
     assert "Nothing was written." in out and before is not None
     assert {p: p.stat().st_mtime_ns for p in (tmp_path / "store").rglob("*.parquet")} == files  # no object touched

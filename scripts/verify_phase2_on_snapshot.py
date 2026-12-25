@@ -250,6 +250,71 @@ def keys_forecast(s, t, v, sealed):
     return ", ".join(out)
 
 
+# ── Postgres readers of the rule and decision layers ─────────────────────────────────────────────────────────────
+# Each runs only the read part of its service (measure, evaluate and carry_forward also write), under a statement
+# timeout, and rolls back at the end so the next check starts a fresh READ ONLY transaction.
+
+def _bounded(s) -> None:
+    s.execute(text("SET LOCAL statement_timeout = '120s'"))
+
+
+@check("rule_precision: standing decisions, review queue and open issues (the measure reads)")
+def precision_reads(s, t):
+    from api.services import ledger, rule_identity, rule_precision as rp
+
+    try:
+        _bounded(s)
+        pol = rp.policy(s, t)
+        p = {"t": t, "ids": None, "cap": int(pol["bulk_cap"]), "active": list(ledger.ACTIVE)}
+        standing = s.execute(text(rp._STANDING), p).fetchall()
+        queue = s.execute(text(rp._QUEUE_REAL), p).fetchall()
+        s.execute(text("EXPLAIN " + rp._OPEN), p)  # ~millions of open issues: bound and plan, do not scan
+        cur = rule_identity.current(s, t)
+        evs = rp.all_evidence(s, t, pol)
+    finally:
+        s.rollback()
+    return (f"{len(standing)} rule revisions with standing decisions, {len(queue)} with confirmed queue items, "
+            f"open-issue query planned; {len(cur)} current revisions, {len(evs)} rules with stored evidence, "
+            f"floor {pol['floor']}")
+
+
+@check("rule_pack: layers, overrides and one rule's layer view")
+def layers(s, t):
+    from api.services import rule_pack
+    from checks.lifecycle import shipped_rules
+
+    try:
+        _bounded(s)
+        ls = rule_pack.layers_list(s, t)
+        ov = rule_pack.overrides(s, t)
+        rid = next(iter(sorted(shipped_rules())), None)
+        if rid is None:
+            raise Skip("no shipped rule to resolve")
+        view = rule_pack.rule_layers(s, t, rid)
+    finally:
+        s.rollback()
+    return f"{len(ls)} layers, {len(ov)} overrides; {rid}: can_layer={view['can_layer']}, {len(view['regions'])} regions, {len(view['countries'])} countries"
+
+
+@check("ledger_carry: what carry-forward would classify for this version (read part)")
+def carry(s, t, v):
+    from api.services import ledger_carry as lc
+
+    try:
+        _bounded(s)
+        scope = s.execute(text("SELECT COALESCE(metadata->>'system_id', 'upload') FROM analysis_versions "
+                               "WHERE id = CAST(:v AS uuid) AND tenant_id = CAST(:t AS uuid)"), {"v": v, "t": t}).scalar()
+        if not scope:
+            raise Skip("the version has no analysis_versions row")
+        # CREATE TABLE AS is refused in a READ ONLY transaction, even for a temporary table: run its SELECT instead
+        select = lc._SQL_CLASSIFY.split("ON COMMIT DROP AS", 1)[1]
+        counts = dict(s.execute(text(f"SELECT kind, count(*) FROM ({select}) c GROUP BY kind"),
+                                {"tid": t, "vid": v, "scope": scope}).fetchall())
+    finally:
+        s.rollback()
+    return f"scope {scope}: {counts or 'nothing to carry (no standing decision meets a failing record)'}"
+
+
 # ── the process evidence snapshot ────────────────────────────────────────────────────────────────────────────────
 
 def _evidence_run(s, t, v, run_id):
@@ -404,6 +469,9 @@ def main() -> int:
         record_reads(s, t, v, keyed, has_delta)
         guard(s, t, v, has_delta, has_docs)
         keys_forecast(s, t, v, sealed)
+        precision_reads(s, t)
+        layers(s, t)
+        carry(s, t, v)
 
         run = _evidence_run(s, t, v, a.evidence_run)
         if run is None:
