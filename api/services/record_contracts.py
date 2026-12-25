@@ -307,6 +307,8 @@ def full_rows(con, session, tenant_id: str, version_id: str, table: str, columns
     tv = columnar.table_view(con, session, tenant_id, version_id, table, view=f"fr_t_{_tag(table)}")
     have = set(_cols(con, tv))
     qkeys = [f"{table}.{k}" for k in keys]
+    if not keys or not set(qkeys) <= have:  # as changed_rows: no record key, no rows
+        return
     want = [c for c in dict.fromkeys(columns + qkeys) if c in have]
     rk = " || '|' || ".join(f"'{k}=' || trim(coalesce(CAST({_q(q)} AS VARCHAR), ''))" for k, q in zip(keys, qkeys))
     sql = f"SELECT {', '.join(_q(c) for c in want)}, 'U' AS op, ({rk}) AS record_key FROM {_q(tv)}"
