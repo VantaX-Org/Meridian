@@ -254,3 +254,16 @@ def test_stream_and_copy_to_leave_as_batches_and_files(local_store, tmp_path):
             columnar.copy_to(con, "SELECT 1", None, str(tmp_path / "x"), "csv")
     assert pq.read_table(tmp_path / "o.parquet").num_rows == 7
     assert (tmp_path / "o.jsonl").read_text().count("\n") == 25
+
+
+def test_snapshot_reads_use_columnar_connect():
+    """``table_view`` overlays pending tombstones in the scratch directory of ``columnar.connect``: a bare
+    ``duckdb.connect()`` has none and raised KeyError once an erasure was pending. Only modules that never read a
+    sealed table through ``table_view`` may open DuckDB directly."""
+    import pathlib
+
+    allowed = {"api/services/columnar.py", "api/services/evidence.py"}
+    root = pathlib.Path(__file__).resolve().parents[1]
+    found = {str(p.relative_to(root)) for d in ("api", "workers") for p in (root / d).rglob("*.py")
+             if "duckdb.connect(" in p.read_text()}
+    assert found <= allowed, found - allowed
