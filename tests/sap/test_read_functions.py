@@ -18,9 +18,9 @@ from tests.sap.fake_rfc import FakeConnection, FakeRFCConnector, FakeRFCError
 class ReaderConnection(FakeConnection):
     """A fake SAP that also has the alternative readers (``available``) and RFC_FUNCTION_SEARCH."""
 
-    def __init__(self, tables, available=(BODS_READ_TABLE, BBP_READ_TABLE), search_allowed=True):
+    def __init__(self, tables, available=(BODS_READ_TABLE, BBP_READ_TABLE), search_allowed=True, refused=()):
         super().__init__(tables)
-        self.available, self.search_allowed = set(available), search_allowed
+        self.available, self.search_allowed, self.refused = set(available), search_allowed, set(refused)
 
     def _call(self, fm: str, **p):
         if fm == "RFC_FUNCTION_SEARCH":
@@ -28,6 +28,10 @@ class ReaderConnection(FakeConnection):
             if not self.search_allowed:
                 raise FakeRFCError("NO_AUTHORITY S_RFC")
             return {"FUNCTIONS": [{"FUNCNAME": p["FUNCNAME"]}] if p["FUNCNAME"] in self.available else []}
+        if fm in self.refused:
+            raise FakeRFCError("You are not authorized to perform this activity")
+        if p.get("QUERY_TABLE") == "T000":  # the auto probe
+            return {"FIELDS": [], "DATA": []}
         if fm == BBP_READ_TABLE and fm in self.available:
             self.calls.append((fm, p))
             return self._read(**p)
@@ -108,6 +112,15 @@ def test_auto_falls_back_to_bbp_then_rfc_read_table():
     assert _connector(ReaderConnection({"MARA": df}, available=()), "auto").read_function == READ_TABLE
     # not authorised for RFC_FUNCTION_SEARCH: the default reader, no error
     assert _connector(ReaderConnection({"MARA": df}, search_allowed=False), "auto").read_function == READ_TABLE
+
+
+def test_auto_skips_a_reader_the_user_may_not_call():
+    # the BODS reader exists but the user may not call it (S_RFC): every table read was refused
+    df, _ = _wide_mara(3)
+    conn = ReaderConnection({"MARA": df}, refused=(BODS_READ_TABLE,))
+    assert _connector(conn, "auto").read_function == BBP_READ_TABLE
+    conn = ReaderConnection({"MARA": df}, refused=(BODS_READ_TABLE, BBP_READ_TABLE))
+    assert _connector(conn, "auto").read_function == READ_TABLE
 
 
 def test_an_explicit_setting_is_used_without_probing():
