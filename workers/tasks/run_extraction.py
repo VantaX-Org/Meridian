@@ -341,6 +341,16 @@ def delete_staging(tenant_id: str, version_id: str) -> None:
         logger.warning("staged files of %s not deleted: %s", version_id, e)
 
 
+def refused_reason(coverage: list[dict]) -> str | None:
+    """One sentence naming how many data tables SAP refused and its first message; None when none was refused."""
+    data = [c for c in coverage if c.get("purpose", "data") == "data" and c.get("table") != "CDHDR:delta"]
+    failed = [c for c in data if c.get("status") == "failed"]
+    if not failed:
+        return None
+    detail = str(failed[0].get("detail") or "").strip()[:200]
+    return f"SAP refused {len(failed)} of {len(data)} tables" + (f": {detail}" if detail else "")
+
+
 @celery_app.task(
     bind=True,
     name="workers.tasks.run_extraction.run_extraction",
@@ -648,12 +658,14 @@ def _extract(self, tenant_id, system_id, modules, include_config, sync_type, sco
                                 message="0 rows in scope", rows_done=0)
                 logger.info(f"Extraction from {system_id}: 0 rows in scope: {coverage}")
                 return {"status": "empty", "coverage": coverage}
-            if not stored_rows:
+            refused = refused_reason(coverage)
+            if not stored_rows or (refused and not any(stored_rows.values())):
+                # nothing read, or only empty tables while the rest were refused: a failure, not "0 rows in scope"
+                error = refused or "No data table could be read"
                 if not purpose:
                     _mark_modules(session, tenant_id, system_id, modules, "failed", 0)
-                progress({"status": "failed", "error": "No data tables were read"}, 3600)
-                jobs.finish_job(tenant_id, job_id, "failed", error="No data table could be read",
-                                result={"coverage": coverage})
+                progress({"status": "failed", "error": error}, 3600)
+                jobs.finish_job(tenant_id, job_id, "failed", error=error, result={"coverage": coverage})
                 logger.error(f"Extraction from {system_id} produced no data tables: {coverage}")
                 return {"status": "failed", "coverage": coverage}
             jobs.update_job(tenant_id, job_id, stage="register", message="Registering version")
