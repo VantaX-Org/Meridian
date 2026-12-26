@@ -280,10 +280,20 @@ class RFCConnector(SAPConnector):
             except Exception as e:  # not authorised for the search, or no such function: try the next
                 logger.info("RFC_FUNCTION_SEARCH for %s failed (%s)", fm, type(e).__name__)
                 continue
-            if any(str(f.get("FUNCNAME", "")).strip() == fm for f in found):
+            if any(str(f.get("FUNCNAME", "")).strip() == fm for f in found) and self._may_call(fm):
                 self._read_function = fm
                 break
         logger.info("table reader: %s", self._read_function)
+
+    def _may_call(self, fm: str) -> bool:
+        """A one-row read of T000 through ``fm``: a reader that exists but the user may not call (S_RFC) is skipped."""
+        try:
+            assert self._conn is not None
+            self._conn.call(fm, QUERY_TABLE="T000", DELIMITER="|", ROWCOUNT=1, FIELDS=[{"FIELDNAME": "MANDT"}])
+            return True
+        except Exception as e:  # noqa: BLE001 - not authorised, or the reader rejects the probe: try the next
+            logger.info("table reader %s refused a probe read (%s)", fm, type(e).__name__)
+            return False
 
     def _call_with_timeout(self, conn: _Conn, function: str, **params) -> dict:
         """conn.call(), bound to self._timeout seconds, so a hung RFC call can be treated as a
