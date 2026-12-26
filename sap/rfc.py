@@ -288,6 +288,7 @@ class RFCConnector(SAPConnector):
     def _may_call(self, fm: str) -> bool:
         """A one-row read of T000 through ``fm``: a reader that exists but the user may not call (S_RFC) is skipped."""
         try:
+            assert self._conn is not None
             self._conn.call(fm, QUERY_TABLE="T000", DELIMITER="|", ROWCOUNT=1, FIELDS=[{"FIELDNAME": "MANDT"}])
             return True
         except Exception as e:  # noqa: BLE001 - not authorised, or the reader rejects the probe: try the next
