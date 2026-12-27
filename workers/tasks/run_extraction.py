@@ -341,10 +341,29 @@ def delete_staging(tenant_id: str, version_id: str) -> None:
         logger.warning("staged files of %s not deleted: %s", version_id, e)
 
 
+SILENT_ZERO = ("SAP counts rows in this table but returned none: the user is most likely not authorised "
+               "to read it (S_TABU_NAM / S_TABU_DIS)")
+
+
+def mark_silent_zeros(coverage: list[dict]) -> int:
+    """Mark tables read with 0 rows while SAP counts rows in them as not read.
+
+    Some table readers return an empty result instead of an error when the user lacks table authorisation,
+    so an empty table would otherwise look like an empty source. Returns how many were marked."""
+    n = 0
+    for c in coverage:
+        if c.get("status") == "live" and not c.get("rows") and (c.get("source_rows") or 0) > 0 \
+                and not c.get("window") and not c.get("delta"):
+            c.update(status="not_read", complete=False, detail=SILENT_ZERO,
+                     evidence={"status": "not_read", "reason": SILENT_ZERO})
+            n += 1
+    return n
+
+
 def refused_reason(coverage: list[dict]) -> str | None:
     """One sentence naming how many data tables SAP refused and its first message; None when none was refused."""
     data = [c for c in coverage if c.get("purpose", "data") == "data" and c.get("table") != "CDHDR:delta"]
-    failed = [c for c in data if c.get("status") == "failed"]
+    failed = [c for c in data if c.get("status") in ("failed", "not_read")]
     if not failed:
         return None
     detail = str(failed[0].get("detail") or "").strip()[:200]
@@ -617,6 +636,8 @@ def _extract(self, tenant_id, system_id, modules, include_config, sync_type, sco
             frames, coverage = manager.extract(system_id, modules, scope=scope, progress=_progress, sink=store,
                                                delta=request, **({"history": history} if history else {}),
                                                **({"skip": skip} if skip else {}))
+            if silent := mark_silent_zeros(coverage):
+                logger.warning("extraction %s: %d tables returned 0 rows although SAP counts rows", version_id, silent)
             # tables staged by the earlier run: profile and count them from their parquet, as if just read
             from api.services.storage import download_file
             from checks.frames import ParquetTable
