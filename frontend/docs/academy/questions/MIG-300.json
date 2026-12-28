@@ -1,6 +1,6 @@
 {
  "course": "MIG-300",
- "version": 1,
+ "version": 2,
  "questions": [
   {
    "key": "mig-300-01-c1",
@@ -1361,6 +1361,358 @@
     "a"
    ],
    "explanation": "Each version shows when it changed."
+  },
+  {
+   "key": "mig-300-06-c1",
+   "module": "mig-300-06",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "When is Agree available on the mapping?",
+   "options": [
+    {
+     "id": "a",
+     "text": "After the cutover"
+    },
+    {
+     "id": "b",
+     "text": "Always"
+    },
+    {
+     "id": "c",
+     "text": "Only on Monday"
+    },
+    {
+     "id": "d",
+     "text": "Only when the check passes"
+    }
+   ],
+   "answer": [
+    "d"
+   ],
+   "explanation": "Check mapping must list nothing that is still wrong."
+  },
+  {
+   "key": "mig-300-06-c2",
+   "module": "mig-300-06",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "Who confirms a decision about the number a key gets?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Nobody"
+    },
+    {
+     "id": "b",
+     "text": "The same person"
+    },
+    {
+     "id": "c",
+     "text": "The SAP user"
+    },
+    {
+     "id": "d",
+     "text": "Someone other than the person who decided"
+    }
+   ],
+   "answer": [
+    "d"
+   ],
+   "explanation": "A second person confirms."
+  },
+  {
+   "key": "mig-300-06-c3",
+   "module": "mig-300-06",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "What does the screen say when numbers were created after the agreement?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Delete the mapping"
+    },
+    {
+     "id": "b",
+     "text": "Ignore the numbers"
+    },
+    {
+     "id": "c",
+     "text": "Sign the pack"
+    },
+    {
+     "id": "d",
+     "text": "Run the forecast again"
+    }
+   ],
+   "answer": [
+    "d"
+   ],
+   "explanation": "The agreed mapping is older than the data."
+  },
+  {
+   "key": "mig-300-06-e1",
+   "module": "mig-300-06",
+   "pool": "exam",
+   "kind": "scenario",
+   "prompt": "Two records share one number and look alike. What does the reason show?",
+   "options": [
+    {
+     "id": "a",
+     "text": "No reason"
+    },
+    {
+     "id": "b",
+     "text": "Same golden record always"
+    },
+    {
+     "id": "c",
+     "text": "Match score with the score from the match rules"
+    },
+    {
+     "id": "d",
+     "text": "Free in the target"
+    }
+   ],
+   "answer": [
+    "c"
+   ],
+   "explanation": "Clashing numbers are scored with the match rules of the object."
+  },
+  {
+   "key": "mig-300-06-e2",
+   "module": "mig-300-06",
+   "pool": "exam",
+   "kind": "scenario",
+   "prompt": "Demo Lead wants to keep numbers where possible and shift only the clashing group. Where does Demo Lead set this?",
+   "options": [
+    {
+     "id": "a",
+     "text": "In Preferences"
+    },
+    {
+     "id": "b",
+     "text": "In the digest"
+    },
+    {
+     "id": "c",
+     "text": "In Mapping, as the strategy for the group"
+    },
+    {
+     "id": "d",
+     "text": "In the cutover runbook"
+    }
+   ],
+   "answer": [
+    "c"
+   ],
+   "explanation": "Mapping holds the strategy for each group."
+  },
+  {
+   "key": "mig-300-06-e3",
+   "module": "mig-300-06",
+   "pool": "exam",
+   "kind": "multi",
+   "prompt": "Where is an agreed key mapping applied? Select all that apply.",
+   "options": [
+    {
+     "id": "a",
+     "text": "The sign-in page"
+    },
+    {
+     "id": "b",
+     "text": "The load file"
+    },
+    {
+     "id": "c",
+     "text": "The system comparison"
+    },
+    {
+     "id": "d",
+     "text": "The migration"
+    }
+   ],
+   "answer": [
+    "b",
+    "c",
+    "d"
+   ],
+   "explanation": "The mapping is applied in comparison, migration, load file and reconciliation."
+  },
+  {
+   "key": "mig-300-07-c1",
+   "module": "mig-300-07",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "What does Not learned yet mean on a predicted error?",
+   "options": [
+    {
+     "id": "a",
+     "text": "The target is offline"
+    },
+    {
+     "id": "b",
+     "text": "The record was deleted"
+    },
+    {
+     "id": "c",
+     "text": "No real load log has shown the SAP message yet"
+    },
+    {
+     "id": "d",
+     "text": "The prediction failed"
+    }
+   ],
+   "answer": [
+    "c"
+   ],
+   "explanation": "Message class and number appear only after a real load log."
+  },
+  {
+   "key": "mig-300-07-c2",
+   "module": "mig-300-07",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "A prediction on the standard baseline with no target connected is:",
+   "options": [
+    {
+     "id": "a",
+     "text": "Provisional and not counted against readiness"
+    },
+    {
+     "id": "b",
+     "text": "Final"
+    },
+    {
+     "id": "c",
+     "text": "Hidden"
+    },
+    {
+     "id": "d",
+     "text": "Signed"
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "It is provisional and does not count."
+  },
+  {
+   "key": "mig-300-07-c3",
+   "module": "mig-300-07",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "What does the signature on an evidence pack prove?",
+   "options": [
+    {
+     "id": "a",
+     "text": "The target agrees"
+    },
+    {
+     "id": "b",
+     "text": "The load was perfect"
+    },
+    {
+     "id": "c",
+     "text": "The key was never misused"
+    },
+    {
+     "id": "d",
+     "text": "Nobody without the signing key changed it"
+    }
+   ],
+   "answer": [
+    "d"
+   ],
+   "explanation": "It proves the pack was not changed by anyone without the key."
+  },
+  {
+   "key": "mig-300-07-e1",
+   "module": "mig-300-07",
+   "pool": "exam",
+   "kind": "scenario",
+   "prompt": "The predicted errors list is empty on the baseline. What should Demo Lead conclude?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Nothing would fail"
+    },
+    {
+     "id": "b",
+     "text": "It is not proof that nothing would fail"
+    },
+    {
+     "id": "c",
+     "text": "The load is signed"
+    },
+    {
+     "id": "d",
+     "text": "The wave is ready"
+    }
+   ],
+   "answer": [
+    "b"
+   ],
+   "explanation": "The card says how many records were judged and that an empty list is not proof."
+  },
+  {
+   "key": "mig-300-07-e2",
+   "module": "mig-300-07",
+   "pool": "exam",
+   "kind": "scenario",
+   "prompt": "Demo Lead wants the match rate of the prediction. What must happen first?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Rotate the key"
+    },
+    {
+     "id": "b",
+     "text": "Switch off the gate"
+    },
+    {
+     "id": "c",
+     "text": "Upload the load log of the mock or reconcile against the target"
+    },
+    {
+     "id": "d",
+     "text": "Archive the run"
+    }
+   ],
+   "answer": [
+    "c"
+   ],
+   "explanation": "The comparison needs what really failed."
+  },
+  {
+   "key": "mig-300-07-e3",
+   "module": "mig-300-07",
+   "pool": "exam",
+   "kind": "multi",
+   "prompt": "Which states can the Evidence column show? Select all that apply.",
+   "options": [
+    {
+     "id": "a",
+     "text": "Building"
+    },
+    {
+     "id": "b",
+     "text": "Approved by SAP"
+    },
+    {
+     "id": "c",
+     "text": "Signed"
+    },
+    {
+     "id": "d",
+     "text": "Landed and agreed"
+    }
+   ],
+   "answer": [
+    "a",
+    "c",
+    "d"
+   ],
+   "explanation": "Signed, Landed and agreed, Landed with differences, Building and Not built are the states."
   }
  ]
 }

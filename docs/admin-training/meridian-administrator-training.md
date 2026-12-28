@@ -19,8 +19,11 @@ behind each number. On a phone the boards stack into one column and wide tables 
 
 Who does what:
 
-- **Meridian administrator**: modules 1 to 3 and 6 to 11.
+- **Meridian administrator**: modules 1 to 3 and 6 to 12.
 - **SAP Basis**: modules 4 and 5, and the SAP side of modules 7 and 11.
+
+This edition describes release v0.0.850. Module 12 covers the Phase 2 controls that arrived in releases v0.0.836 to
+v0.0.841; the release notes in `docs/releases` list every change by release.
 
 ## Module 1: Install and first start
 
@@ -940,6 +943,11 @@ as your restore time.
 | No email arrives | No email backend configured | `SMTP_*` or Microsoft Graph settings; Health checks, Email delivery |
 | "LLM connection failed" in `/health` | The model endpoint is unreachable | Check `OLLAMA_BASE_URL` and the Ollama container; scores never depend on it |
 | Services will not start | Disk, memory or ports | `df -h`, `free -h`, `docker compose logs` |
+| An extraction fails with "SAP refused {n} of {m} tables: ..." | The SAP user may not read those tables (`S_TABU_NAM`, `S_TABU_DIS`) | Fix the role in the SAP user (module 4); SU53 shows the check. The run no longer ends as "0 rows in scope" |
+| A table is listed as **Not read** with a note about `S_TABU_NAM` / `S_TABU_DIS` | The reader returned no rows although SAP counts rows in the table | Add the table authorisation to the SAP role, then pull again |
+| With the reader on `auto`, most tables are refused | The reader that exists on the system is not one this user may call | Meridian now tests each reader with a one-row read of `T000` and skips a refused one; grant the call (`S_RFC`) or set `MERIDIAN_RFC_READ_FUNCTION` |
+| A process evidence run fails with "The SAP system could not be reached" or "refused the logon" | The system's health is unreachable or the logon failed | Test the connection under Systems; the SAP message is part of the sentence |
+| A Phase 2 reader fails on one version only | That version lacks a table or column (for example `MARA`) | Run `scripts/verify_phase2_on_snapshot.py` in the worker container; the object is named and skipped, the stage still finishes |
 
 For anything else, download the diagnostics bundle and send it with your request: it holds no SAP data, no
 credentials and no user emails. The printable user guide (all roles) is `frontend/docs/guide/meridian-guide.pdf`.
@@ -980,3 +988,131 @@ counted only inside that window: add the same window to the SE16 selection.
 **Exercise.** Reconcile three rules of your first run: one completeness rule with a single SE16N selection (a
 `null_check`), one value-list rule (a check-table lookup) and one rule with a join. Fill in the workbook and keep it
 with the go-live records. The step-by-step first deployment runbook is `docs/live-deployment-checklist.md`.
+
+## Module 12: Phase 2 controls
+
+**You will learn to** find, set and check the controls that the Phase 2 features added: the decision ledger, the rule
+gate, the signing key, rule packs, the extract settings and the nightly jobs behind them.
+
+### Learning objectives
+
+- Say what each Phase 2 feature does and which role uses it.
+- Set the gates and modes for your tenant, and know which are in shadow mode.
+- Rotate the signing key and record its fingerprint outside Meridian.
+- Export and import a rule pack.
+- Read the nightly jobs and check a stored version with the read-only script.
+
+### What was added
+
+| Feature | What it does for the people who use it | Where it is |
+|---|---|---|
+| Stored data and snapshots | Each pull is sealed with a digest, so Meridian can show later that nothing changed. | Runs, Extract, **Stored data** |
+| Decision ledger and decisions to review | Every steward decision is kept in one chained record. A signed-off record is reopened for review when its values change or it is edited in SAP. | Work, Queues, **Decisions to review** |
+| Replay and rebuild | A past run is run again from its stored inputs; a stored report is built again and compared by digest. | Run, **More actions**, **Replay this run**; Reports, **Rebuild and check** |
+| Rule precision and advisory rules | A rule that stewards judge wrong too often becomes advisory and stops counting in the score. | Rules, **Precision** |
+| Records to judge | A short queue of flagged records that makes a rule's precision firmer. | Work, Queues, **Records to judge** |
+| Rule gate and intent check | A learned or written rule goes live only after a sampled review passes and its meaning is checked. | Rules, **Sample review**, **Check what the rule does** |
+| Rule layers and rule packs | A rule gets another severity per region or country; rules move between tenants as one signed file. | Rule canvas, **Overview**; Administration, **Settings**, **Rule packs** |
+| Process evidence, field actions and field usage | Change documents and document flow are read and shown as the field a step changes and as the use of each field. | Master data, Catalogue, **Field and document evidence**, **Field usage** |
+| Blast radius and the second approver | A batch or merge that touches open documents needs a second person when the gate is on. | Approvals, **Merges waiting for approval** |
+| Dormant records and value behaviour | Records nothing has touched are proposed for leaving out; codes are paired by how they act. | Cleaning plan; Pair, **Config** |
+| Key forecast | Number clashes are predicted before a merge, and the agreed mapping is applied. | Load, **Key forecast** |
+| Shadow load, readiness forecast, cutover runbook and evidence pack | Load errors are predicted, readiness is dated, the cutover is timed and each load file gets a signed pack. | Load, Waves; Go-live readiness |
+| Attributes from text, normalisation and record contracts | Values are read from material text; descriptions and units follow a standard; contracts judge changed records. | Material page, **Found in text**; Glossary, **Words**; People, Contracts |
+
+### Gates, modes and who may change them
+
+Each feature has a switch in the deployment settings (`.env`). The ones with three modes start in the mode shown.
+
+| Setting | Default | Meaning |
+|---|---|---|
+| `MERIDIAN_LEDGER_CARRY_FORWARD` | `shadow` | Shadow mode works out what it would reopen and changes nothing. Turn it on after two runs have been read. |
+| `MERIDIAN_RULE_TUNING` | `shadow` | Demotions are computed and shown, not applied. A critical rule is never demoted unless `MERIDIAN_RULE_TUNING_DEMOTE_CRITICAL` is set. |
+| `MERIDIAN_RULE_GATE` | `enforce` | `off`, `advise` or `enforce`. Rules already live are accepted at first load. |
+| `MERIDIAN_BLAST_GATE` | `warn` | `off`, `warn` or `enforce`. Enforce needs a second approver for a batch that touches open documents. |
+| `MERIDIAN_SOURCE_GUARD_FIELDS` | `false` | Reads the names of changed fields from SAP change positions. It is one more read on SAP, so ask SAP Basis first. |
+| `MERIDIAN_ATTR_EXTRACT` | `false` | Aletheia reading of text. It is refused for any address that is not on your own premises. |
+| `MERIDIAN_RULE_LAYERS` | off | Layers by region and country. |
+| `MERIDIAN_PROCESS_EVIDENCE` | on; the scheduled run is off per tenant | Change documents, document flow and open items. Values are masked (`MERIDIAN_EVIDENCE_VALUES=masked`). |
+| `MERIDIAN_KEY_MAPPING_APPLY`, `MERIDIAN_KEY_FUZZY`, `MERIDIAN_REPORT_REBUILD` | on | Apply the agreed key mapping, score colliding numbers, rebuild a report. |
+| `MERIDIAN_CUTOVER_SIM`, `MERIDIAN_SHADOW_LOAD`, `MERIDIAN_READINESS_FORECAST`, `MERIDIAN_EVIDENCE_PACK` | on | When one is off its routes answer 404. `MERIDIAN_EVIDENCE_REQUIRED` (default false) makes a pack mandatory. |
+| `MERIDIAN_PACK_ALLOW_UNSIGNED` | off | Without it an unsigned rule pack is refused. |
+
+Who may do what:
+
+- **View**: read every Phase 2 screen above.
+- **Manage settings**: the ledger verify, export and run routes, the rule precision policy, scenario delete, term learning, evidence key rotation, shadow load changes, cutover steps and the extract settings.
+- **Manage rules**: template edits, field exclusions and dormant record decisions.
+- **Approve**: keep, take back or dismiss a decision review.
+- **Run process discovery**: start a process evidence run.
+- **Export and view audit**: rebuild a stored report.
+
+Moving a normalisation template between states needs manage rules, approve or review AI rules.
+
+### The signing key
+
+Open **Administration**, **Sign-in and SCIM**. The card **Signing key** shows the fingerprint, the algorithm, when the
+key was made and how many keys are retired. The key signs the evidence pack of each load file and the readiness
+certificates.
+
+1. Copy the **Fingerprint** and record it somewhere outside Meridian, such as your change record.
+2. Choose **Download public key** to give a verifier the key. `scripts/verify_evidence.py` checks a pack offline against it.
+3. To change the key, choose **Rotate** and confirm. Packs signed before the rotation still verify with the retired key.
+
+The signature proves that nobody without the signing key changed the pack. It does not prove the key was never misused
+by someone who holds both the database owner role and the key-encryption key. The fingerprint you keep outside
+Meridian, the audit entry made at signing and the nightly check limit that risk.
+
+### Rule packs
+
+Open **Administration**, **Settings**, **Rule packs**. A pack holds rules and settings only. No record, key or sample
+goes into it, and value lists that hold record values are left out; the page counts them.
+
+1. **Export:** choose the id, version and content. The file is signed with your tenant key. Give the key id to the other tenant outside Meridian.
+2. **Import:** drop the file. Read the signature result (signed by Meridian, a trusted key, a key you have not trusted, not signed, or changed after signing) and every change: added, changed, same, kept and conflict.
+3. For each conflict choose **Keep what you have** or **Take from the pack**. Run the check first. A file changed after signing cannot be applied.
+4. **Keys and history** lists trusted keys and every import and export with its hash. Trust a key only after its owner confirms the key id.
+
+### Extract settings
+
+Open **Administration**, **Aletheia engine**, **Sources**. It shows the text languages and class types that
+extraction reads for attributes from text. Choose **Change** to edit them (manage settings). A value that is not a
+language or class type is refused with the reason. The change applies at the next extraction. The default language is
+`E`, the one-character key SAP stores.
+
+### Nightly jobs
+
+Times are UTC.
+
+| Time | Job |
+|---|---|
+| 01:10 | Anchor the head of each ledger into the audit chain |
+| 01:30 | Seal versions without a manifest, compact due erasures, verify stored digests within `MERIDIAN_SNAPSHOT_VERIFY_GB_PER_NIGHT` (default 50) |
+| 02:10 | Rule identity back-fill, precision, demotions and the review queue; the readiness snapshot |
+| 02:40 | Normalisation word learning; cutover timings |
+| 03:10 | Evidence pack verification |
+| 03:30 | Evidence pruning (`MERIDIAN_EVIDENCE_KEEP` snapshots per system, default 2) |
+| Sunday 02:00 | Process evidence schedule tick, for tenants set to weekly |
+| Every hour | Merge request expiry |
+
+The worker must be updated with the API at each release, because these jobs run in the worker.
+
+### Check a stored version
+
+`scripts/verify_phase2_on_snapshot.py --tenant <id> --version <id>` runs each Phase 2 reader against a stored version
+and prints pass, fail or skip for each. It writes nothing: every database transaction is read only, object store
+writes are refused and SAP is not contacted. It is not in the worker image: copy it into the worker container and run
+it there. A skip means the version does not hold the data that reader needs, for example no process evidence run yet.
+
+### Checks
+
+- The signing key card shows a fingerprint and you have recorded it outside Meridian.
+- Rules, **Precision** says whether a floor is agreed; until one is, the view says nothing is demoted.
+- The Queues page lists **Decisions to review** and, in shadow mode, says how many decisions would have been reopened.
+- The 01:10 and 01:30 jobs ran last night (Runs, Jobs).
+
+### Exercise
+
+Export a rule pack from a test tenant, change one rule's severity in the pack's source tenant, import the pack again
+and resolve the conflict with **Keep what you have**. Then rotate the signing key, download the public key and note
+the new fingerprint.

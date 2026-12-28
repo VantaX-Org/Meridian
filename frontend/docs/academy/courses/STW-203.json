@@ -110,6 +110,28 @@
     "practice": false
    },
    "transcript_md": "Reference data is the set of code lists your systems share. Open Reference data. The Code lists table shows each Table with its number of Codes and how many mappings are Open or Proposed. Pick a code list to work on it.\n\nA code list has four views: Mappings, Source codes, Target codes and Usage. Mappings is where you connect a source code to a target code. To propose one, fill in Target field, Source code and Target code. Suggest with Aletheia offers a mapping to start from. Press Propose when you are happy. A mapping takes effect only when a different user approves it, so Meridian shows A different user must decide this mapping if you try to approve your own. The Mappings table shows the Source, Target, Field and a Status of Proposed, Approved or Rejected, with Approve and Reject for the second person.\n\nThe Glossary names every field in business terms. Open Glossary from the master data menu. You can search by name or field and filter by All, Draft or Approved. The Terms table shows the Term, its Field, its Status, when it was Reviewed and its Rules. Pick a term to open Term detail. An Owners table lists the Object, the Owner and the Steward.\n\nIf the glossary is empty, you see No terms yet. Press Fill from rule library. Meridian drafts a term for each field, and the data owner approves each one. A term that the owner has not approved shows as Under review on the object glossary.\n"
+  },
+  {
+   "key": "stw-203-06",
+   "title": "Merging safely: open documents and a second approver",
+   "objectives": [
+    "Read the open documents a batch or a merge touches.",
+    "Explain the three modes of the gate.",
+    "Approve or reject a merge that waits for a second person."
+   ],
+   "video_key": "ac-stw-203-06",
+   "duration_s": 240,
+   "legacy_video": null,
+   "task": {
+    "kind": "route",
+    "instruction": "Open Approvals and find the merges waiting for approval.",
+    "match": {
+     "path": "^/approvals$",
+     "query": {}
+    },
+    "practice": false
+   },
+   "transcript_md": "In this lesson Demo Steward learns what a merge does to documents that are still open.\n\nA draft batch shows Open documents these changes touch. It lists the kinds, such as open payables, purchase orders, sales orders, invoices in process and stock, with a count for each and the amounts per currency. The amounts are the stored values and are never converted or added together. A kind that was not read shows Not read. The evidence line says when SAP was read.\n\nThe gate has three modes. In off, the list only shows. In warn, a sentence says this would need a second approver once the gate is on. In enforce, a second person must approve the batch because of open documents. If the send is refused, the sentence shows with Send back, which returns the batch to its owner with that reason.\n\nA merge that touches open documents is held as a request. Open Merges waiting for approval. The person who asked cannot approve it. A second person chooses Approve, and the merge runs after a confirmation, or Reject, which needs a reason. Both records stay. Requests that wait too long expire.\n\nOn a record, the chip Open documents opens the list by kind. In the duplicate view, the record that would be merged away shows its open documents before you merge.\n\nYour task is to open Approvals."
   }
  ]
 }

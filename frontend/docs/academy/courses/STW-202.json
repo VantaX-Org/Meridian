@@ -109,6 +109,28 @@
     "practice": false
    },
    "transcript_md": "Rules do not have to come from you alone. Demo Steward covers handoff and rules that Aletheia proposes.\n\nFirst, handoff. On a rule, choose Hand off to a steward, pick the steward and add a note, so another person takes the work. The Stewardship hub in Approvals lists handoffs and lets you delegate while you are away. Use a handoff when someone else knows the data better, or when you are away. Add a note, so the new owner does not start from nothing.\n\nSecond, proposed rules. Aletheia studies your data and proposes rules. Open Rules and choose the Learned view. Each proposed rule comes with evidence, for example how many records agree with it and what the dictionary review found. Aletheia shows counts and shapes, not private values.\n\nRead the evidence before you decide. Ask whether the field is the right one, whether the pattern fits your business, and whether the number of records is large enough. Choose Approve when the evidence holds. Choose Reject when it does not. Meridian records the rejection, so the next reviewer sees it was turned down.\n\nApproval makes you accountable. The person who accepts a rule owns its effect, and the approval is audited. Aletheia only proposes, and a person always decides.\n\nYour task is to confirm that you reviewed one proposed rule and read its evidence."
+  },
+  {
+   "key": "stw-202-06",
+   "title": "Rule precision, the sample review and the meaning check",
+   "objectives": [
+    "Read the measured precision of a rule and what advisory means.",
+    "Judge a sample of records for a rule that is not live yet.",
+    "Use Check what the rule does before a draft goes live."
+   ],
+   "video_key": "ac-stw-202-06",
+   "duration_s": 240,
+   "legacy_video": null,
+   "task": {
+    "kind": "route",
+    "instruction": "Open the rules library.",
+    "match": {
+     "path": "^/rules$",
+     "query": {}
+    },
+    "practice": false
+   },
+   "transcript_md": "In this lesson Demo Steward learns how Meridian keeps weak rules from adding noise.\n\nEvery time a steward marks a flagged record as a real issue or as not an issue, Meridian counts it. Open the rules library and choose the Precision view. Each rule shows how many records were judged, how many were not an issue, the measured precision and a bar for the range the true precision most likely sits in. Nothing is demoted until a person agrees a floor. Until then the view says so. With a floor, a rule whose range stays below it is proposed as advisory, and a person other than the one who made the decisions confirms. An advisory rule still runs and its findings still show with an Advisory chip, but they do not count in the score. Restore puts the rule back, with a reason. A rule that changes is measured again from the start.\n\nA rule written in words or learned from decisions does not go live until a person has looked at a sample of the records it flags. Open Sample review from the Learned or Drafts list. Judge each record as Right to flag, Should not be flagged or Cannot tell. Finish review gives the result, passed or not passed. A rule with too few failing records may go live On trial. It runs but does not count in the score.\n\nFor a draft, choose Check what the rule does. Meridian shows what you asked for beside what the rule does, in words, and tests it on records it flags, records it passes and records it does not judge. A No answer shows the rule does not do what you asked. Change the description or edit the rule.\n\nYour task is to open the rules library."
   }
  ]
 }

@@ -1,6 +1,6 @@
 {
  "course": "OBJ-310",
- "version": 1,
+ "version": 2,
  "questions": [
   {
    "key": "obj-310-01-c1",
@@ -968,6 +968,182 @@
     "d"
    ],
    "explanation": "Look, understand, open the record, then decide."
+  },
+  {
+   "key": "obj-310-05-c1",
+   "module": "obj-310-05",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "What does Disagrees with SAP mean on a found value?",
+   "options": [
+    {
+     "id": "a",
+     "text": "The unit is known"
+    },
+    {
+     "id": "b",
+     "text": "The text holds a value that differs from what SAP stores"
+    },
+    {
+     "id": "c",
+     "text": "The value is accepted"
+    },
+    {
+     "id": "d",
+     "text": "The text is empty"
+    }
+   ],
+   "answer": [
+    "b"
+   ],
+   "explanation": "You accept it, correct it or leave it."
+  },
+  {
+   "key": "obj-310-05-c2",
+   "module": "obj-310-05",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "Who can approve a description standard that Demo Steward wrote?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Another person, not the author"
+    },
+    {
+     "id": "b",
+     "text": "Nobody"
+    },
+    {
+     "id": "c",
+     "text": "Any viewer"
+    },
+    {
+     "id": "d",
+     "text": "The author"
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "The author cannot approve it."
+  },
+  {
+   "key": "obj-310-05-c3",
+   "module": "obj-310-05",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "Where do the unit codes of Units come from?",
+   "options": [
+    {
+     "id": "a",
+     "text": "The user"
+    },
+    {
+     "id": "b",
+     "text": "A fixed list only"
+    },
+    {
+     "id": "c",
+     "text": "The system's own unit tables"
+    },
+    {
+     "id": "d",
+     "text": "The report"
+    }
+   ],
+   "answer": [
+    "c"
+   ],
+   "explanation": "When the tables are not read, a built-in list is used and the screen says so."
+  },
+  {
+   "key": "obj-310-05-e1",
+   "module": "obj-310-05",
+   "pool": "exam",
+   "kind": "scenario",
+   "prompt": "A found value says Unit not known. What does Demo Steward do?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Correct it and give the value and the unit"
+    },
+    {
+     "id": "b",
+     "text": "Delete the material"
+    },
+    {
+     "id": "c",
+     "text": "Accept it as it is"
+    },
+    {
+     "id": "d",
+     "text": "Approve a standard"
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "Correcting asks for the value and the unit."
+  },
+  {
+   "key": "obj-310-05-e2",
+   "module": "obj-310-05",
+   "pool": "exam",
+   "kind": "scenario",
+   "prompt": "Two phrases are proposed for one word. What does the row show?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Nothing"
+    },
+    {
+     "id": "b",
+     "text": "It deletes both"
+    },
+    {
+     "id": "c",
+     "text": "It says so"
+    },
+    {
+     "id": "d",
+     "text": "It approves one"
+    }
+   ],
+   "answer": [
+    "c"
+   ],
+   "explanation": "The row names the clash so a person can choose."
+  },
+  {
+   "key": "obj-310-05-e3",
+   "module": "obj-310-05",
+   "pool": "exam",
+   "kind": "multi",
+   "prompt": "Which are views next to the terms in the glossary? Select all that apply.",
+   "options": [
+    {
+     "id": "a",
+     "text": "Description standards"
+    },
+    {
+     "id": "b",
+     "text": "Units"
+    },
+    {
+     "id": "c",
+     "text": "Wave gates"
+    },
+    {
+     "id": "d",
+     "text": "Words"
+    }
+   ],
+   "answer": [
+    "a",
+    "b",
+    "d"
+   ],
+   "explanation": "Words, Description standards and Units."
   }
  ]
 }

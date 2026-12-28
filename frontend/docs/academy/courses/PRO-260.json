@@ -104,6 +104,28 @@
     "practice": false
    },
    "transcript_md": "When a process is ready, you usually need to hand it to people who do not work in Meridian. The export options cover three needs.\n\nFor a review meeting, export the model as PowerPoint. You get slides that anyone can open and read, from the summary down to the activities. You can export one model, one version of the open model, or every reference process as slides.\n\nFor a team that models in Signavio, export the model as a Signavio file. Setup, then Process designer, offers a Signavio download for a model, for a chosen version as Signavio JSON, and for the reference processes. Pick this when the next step is more editing in that tool.\n\nFor another modelling tool, export the discovered flow as BPMN 2.0. A discovery run also offers a Signavio file on the same Export menu. BPMN 2.0 is the open standard, so it travels well between tools.\n\nExports need permission. You need the export permission, or the specific permission for process exports. If the button is missing, ask a programme lead.\n\nEvery export is recorded. The audit log keeps an entry for the download with who made it and what was exported. That is good news for an auditor, but it also means you should export only what you need.\n\nA good habit is to name the pack for its audience: slides for sponsors, a Signavio file for modellers, BPMN 2.0 for other tools. Then confirm in the task that you know which format fits which job.\n"
+  },
+  {
+   "key": "pro-260-06",
+   "title": "Field evidence, field actions and field usage",
+   "objectives": [
+    "Start a field and document evidence read and read its coverage.",
+    "Read the field actions of a process step.",
+    "Read the usage state of a field and decide a proposed exclusion."
+   ],
+   "video_key": "ac-pro-260-06",
+   "duration_s": 240,
+   "legacy_video": null,
+   "task": {
+    "kind": "route",
+    "instruction": "Open the data catalogue.",
+    "match": {
+     "path": "^/mdm/catalogue$",
+     "query": {}
+    },
+    "practice": false
+   },
+   "transcript_md": "In this lesson Demo Process Analyst learns what SAP's change documents add to a process.\n\nIn the catalogue, open Discovery health. The card Field and document evidence reads the change documents and open documents of one system. Choose Read now. While it runs the card shows progress. The table Coverage by table family says whether each family was read in full, Read in part, Not read, Not in the dictionary or Not licensed, and how many rows were read. Values are masked by default. Reading needs the permission to run process discovery, and reads are capped.\n\nOn the run's Steps and fields tab, and on a step in the Processes tab of an object, each step opens to Field actions. They say which field the step changes, what happens, the transaction, how often, on how many records and by which user groups. SAP logs a creation for each record, not for each field. The list Written outside the modelled process shows changes that no step of the model explains.\n\nThe tab Field usage says which steps write and read each field. The states are Used, Written, not read, Filled, never changed and Unused. A field can be Proposed for exclusion. Open it, write a note and choose Approve exclusion, or choose Keep the field. An approved exclusion is recorded and shown. It does not switch a rule off or change a load.\n\nA rule proposal marked From fixes made in SAP after creation is mined from change documents. It names who fixed a record by user group, never by name.\n\nYour task is to open the catalogue."
   }
  ]
 }

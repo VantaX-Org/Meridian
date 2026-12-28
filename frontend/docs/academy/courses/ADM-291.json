@@ -130,6 +130,28 @@
     "practice": false
    },
    "transcript_md": "Most problems fall into three groups. Learn the first check for each.\n\nFor a sign-in problem, look at the person in Users. Is the status Invited, Locked or Suspended? A locked or suspended account cannot sign in. An invitation older than seven days has expired, so send it again.\n\nFor a permission problem, look at what the person can do now on the same page, and then at their assignments. A refusal named object_not_assigned means the person holds the role, but not the object. Assign the object.\n\nFor a run that failed, open System first. Is a health check red? A database, cache or file storage that cannot be reached stops runs. Then read the run itself for its error.\n\nOne trap deserves care. After an update, a page that replies with 401 may not be a sign-in problem. The route may be missing, because an old image is still running. Check the version on System before you reset anyone's password.\n\nWhen you cannot solve it, download the diagnostics bundle and give it to support.\n\nConfirm that you know the first check for each of the three."
+  },
+  {
+   "key": "adm-291-07",
+   "title": "Phase 2 controls: gates, signing key, rule packs and nightly jobs",
+   "objectives": [
+    "Say which Phase 2 features start in shadow mode and which gates exist.",
+    "Rotate the signing key and record its fingerprint.",
+    "Export and import a signed rule pack."
+   ],
+   "video_key": "ac-adm-291-07",
+   "duration_s": 240,
+   "legacy_video": null,
+   "task": {
+    "kind": "route",
+    "instruction": "Open Sign-in and find the signing key card.",
+    "match": {
+     "path": "^/admin/signin$",
+     "query": {}
+    },
+    "practice": false
+   },
+   "transcript_md": "In this lesson Demo Admin looks at the controls the Phase 2 features added.\n\nSome features start in shadow mode. Carry-forward of decisions and rule demotion work out what they would do and change nothing. The blast gate for open documents has the modes off, warn and enforce, and starts in warn. The rule gate has off, advise and enforce, and starts in enforce. Reading changed field names from SAP is off, because it is one more read on SAP. Reading material text with Aletheia is off and is refused for any address that is not on your own premises. These are settings in the deployment, and your support contact changes them with you.\n\nOpen Administration, then Sign-in. The card Signing key shows the fingerprint, the algorithm, the date it was made and the retired keys. Record the fingerprint outside Meridian. Download public key gives a verifier the key. Rotate makes a new key and needs the manage settings permission. Packs signed before the rotation still verify with the retired key.\n\nOpen Settings. Rule packs moves rules and settings between tenants as one signed file. A pack holds no record, key or sample. Import shows the signature result and every change. A conflict needs your choice, Keep what you have or Take from the pack. A file changed after signing cannot be applied.\n\nJobs run each night. The ledger anchor and the stored data seal run first, then the rule jobs, the readiness snapshot, the evidence checks and the pruning. Update the worker with the API at each release, since these jobs run there.\n\nYour task is to open Sign-in."
   }
  ]
 }

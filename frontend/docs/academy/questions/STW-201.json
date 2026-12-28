@@ -1,6 +1,6 @@
 {
  "course": "STW-201",
- "version": 1,
+ "version": 2,
  "questions": [
   {
    "key": "stw-201-01-c1",
@@ -1532,6 +1532,186 @@
     "d"
    ],
    "explanation": "Export sign-offs downloads the sign-offs as an Excel workbook."
+  },
+  {
+   "key": "stw-201-08-c1",
+   "module": "stw-201-08",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "What does Edited in SAP mean on a decision to review?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Someone changed the record in SAP after the decision was made"
+    },
+    {
+     "id": "b",
+     "text": "The record was deleted from Meridian"
+    },
+    {
+     "id": "c",
+     "text": "The rule was switched off"
+    },
+    {
+     "id": "d",
+     "text": "A report was rebuilt"
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "The row shows who edited the record in SAP and with which transaction."
+  },
+  {
+   "key": "stw-201-08-c2",
+   "module": "stw-201-08",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "Which choice leaves a decision standing and asks for a reason?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Fix it"
+    },
+    {
+     "id": "b",
+     "text": "Take the decision back"
+    },
+    {
+     "id": "c",
+     "text": "Cannot judge"
+    },
+    {
+     "id": "d",
+     "text": "Keep the decision"
+    }
+   ],
+   "answer": [
+    "d"
+   ],
+   "explanation": "Keep the decision needs a reason and the decision stays."
+  },
+  {
+   "key": "stw-201-08-c3",
+   "module": "stw-201-08",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "What does Not an issue say in Records to judge?",
+   "options": [
+    {
+     "id": "a",
+     "text": "The rule is critical"
+    },
+    {
+     "id": "b",
+     "text": "The record is fixed"
+    },
+    {
+     "id": "c",
+     "text": "The record is waiting for approval"
+    },
+    {
+     "id": "d",
+     "text": "The rule was wrong about the record"
+    }
+   ],
+   "answer": [
+    "d"
+   ],
+   "explanation": "It says the rule flagged the record by mistake, and it asks for a reason."
+  },
+  {
+   "key": "stw-201-08-e1",
+   "module": "stw-201-08",
+   "pool": "exam",
+   "kind": "scenario",
+   "prompt": "Demo Steward opens a decision to review of the kind Values changed. What does the row show?",
+   "options": [
+    {
+     "id": "a",
+     "text": "A list of users who logged in"
+    },
+    {
+     "id": "b",
+     "text": "Only the score of the object"
+    },
+    {
+     "id": "c",
+     "text": "The next run date"
+    },
+    {
+     "id": "d",
+     "text": "The values before and after, with the changed fields marked"
+    }
+   ],
+   "answer": [
+    "d"
+   ],
+   "explanation": "The values before and after are shown side by side."
+  },
+  {
+   "key": "stw-201-08-e2",
+   "module": "stw-201-08",
+   "pool": "exam",
+   "kind": "scenario",
+   "prompt": "Carry-forward is in shadow mode. What does the queue line tell Demo Steward?",
+   "options": [
+    {
+     "id": "a",
+     "text": "How many decisions would have been reopened in the last run"
+    },
+    {
+     "id": "b",
+     "text": "That the ledger is empty"
+    },
+    {
+     "id": "c",
+     "text": "That the rules were demoted"
+    },
+    {
+     "id": "d",
+     "text": "That every decision was reopened"
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "Shadow mode reports what it would do and changes nothing."
+  },
+  {
+   "key": "stw-201-08-e3",
+   "module": "stw-201-08",
+   "pool": "exam",
+   "kind": "multi",
+   "prompt": "Which actions on a decision to review need a reason or a role, as the lesson says? Select all that apply.",
+   "options": [
+    {
+     "id": "a",
+     "text": "Not relevant is for changed values only"
+    },
+    {
+     "id": "b",
+     "text": "Not relevant is for edits in SAP only"
+    },
+    {
+     "id": "c",
+     "text": "Every action needs no permission"
+    },
+    {
+     "id": "d",
+     "text": "Keep the decision needs a reason"
+    },
+    {
+     "id": "e",
+     "text": "Take the decision back opens the record"
+    }
+   ],
+   "answer": [
+    "b",
+    "d",
+    "e"
+   ],
+   "explanation": "Keep needs a reason, take back opens the record, and not relevant is for edits in SAP only."
   }
  ]
 }

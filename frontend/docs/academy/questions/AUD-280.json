@@ -1,6 +1,6 @@
 {
  "course": "AUD-280",
- "version": 1,
+ "version": 2,
  "questions": [
   {
    "key": "aud-280-01-c1",
@@ -1342,6 +1342,181 @@
     "c"
    ],
    "explanation": "Adoption shows who signs in and who has done the lessons."
+  },
+  {
+   "key": "aud-280-06-c1",
+   "module": "aud-280-06",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "What does Identical to the original run mean?",
+   "options": [
+    {
+     "id": "a",
+     "text": "The rules are new"
+    },
+    {
+     "id": "b",
+     "text": "The score is the same"
+    },
+    {
+     "id": "c",
+     "text": "The findings, failing records and work list match byte for byte"
+    },
+    {
+     "id": "d",
+     "text": "The run is deleted"
+    }
+   ],
+   "answer": [
+    "c"
+   ],
+   "explanation": "The result digest is shown."
+  },
+  {
+   "key": "aud-280-06-c2",
+   "module": "aud-280-06",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "What does Rebuild and check compare?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Two scores"
+    },
+    {
+     "id": "b",
+     "text": "A rebuilt file with the stored file, by digest"
+    },
+    {
+     "id": "c",
+     "text": "Two users"
+    },
+    {
+     "id": "d",
+     "text": "Two rules"
+    }
+   ],
+   "answer": [
+    "b"
+   ],
+   "explanation": "When they match the sheet says so."
+  },
+  {
+   "key": "aud-280-06-c3",
+   "module": "aud-280-06",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "What can Not comparable name as a reason?",
+   "options": [
+    {
+     "id": "a",
+     "text": "The engine build changed"
+    },
+    {
+     "id": "b",
+     "text": "The file was blue"
+    },
+    {
+     "id": "c",
+     "text": "The user was tired"
+    },
+    {
+     "id": "d",
+     "text": "The run was fast"
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "Other reasons are records erased or rules not tracked."
+  },
+  {
+   "key": "aud-280-06-e1",
+   "module": "aud-280-06",
+   "pool": "exam",
+   "kind": "scenario",
+   "prompt": "A run's data was purged. Can Demo Auditor replay it?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Yes, always"
+    },
+    {
+     "id": "b",
+     "text": "Yes, with a note"
+    },
+    {
+     "id": "c",
+     "text": "No, a run whose data was purged cannot be replayed"
+    },
+    {
+     "id": "d",
+     "text": "Yes, after a rebuild"
+    }
+   ],
+   "answer": [
+    "c"
+   ],
+   "explanation": "The stored data is needed."
+  },
+  {
+   "key": "aud-280-06-e2",
+   "module": "aud-280-06",
+   "pool": "exam",
+   "kind": "scenario",
+   "prompt": "Stored data shows that a table no longer matches its digest. What does this tell Demo Auditor?",
+   "options": [
+    {
+     "id": "a",
+     "text": "The run is signed"
+    },
+    {
+     "id": "b",
+     "text": "The score is high"
+    },
+    {
+     "id": "c",
+     "text": "The report is rebuilt"
+    },
+    {
+     "id": "d",
+     "text": "The stored table was changed and needs investigation"
+    }
+   ],
+   "answer": [
+    "d"
+   ],
+   "explanation": "The digest check is the proof."
+  },
+  {
+   "key": "aud-280-06-e3",
+   "module": "aud-280-06",
+   "pool": "exam",
+   "kind": "multi",
+   "prompt": "Which permissions does Rebuild and check need? Select all that apply.",
+   "options": [
+    {
+     "id": "a",
+     "text": "Export"
+    },
+    {
+     "id": "b",
+     "text": "Approve"
+    },
+    {
+     "id": "c",
+     "text": "View audit"
+    },
+    {
+     "id": "d",
+     "text": "Manage users"
+    }
+   ],
+   "answer": [
+    "a",
+    "c"
+   ],
+   "explanation": "Export and view audit."
   }
  ]
 }

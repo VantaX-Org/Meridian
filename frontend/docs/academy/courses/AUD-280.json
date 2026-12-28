@@ -110,6 +110,28 @@
     "practice": false
    },
    "transcript_md": "Auditors are often asked whether people were trained before they used a system. Meridian keeps that evidence.\n\nOpen the Academy page in the Admin area. You need the permission to manage training, or to view the audit log, which the auditor role has. The Matrix tab shows one row for each person and one column for each required course. Each cell holds a status. Passed shows the score. In progress shows how many modules are done. Not started, Failed and Overdue show what is missing, with the number of days where it applies. Use the matrix to find people who use the system without the course for their role.\n\nA certificate is proof that a person passed. Every certificate has a serial number and a verify page. The page shows the status, which is valid, superseded, expired or revoked. It shows the person's name, the course title and code, when it was issued, when it is valid until, and the score. It never shows an email address, a role, the attempts or a user id. If you enter a serial that does not exist, the page reads No certificate with this id. Each course sets its own validity. A certificate for this course is valid for 24 months, so check the date before you rely on it.\n\nFor access evidence, open the Adoption page in the Admin area. It shows who signs in and who has done the help lessons. It needs the permission to view the audit log or to manage users. Combine it with the audit trail, where login actions record each sign in.\n\nTogether, the matrix, the certificate and the Adoption page show that the people who changed data were trained and had access for a reason.\n"
+  },
+  {
+   "key": "aud-280-06",
+   "title": "Evidence you can check: stored data, replay, rebuild and signed packs",
+   "objectives": [
+    "Read the stored data of a run and whether it still matches its digest.",
+    "Replay a run and read the result.",
+    "Rebuild a stored report and read the check."
+   ],
+   "video_key": "ac-aud-280-06",
+   "duration_s": 240,
+   "legacy_video": null,
+   "task": {
+    "kind": "route",
+    "instruction": "Open Runs.",
+    "match": {
+     "path": "^/runs$",
+     "query": {}
+    },
+    "practice": false
+   },
+   "transcript_md": "In this lesson Demo Auditor learns how to check Meridian's own evidence.\n\nEach pull of data is sealed when it is stored. On the Extract screen, Stored data shows when each pull was sealed, its digest, whether it still matches, any erasure on request and, for a pull of changes only, how many signed-off records were edited in SAP since their decision. A finding names the rule revision and the stored data it came from.\n\nEvery steward decision goes into one chained ledger, which is anchored into the audit chain each night. A record shows its decisions under its history, oldest first.\n\nA replay runs the rules again on the stored data of a run. Open More actions, then Replay this run, and choose the rules and the decisions. Identical to the original run means the findings, the failing records and the work list match byte for byte. Differs from the original run gives the counts of what is new and gone. Not comparable gives the reason, for example that the engine build changed or records were erased. A run whose data was purged cannot be replayed.\n\nA file in the built reports list has the action Rebuild and check. It builds the file again from the same run and compares it with the stored file by digest. When they match, the sheet says so and shows both digests. It needs the permissions to export and to view the audit.\n\nAn evidence pack for a load file is signed. A verifier can check it offline against the public key.\n\nYour task is to open Runs."
   }
  ]
 }

@@ -112,6 +112,50 @@
     "practice": false
    },
    "transcript_md": "Large moves go in waves. A wave is a group of objects that go live together. Open Load and then Waves to see them.\n\nEach wave must pass its gate before it is signed off and certified. Open Go-live. Gate settings show the Minimum score, which is a number from 0 to 100, and the Required signers. The checks include Contracts met and No failing critical rule.\n\nThe page asks, Which gate is blocking go-live? Read the answer first. Fix the cause, then check again.\n\nWhen every configured gate passes, you can choose Issue certificate. The certificate is the Readiness certificate. The required signers sign it, and you may choose Download certificate. Each change is kept as a certificate version, with its date.\n\nUntil every gate passes, the page says that no certificate exists yet. Do not force it. The gate protects the business.\n\nOpen Go-live now and read the gate that blocks."
+  },
+  {
+   "key": "mig-300-06",
+   "title": "Key forecast and agreed key mapping",
+   "objectives": [
+    "Run a key forecast before systems or company codes are merged.",
+    "Read a collision and decide the number a key gets.",
+    "Agree a mapping and know where it is applied."
+   ],
+   "video_key": "ac-mig-300-06",
+   "duration_s": 240,
+   "legacy_video": null,
+   "task": {
+    "kind": "route",
+    "instruction": "Open Key forecast under Load.",
+    "match": {
+     "path": "^/load/keys$",
+     "query": {}
+    },
+    "practice": false
+   },
+   "transcript_md": "In this lesson Demo Lead checks which numbers would clash before systems, company codes or plants are merged.\n\nOpen Load, then Key forecast. Choose New forecast and name the merge: the source systems or the plants or company codes that go into the target, and which of material, customer, vendor and business partner to check. Then Run forecast. It compares the numbers in the stored data of both sides. Each key is free in the target, the same object on both sides, a different object under one number, or the same object under another number. For a different object the reason is given in words.\n\nCollisions lists the keys and their range state. Decide records the number a key gets in the target. Someone else confirms a decision. When two records under one number look alike, the reason reads Match score, followed by the score from the match rules of the object.\n\nNumber ranges shows how much of each range is issued and how much is left. Mapping shows the strategy for each group: keep the numbers, shift by an offset, move into an external range, new numbers from a range, or map to an existing number. A second person confirms rules and decisions. Check mapping lists what is still wrong. Agree is available only when the check passes. The agreed mapping can be downloaded for each object.\n\nOnce agreed, the mapping is applied in the system comparison, the migration, the load file and reconciliation. If numbers were created after the agreement, the screen says to run the forecast again.\n\nYour task is to open Key forecast."
+  },
+  {
+   "key": "mig-300-07",
+   "title": "Predicted load errors and the evidence pack",
+   "objectives": [
+    "Read which records the target would refuse, before a load.",
+    "Check the prediction after a mock load.",
+    "Read the evidence column of a load file."
+   ],
+   "video_key": "ac-mig-300-07",
+   "duration_s": 240,
+   "legacy_video": null,
+   "task": {
+    "kind": "route",
+    "instruction": "Open the load runs.",
+    "match": {
+     "path": "^/load/runs$",
+     "query": {}
+    },
+    "practice": false
+   },
+   "transcript_md": "In this lesson Demo Lead reads what Meridian predicts about a load and what it can prove afterwards.\n\nOpen a migration run and its Load simulation tab. The top shows load prediction. Four tiles give the records judged, the records predicted to fail, the provisional ones and the match rate of the newest comparison. Until there is a comparison the match rate says Not compared yet. Predicted errors lists each cause in words, with the field, the organisational unit, the records and the expected SAP message.\n\nMeridian never types in a message class or number. They appear only after a real load log has shown them, so the first mock says Not learned yet. A prediction made on the standard baseline, with no target connected, is provisional and does not count against readiness. An empty list on the baseline is not proof that nothing would fail.\n\nAfter the mock, choose Upload a load log, or reconcile against the target. The upload previews the first rows with personal columns masked. Meridian then compares what failed with what was predicted and shows a two by two table, with the match rate, precision and recall.\n\nIn the Load files tab each file has an Evidence column. Signed shows the first characters of its hash. Landed and agreed, Landed with differences, Building and Not built are the other states. Open it to see counts and totals per object and organisational unit, and the fingerprint of the signing key. The signature proves nobody without the signing key changed the pack. Record the fingerprint outside Meridian.\n\nYour task is to open the load runs."
   }
  ]
 }

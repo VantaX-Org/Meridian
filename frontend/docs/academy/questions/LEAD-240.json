@@ -1,6 +1,6 @@
 {
  "course": "LEAD-240",
- "version": 1,
+ "version": 2,
  "questions": [
   {
    "key": "lead-240-01-c1",
@@ -1418,6 +1418,182 @@
     "d"
    ],
    "explanation": "Read the controls first, then move to money."
+  },
+  {
+   "key": "lead-240-07-c1",
+   "module": "lead-240-07",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "When is a record ready?",
+   "options": [
+    {
+     "id": "a",
+     "text": "A steward looked at it"
+    },
+    {
+     "id": "b",
+     "text": "The score is above 70"
+    },
+    {
+     "id": "c",
+     "text": "It was extracted"
+    },
+    {
+     "id": "d",
+     "text": "No open blocking rule result, no open decision and no predicted load error"
+    }
+   ],
+   "answer": [
+    "d"
+   ],
+   "explanation": "All three conditions must hold."
+  },
+  {
+   "key": "lead-240-07-c2",
+   "module": "lead-240-07",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "Where do the exit dates come from?",
+   "options": [
+    {
+     "id": "a",
+     "text": "The records closed each week, from the decision ledger"
+    },
+    {
+     "id": "b",
+     "text": "The licence"
+    },
+    {
+     "id": "c",
+     "text": "A guess by the lead"
+    },
+    {
+     "id": "d",
+     "text": "The SAP system"
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "They are never shown for a person."
+  },
+  {
+   "key": "lead-240-07-c3",
+   "module": "lead-240-07",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "What does Build from the load order do?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Sends a digest"
+    },
+    {
+     "id": "b",
+     "text": "Makes the first cutover runbook"
+    },
+    {
+     "id": "c",
+     "text": "Signs a certificate"
+    },
+    {
+     "id": "d",
+     "text": "Deletes the plan"
+    }
+   ],
+   "answer": [
+    "b"
+   ],
+   "explanation": "It builds the first runbook, which you then edit."
+  },
+  {
+   "key": "lead-240-07-e1",
+   "module": "lead-240-07",
+   "pool": "exam",
+   "kind": "scenario",
+   "prompt": "A wave shows the status More work is arriving than is being closed. What does this say?",
+   "options": [
+    {
+     "id": "a",
+     "text": "The wave is ready"
+    },
+    {
+     "id": "b",
+     "text": "The run failed"
+    },
+    {
+     "id": "c",
+     "text": "The work will not converge at the present rate"
+    },
+    {
+     "id": "d",
+     "text": "The key is rotated"
+    }
+   ],
+   "answer": [
+    "c"
+   ],
+   "explanation": "Arrival is above the closing rate."
+  },
+  {
+   "key": "lead-240-07-e2",
+   "module": "lead-240-07",
+   "pool": "exam",
+   "kind": "scenario",
+   "prompt": "Demo Lead adds a step that waits for itself through two others. What happens?",
+   "options": [
+    {
+     "id": "a",
+     "text": "It is accepted"
+    },
+    {
+     "id": "b",
+     "text": "It runs twice"
+    },
+    {
+     "id": "c",
+     "text": "It is signed"
+    },
+    {
+     "id": "d",
+     "text": "The loop is refused and the steps are named"
+    }
+   ],
+   "answer": [
+    "d"
+   ],
+   "explanation": "A loop is refused."
+  },
+  {
+   "key": "lead-240-07-e3",
+   "module": "lead-240-07",
+   "pool": "exam",
+   "kind": "multi",
+   "prompt": "What does the stage plan row of a stage hold? Select all that apply.",
+   "options": [
+    {
+     "id": "a",
+     "text": "Planned start and end"
+    },
+    {
+     "id": "b",
+     "text": "A user password"
+    },
+    {
+     "id": "c",
+     "text": "How many loads may run at once"
+    },
+    {
+     "id": "d",
+     "text": "Posting date"
+    }
+   ],
+   "answer": [
+    "a",
+    "c",
+    "d"
+   ],
+   "explanation": "Start, end, posting date, parallel loads and a note."
   }
  ]
 }
