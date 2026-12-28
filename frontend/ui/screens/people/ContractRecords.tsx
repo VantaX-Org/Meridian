@@ -10,6 +10,7 @@ import { getRecordSummary, listRecordViolations, resolveRecords, type RecordViol
 import { roleReason, useCan } from "@/lib/permissions";
 import { formatDate } from "@/lib/format";
 import { t } from "@/lib/v2/i18n";
+import { describeField } from "@/lib/v2/sap-fields";
 import { Button, Card, Confirm, DataTable, EmptyState, ErrorState, Field, FieldChip, Skeleton, StatTile, Textarea, useSheet, useToast } from "@/ui/kit";
 
 const is404 = (e: unknown) => (e as { response?: { status?: number } } | null)?.response?.status === 404;
@@ -59,7 +60,7 @@ export function ContractRecords({ id, module = "material_master" }: { id: string
             bulkBar={(ks) => ks.length ? <Button variant="secondary" disabled={!allowed} title={allowed ? undefined : roleReason("approve")} onClick={() => setAsk(true)}>{t("Waive")}</Button> : null}
             columns={[
               { key: "k", label: t("Record"), render: (v) => <span className="w5-mono">{v.record_key}</span> },
-              { key: "c", label: t("Rule"), render: (v) => <span className="mx-col"><span>{v.clause_reading}</span>{v.field ? <FieldChip code={`${v.table_name}.${v.field}`} /> : null}</span> },
+              { key: "c", label: t("Rule"), render: (v) => <span className="mx-col"><span>{v.clause_reading}</span>{v.field ? <FieldChip code={`${v.table_name}.${v.field}`} description={describeField(`${v.table_name}.${v.field}`) ?? undefined} /> : null}</span> },
               { key: "w", label: t("What changed"), render: (v) => <span className="mx-col"><span>{changedBy(v)}</span>{v.status === "waived" ? <span className="mx-muted">{t("Waived")}</span> : null}</span> },
               { key: "f", label: t("First seen"), render: (v) => (v.first_version ? <span className="w5-mono">{v.first_version.slice(0, 8)}</span> : "") },
               { key: "o", label: t("Open record"), render: (v) => <Button variant="ghost" onClick={() => sheet.open("record", { module, recordKey: v.record_key })}>{t("Open record")}</Button> },

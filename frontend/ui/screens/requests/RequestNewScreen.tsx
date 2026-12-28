@@ -12,7 +12,7 @@ import {
 import { useFixture, withFixture } from "@/lib/api/v2/fixture";
 import { errorSentence } from "@/lib/api/v2/client";
 import { t } from "@/lib/v2/i18n";
-import { Button, Card, Code, DataTable, Field, Input, Select, Split, Tabs, useToast } from "@/ui/kit";
+import { Button, Card, Code, DataTable, Field, Input, Select, Split, TabPanel, Tabs, useToast } from "@/ui/kit";
 import { Async, Empty, Head, useRead, useScreenScope, useSystemPick } from "../mdm/catalogue/shared";
 import { kindText, objectText } from "./RequestsScreen";
 import { roleReason, useCan } from "@/lib/permissions";
@@ -82,6 +82,7 @@ function EntryRules() {
     <Card title={t("Entry rules")} sub={t("Defaults, derivations and critical fields")}>
       <Tabs idBase="er" label={t("Entry rule types")} value={tab} onChange={(v) => { setTab(v); setA(""); setB(""); setC(""); }}
         items={[{ id: "defaults", label: t("Defaults") }, { id: "derivations", label: t("Derivations") }, { id: "critical", label: t("Critical fields") }]} />
+      <TabPanel idBase="er" value={tab} className="mx-col">
       <Field label={t("Object")}><Select value={o} onChange={(e) => setO(e.target.value as RequestObject)} options={OBJECTS.map((x) => ({ value: x, label: objectText(x) }))} /></Field>
       {tab === "defaults" ? (
         <>
@@ -121,6 +122,7 @@ function EntryRules() {
             ]} />) : <Empty heading={t("No critical fields yet")} />}</Async>
         </>
       ) : null}
+      </TabPanel>
     </Card>
   );
 }

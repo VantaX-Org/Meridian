@@ -51,6 +51,7 @@ export function ScenarioSheet({ arg }: { arg?: { target?: string; source?: strin
   const opts = list.map((s) => ({ value: s.id, label: s.name }));
   return (
     <div className="mx-rules-form">
+      <h2 className="mx-card-t">{t("New key forecast")}</h2>
       <Field label={t("Name")}><Input value={name} onChange={(e) => setName(e.target.value)} /></Field>
       <Field label={t("What is merged")}><Select value={kind} onChange={(e) => setKind(e.target.value as ScenarioKind)} options={(["system", "company_code", "plant"] as ScenarioKind[]).map((k) => ({ value: k, label: kindName(k) }))} /></Field>
       <Field label={t("Target system")}><Select value={targetId} onChange={(e) => setTarget(e.target.value)} options={opts.length ? opts : [{ value: "", label: t("No system connected") }]} /></Field>
@@ -86,6 +87,7 @@ export function OverrideSheet({ arg }: { arg: { scenarioId: string; object: stri
   });
   return (
     <div className="mx-rules-form">
+      <h2 className="mx-card-t">{t("Decide a number")}</h2>
       <p><code className="mx-code">{c.source_key}</code></p>
       <Field label={t("Decision")}><Select value={action} onChange={(e) => setAction(e.target.value as OverrideAction)} options={(["map_to_existing", "new_number", "keep", "exclude"] as OverrideAction[]).map((a) => ({ value: a, label: actionWords(a) }))} /></Field>
       {needsKey ? <Field label={t("Number in the target")}><Input value={target} onChange={(e) => setTarget(e.target.value)} /></Field> : null}
@@ -114,6 +116,7 @@ export function RuleSheet2({ arg }: { arg: { scenarioId: string; rule: MappingRu
   });
   return (
     <div className="mx-rules-form">
+      <h2 className="mx-card-t">{t("Change a mapping rule")}</h2>
       <p>{objectName(r.object)}{r.group_value ? `, ${r.group_value}` : ""}</p>
       <Field label={t("Strategy")}><Select value={strategy} onChange={(e) => setStrategy(e.target.value as Strategy)} options={STRATEGIES.map((s) => ({ value: s, label: strategyWords(s, { offset: offset || "n", range: range || "n" }) }))} /></Field>
       {strategy === "offset" || strategy === "external_range" ? <Field label={t("Shift by")}><Input type="number" value={offset} onChange={(e) => setOffset(e.target.value)} /></Field> : null}

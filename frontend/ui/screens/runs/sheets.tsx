@@ -205,6 +205,7 @@ function ReplayRun({ arg }: { arg: unknown }) {
   };
   return (
     <div className="rn-stack">
+      <h2 className="mx-card-t">{t("Replay this run")}</h2>
       <Field label={t("Rules")}><Select value={rules} onChange={(e) => setRules(e.target.value as ReplayRules)} options={[{ value: "as_run", label: t("As they were in this run") }, { value: "current", label: t("Today's rules") }]} /></Field>
       <Field label={t("Decisions")}><Select value={decisions} onChange={(e) => setDecisions(e.target.value as "run" | "now")} options={[{ value: "run", label: t("As they stood when the run finished") }, { value: "now", label: t("As they stand now") }]} /></Field>
       <p>{t("Stored data")} <code className="mx-code" title={m.manifest_sha256}>{m.manifest_sha256.slice(0, 12)}</code>{", "}{m.last_verified ? (m.last_verified.ok ? t("verified {date}, unchanged", { date: formatDate(m.last_verified.at, "date") }) : t("a stored table no longer matches its digest")) : t("not verified yet")}</p>

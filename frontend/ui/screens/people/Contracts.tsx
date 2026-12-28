@@ -7,13 +7,16 @@ import { activateContract, createContract, getContractDetail, listContracts, rev
 import { getContractBreaches, getContractCompliance } from "@/lib/api/v2/step9";
 import { relTime } from "@/lib/v2/format";
 import { t } from "@/lib/v2/i18n";
-import { labelText } from "@/lib/v2/labels";
+import { labelText, moduleText } from "@/lib/v2/labels";
 import { Button, Card, Chip, DataTable, EmptyState, Field, Input, PageHeader, Split, StatTile, useAletheiaScope, useToast } from "@/ui/kit";
 import { CommentsPanel } from "./Comments";
 import { Gate, day, refreshV2, useQ } from "./common";
 import { ContractRecords } from "./ContractRecords";
 import { ContractEditor, ObjectContractFlow, TermsEditor } from "./ContractTerms";
 import { roleReason, useCan } from "@/lib/permissions";
+
+/** A producer or consumer stored as an object code ("material_master") reads as the object's name; a team name is left as typed. */
+const party = (v: string): string => (/^[a-z0-9]+(_[a-z0-9]+)+$/.test(v) ? moduleText(v) : v);
 
 const DIMS = ["completeness", "accuracy", "consistency", "timeliness", "uniqueness", "validity"] as const;
 const status = labelText;
@@ -73,7 +76,7 @@ function ContractDetailPane({ id }: { id: string }) {
               <StatTile label={t("Compliant")} value={c.latest_compliant === null ? t("Not checked") : c.latest_compliant ? t("Yes") : t("No")} note={c.last_checked ? relTime(c.last_checked) : undefined} />
               <StatTile label={t("Checks")} value={d.checks} note={t("Compliance checks run on this contract")} />
             </dl>
-            <p>{t("Producer")}: {c.producer}. {t("Consumer")}: {c.consumer}.</p>
+            <p>{t("Producer")}: {party(c.producer)}. {t("Consumer")}: {party(c.consumer)}.</p>
             <div className="mx-head-actions">
               {c.status !== "active" ? <Button title={can("approve") ? undefined : roleReason("approve")} variant="primary" disabled={activate.isPending || !can("approve")} onClick={() => activate.mutate()}>{t("Activate")}</Button> : null}
             </div>
@@ -162,7 +165,7 @@ export function Contracts() {
             onSelect={(c) => { setSel(c.id); setAdding(""); }}
             columns={[
               { key: "name", label: t("Contract"), sort: (c) => c.name, render: (c) => c.name },
-              { key: "route", label: t("Producer to consumer"), render: (c) => `${c.producer} ${t("to")} ${c.consumer}` },
+              { key: "route", label: t("Producer to consumer"), render: (c) => `${party(c.producer)} ${t("to")} ${party(c.consumer)}` },
               { key: "status", label: t("Status"), sort: (c) => c.status, render: (c) => status(c.status) },
               { key: "ok", label: t("Compliant"), render: (c) => (c.latest_compliant === null ? t("Not checked") : c.latest_compliant ? t("Yes") : t("No")) },
             ]}

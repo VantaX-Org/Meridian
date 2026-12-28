@@ -21266,6 +21266,11 @@ export const en = {
   "Judged field changed": "Judged field changed",
   "The field this decision judged was changed.": "The field this decision judged was changed.",
   "The judged field was not changed.": "The judged field was not changed.",
+  "Fill in the fields above first.": "Fill in the fields above first.",
+  "No object has its own clean mode": "No object has its own clean mode",
+  "Every object follows the default mode.": "Every object follows the default mode.",
+  "{n, plural, one {# check could not run} other {# checks could not run}}": "{n, plural, one {# check could not run} other {# checks could not run}}",
+  "{n, plural, one {# rule waits for your sample review} other {# rules wait for your sample review}}": "{n, plural, one {# rule waits for your sample review} other {# rules wait for your sample review}}",
 } as const satisfies Record<string, string>;
 
 export type MessageKey = keyof typeof en;

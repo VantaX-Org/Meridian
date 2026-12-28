@@ -33,6 +33,7 @@ export function DecisionReviewSheet({ review: r }: { review: Review }) {
   };
   return (
     <div className="mx-col">
+      <h2 className="mx-card-t">{t("Decision to review")}</h2>
       <p><code className="mx-code">{r.record_key}</code> <FieldChip code={r.check_id} description={r.rule_message ?? ""} /></p>
       <p>{decisionWords(r)}{r.decided_by ? `, ${r.decided_by}` : ""}</p>
       <p>{changeText(r)}</p>

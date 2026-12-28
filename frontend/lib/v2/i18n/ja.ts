@@ -21267,4 +21267,9 @@ export const ja: Readonly<Record<MessageKey, string>> = {
   "Judged field changed": "判断対象の項目が変更された",
   "The field this decision judged was changed.": "この決定が判断した項目が変更されました。",
   "The judged field was not changed.": "判断対象の項目は変更されていません。",
+  "Fill in the fields above first.": "先に上の項目を入力してください。",
+  "No object has its own clean mode": "独自のクレンジングモードを持つオブジェクトはありません",
+  "Every object follows the default mode.": "すべてのオブジェクトは既定のモードに従います。",
+  "{n, plural, one {# check could not run} other {# checks could not run}}": "{n} 件のチェックを実行できませんでした",
+  "{n, plural, one {# rule waits for your sample review} other {# rules wait for your sample review}}": "{n}件のルールがあなたのサンプルレビュー待ちです",
 };

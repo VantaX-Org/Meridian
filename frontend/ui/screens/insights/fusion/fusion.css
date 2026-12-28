@@ -62,6 +62,8 @@
 .mx-root .fx-frame { width: 100%; height: calc(var(--mx-s7) * 6); border: 1px solid var(--mx-line); border-radius: var(--mx-r-card); background: var(--mx-sheet); }
 .mx-root .fx-sr { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .mx-root .fx-heat { inline-size: 100%; }
+/* A table wider than a phone scrolls inside its card; the page clips what runs past it. */
+.mx-root .fx-card:has(> table) { overflow-x: auto; }
 .mx-root .fx-heat tbody th { white-space: nowrap; font-weight: 600; color: var(--mx-ink); }
 .mx-root .fx-score { font-weight: 600; text-align: center; }
 .mx-root .fx-score[data-tone="go"] { color: var(--mx-go); }

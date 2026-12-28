@@ -90,7 +90,7 @@ export function fixtureCarry(): Record<string, string> {
  * A v2 href that keeps fixture mode: appends `fixture=1` when the page is in it, and the carried keys (`role`,
  * `persona`) the href does not set itself, so a link never drops the person the demo is walking as.
  */
-export function withFixture(href: string, on: boolean, carry: Readonly<Record<string, string>> = {}): string {
+export function withFixture(href: string, on: boolean, carry: Readonly<Record<string, string>> = on ? fixtureCarry() : {}): string {
   if (!on) return href;
   const hash = href.indexOf("#");
   let base = hash >= 0 ? href.slice(0, hash) : href;

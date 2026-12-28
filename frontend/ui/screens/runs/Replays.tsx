@@ -13,6 +13,7 @@ import { useFixture, withFixture } from "@/lib/api/v2/fixture";
 import { formatDate } from "@/lib/format";
 import { t } from "@/lib/v2/i18n";
 import { moduleText } from "@/lib/v2/labels";
+import { useRuleText } from "@/lib/v2/sys-queries";
 import { Badge, Button, Card, Chip, DataTable, EmptyState, ErrorState, ExportMenu, FieldChip, Skeleton, StatTile } from "@/ui/kit";
 
 const notFound = (e: unknown) => (e as { response?: { status?: number } } | null)?.response?.status === 404;
@@ -77,6 +78,7 @@ function Differences({ replay, onClose }: { replay: Replay; onClose: () => void 
   const fx = useFixture();
   const [kind, setKind] = useState<DiffKind>("findings");
   const [change, setChange] = useState<DiffChange>("new");
+  const ruleText = useRuleText();
   const q = useQuery({ queryKey: ["v2", "replay-diff", replay.id, kind, change, fx], queryFn: () => getReplayDiff(replay.id, kind, change) });
   const chips = (
     <span className="mx-chips">
@@ -94,7 +96,7 @@ function Differences({ replay, onClose }: { replay: Replay; onClose: () => void 
           <DataTable<ReplayDiffItem> label={t("Differences from the original run")} rows={q.data.items} rowKey={(x) => x.key.join("|")} height={280}
             columns={[
               { key: "o", label: t("Object"), render: (x) => { const m = line(x).module; return m ? moduleText(m) : ""; } },
-              { key: "c", label: t("Rule"), render: (x) => <FieldChip code={line(x).check_id} /> },
+              { key: "c", label: t("Rule"), render: (x) => <FieldChip code={line(x).check_id} description={ruleText(line(x).check_id)} /> },
               { key: "r", label: t("Record"), render: (x) => { const k = line(x).record_key; return k ? <code className="mx-code">{k}</code> : ""; } },
             ]} />
         )}

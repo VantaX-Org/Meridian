@@ -15,6 +15,7 @@ import { Button, Confirm, EmptyState, ErrorState, FieldChip, PageHeader, useAlet
 import { Mark } from "@/ui/kit/Logo";
 import { DelayedSkeleton, PullProgress, SapUnreachable } from "@/ui/kit/DStates";
 import { useCrumbs } from "@/ui/screens/flow";
+import { objectPath } from "@/ui/screens/object-tabs/TabFrame";
 import "./setup.css";
 import { PullMode, usePullMode } from "@/ui/screens/runs/PullMode";
 import { ConnectForm } from "@/ui/screens/systems/ConnectForm";
@@ -171,7 +172,7 @@ export function Setup() {
           <section className="su-card" data-quiet>
             <h2>{num(4, "next")}{t("Read your first score")}</h2>
             <p>{t("When the pull ends, Meridian scores the object as Version 1 and writes the briefing in plain words: what is wrong, how many records, who fixes it.")}</p>
-            <Button variant="ghost" href={first ? `/o/${encodeURIComponent(first)}` : "/o"} title={t("Open an object to see how a score reads.")}>{t("See an example object")}</Button>
+            <Button variant="ghost" href={first ? objectPath("_", first) : "/o"} title={t("Open an object to see how a score reads.")}>{t("See an example object")}</Button>
           </section>
           <section className="su-card" data-quiet>
             <h2>{num(5, "next")}{t("Start the clean cycle")}</h2>

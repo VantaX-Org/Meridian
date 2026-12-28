@@ -121,8 +121,8 @@ Some records are queued only to teach a rule, and a normalisation proposal is ap
 
 | # | Role | Address | Control | Result |
 |---|---|---|---|---|
-| 6.1 | Steward | `/work/clean` | **To judge: n** | `/work/queues?teach=all`: the records, each with why it was chosen |
-| 6.2 | Steward | `/work/queues` | **Real issue** on one record | "1 record judged" and the record stays open to fix |
+| 6.1 | Steward | `/work` | **Show the clean board**, then **To judge: n** | `/work/queues?teach=all`: the records, each with why it was chosen |
+| 6.2 | Steward | `/work/queues` | Tick one record, then **Real issue** | "1 record judged" and the record stays open to fix |
 | 6.3 | Steward | same | **Not an issue** on another, with a reason | The record is signed off as not an issue and counts against the rule's precision |
 | 6.4 | Steward | `/mdm/glossary` | **Words**, a proposed word or **Description standards**, a draft | The proposal with its support and how many descriptions it would change |
 | 6.5 | Owner | same | Approve the proposal | Someone other than the author approves; the cleaning queue then shows the grouped changes under "Description standard: name" |

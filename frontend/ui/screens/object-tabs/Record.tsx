@@ -14,6 +14,7 @@ import type { ObjectRun } from "@/ui/screens/object/useObjectRun";
 import { useAsOf } from "./hooks";
 import { Material360 } from "./Material360";
 import { Dedup } from "@/ui/screens/work/Dedup";
+import { DecisionTrail } from "@/ui/screens/work/DecisionTrail";
 import { PostClean, sevLabel } from "./Records";
 import { TabFrame, objectPath, useTabChat } from "./TabFrame";
 import { formatDate } from "@/lib/format";
@@ -152,6 +153,9 @@ export function Record({ o, system, module, recordKey }: { o: ObjectRun; system:
               ]} />
             ) : <EmptyState heading={t("Nothing has been changed on this record.")} body={t("A change appears here once a fix is applied to this record.")} />}
           </Card>
+
+          {/* The decisions on the record (who signed off, carried, reopened), as the record sheet shows them. */}
+          <DecisionTrail module={o.module} recordKey={recordKey} />
 
           <Card title={t("Where it came from")} sub={t("Source tables and linked records")}>
             {links.data?.provenance ? (

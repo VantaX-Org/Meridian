@@ -180,7 +180,7 @@ export function InsightsFusion() {
                       <tr key={`${r.system}/${r.feature}`}>
                         <td><strong>{r.feature}</strong><small>{r.system}</small></td>
                         <td><span className="fx-tag">{r.status === "blocked" ? t("Blocked") : r.status === "degraded" ? t("Degraded") : t("Lets it in")}</span>
-                          {r.blocking_findings.length ? <small>{t("Behind finding")} {r.blocking_findings.map((b) => <FieldChip key={b.check_id} code={b.check_id} description={text(b.check_id)} />)}</small> : null}</td>
+                          {r.blocking_findings.length ? <small>{t("Behind finding")} {r.blocking_findings.map((b) => <FieldChip key={b.check_id} code={b.check_id} description={text(b.check_id)} wrap />)}</small> : null}</td>
                       </tr>
                     ))}
                   </tbody>

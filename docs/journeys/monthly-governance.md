@@ -80,9 +80,9 @@ Each month the lead and an owner decide what SAP shows nobody uses.
 | 6.1 | Lead | `/mdm/processes` | **Read now** if the evidence is old (the line carries the **Old** chip) | A new read; the window start is stated on every answer |
 | 6.2 | Lead | `/mdm/lineage`, tab **Field usage** | Fields **Proposed for exclusion** | The list for the owner |
 | 6.3 | Owner | same | **Approve exclusion** or **Keep the field**, note required | The sign-off is recorded with who and when |
-| 6.4 | Lead | `/work/cleaning` | **Dormant records**, **Open the list** | Eligible and blocked records by object |
+| 6.4 | Lead | `/work` | **More tools**, **Cleaning queue**, tab **Plan**: **Dormant records**, **Open the list** | Eligible and blocked records by object |
 | 6.5 | Owner | same | **Leave the proposed records out** or **Keep the proposed records in use** | Recorded; nothing is written to SAP |
-| 6.6 | Lead | `/insights` | **Open documents on records with errors** | Documents behind the cost of the errors, per currency, with the window start |
+| 6.6 | Lead | `/insights/money`, tab **Proven cost** | **Open documents on records with errors** | Documents behind the cost of the errors, per currency, with the window start |
 
 **Decision**: leaving a field or record out is a statement for the load, not a change in SAP. Keep what a rule or a document still needs.
 

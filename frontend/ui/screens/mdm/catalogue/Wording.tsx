@@ -165,6 +165,7 @@ export function TermWordSheet({ arg }: { arg?: { kind?: TermKind; units?: string
   });
   return (
     <div className="mx-rules-form">
+      <h2 className="mx-card-t">{t("Add a word")}</h2>
       <Field label={t("Kind")}><Select value={kind} onChange={(e) => setKind(e.target.value as TermKind)} options={KINDS.map((k) => ({ value: k, label: kindWords(k) }))} /></Field>
       <Field label={t("Word as written")}><Input value={term} onChange={(e) => setTerm(e.target.value)} /></Field>
       {needsPreferred ? <Field label={kind === "unit" ? t("Unit code in SAP") : t("Governed phrase")} error={unitBad ? t("Use one of the unit codes of the system.") : undefined}><Input value={preferred} onChange={(e) => setPreferred(e.target.value)} /></Field> : null}

@@ -11,6 +11,7 @@ import { roleReason, useCan } from "@/lib/permissions";
 import { t } from "@/lib/v2/i18n";
 import { Badge, Button, Card, DataTable, EmptyState, ErrorState, Field, FieldChip, Select, Skeleton, useSheet, useToast } from "@/ui/kit";
 import { sevLabel } from "./format";
+import { useRuleText } from "@/lib/v2/sys-queries";
 
 const is404 = (e: unknown) => (e as { response?: { status?: number } } | null)?.response?.status === 404;
 const kindText = (k: string) => (k === "real_fail" ? t("A record it flags") : k === "real_pass" ? t("A record it passes") : k === "out_of_scope" ? t("A record it does not judge") : t("A changed record it flags"));
@@ -104,6 +105,7 @@ export function OverridesCard() {
   const [layer, setLayer] = useState("");
   const q = useQuery({ queryKey: ["rule-layers", fx, "overrides"], queryFn: () => listOverrides(), retry: false });
   const l = useQuery({ queryKey: ["pack", fx, "layers"], queryFn: listLayers, retry: false });
+  const ruleText = useRuleText();
   if (is404(q.error)) return null;
   if (q.isLoading) return <Skeleton lines={3} label={t("Loading overrides")} />;
   if (q.isError || !q.data) return <ErrorState heading={t("The overrides could not be loaded")} retryLabel={t("Try again")} onRetry={() => void q.refetch()} />;
@@ -113,7 +115,7 @@ export function OverridesCard() {
       <Field label={t("Has overrides in")}><Select value={layer} onChange={(e) => setLayer(e.target.value)} options={[{ value: "", label: t("Any layer") }, ...(l.data?.items ?? []).map((x) => ({ value: `${x.kind}:${x.code}`, label: `${x.kind === "region" ? t("Region") : t("Country")} ${x.code}` }))]} /></Field>
       {rows.length ? (
         <DataTable<Override> label={t("Overrides")} rows={rows} rowKey={(r) => `${r.rule_id}${r.layer}`} columns={[
-          { key: "r", label: t("Rule"), render: (r) => <FieldChip code={r.rule_id} /> },
+          { key: "r", label: t("Rule"), render: (r) => <FieldChip code={r.rule_id} description={ruleText(r.rule_id)} /> },
           { key: "l", label: t("Layer"), render: (r) => r.layer },
           { key: "a", label: t("Change"), render: (r) => (r.action === "disable" ? t("Switched off") : r.action === "severity" ? t("Severity {s}", { s: sevLabel(r.severity) }) : t("Own definition")) },
           { key: "p", label: t("From"), render: (r) => (r.origin_pack ? t("From pack {name}", { name: r.origin_pack }) : t("Set here")) },

@@ -78,9 +78,9 @@ Before the load the lead trims what is not worth moving, using what SAP itself r
 | 5a.1 | Lead | `/mdm/processes` | **Read now** on the card **Field and document evidence** | Coverage by table family, each with where its window starts; a table that could not be read says **Not read** |
 | 5a.2 | Lead | `/mdm/lineage`, tab **Field usage** | The state chips: **Unused**, **Filled, never changed**, **Written, not read** | Fields proposed for exclusion; open one to see who writes and reads it |
 | 5a.3 | Owner | same | **Approve exclusion** or **Keep the field**, with a note | The decision is recorded; no rule is switched off and no load changes |
-| 5a.4 | Lead | `/work/cleaning` | The card **Dormant records**, **Open the list** | Records with nothing happening for the agreed months; those held by open documents are listed as blocked |
-| 5a.5 | Owner | same sheet | **Propose to leave out**, then **Leave the proposed records out** or **Keep...**, a note each | Left-out records are not loaded; nothing is written to SAP. **Draft a batch that sets the deletion flag** still needs approval |
-| 5a.6 | Steward | `/load/pair`, tab **Config** | **Configuration values by behaviour** | Two codes that behave the same are paired (**Behaves the same**); the same name with another behaviour is flagged **Same name, different behaviour**. Without transactions in the target the card says "Compared by configuration only: the target has no transactions yet." |
+| 5a.4 | Lead | `/work` | **More tools**, **Cleaning queue**, tab **Plan**: the card **Dormant records**, **Open the list** | Records with nothing happening for the agreed months; those held by open documents are listed as blocked |
+| 5a.5 | Lead, then Owner | same sheet | Tick the records. The lead: **Propose to leave out**. The owner: **Leave the proposed records out** or **Keep...**, a note each | Left-out records are not loaded; nothing is written to SAP. **Draft a batch that sets the deletion flag** still needs approval |
+| 5a.6 | Steward | `/load/compare`, the pair, tab **Config** | **Configuration values by behaviour** | Two codes that behave the same are paired (**Behaves the same**); the same name with another behaviour is flagged **Same name, different behaviour**. Without transactions in the target the card says "Compared by configuration only: the target has no transactions yet." |
 | 5a.7 | Steward | `/load/maps` | Column **Origin** on the value map | **Behaviour**, same key, same name or a steward's own entry |
 
 ## 6. Key forecast before a merge
@@ -107,7 +107,7 @@ Before and after each mock, four questions are answered where they are asked.
 | 7.3 | Steward | same card | **Failures we did not predict**, **What was learned**, **Dismiss** | The misses by message with sample records; a learned rule can be dismissed by a person who may manage rules |
 | 7.4 | Lead | `/load/waves/{id}` | **Objects** card, switch **Object**, **Organisational unit**, **Process**; select a **Status** | Readiness, open work, exit date and status; the forecast sheet gives the weekly rates and the reasons. Rates are per week, never per person |
 | 7.5 | Lead | `/load/plan` | **Stage plan** | Planned start, end, posting date and parallel loads per stage; the next mock sets the deadline |
-| 7.6 | Lead | `/load/go-live`, tab **Cutover runbook** | **Build from the load order**, **Try a change** | The predicted duration against the window and a verdict; a trial replaces the strip until you go back |
+| 7.6 | Admin, then Lead | `/load/go-live`, tab **Cutover runbook** | **Build from the load order**, **Try a change** | The predicted duration against the window and a verdict; a trial replaces the strip until you go back. Building or changing the runbook needs the manage settings permission, which the lead does not hold ([F57](friction-audit.md#findings)) |
 | 7.7 | Load lead | `/load/runs/{id}`, tab **Load files** | Column **Evidence**, **Verify now**, **Download** | Each check of the pack; a failed check is named and nothing else is shown as trusted |
 | 7.8 | Admin | `/admin/signin` | **Signing key**, **Rotate** | The fingerprint to record outside the system; older packs still verify |
 

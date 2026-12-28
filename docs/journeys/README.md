@@ -87,4 +87,4 @@ Legacy roles `admin`, `manager`, `steward`, `approver` and `ai_reviewer` still w
   measured against the targets, and the findings ranked.
 - [usability-test-script.md](usability-test-script.md): the moderated session script for five users per role on the
   live site.
-- [img/](img): the screenshots of the audit, fixture data only (the "Demo data" bar shows on each).
+- [img/](img): the screenshots of the audit, fixture data only, taken from the demo build.
