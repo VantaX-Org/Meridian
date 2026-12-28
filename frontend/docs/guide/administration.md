@@ -126,3 +126,16 @@ Under access settings, **Rule packs** moves rules and settings between tenants a
 - **Import.** Drop a file. You see the signature result (signed by Meridian, signed by a named trusted key, signed by a key you have not trusted, not signed, or changed after it was signed), the key fingerprint and every change: added, changed, same, kept and conflict. A conflict needs your choice: **Keep what you have** or **Take from the pack**. A file changed after signing cannot be applied. Run the check first; nothing changes until you apply.
 - **Keys and history.** Trust a key by pasting it and confirming its key id with its owner. History lists every export and import with its hash.
 - **Regions and countries.** Add region or country layers here. They stay off until switched on.
+
+## Signing key
+
+Under **Sign-in and SCIM**, the card **Signing key** shows the key that signs the evidence pack of each load file and the readiness certificates: its **Fingerprint**, **Algorithm**, **Created** date and how many keys are **Retired**. A key is made the first time a pack is signed.
+
+- **Record the fingerprint** somewhere outside Meridian. It is what lets a person check later that a pack was signed by this system.
+- **Download public key** gives a verifier the key, for example to check a pack offline.
+- **Rotate** makes a new key and needs the manage settings permission. "Packs signed before the rotation still verify with the retired key."
+
+## Extract settings for text
+
+Under **Aletheia engine**, **Sources** shows the text languages and class types that extraction reads when it looks for values in material text. **Change** (manage settings) edits them; a value that is not a language or class type is refused with the reason. The change applies at the next extraction. See **Found in text** in the object chapter.
+

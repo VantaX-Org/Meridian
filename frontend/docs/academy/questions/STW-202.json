@@ -1,6 +1,6 @@
 {
  "course": "STW-202",
- "version": 1,
+ "version": 2,
  "questions": [
   {
    "key": "stw-202-01-c1",
@@ -1328,6 +1328,181 @@
     "d"
    ],
    "explanation": "Open the list, read the evidence, then decide."
+  },
+  {
+   "key": "stw-202-06-c1",
+   "module": "stw-202-06",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "What happens to an advisory rule?",
+   "options": [
+    {
+     "id": "a",
+     "text": "It runs and its findings show, but they do not count in the score"
+    },
+    {
+     "id": "b",
+     "text": "It is deleted"
+    },
+    {
+     "id": "c",
+     "text": "It counts double in the score"
+    },
+    {
+     "id": "d",
+     "text": "It runs only at night"
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "Advisory findings are marked with a chip and left out of the score."
+  },
+  {
+   "key": "stw-202-06-c2",
+   "module": "stw-202-06",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "What must happen before Meridian demotes any rule for low precision?",
+   "options": [
+    {
+     "id": "a",
+     "text": "The run is archived"
+    },
+    {
+     "id": "b",
+     "text": "Nothing, it is automatic"
+    },
+    {
+     "id": "c",
+     "text": "The rule is renamed"
+    },
+    {
+     "id": "d",
+     "text": "A person agrees a precision floor"
+    }
+   ],
+   "answer": [
+    "d"
+   ],
+   "explanation": "Until a floor is agreed the view says rules are measured and nothing is demoted."
+  },
+  {
+   "key": "stw-202-06-c3",
+   "module": "stw-202-06",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "What does Should not be flagged mean in a sample review?",
+   "options": [
+    {
+     "id": "a",
+     "text": "The record is already fixed"
+    },
+    {
+     "id": "b",
+     "text": "The record is wrongly flagged by the rule"
+    },
+    {
+     "id": "c",
+     "text": "The record is critical"
+    },
+    {
+     "id": "d",
+     "text": "The record is not in the sample"
+    }
+   ],
+   "answer": [
+    "b"
+   ],
+   "explanation": "It counts against the precision of the rule."
+  },
+  {
+   "key": "stw-202-06-e1",
+   "module": "stw-202-06",
+   "pool": "exam",
+   "kind": "scenario",
+   "prompt": "A learned rule has few failing records, so a full sample is not possible. What can happen?",
+   "options": [
+    {
+     "id": "a",
+     "text": "It may go live On trial and not count in the score"
+    },
+    {
+     "id": "b",
+     "text": "It waits for the next year"
+    },
+    {
+     "id": "c",
+     "text": "It is deleted"
+    },
+    {
+     "id": "d",
+     "text": "It goes live and counts at once"
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "On trial rules run but do not count in the score."
+  },
+  {
+   "key": "stw-202-06-e2",
+   "module": "stw-202-06",
+   "pool": "exam",
+   "kind": "scenario",
+   "prompt": "In Check what the rule does, Demo Steward answers No for a record the rule flags. What does this show?",
+   "options": [
+    {
+     "id": "a",
+     "text": "The rule does not do what was asked"
+    },
+    {
+     "id": "b",
+     "text": "The sample is empty"
+    },
+    {
+     "id": "c",
+     "text": "The rule is critical"
+    },
+    {
+     "id": "d",
+     "text": "The record is fixed"
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "A No shows a gap between the description and the rule."
+  },
+  {
+   "key": "stw-202-06-e3",
+   "module": "stw-202-06",
+   "pool": "exam",
+   "kind": "multi",
+   "prompt": "Who may confirm that a rule becomes advisory, and what shows afterwards? Select all that apply.",
+   "options": [
+    {
+     "id": "a",
+     "text": "Nobody, the system decides alone"
+    },
+    {
+     "id": "b",
+     "text": "An Advisory chip on its findings"
+    },
+    {
+     "id": "c",
+     "text": "A person other than the one who made the decisions"
+    },
+    {
+     "id": "d",
+     "text": "The same person who judged the records"
+    }
+   ],
+   "answer": [
+    "b",
+    "c"
+   ],
+   "explanation": "A different person confirms, and the findings carry the Advisory chip."
   }
  ]
 }

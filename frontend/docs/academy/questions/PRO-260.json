@@ -1,6 +1,6 @@
 {
  "course": "PRO-260",
- "version": 1,
+ "version": 2,
  "questions": [
   {
    "key": "pro-260-01-c1",
@@ -1348,6 +1348,182 @@
     "b"
    ],
    "explanation": "Slides for sponsors, a Signavio file for modellers, BPMN 2.0 for other tools."
+  },
+  {
+   "key": "pro-260-06-c1",
+   "module": "pro-260-06",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "What does the state Written, not read mean for a field?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Steps write it and no step reads it"
+    },
+    {
+     "id": "b",
+     "text": "It is unused"
+    },
+    {
+     "id": "c",
+     "text": "It is excluded"
+    },
+    {
+     "id": "d",
+     "text": "It is masked"
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "The field is written but nobody reads it."
+  },
+  {
+   "key": "pro-260-06-c2",
+   "module": "pro-260-06",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "What does Approve exclusion do?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Records the exclusion without switching off a rule or changing a load"
+    },
+    {
+     "id": "b",
+     "text": "Switches off the rule"
+    },
+    {
+     "id": "c",
+     "text": "Changes the load file"
+    },
+    {
+     "id": "d",
+     "text": "Deletes the field in SAP"
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "The exclusion is recorded and shown only."
+  },
+  {
+   "key": "pro-260-06-c3",
+   "module": "pro-260-06",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "How are the people who fixed a record named in a rule from fixes made in SAP?",
+   "options": [
+    {
+     "id": "a",
+     "text": "By phone"
+    },
+    {
+     "id": "b",
+     "text": "By full name"
+    },
+    {
+     "id": "c",
+     "text": "By email"
+    },
+    {
+     "id": "d",
+     "text": "By user group, never by name"
+    }
+   ],
+   "answer": [
+    "d"
+   ],
+   "explanation": "Names are not shown."
+  },
+  {
+   "key": "pro-260-06-e1",
+   "module": "pro-260-06",
+   "pool": "exam",
+   "kind": "scenario",
+   "prompt": "A table family shows Read in part. What does this say?",
+   "options": [
+    {
+     "id": "a",
+     "text": "The family is licensed"
+    },
+    {
+     "id": "b",
+     "text": "The family is signed"
+    },
+    {
+     "id": "c",
+     "text": "The read stopped before all rows were read"
+    },
+    {
+     "id": "d",
+     "text": "The family was erased"
+    }
+   ],
+   "answer": [
+    "c"
+   ],
+   "explanation": "Coverage says what was read in full, in part or not at all."
+  },
+  {
+   "key": "pro-260-06-e2",
+   "module": "pro-260-06",
+   "pool": "exam",
+   "kind": "scenario",
+   "prompt": "A change appears under Written outside the modelled process. What does this mean?",
+   "options": [
+    {
+     "id": "a",
+     "text": "The record is deleted"
+    },
+    {
+     "id": "b",
+     "text": "No step of the process model explains the change"
+    },
+    {
+     "id": "c",
+     "text": "The change is wrong"
+    },
+    {
+     "id": "d",
+     "text": "The step is signed"
+    }
+   ],
+   "answer": [
+    "b"
+   ],
+   "explanation": "It is a change the model does not explain."
+  },
+  {
+   "key": "pro-260-06-e3",
+   "module": "pro-260-06",
+   "pool": "exam",
+   "kind": "multi",
+   "prompt": "What do the field actions of a step say? Select all that apply.",
+   "options": [
+    {
+     "id": "a",
+     "text": "The password of the user"
+    },
+    {
+     "id": "b",
+     "text": "How often it happens"
+    },
+    {
+     "id": "c",
+     "text": "The transaction"
+    },
+    {
+     "id": "d",
+     "text": "The field it changes"
+    }
+   ],
+   "answer": [
+    "b",
+    "c",
+    "d"
+   ],
+   "explanation": "Field, what happens, transaction, frequency, records and user groups."
   }
  ]
 }

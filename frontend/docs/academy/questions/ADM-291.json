@@ -1,6 +1,6 @@
 {
  "course": "ADM-291",
- "version": 1,
+ "version": 2,
  "questions": [
   {
    "key": "adm-291-01-c1",
@@ -1432,6 +1432,182 @@
     "d"
    ],
    "explanation": "Locked and suspended accounts cannot sign in."
+  },
+  {
+   "key": "adm-291-07-c1",
+   "module": "adm-291-07",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "What should Demo Admin do with the signing key fingerprint?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Email it to everybody"
+    },
+    {
+     "id": "b",
+     "text": "Record it somewhere outside Meridian"
+    },
+    {
+     "id": "c",
+     "text": "Print it on reports"
+    },
+    {
+     "id": "d",
+     "text": "Delete it"
+    }
+   ],
+   "answer": [
+    "b"
+   ],
+   "explanation": "The fingerprint kept outside the system limits misuse."
+  },
+  {
+   "key": "adm-291-07-c2",
+   "module": "adm-291-07",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "What happens to a pack signed before the key was rotated?",
+   "options": [
+    {
+     "id": "a",
+     "text": "It is invalid"
+    },
+    {
+     "id": "b",
+     "text": "It is signed again"
+    },
+    {
+     "id": "c",
+     "text": "It is deleted"
+    },
+    {
+     "id": "d",
+     "text": "It still verifies with the retired key"
+    }
+   ],
+   "answer": [
+    "d"
+   ],
+   "explanation": "Retired keys are kept to verify earlier packs."
+  },
+  {
+   "key": "adm-291-07-c3",
+   "module": "adm-291-07",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "What does a rule pack hold?",
+   "options": [
+    {
+     "id": "a",
+     "text": "User passwords"
+    },
+    {
+     "id": "b",
+     "text": "Records and samples"
+    },
+    {
+     "id": "c",
+     "text": "Load files"
+    },
+    {
+     "id": "d",
+     "text": "Rules and settings only"
+    }
+   ],
+   "answer": [
+    "d"
+   ],
+   "explanation": "No record, key or sample goes into it."
+  },
+  {
+   "key": "adm-291-07-e1",
+   "module": "adm-291-07",
+   "pool": "exam",
+   "kind": "scenario",
+   "prompt": "The blast gate is in its starting mode. What does a batch that touches open documents show?",
+   "options": [
+    {
+     "id": "a",
+     "text": "A block"
+    },
+    {
+     "id": "b",
+     "text": "Nothing"
+    },
+    {
+     "id": "c",
+     "text": "A warning that a second approver would be needed once the gate is on"
+    },
+    {
+     "id": "d",
+     "text": "A deleted batch"
+    }
+   ],
+   "answer": [
+    "c"
+   ],
+   "explanation": "The gate starts in warn."
+  },
+  {
+   "key": "adm-291-07-e2",
+   "module": "adm-291-07",
+   "pool": "exam",
+   "kind": "scenario",
+   "prompt": "An imported rule pack was changed after it was signed. What can Demo Admin do?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Apply it with a note"
+    },
+    {
+     "id": "b",
+     "text": "Approve it with the key"
+    },
+    {
+     "id": "c",
+     "text": "Nothing, a changed file cannot be applied"
+    },
+    {
+     "id": "d",
+     "text": "Apply it after midnight"
+    }
+   ],
+   "answer": [
+    "c"
+   ],
+   "explanation": "A file changed after signing cannot be applied."
+  },
+  {
+   "key": "adm-291-07-e3",
+   "module": "adm-291-07",
+   "pool": "exam",
+   "kind": "multi",
+   "prompt": "Which of these start in shadow mode or off? Select all that apply.",
+   "options": [
+    {
+     "id": "a",
+     "text": "Rule demotion"
+    },
+    {
+     "id": "b",
+     "text": "The rule gate"
+    },
+    {
+     "id": "c",
+     "text": "Reading changed field names from SAP"
+    },
+    {
+     "id": "d",
+     "text": "Carry-forward of decisions"
+    }
+   ],
+   "answer": [
+    "a",
+    "c",
+    "d"
+   ],
+   "explanation": "The rule gate starts in enforce."
   }
  ]
 }

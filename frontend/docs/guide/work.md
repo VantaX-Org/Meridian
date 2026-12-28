@@ -118,3 +118,8 @@ Accepted and entered values go into your draft fix batch. They wait there for a 
 - **"The file could not be read as a fix sheet."** Export a fresh sheet and keep its columns and key fields unchanged.
 - **A value you typed is refused**: it still fails the rule. Pick one of the possible values.
 - **A record you fixed is back in To fix**: the next run still found it failing after it was sent to SAP. Check the load reached the right client, then decide again.
+
+## Decisions to review
+
+The Queues screen also lists **Decisions to review**: signed-off records whose values changed in a later run, or that were edited in SAP after the decision. Open one to see the values before and after, then keep the decision, take it back or mark the edit not relevant. The chapter **Post-clean monitoring** describes the queue in full.
+

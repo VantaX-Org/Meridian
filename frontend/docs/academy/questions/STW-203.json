@@ -1,6 +1,6 @@
 {
  "course": "STW-203",
- "version": 1,
+ "version": 2,
  "questions": [
   {
    "key": "stw-203-01-c1",
@@ -1367,6 +1367,182 @@
     "b"
    ],
    "explanation": "The rule library drafts terms, and the owner approves each."
+  },
+  {
+   "key": "stw-203-06-c1",
+   "module": "stw-203-06",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "What does the amount of an open document kind show?",
+   "options": [
+    {
+     "id": "a",
+     "text": "The stored values per currency, never converted or added"
+    },
+    {
+     "id": "b",
+     "text": "One total in the main currency"
+    },
+    {
+     "id": "c",
+     "text": "A rounded guess"
+    },
+    {
+     "id": "d",
+     "text": "A forecast"
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "Amounts are shown as stored, per currency."
+  },
+  {
+   "key": "stw-203-06-c2",
+   "module": "stw-203-06",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "What does the enforce mode of the gate require?",
+   "options": [
+    {
+     "id": "a",
+     "text": "Nothing more"
+    },
+    {
+     "id": "b",
+     "text": "A new run"
+    },
+    {
+     "id": "c",
+     "text": "A second person to approve a batch that touches open documents"
+    },
+    {
+     "id": "d",
+     "text": "The batch to be deleted"
+    }
+   ],
+   "answer": [
+    "c"
+   ],
+   "explanation": "Enforce needs a second approver because of open documents."
+  },
+  {
+   "key": "stw-203-06-c3",
+   "module": "stw-203-06",
+   "pool": "check",
+   "kind": "single",
+   "prompt": "What does Reject on a waiting merge need?",
+   "options": [
+    {
+     "id": "a",
+     "text": "A role change"
+    },
+    {
+     "id": "b",
+     "text": "A new run"
+    },
+    {
+     "id": "c",
+     "text": "A file upload"
+    },
+    {
+     "id": "d",
+     "text": "A reason"
+    }
+   ],
+   "answer": [
+    "d"
+   ],
+   "explanation": "Reject asks for a reason and both records stay."
+  },
+  {
+   "key": "stw-203-06-e1",
+   "module": "stw-203-06",
+   "pool": "exam",
+   "kind": "scenario",
+   "prompt": "The gate is in warn mode. What does Demo Steward see on a batch that touches open documents?",
+   "options": [
+    {
+     "id": "a",
+     "text": "A blocked button"
+    },
+    {
+     "id": "b",
+     "text": "A sentence that a second approver would be needed once the gate is on"
+    },
+    {
+     "id": "c",
+     "text": "Nothing at all"
+    },
+    {
+     "id": "d",
+     "text": "An automatic merge"
+    }
+   ],
+   "answer": [
+    "b"
+   ],
+   "explanation": "Warn mode adds the sentence and blocks nothing."
+  },
+  {
+   "key": "stw-203-06-e2",
+   "module": "stw-203-06",
+   "pool": "exam",
+   "kind": "scenario",
+   "prompt": "Demo Steward asked for a merge that is waiting. Can Demo Steward approve it?",
+   "options": [
+    {
+     "id": "a",
+     "text": "No, a second person must approve it"
+    },
+    {
+     "id": "b",
+     "text": "Yes, after one day"
+    },
+    {
+     "id": "c",
+     "text": "Yes, with a note"
+    },
+    {
+     "id": "d",
+     "text": "Yes, if the score is high"
+    }
+   ],
+   "answer": [
+    "a"
+   ],
+   "explanation": "The person who asked cannot approve their own merge."
+  },
+  {
+   "key": "stw-203-06-e3",
+   "module": "stw-203-06",
+   "pool": "exam",
+   "kind": "multi",
+   "prompt": "Which can the record page show about open documents before a merge? Select all that apply.",
+   "options": [
+    {
+     "id": "a",
+     "text": "The window start of the read"
+    },
+    {
+     "id": "b",
+     "text": "The open documents of the record that would be merged away"
+    },
+    {
+     "id": "c",
+     "text": "The password of the SAP user"
+    },
+    {
+     "id": "d",
+     "text": "The chip Open documents with the list by kind"
+    }
+   ],
+   "answer": [
+    "a",
+    "b",
+    "d"
+   ],
+   "explanation": "The chip, the window start and the list for the record merged away are shown."
   }
  ]
 }

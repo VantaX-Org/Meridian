@@ -165,6 +165,28 @@
     "practice": false
    },
    "transcript_md": "Not every failing record should be fixed. In this lesson Demo Steward handles the exceptions.\n\nFirst, the decisions on records. On a record, or in the fix sheet, choose Not an issue when the rule is wrong for this record. Choose Accept risk when the record is wrong but the business will live with it. Both need a reason and the approve permission. Signed-off records show under the Exceptions chip in Work.\n\nSecond, the exception tool for deadlines. Open Work and go to the Exceptions view. Here you raise an exception when a fix will miss its time limit. You can assign it, escalate it, add a comment, and resolve it with a root cause. Export sign-offs downloads the sign-offs as an Excel workbook.\n\nEvery exception is audited. Meridian records who decided, when, and the reason. That is why the reason must be clear enough for a colleague to read a year later.\n\nUse exceptions with care. If many records share the same cause, ask the rule maintainer or the administrator to change the rule, rather than hiding the records one by one.\n\nYour task is to open the Exceptions view in Work."
+  },
+  {
+   "key": "stw-201-08",
+   "title": "Decisions to review and records to judge",
+   "objectives": [
+    "Say why a signed-off record can come back for review.",
+    "Open a decision to review and choose keep, take back or not relevant.",
+    "Judge a record in Records to judge with a reason where one is needed."
+   ],
+   "video_key": "ac-stw-201-08",
+   "duration_s": 240,
+   "legacy_video": null,
+   "task": {
+    "kind": "route",
+    "instruction": "Open Queues and find Decisions to review.",
+    "match": {
+     "path": "^/work/queues$",
+     "query": {}
+    },
+    "practice": false
+   },
+   "transcript_md": "In this lesson Demo Steward works the two queues that keep decisions honest.\n\nOpen Work, then Queues. The first list is Decisions to review. A decision stays signed off only while it is still true. A row appears in one of two kinds. Values changed means a new run found different values on a record that was signed off or fixed. Edited in SAP means someone changed the record in SAP after the decision, and the row shows the user and the transaction.\n\nOpen a row. You see the values before and after, side by side, with the changed fields marked, and the note left with the decision. For an edit in SAP the card may list the fields that changed and say whether the field the decision judged was among them. Then choose. Keep the decision needs a reason and leaves the decision standing. Take the decision back withdraws it and opens the record. Not relevant records that the edit does not matter, and it exists for edits in SAP only. All three need the approve permission.\n\nCarry-forward may be in shadow mode. The line on the queue then says how many decisions would have been reopened in the last run. Nothing changes until an administrator turns it on.\n\nBelow it is Records to judge. Meridian puts a record in front of you when your judgement makes a rule's measured precision firmer. Each row says why it was chosen. Choose Real issue when the rule found a real problem, Not an issue when the rule was wrong, and Cannot judge when you cannot tell. Not an issue and Cannot judge both ask for a reason. Fix it opens the record.\n\nYour task is to open Queues."
   }
  ]
 }
