@@ -77,7 +77,7 @@ export function GlossaryScreen() {
                 {(o) => (o.length ? (
                   <DataTable label={t("Owners")} rows={o} rowKey={(x) => `${x.kind}-${x.ref}`} height={120}
                     columns={[
-                      { key: "o", label: t("Object"), render: (x) => <Code code={x.ref} /> },
+                      { key: "o", label: t("Object"), render: (x) => <Code code={x.ref} description={labelText(x.ref)} /> },
                       { key: "ow", label: t("Owner"), render: (x) => x.owner_name ?? t("n/a") },
                       { key: "s", label: t("Steward"), render: (x) => x.steward_name ?? t("n/a") },
                     ]} />

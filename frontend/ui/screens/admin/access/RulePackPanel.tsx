@@ -57,7 +57,7 @@ function Layers({ edit }: { edit: boolean }) {
           <Field label={t("Code")}><Input value={code} onChange={(e) => setCode(e.target.value)} /></Field>
           <Field label={t("Name")}><Input value={name} onChange={(e) => setName(e.target.value)} /></Field>
           {kind === "region" ? <Field label={t("Countries")} hint={t("Country keys separated by commas, such as ZA, DE")}><Input value={countries} onChange={(e) => setCountries(e.target.value)} /></Field> : null}
-          <Button variant="secondary" disabled={!code.trim() || !name.trim() || add.isPending} onClick={() => add.mutate()}>{t("Add the layer")}</Button>
+          <Button variant="secondary" disabled={!code.trim() || !name.trim() || add.isPending} title={code.trim() && name.trim() ? undefined : t("Fill in the fields above first.")} onClick={() => add.mutate()}>{t("Add the layer")}</Button>
         </div>
       ) : null}
     </div>
@@ -93,7 +93,7 @@ function Export({ edit }: { edit: boolean }) {
       <div className="w5-verdicts" role="group" aria-label={t("What to include")}>
         {SECTIONS.map((s) => <Toggle key={s} label={sectionName(s)} checked={inc.includes(s)} onChange={() => flip(inc, s, setInc)} />)}
       </div>
-      <Button variant="primary" disabled={!edit || !id.trim() || !name.trim() || !ver.trim() || go.isPending} title={edit ? undefined : roleReason("manage_settings")} onClick={() => go.mutate()}>{t("Export and sign")}</Button>
+      <Button variant="primary" disabled={!edit || !id.trim() || !name.trim() || !ver.trim() || go.isPending} title={!edit ? roleReason("manage_settings") : id.trim() && name.trim() && ver.trim() ? undefined : t("Fill in the fields above first.")} onClick={() => go.mutate()}>{t("Export and sign")}</Button>
       {out ? (
         <div role="status" className="w5-item">
           <span><Badge tone="go">{t("Signed")}</Badge> {t("Signed with key {key}", { key: out.signature?.key_id ?? "" })}</span>
@@ -197,7 +197,7 @@ function Keys({ edit }: { edit: boolean }) {
           <Field label={t("Public key")} hint={t("Paste the key and check its key id with the tenant that exported the pack.")}><Input value={pub} onChange={(e) => setPub(e.target.value)} /></Field>
           <Field label={t("Key id")} hint={t("The key id the exporter read out. A key id that does not match the public key is refused.")}><Input value={kid} onChange={(e) => setKid(e.target.value)} /></Field>
           <Field label={t("Belongs to")}><Input value={label} onChange={(e) => setLabel(e.target.value)} /></Field>
-          <Button variant="secondary" disabled={!pub.trim() || !kid.trim() || !label.trim() || add.isPending} onClick={() => add.mutate()}>{t("Trust this key")}</Button>
+          <Button variant="secondary" disabled={!pub.trim() || !kid.trim() || !label.trim() || add.isPending} title={pub.trim() && kid.trim() && label.trim() ? undefined : t("Fill in the fields above first.")} onClick={() => add.mutate()}>{t("Trust this key")}</Button>
         </div>
       ) : null}
       {h && !h.exports.length && !h.imports.length ? <EmptyState heading={t("No rule pack has been exported or imported")} /> : h ? (

@@ -84,6 +84,7 @@ export function DormantSheet({ arg }: { arg: { systemId: string } }) {
   const of = (status: DormantCandidate["status"]) => sel.filter((r) => r.status === status).map((r) => r.id);
   return (
     <div className="mx-col">
+      <h2 className="mx-card-t">{t("Dormant records")}</h2>
       <p className="mx-muted">{t("Leaving a record out writes nothing to SAP.")}</p>
       <DataTable<DormantCandidate> label={t("Dormant records")} rows={rows} rowKey={(r) => r.id} height={360} selection="multi" selectedKeys={picked} onSelectedKeys={setPicked}
         bulkBar={(keys) => keys.length ? (

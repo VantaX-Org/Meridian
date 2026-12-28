@@ -8,6 +8,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { formatInt, formatPct } from "@/lib/format";
 import { t } from "@/lib/v2/i18n";
+import { describeField, describeTable } from "@/lib/v2/sap-fields";
 import { getShadowRecords, type Basis, type Shadow, type ShadowGroup } from "@/lib/api/v2/shadow-load";
 import { useQuery } from "@tanstack/react-query";
 import { useFixture } from "@/lib/api/v2/fixture";
@@ -35,8 +36,8 @@ function Records({ runId, group }: { runId: string; group: ShadowGroup }) {
       {q.data?.items.length ? (
         <DataTable label={t("Records predicted to fail")} rows={q.data.items} rowKey={(r) => `${r.target_table}|${r.record_key}`} columns={[
           { key: "k", label: t("Record"), render: (r) => <Link href={href(objectPath("_", group.module, `records/${encodeURIComponent(r.record_key)}`))}><code className="w4-mono">{r.record_key}</code></Link> },
-          { key: "t", label: t("Target table"), render: (r) => <FieldChip code={r.target_table} /> },
-          { key: "f", label: t("Field"), render: (r) => (r.target_field ? <FieldChip code={r.target_field} /> : "") },
+          { key: "t", label: t("Target table"), render: (r) => <FieldChip code={r.target_table} description={describeTable(r.target_table) ?? undefined} /> },
+          { key: "f", label: t("Field"), render: (r) => (r.target_field ? <FieldChip code={r.target_field} description={describeField(`${r.target_table}.${r.target_field}`) ?? undefined} /> : "") },
           { key: "o", label: t("Organisational unit"), render: (r) => (r.org_unit ? unitText(r.org_unit) : "") },
         ]} />
       ) : <EmptyState heading={t("No records to list")} body={t("The records of this cause are not stored for this run.")} />}
@@ -78,7 +79,7 @@ const reasonText = (r: string): string => (r === "table_not_read" ? t("Its table
 function NotEvaluated({ list }: { list: Shadow["not_evaluated"] }) {
   if (!list.length) return null;
   return (
-    <Card title={t("Not evaluated")} sub={t("{n} checks could not run", { n: list.length })}>
+    <Card title={t("Not evaluated")} sub={t("{n, plural, one {# check could not run} other {# checks could not run}}", { n: list.length })}>
       <details>
         <summary>{t("Show what could not be checked")}</summary>
         <ul className="lb-list">

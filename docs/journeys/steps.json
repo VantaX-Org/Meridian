@@ -703,5 +703,405 @@
         "expect": "Bulk action"
       }
     ]
+  },
+  {
+    "id": "steward-decisions-to-review",
+    "role": "data_steward",
+    "object": null,
+    "steps": [
+      {
+        "route": "/work",
+        "control": "Show the clean board",
+        "expect": "Fix records"
+      },
+      {
+        "route": "/work/queues?review=open",
+        "control": "Edited in SAP",
+        "expect": "Decisions to review"
+      }
+    ]
+  },
+  {
+    "id": "steward-records-to-judge",
+    "role": "data_steward",
+    "object": null,
+    "steps": [
+      {
+        "route": "/work",
+        "control": "Show the clean board",
+        "expect": "Fix records"
+      },
+      {
+        "route": "/work/queues?teach=all",
+        "control": "Fix it",
+        "expect": "Reviews that teach the rules"
+      }
+    ]
+  },
+  {
+    "id": "auditor-replay-run",
+    "role": "auditor",
+    "object": null,
+    "steps": [
+      {
+        "route": "/runs",
+        "control": "Extract",
+        "expect": "Runs"
+      },
+      {
+        "route": "/run/{run_id}",
+        "control": "More actions",
+        "expect": "Replays"
+      }
+    ]
+  },
+  {
+    "id": "auditor-stored-data",
+    "role": "auditor",
+    "object": null,
+    "steps": [
+      {
+        "route": "/runs?view=extract",
+        "control": null,
+        "expect": "Stored data"
+      }
+    ]
+  },
+  {
+    "id": "admin-precision-floor",
+    "role": "platform_admin",
+    "object": null,
+    "steps": [
+      {
+        "route": "/rules",
+        "control": "Precision",
+        "expect": "Library"
+      },
+      {
+        "route": "/rules?view=precision",
+        "control": "Agree a floor",
+        "expect": "Rule precision"
+      }
+    ]
+  },
+  {
+    "id": "lead-key-forecast",
+    "role": "programme_lead",
+    "object": null,
+    "steps": [
+      {
+        "route": "/load",
+        "control": "Key forecast",
+        "expect": "Everything in Load"
+      },
+      {
+        "route": "/load/keys",
+        "control": "Plant merge wave 1",
+        "expect": null
+      },
+      {
+        "route": "/load/keys/ks-1",
+        "control": "Collisions",
+        "expect": "Plant merge wave 1"
+      }
+    ]
+  },
+  {
+    "id": "steward-description-standards",
+    "role": "data_steward",
+    "object": null,
+    "steps": [
+      {
+        "route": "/mdm/glossary",
+        "control": "Description words",
+        "expect": null
+      },
+      {
+        "route": "/mdm/glossary?tab=standards",
+        "control": "Units",
+        "expect": null
+      }
+    ]
+  },
+  {
+    "id": "owner-merge-open-documents",
+    "role": "data_owner",
+    "object": null,
+    "steps": [
+      {
+        "route": "/approvals",
+        "control": "Approve",
+        "expect": "Merges waiting for approval"
+      }
+    ]
+  },
+  {
+    "id": "lead-field-usage",
+    "role": "programme_lead",
+    "object": null,
+    "steps": [
+      {
+        "route": "/mdm/lineage",
+        "control": "Field usage",
+        "expect": null
+      }
+    ]
+  },
+  {
+    "id": "lead-process-evidence",
+    "role": "programme_lead",
+    "object": null,
+    "steps": [
+      {
+        "route": "/mdm/processes",
+        "control": "Health",
+        "expect": null
+      }
+    ]
+  },
+  {
+    "id": "lead-dormant-records",
+    "role": "programme_lead",
+    "object": null,
+    "steps": [
+      {
+        "route": "/work",
+        "control": "More tools",
+        "expect": "Fix records"
+      }
+    ]
+  },
+  {
+    "id": "steward-behaviour-pairs",
+    "role": "data_steward",
+    "object": null,
+    "steps": [
+      {
+        "route": "/load/compare",
+        "control": "Material master",
+        "expect": null
+      },
+      {
+        "route": "/load/compare/pair-0001",
+        "control": "Config",
+        "expect": null
+      }
+    ]
+  },
+  {
+    "id": "lead-open-document-exposure",
+    "role": "programme_lead",
+    "object": null,
+    "steps": [
+      {
+        "route": "/insights",
+        "control": "See the cost model",
+        "expect": null
+      },
+      {
+        "route": "/insights/value",
+        "control": "Cost and owners",
+        "expect": null
+      },
+      {
+        "route": "/insights/money",
+        "control": "Proven cost",
+        "expect": "Cost and owners"
+      }
+    ]
+  },
+  {
+    "id": "lead-load-simulation",
+    "role": "programme_lead",
+    "object": null,
+    "steps": [
+      {
+        "route": "/load/runs",
+        "control": "mig-0002",
+        "expect": null
+      },
+      {
+        "route": "/load/runs/mig-0002",
+        "control": "Load simulation",
+        "expect": null
+      }
+    ]
+  },
+  {
+    "id": "lead-readiness-forecast",
+    "role": "programme_lead",
+    "object": null,
+    "steps": [
+      {
+        "route": "/load/waves",
+        "control": "Wave 2: master data",
+        "expect": "Migration waves"
+      },
+      {
+        "route": "/load/waves/w-2",
+        "control": "Organisational unit",
+        "expect": "Wave 2: master data"
+      }
+    ]
+  },
+  {
+    "id": "lead-stage-plan",
+    "role": "programme_lead",
+    "object": null,
+    "steps": [
+      {
+        "route": "/load",
+        "control": "Review the load order",
+        "expect": null
+      },
+      {
+        "route": "/load/plan",
+        "control": null,
+        "expect": "Stage plan"
+      }
+    ]
+  },
+  {
+    "id": "lead-cutover-runbook",
+    "role": "programme_lead",
+    "object": null,
+    "steps": [
+      {
+        "route": "/load",
+        "control": "Approve the move",
+        "expect": null
+      },
+      {
+        "route": "/load/go-live",
+        "control": "Cutover runbook",
+        "expect": null
+      }
+    ]
+  },
+  {
+    "id": "lead-evidence-pack",
+    "role": "programme_lead",
+    "object": null,
+    "steps": [
+      {
+        "route": "/load/runs/mig-0002",
+        "control": "Load files",
+        "expect": null
+      }
+    ]
+  },
+  {
+    "id": "admin-signing-key",
+    "role": "platform_admin",
+    "object": null,
+    "steps": [
+      {
+        "route": "/admin",
+        "control": "Sign-in and SCIM",
+        "expect": null
+      },
+      {
+        "route": "/admin/signin",
+        "control": "Rotate",
+        "expect": "Signing key"
+      }
+    ]
+  },
+  {
+    "id": "steward-sample-review",
+    "role": "data_steward",
+    "object": null,
+    "steps": [
+      {
+        "route": "/rules",
+        "control": "Learned",
+        "expect": "Library"
+      },
+      {
+        "route": "/rules?view=learned",
+        "control": "Review a sample",
+        "expect": null
+      }
+    ]
+  },
+  {
+    "id": "steward-rule-intent-check",
+    "role": "data_steward",
+    "object": null,
+    "steps": [
+      {
+        "route": "/rules",
+        "control": "Write a rule",
+        "expect": null
+      },
+      {
+        "route": "/rules/dry-run",
+        "control": "Draft the rule",
+        "expect": "What should the rule check?"
+      }
+    ]
+  },
+  {
+    "id": "steward-attributes-in-text",
+    "role": "data_steward",
+    "object": "material_master",
+    "steps": [
+      {
+        "route": "/o/{system}/{object}",
+        "control": "Fixes",
+        "expect": null
+      },
+      {
+        "route": "/o/{system}/{object}/fixes",
+        "control": "Review",
+        "expect": "Attributes found in text"
+      }
+    ]
+  },
+  {
+    "id": "steward-contract-records",
+    "role": "data_steward",
+    "object": null,
+    "steps": [
+      {
+        "route": "/people",
+        "control": "Contracts",
+        "expect": null
+      },
+      {
+        "route": "/people/contracts",
+        "control": null,
+        "expect": "Material master to S/4HANA"
+      }
+    ]
+  },
+  {
+    "id": "admin-rule-packs",
+    "role": "platform_admin",
+    "object": null,
+    "steps": [
+      {
+        "route": "/admin",
+        "control": "Settings",
+        "expect": null
+      },
+      {
+        "route": "/admin/settings",
+        "control": "Export and sign",
+        "expect": "Regions and countries"
+      }
+    ]
+  },
+  {
+    "id": "admin-report-rebuild",
+    "role": "platform_admin",
+    "object": null,
+    "steps": [
+      {
+        "route": "/reports",
+        "control": "Rebuild and check",
+        "expect": null
+      }
+    ]
   }
 ]

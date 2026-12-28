@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { activateDefinition, decideTask, dryRun, getFacts, getWorkflowInstance, listDefinitions, listTasks, type TaskRow, type WorkflowDefinition } from "@/lib/api/v2/requests";
 import { t } from "@/lib/v2/i18n";
-import { Badge, Button, Card, Code, DataTable, DetailPanel, Field, Input, Sheet, Split, Tabs, useToast } from "@/ui/kit";
+import { Badge, Button, Card, Code, DataTable, DetailPanel, Field, Input, Sheet, Split, TabPanel, Tabs, useToast } from "@/ui/kit";
 import { Async, Empty, Head, num, useRead, useScreenScope, when } from "../mdm/catalogue/shared";
 import { objectText } from "./RequestsScreen";
 import { statusBadge } from "@/lib/v2/status-vocab";
@@ -110,6 +110,7 @@ export function WorkflowsScreen() {
         {edit ? <WorkflowEditor key={edit + (cur?.id ?? "")} id={edit === "version" ? cur?.id : undefined} onDone={() => setEdit("")} /> : null}
       </Sheet>
       <Tabs idBase="wf" label={t("Workflow lists")} value={tab} onChange={setTab} items={[{ id: "definitions", label: t("Definitions") }, { id: "tasks", label: t("My tasks") }, { id: "instances", label: t("Instances") }]} />
+      <TabPanel idBase="wf" value={tab} className="mx-col">
       {tab === "definitions" ? (
         <Split leftLabel={t("Definitions")} rightLabel={t("Workflow detail")}
           left={
@@ -144,6 +145,7 @@ export function WorkflowsScreen() {
         </Async>
       ) : null}
       {tab === "instances" ? <InstanceLookup /> : null}
+      </TabPanel>
     </>
   );
 }

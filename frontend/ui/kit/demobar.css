@@ -2,6 +2,8 @@
 .mx-root .mx-demobar { display: flex; align-items: baseline; gap: var(--mx-s3); flex-wrap: wrap; padding: var(--mx-s1) var(--mx-s4); background: var(--mx-surface-2); color: var(--mx-warn-ink); border-bottom: 1px solid var(--mx-border); font-size: var(--mx-fs-small); }
 .mx-root .mx-demobar strong { font-weight: var(--mx-w-heading); }
 .mx-root .mx-demobar-short { display: none; }
+/* Beside the rail (kit.css, 901 and wider) the bar starts where the page does. Kept here, after the base rule, so it wins whatever order the two files load in. */
+@media (min-width: 901px) { .mx-root .mx-demobar { padding-inline-start: calc(var(--mx-rail-w) + var(--mx-s4)); } }
 @media (max-width: 760px) {
   .mx-root .mx-demobar { flex-wrap: nowrap; }
   .mx-root .mx-demobar-long { display: none; }

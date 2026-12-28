@@ -21267,4 +21267,9 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "Judged field changed": "Beurteiltes Feld geändert",
   "The field this decision judged was changed.": "Das Feld, das diese Entscheidung beurteilt hat, wurde geändert.",
   "The judged field was not changed.": "Das beurteilte Feld wurde nicht geändert.",
+  "Fill in the fields above first.": "Füllen Sie zuerst die Felder oben aus.",
+  "No object has its own clean mode": "Kein Objekt hat einen eigenen Bereinigungsmodus",
+  "Every object follows the default mode.": "Jedes Objekt folgt dem Standardmodus.",
+  "{n, plural, one {# check could not run} other {# checks could not run}}": "{n, plural, one {# Prüfung konnte nicht laufen} other {# Prüfungen konnten nicht laufen}}",
+  "{n, plural, one {# rule waits for your sample review} other {# rules wait for your sample review}}": "{n, plural, one {# Regel wartet auf Ihre Stichprobenprüfung} other {# Regeln warten auf Ihre Stichprobenprüfung}}",
 };

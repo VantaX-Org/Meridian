@@ -141,12 +141,12 @@ export function Remediation() {
           <Button href={withFixture("/approvals?view=stewardship", fx)} title={t("Open stewardship to route the held fixes")}>{t("Send {n} to stewards", { n: whole(stewardN) })}</Button>
         </>} />
 
-      <div className="mx-tiles">
+      <dl className="mx-tiles">
         <StatTile label={t("Safe to accept")} value={whole(safeN)} />
         <StatTile label={t("Needs a steward")} value={whole(stewardN)} />
         <StatTile label={t("Blocked by SAP checks")} value={whole(blockedN)} />
         <StatTile label={t("Confident")} value={whole(confident)} />
-      </div>
+      </dl>
       {items.length ? <BarList label={t("Where the waiting proposals go")} items={[
         { id: "safe", label: t("Safe"), value: safeN, display: whole(safeN) },
         { id: "steward", label: t("Steward"), value: stewardN, display: whole(stewardN) },
@@ -238,7 +238,7 @@ export function Remediation() {
             {rescored ? (
               <Card title={t("Re-score of {name}", { name: rescored.name })} sub={t("Provisional until next extract")}
                 action={<Button variant="ghost" title={t("Close the re-score")} onClick={() => setRescored(null)}>{t("Close")}</Button>}>
-                <div className="mx-tiles" data-testid="rescore">
+                <dl className="mx-tiles" data-testid="rescore">
                   {rescored.r.modules.map((m) => m.unscored ? (
                     <StatTile key={m.module} label={moduleText(m.module)} value={t("Not scored yet")} />
                   ) : (
@@ -246,7 +246,7 @@ export function Remediation() {
                       delta={m.delta?.score == null ? null : deltaOf(m.delta.score, t("{d} points from {b}", { d: m.delta.score.toFixed(1), b: m.before == null ? t("Blank") : m.before.toFixed(1) }))}
                       note={t("{r} resolved, {s} still failing, {n} rules run", { r: whole(m.resolved), s: whole(m.still_failing ?? 0), n: whole(m.rules_run.length) })} />
                   ))}
-                </div>
+                </dl>
               </Card>
             ) : null}
             {diff ? (

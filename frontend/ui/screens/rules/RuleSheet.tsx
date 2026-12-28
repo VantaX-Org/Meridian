@@ -89,6 +89,7 @@ export function PolicySheet() {
   const err = (k: keyof typeof bad, text: string) => (bad[k] ? text : undefined);
   return (
     <div className="mx-rules-form">
+      <h2 className="mx-card-t">{t("Precision floor")}</h2>
       <p>{t("A rule whose findings stay below this floor, with enough decisions behind it, is proposed as advisory. The floor suggested here is a starting point. It applies only when you save.")}</p>
       <Field label={t("Precision floor (%)")} error={err("floor", t("Between 50 and {max}.", { max: Math.round(p.target * 100) }))}><Input type="number" value={form.floor} onChange={(e) => set("floor", e.target.value)} /></Field>
       <Field label={t("Decisions needed before a rule is rated")} error={err("min", t("Between 10 and 1000."))}><Input type="number" value={form.min} onChange={(e) => set("min", e.target.value)} /></Field>

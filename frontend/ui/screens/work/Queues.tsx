@@ -115,7 +115,7 @@ export function Queues() {
       <DGrid>
         <Card title={t("Clean mode by object")} sub={t("Auto applies the fixes its rules are sure about")}>
           <Gate q={modes} label={t("Loading modes")}>
-            {(m) => (
+            {(m) => m.modes.length === 0 ? <EmptyState heading={t("No object has its own clean mode")} body={t("Every object follows the default mode.")} /> : (
               <DataTable<{ module: string }>
                 label={t("Cleaning mode by object")}
                 rows={[...new Set(m.modes.map((r) => r.module))].map((module) => ({ module }))}
@@ -161,7 +161,7 @@ export function Queues() {
           <Button variant="primary" disabled={withValue === 0 || accept.isPending || !can("approve")} title={can("approve") ? t("Accept every suggested value held for you. A batch you made yourself is skipped.") : roleReason("approve")} onClick={() => accept.mutate(undefined)}>{t("Accept {n} suggested values", { n: whole(withValue) })}</Button>
           <ExportMenu label={t("Export to Excel")} disabled={!mine.data?.items.length} tip={mine.data?.items.length ? undefined : t("Your queue is empty, so there is nothing to export.")} formats={[{ id: "xlsx", label: t("Excel workbook") }, { id: "csv", label: t("CSV file") }]} onExport={async (f) => { if (f === "xlsx") { await exportQueueXlsx("mine"); return; } const url = URL.createObjectURL(new Blob([csv(mine.data?.items ?? [])], { type: "text/csv" })); const a = document.createElement("a"); a.href = url; a.download = "steward-queue.csv"; a.click(); URL.revokeObjectURL(url); }} />
         </span>}>
-        {gateOpen > 0 ? <p role="status">{t("{n} rules wait for your sample review", { n: gateOpen })} <Button variant="ghost" href={withFixture("/rules?view=learned", fx)}>{t("Open the rules")}</Button></p> : null}
+        {gateOpen > 0 ? <p role="status">{t("{n, plural, one {# rule waits for your sample review} other {# rules wait for your sample review}}", { n: gateOpen })} <Button variant="ghost" href={withFixture("/rules?view=learned", fx)}>{t("Open the rules")}</Button></p> : null}
         <Gate q={mine} label={t("Loading the queue")}>
           {(d) => d.items.length === 0 ? <EmptyState heading={t("Nothing held")} body={t("No fixes wait in this view.")} /> : (
             <DataTable<QueueItem>

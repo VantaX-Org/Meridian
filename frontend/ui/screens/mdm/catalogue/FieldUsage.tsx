@@ -15,6 +15,7 @@ import { roleReason, useCan } from "@/lib/permissions";
 import { whole } from "@/lib/v2/format";
 import { useV2Href } from "@/lib/v2/hooks";
 import { t } from "@/lib/v2/i18n";
+import { describeField } from "@/lib/v2/sap-fields";
 import { Badge, Button, Chip, Confirm, DataTable, EmptyState, ErrorState, Field, FieldChip, Input, Skeleton, useToast } from "@/ui/kit";
 import { EvidenceLine } from "./EvidenceLine";
 import { FieldActions } from "./FieldActions";
@@ -84,7 +85,7 @@ export function FieldUsage({ systemId, module }: { systemId: string; module?: st
             </div>
           ) }}
           columns={[
-            { key: "f", label: t("Field"), sort: key, render: (u) => <FieldChip code={key(u)} /> },
+            { key: "f", label: t("Field"), sort: key, render: (u) => <FieldChip code={key(u)} description={describeField(key(u)) ?? undefined} /> },
             { key: "s", label: t("State"), sort: (u) => u.state, render: (u) => <span>{STATE[u.state]()} {u.excluded ? <Badge tone="neutral">{t("Excluded")}</Badge> : u.exclusion?.status === PENDING ? <Badge tone="watch">{t("Proposed")}</Badge> : null}</span> },
             { key: "w", label: t("Written by (steps)"), align: "end", sort: (u) => u.write_steps, render: (u) => whole(u.write_steps) },
             { key: "r", label: t("Read by (steps)"), align: "end", sort: (u) => u.read_steps, render: (u) => whole(u.read_steps) },

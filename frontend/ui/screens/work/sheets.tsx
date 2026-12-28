@@ -17,6 +17,7 @@ import { OpenDocuments } from "./OpenDocuments";
 import { DecisionReviewSheet } from "./DecisionReviewSheet";
 import type { Review } from "@/lib/api/v2/ledger";
 import { day, useDo } from "./shared";
+import { useRuleText } from "@/lib/v2/sys-queries";
 
 type RecArg = { module: string; recordKey: string; version?: string };
 
@@ -33,6 +34,7 @@ export function RecordSheet({ arg }: { arg: unknown }) {
 
 function Decisions({ module, recordKey }: RecArg) {
   const rec = useRecordLinks(module, recordKey, null);
+  const ruleText = useRuleText();
   if (rec.isLoading) return <Skeleton lines={4} label={t("Loading the decisions")} />;
   const rows = rec.data?.history ?? [];
   if (!rows.length) return <EmptyState heading={t("No decisions yet")} body={t("A decision appears here once a person accepts, edits or rejects a fix.")} />;
@@ -40,7 +42,7 @@ function Decisions({ module, recordKey }: RecArg) {
     <DataTable label={t("Decisions")} rows={rows} rowKey={(h) => `${h.check_id}-${h.at}-${h.action}`} height={360}
       columns={[
         { key: "a", label: t("When"), render: (h) => day(h.at), sort: (h) => h.at ?? "" },
-        { key: "c", label: t("Rule"), render: (h) => <FieldChip code={h.check_id} /> },
+        { key: "c", label: t("Rule"), render: (h) => <FieldChip code={h.check_id} description={ruleText(h.check_id)} /> },
         { key: "x", label: t("Action"), render: (h) => h.action },
         { key: "f", label: t("From"), render: (h) => h.from_value ?? "" },
         { key: "t", label: t("To"), render: (h) => h.to_value ?? "" },

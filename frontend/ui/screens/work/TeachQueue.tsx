@@ -14,6 +14,7 @@ import { roleReason, useCan } from "@/lib/permissions";
 import { useUrlParam } from "@/lib/v2/hooks";
 import { t, useInterfaceLang } from "@/lib/v2/i18n";
 import { labelText } from "@/lib/v2/labels";
+import { describeField } from "@/lib/v2/sap-fields";
 import { Button, Card, Chip, Confirm, DataTable, EmptyState, ErrorState, Field, FieldChip, Input, Skeleton, useSheet, useToast } from "@/ui/kit";
 import { refreshV2, useQ } from "../people/common";
 
@@ -82,7 +83,7 @@ export function TeachQueue() {
           { key: "obj", label: t("Object"), sort: (r) => r.module, render: (r) => labelText(r.module) },
           { key: "rec", label: t("Record"), sort: (r) => r.record_key, render: (r) => <code className="mx-code">{r.record_key}</code> },
           { key: "why", label: t("Why it was chosen"), sort: (r) => r.reason, render: why },
-          { key: "val", label: t("Judged values"), render: (r) => Object.entries(r.field_values ?? {}).map(([f, v]) => `${f}: ${v ?? t("Blank")}`).join(", ") },
+          { key: "val", label: t("Judged values"), render: (r) => <span className="mx-fieldchips">{Object.entries(r.field_values ?? {}).map(([f, v]) => <span key={f}><FieldChip code={f} description={describeField(f) ?? undefined} /> {v ?? t("Blank")}</span>)}</span> },
           { key: "fix", label: "", render: (r) => <Button variant="ghost" title={t("Open the record to fix it")} onClick={() => sheet.open("record", { module: r.module, recordKey: r.record_key })}>{t("Fix it")}</Button> },
         ]} />
     );

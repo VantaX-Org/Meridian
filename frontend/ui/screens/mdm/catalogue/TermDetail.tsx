@@ -7,10 +7,12 @@ import { t } from "@/lib/v2/i18n";
 import { Button, Code, DataTable, Field, Input, useToast } from "@/ui/kit";
 import { Async, Empty, num, useRead, when } from "./shared";
 import { roleReason, useCan } from "@/lib/permissions";
+import { useRuleText } from "@/lib/v2/sys-queries";
 
 /** One glossary term: wording, editing, AI draft, review and the rules that cite it. Used in the glossary pane and in the term sheet. */
 export function TermDetail({ id }: { id: string }) {
   const can = useCan();
+  const ruleText = useRuleText();
   const toast = useToast();
   const qc = useQueryClient();
   const q = useRead(["term", id], () => getGlossaryTermDetail(id));
@@ -35,8 +37,8 @@ export function TermDetail({ id }: { id: string }) {
           {d.linked_rules.length ? (
             <DataTable label={t("Rules that cite this term")} rows={d.linked_rules} rowKey={(r) => r.rule_id} height={200}
               columns={[
-                { key: "r", label: t("Rule"), render: (r) => <Code code={r.rule_id} /> },
-                { key: "p", label: t("Pass rate"), align: "end", render: (r) => (r.pass_rate === null ? t("n/a") : `${num(Math.round(r.pass_rate * 100))}%`) },
+                { key: "r", label: t("Rule"), render: (r) => <Code code={r.rule_id} description={ruleText(r.rule_id)} /> },
+                { key: "p", label: t("Pass rate"), align: "end", render: (r) => (r.pass_rate === null ? t("n/a") : `${num(Math.round(r.pass_rate))}%`) },
               ]} />
           ) : <Empty heading={t("No rules cite this term")} />}
         </div>
