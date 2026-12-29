@@ -73,7 +73,7 @@ function PurgeTenant() {
   return (
     <Card title={t("Delete all tenant data")} sub={t("Removes every run, finding, report and setting for this tenant. It cannot be undone.")}>
       {req ? (
-        <p role="status">{t("Purge token {token} is issued. It can run after {when}, and only with this token.", { token: req.token, when: when(req.executes_after) })}</p>
+        <p role="status">{t("Purge token {token} is issued. It can run after {when}, only with this token, and only by a different administrator.", { token: req.token, when: when(req.executes_after) })}</p>
       ) : (
         <Row>
           <Field label={t("Type the tenant name to continue")} hint={name ? t("Type {name} exactly.", { name }) : undefined}>
@@ -83,7 +83,7 @@ function PurgeTenant() {
         </Row>
       )}
       <Confirm open={asking} danger title={t("Request a purge of all tenant data?")} confirmLabel={t("Request purge")} cancelLabel={t("Cancel")} onConfirm={() => void send()} onCancel={() => setAsking(false)}>
-        <p>{t("{name} gets a purge token. After the waiting period an administrator can use it to delete every record this tenant holds.", { name })}</p>
+        <p>{t("{name} gets a purge token. After the waiting period a different administrator must use it to delete every record this tenant holds: the person who requests the purge cannot also run it.", { name })}</p>
       </Confirm>
     </Card>
   );

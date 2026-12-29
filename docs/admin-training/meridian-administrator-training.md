@@ -783,6 +783,12 @@ master, set a delegation for one approver for next week, and find both changes i
    and the events it should receive. Meridian posts a signed JSON event (ids, names and numbers, never SAP values);
    a failed post is retried after 1, 2, 4 and 8 minutes and marked failed after 5 attempts.
 5. Set `MERIDIAN_APP_URL` in `.env` so links in digests, webhooks and invitations open your deployment.
+6. Webhook, alert-channel, Teams and OpenLineage URLs must be `https://` and must reach a public address. Meridian
+   refuses, when you save and again at every send, a URL whose host is or resolves to a private, loopback,
+   link-local (including the cloud metadata address), multicast or reserved address, and it never follows a
+   redirect. To deliver to a receiver inside your network, name its host in `MERIDIAN_OUTBOUND_ALLOWED_HOSTS`
+   (comma separated) in `.env`; `MERIDIAN_OUTBOUND_ALLOW_HTTP=1` also allows `http://`. Both are off by default.
+   A blocked address fails the delivery at once; a host with no DNS answer is retried.
 
 ![Administration, Webhooks: signed events and the delivery log.](img/webhooks.png)
 
@@ -864,6 +870,23 @@ touching the real one: run it monthly.
   needs no setup. Between full runs it also compares the rows each sync extracted with the earlier syncs.
 
 ![Learned monitors: breaks found against each object's own earlier runs.](img/monitors.png)
+
+### Secrets, keys and the database role
+
+- **`MERIDIAN_DATA_KEY`** seals the secrets Meridian stores in its database (the tenant's LLM API key and the SSO
+  client secret). Set it once to a long random value (`openssl rand -hex 32`) and keep it with your backups. At the
+  next start the API re-seals every stored secret with it, so rotating a tenant's sign-in secret (`jwt_secret`)
+  can no longer make them unreadable. Without it Meridian keeps working on the older key derived from `jwt_secret`
+  and logs a warning. Never remove it once set: the secrets it sealed cannot be read without it. To change it, put
+  the new value in `MERIDIAN_DATA_KEY` and the old one in `MERIDIAN_DATA_KEY_PREVIOUS`, restart (the API re-seals),
+  then remove the previous value. Rolling back below v0.0.858 after the API has re-sealed with `MERIDIAN_DATA_KEY` breaks SSO sign-in and the tenant LLM key: older releases read only the jwt_secret-derived key. After such a rollback, re-enter the SSO client secret and the LLM API key, or set `MERIDIAN_DATA_KEY` only once a rollback is no longer needed.
+- **The database role.** The API, the workers and beat must connect as `meridian_app` (both `DATABASE_URL` and
+  `DATABASE_URL_SYNC`), which row-level security applies to. If either URL connects as a superuser or a role with
+  BYPASSRLS, tenants are not isolated, so they refuse to start and log why. `MERIDIAN_ALLOW_RLS_BYPASS_ROLE=1`
+  starts them anyway for an emergency; it logs an error at every start, so remove it as soon as the connection
+  string is fixed.
+- **`/health`** is readable signed out and answers only `status` and `version`. The full report (each component,
+  the licence and the email backend) is `GET /api/v1/system/health`, for administrators with the system permission.
 
 ### Support and safety
 
@@ -956,6 +979,13 @@ it, select **Release**, type the reason for releasing (also required) and confir
 placed the hold must release it; Meridian refuses the same user with a message. A released hold stays in the list
 with who released it, when and why. Placing and releasing are audit entries (`legal_hold.place`,
 `legal_hold.release`). Both need the settings permission, which only administrators hold.
+
+**Deleting all tenant data** (Admin, Data retention, Delete all tenant data) takes two administrators. The first
+types the tenant name and requests the purge; Meridian issues a token that can run no sooner than 24 hours later and
+records who requested it. A **different** administrator must run it with that token (`POST /api/v1/admin/purge-tenant`
+with the token); the requester is refused with "A different administrator must run the purge", and the token stays
+valid for the second person. A token issued before this release does not record its requester and is refused: request
+a new one. A legal hold still stops the purge.
 
 ### Checks
 

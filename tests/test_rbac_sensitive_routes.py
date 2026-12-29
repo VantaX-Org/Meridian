@@ -271,6 +271,7 @@ def test_purge_token_from_one_tenant_is_unknown_to_another(monkeypatch):
 
     redis = _Redis()
     monkeypatch.setattr(retention, "get_redis", lambda: redis)
+    monkeypatch.setattr(retention, "_tenant_hold", lambda tid: None)  # no legal hold, no DB
     tenant = [TENANT_A]
     client = _app(monkeypatch, tenant)
     admin = {"X-User-Role": "admin"}

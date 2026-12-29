@@ -193,8 +193,8 @@ def _resolve_user(conn: Any, cfg: dict[str, Any], ident: dict[str, Any]) -> tupl
             log.warning("OIDC sign-in refused: the email matches existing user %s but the identity provider did "
                         "not assert email_verified; no link created", row[0])
             raise _Refused("email_unverified")
-        conn.execute(text("UPDATE users SET external_subject = :s WHERE id = :u AND external_subject IS NULL"),
-                     {"s": sub, "u": str(row[0])})
+        conn.execute(text("UPDATE users SET external_subject = :s WHERE id = :u AND tenant_id = :t "
+                          "AND external_subject IS NULL"), {"s": sub, "u": str(row[0]), "t": tid})
         return row[:6], False
 
     if _seats_full(conn, tid):
@@ -205,7 +205,8 @@ def _resolve_user(conn: Any, cfg: dict[str, Any], ident: dict[str, Any]) -> tupl
         text("INSERT INTO users (id, tenant_id, email, name, role, is_active, external_subject) "
              "VALUES (:i, :t, :e, :n, :r, true, :s)"),
         {"i": new_id, "t": tid, "e": email, "n": ident["name"][:200], "r": cfg.get("default_role") or DEFAULT_ROLE, "s": sub})
-    created = conn.execute(text(f"SELECT {cols} FROM users WHERE id = :i"), {"i": new_id}).fetchone()
+    created = conn.execute(text(f"SELECT {cols} FROM users WHERE id = :i AND tenant_id = :t"),
+                           {"i": new_id, "t": tid}).fetchone()
     return created, True
 
 

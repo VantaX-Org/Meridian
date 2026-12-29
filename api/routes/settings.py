@@ -234,6 +234,12 @@ async def save_notifications(
     db: AsyncSession = Depends(get_db),
     tenant: TenantDep = Depends(get_tenant),
 ):
+    if config.teams_webhook.strip():
+        from api.services.outbound_url import UnsafeUrl, check
+        try:
+            config.teams_webhook = check(config.teams_webhook, strict=False)
+        except UnsafeUrl as e:
+            raise HTTPException(status_code=400, detail=f"teams_webhook: {e}") from None
     await db.execute(text(f"SET app.tenant_id = \'{str(tenant.id)}\'"))
     await db.execute(
         text("""

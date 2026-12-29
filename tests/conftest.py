@@ -60,3 +60,12 @@ def _session_revocation_off(request: pytest.FixtureRequest, monkeypatch: pytest.
         return  # engine-only environments (the 400k perf bench installs no web stack) have
         # no auth middleware and run no route tests — there is nothing here to neutralise.
     monkeypatch.setattr("api.middleware.local_auth._current_token_version", lambda _uid, _tid: 0)
+
+
+@pytest.fixture(autouse=True)
+def _outbound_dns_offline(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Webhook/alert URL checks (api/services/outbound_url.py) resolve the host; tests run offline, so every name
+    resolves to a public address. tests/test_outbound_url.py sets its own resolver."""
+    from api.services import outbound_url
+
+    monkeypatch.setattr(outbound_url, "_resolve", lambda host, port: ["8.8.8.8"])

@@ -84,11 +84,17 @@ class _Redis:
     def delete(self, key):
         self.store.pop(key, None)
 
+    def getdel(self, key):
+        self.getdels = getattr(self, "getdels", 0) + 1
+        return self.store.pop(key, None)
+
 
 def _client(monkeypatch, db: _DB | None = None, role="admin") -> tuple[TestClient, _DB]:
     db = db or _DB()
     monkeypatch.setenv("MERIDIAN_DEV_ROLE_HEADER", "1")
     monkeypatch.setattr(routes, "_now", lambda: NOW)
+    # the purge route's rate limiter would count across tests against CI's real Redis
+    monkeypatch.setattr("api.services.rate_limiter.get_redis", lambda: None)
     app = FastAPI()
     app.include_router(router)
 
@@ -467,6 +473,8 @@ def test_tenant_purge_token_flow(monkeypatch):
         "storage_errors": [], "purge_log_id": "log-9", "purged_at": NOW + timedelta(hours=25)})
     monkeypatch.setattr(routes, "_certificate_pdf", lambda name, tid, outcome, actor: b"%PDF-cert")
     c, _ = _client(monkeypatch)
+    who = ["requester"]
+    monkeypatch.setattr(routes, "_actor", lambda request: routes.Actor(user_id=who[0], email=f"{who[0]}@example.com"))
 
     # step one: a token, usable 24 h later
     r = c.post("/api/v1/admin/purge-tenant", json={})
@@ -474,6 +482,14 @@ def test_tenant_purge_token_flow(monkeypatch):
     token, after = r.json()["token"], datetime.fromisoformat(r.json()["executes_after"])
     assert after == NOW + timedelta(hours=24)
     assert list(redis.store) == [f"meridian:purge-tenant:{TENANT}:{token}"]
+
+    # four eyes: the requester cannot run it, even after the delay, and the token survives the refusal
+    monkeypatch.setattr(routes, "_now", lambda: NOW + timedelta(hours=24, minutes=1))
+    r = c.post("/api/v1/admin/purge-tenant", json={"token": token})
+    assert r.status_code == 403 and "different administrator" in r.json()["detail"]
+    assert purged == [] and len(redis.store) == 1
+    monkeypatch.setattr(routes, "_now", lambda: NOW)
+    who[0] = "second-admin"
 
     # too early
     r = c.post("/api/v1/admin/purge-tenant", json={"token": token})
@@ -490,6 +506,55 @@ def test_tenant_purge_token_flow(monkeypatch):
     assert r.headers["content-type"] == "application/pdf" and r.content == b"%PDF-cert"
     assert r.headers["x-purge-log-id"] == "log-9"
     assert purged == [str(TENANT)]
-    # the token is single-use
-    assert redis.store == {}
+    # the token is single-use, claimed with GETDEL
+    assert redis.store == {} and redis.getdels == 1
     assert c.post("/api/v1/admin/purge-tenant", json={"token": token}).status_code == 404
+
+
+def test_tenant_purge_token_without_a_requester_is_refused(monkeypatch):
+    """A token issued before the four-eyes rule holds only the time: nobody can be confirmed as a second person."""
+    redis = _Redis()
+    monkeypatch.setattr(routes, "get_redis", lambda: redis)
+    monkeypatch.setattr(routes, "_tenant_hold", lambda tid: None)
+    monkeypatch.setattr(routes, "_actor", lambda request: routes.Actor(user_id="second-admin"))
+    redis.store[f"meridian:purge-tenant:{TENANT}:old"] = (NOW - timedelta(hours=1)).isoformat()
+    c, _ = _client(monkeypatch)
+    r = c.post("/api/v1/admin/purge-tenant", json={"token": "old"})
+    assert r.status_code == 403 and "Request a new token" in r.json()["detail"]
+
+
+def _ready_token(monkeypatch, redis) -> tuple[TestClient, str]:
+    monkeypatch.setattr(routes, "get_redis", lambda: redis)
+    monkeypatch.setattr(routes, "_tenant_hold", lambda tid: None)
+    monkeypatch.setattr(routes, "_certificate_pdf", lambda *a: b"%PDF")
+    c, _ = _client(monkeypatch)
+    monkeypatch.setattr(routes, "_actor", lambda request: routes.Actor(user_id="requester"))
+    token = c.post("/api/v1/admin/purge-tenant", json={}).json()["token"]
+    monkeypatch.setattr(routes, "_actor", lambda request: routes.Actor(user_id="second-admin"))
+    monkeypatch.setattr(routes, "_now", lambda: NOW + timedelta(hours=25))
+    return c, token
+
+
+def test_tenant_purge_token_claimed_by_a_concurrent_call_is_404(monkeypatch):
+    """Two step-two calls pass the checks together; GETDEL hands the token to one, the other purges nothing."""
+    class Raced(_Redis):
+        def getdel(self, key):
+            return None  # the other request claimed it first
+
+    purged: list = []
+    monkeypatch.setattr(routes, "_purge_tenant", lambda tid, actor: purged.append(tid))
+    c, token = _ready_token(monkeypatch, Raced())
+    assert c.post("/api/v1/admin/purge-tenant", json={"token": token}).status_code == 404 and purged == []
+
+
+def test_tenant_purge_falls_back_without_getdel(monkeypatch):
+    class Old(_Redis):
+        getdel = None  # a Redis client without GETDEL
+
+    redis = Old()
+    monkeypatch.setattr(routes, "_purge_tenant", lambda tid, actor: {
+        "rows_by_table": {}, "bytes_freed": 0, "versions": 0, "storage_errors": [], "purge_log_id": "l",
+        "purged_at": NOW})
+    c, token = _ready_token(monkeypatch, redis)
+    assert c.post("/api/v1/admin/purge-tenant", json={"token": token}).status_code == 200
+    assert redis.store == {}

@@ -94,7 +94,7 @@ def test_deliver_signs_webhook(monkeypatch):
     class Resp:
         ok, status_code = True, 200
 
-    def fake_post(url, data, headers, timeout):
+    def fake_post(url, data, headers, timeout, allow_redirects=True):
         sent.update(data=data, headers=headers)
         return Resp()
 

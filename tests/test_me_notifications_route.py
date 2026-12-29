@@ -257,5 +257,8 @@ def test_health_reports_the_email_backend(monkeypatch):
     monkeypatch.setattr(health, "get_cached_licence", lambda: {})
     api = FastAPI()
     api.include_router(health.router)
-    body = TestClient(api).get("/health").json()
+    api.dependency_overrides[health.require_manage_system] = lambda: None
+    c = TestClient(api)
+    assert "email_backend" not in c.get("/health").json()  # unauthenticated: status and version only
+    body = c.get("/api/v1/system/health").json()
     assert "email_backend" in body and body["email_backend"] is None

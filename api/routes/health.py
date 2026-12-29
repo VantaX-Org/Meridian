@@ -3,10 +3,11 @@ import logging
 from datetime import datetime, timezone
 from typing import Any
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Depends
 from fastapi.responses import JSONResponse
 
 from api.middleware.licence import get_cached_licence
+from api.services.rbac import require_permission
 from api.services.user_notifications import email_backend_name
 from api.services.version import APP_VERSION
 
@@ -80,18 +81,10 @@ async def live() -> dict:
     return {"status": "ok", "version": APP_VERSION}
 
 
-@router.get("/health")
-async def health() -> Any:
-    """Readiness: 200 with ``status: ok`` only when Postgres and Redis answer; otherwise 503 with
-    ``status: degraded`` and the per-component status. The update canary (scripts/update.sh) and the
-    container healthcheck rely on this, so a release that cannot reach its database fails them.
-    ``degraded`` lists every component that is not up, workers included, even when the API is ready."""
+async def _report() -> tuple[bool, dict[str, Any]]:
     components = await readiness()
     ready = all(components[k]["status"] == "up" for k in GATING)
-    # LLM provider/model and connectivity are deliberately omitted: /health is unauthenticated,
-    # so the deployment must not be identifiable as running a particular LLM by an anonymous scan.
-    # Authenticated connectivity lives at /health/llm (bool + reason, no provider name).
-    body = {
+    return ready, {
         "status": "ok" if ready else "degraded",
         "components": components,
         "degraded": [k for k, c in components.items() if c["status"] in ("down", "degraded")],
@@ -101,7 +94,33 @@ async def health() -> Any:
         "email_backend": email_backend_name(),
         "timestamp": datetime.now(timezone.utc).isoformat(),
     }
+
+
+@router.get("/health")
+async def health() -> Any:
+    """Readiness: 200 with ``status: ok`` only when Postgres and Redis answer; otherwise 503 with
+    ``status: degraded``. The update canary (scripts/update.sh greps "status":"ok" and reads "version") and the
+    container healthcheck rely on this, so a release that cannot reach its database fails them.
+
+    Unauthenticated, so it answers status and version only: no licence, components, email backend or LLM
+    provider for an anonymous scan to fingerprint. The full report is GET /api/v1/system/health (manage_system)."""
+    ready, report = await _report()
+    body = {"status": report["status"], "version": APP_VERSION}
+    if not ready:
+        logger.warning(f"/health degraded: {report['degraded']}")
     return body if ready else JSONResponse(status_code=503, content=body)
+
+
+# Module-level so a test can override it (app.dependency_overrides).
+require_manage_system = require_permission("manage_system")
+
+
+@router.get("/api/v1/system/health", dependencies=[Depends(require_manage_system)])
+async def system_health() -> dict[str, Any]:
+    """The full readiness report for administrators: per-component status (Postgres, Redis, workers, beat,
+    disk), the degraded list, version, cached licence, email backend and time. Always 200; ``status`` says
+    whether the API is ready."""
+    return (await _report())[1]
 
 
 _LLM_CACHE: dict = {"at": -1e9, "body": None}  # unauthenticated: one provider call per minute, not per hit

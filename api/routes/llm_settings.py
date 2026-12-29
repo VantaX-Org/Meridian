@@ -215,7 +215,7 @@ async def get_llm_config(
         config = row[0]
         jwt_secret = row[1] or ""
         decrypted_key = ""
-        if config.get("api_key_encrypted") and jwt_secret:
+        if config.get("api_key_encrypted"):
             from api.services.crypto import decrypt_api_key
             decrypted_key = decrypt_api_key(config["api_key_encrypted"], jwt_secret)
 

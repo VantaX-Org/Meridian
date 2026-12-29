@@ -248,6 +248,19 @@ async def lifespan(app: FastAPI):
 
     check_legacy_licence_at_startup()  # logs an error with the opt-in step when a legacy licence is found
 
+    # A superuser or BYPASSRLS database role turns tenant isolation off without an error: refuse to serve.
+    import asyncio as _aio_guard
+
+    from api.services.db_role_guard import UnsafeDatabaseRole, check_urls
+
+    try:  # the async engine's URL and the sync one, each on a throwaway NullPool engine
+        await _aio_guard.to_thread(check_urls, [settings.database_url, settings.database_url_sync], settings.env, "API")
+    except UnsafeDatabaseRole:
+        logger.critical("Database role check failed: refusing to start", exc_info=False)
+        raise
+    except Exception as e:  # noqa: BLE001 - an unreachable database is /health's job, not a start blocker
+        logger.warning(f"Database role check skipped: {type(e).__name__}")
+
     # Ensure MinIO buckets exist
     try:
         from api.services.storage import ensure_buckets
@@ -344,6 +357,17 @@ async def lifespan(app: FastAPI):
             logger.info(f"Tenant catalogues: {seeded}")
         except Exception as e:
             logger.warning(f"Tenant catalogue sync failed: {e}")
+
+        # Stored secrets onto MERIDIAN_DATA_KEY (off the legacy jwt_secret-derived key); warns when it is unset
+        try:
+            import asyncio as _aio2
+
+            from api.services.crypto import reseal_all
+            from workers.db import get_sync_engine as _seal_engine
+
+            await _aio2.to_thread(reseal_all, _seal_engine())
+        except Exception as e:  # noqa: BLE001 - decryption still falls back to the legacy key
+            logger.warning(f"Stored secret re-seal failed: {type(e).__name__}")
     finally:
         if _lock is not None:
             try:

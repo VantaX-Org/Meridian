@@ -65,6 +65,21 @@ restored automatically. When it rolls back, the script prints the revision befor
 migrated, run one of them, or take the schema back with the down-migrations in
 [runbooks section 3](sustain/runbooks.md#3-update-with-updatesh-and-roll-back).
 
+### Settings to check after updating to v0.0.858
+
+- Add `MERIDIAN_DATA_KEY` to `.env` (`openssl rand -hex 32`, kept with your backups, never removed). The API
+  re-seals the stored LLM API key and SSO client secret with it at its next start. Without it nothing breaks; the
+  API logs a warning that the older jwt_secret-derived key is still in use.
+  Rolling back below v0.0.858 after the API has re-sealed with `MERIDIAN_DATA_KEY` breaks SSO sign-in and the tenant LLM key: older releases read only the jwt_secret-derived key. After such a rollback, re-enter the SSO client secret and the LLM API key, or set `MERIDIAN_DATA_KEY` only once a rollback is no longer needed.
+- The API, workers and beat now refuse to start if `DATABASE_URL` or `DATABASE_URL_SYNC` connects as a superuser
+  or a BYPASSRLS role (both URLs are checked). A standard install connects as `meridian_app` and is unaffected. If the update fails its health
+  check with "row-level security is OFF" in `docker compose logs api`, fix the connection string;
+  `MERIDIAN_ALLOW_RLS_BYPASS_ROLE=1` is an emergency override only.
+- Webhook, alert-channel and OpenLineage URLs that point inside your network or use `http://` now fail at send
+  time. Allow such receivers with `MERIDIAN_OUTBOUND_ALLOWED_HOSTS` (and `MERIDIAN_OUTBOUND_ALLOW_HTTP=1` for http).
+- `/health` now answers only `status` and `version`; monitoring that read other fields should use
+  `GET /api/v1/system/health` with an administrator's token.
+
 ## Roll back
 
 ```bash
