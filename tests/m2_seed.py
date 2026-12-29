@@ -105,8 +105,9 @@ def seed_m2(owner) -> dict:
                 c.execute(text("INSERT INTO finding_records (tenant_id, version_id, check_id, module, grain, record_key, field_values) "
                                "VALUES (:t, :v, :c, 'material_master', 'MARA', :k, CAST(:fv AS jsonb))"),
                           {"t": tid, "v": run, "c": chk, "k": key, "fv": json.dumps({"MEINS": "XX", "MATKL": None})})
-        c.execute(text("INSERT INTO record_hashes (tenant_id, module, record_key, row_hash, version_id) "
-                       "VALUES (:t, 'material_master', :k, 'abcdef0123456789abcdef', :v)"), {"t": tid, "k": R1, "v": run})
+        c.execute(text("INSERT INTO record_hashes (tenant_id, system_id, module, record_key, row_hash, version_id) "
+                       "VALUES (:t, :s, 'material_master', :k, 'abcdef0123456789abcdef', :v)"),
+                  {"t": tid, "s": str(ecc), "k": R1, "v": run})
         # one record per rule has no work row yet: R1b/R1h are variants only
         issue = {}
         for key, chk, sev in ((R1, "MM014", "critical"), (R1, "MM031", "critical"), (R2, "MM014", "critical"), (R3, "MM014", "critical")):

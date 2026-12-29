@@ -14,10 +14,15 @@ objects and scope (workers/tasks/run_extraction.delta_baseline). Per table, in t
 Every data table of a delta extraction is then compared by row hash with the previous extraction (record_hashes:
 ``module`` = the table's object, ``record_key`` = ``TABLE:<record key>``, ``row_hash`` = a hash of the row's fields)
 and logged in extraction_changes: rows read from SAP, inserted, updated, deleted, unchanged and the read time. The
-hashes are then replaced by this extraction's. Tables over ``HASH_ROW_LIMIT`` rows are logged without the comparison.
+hashes are then replaced by this extraction's, within the extraction's system and scope (migration 234), so two
+systems or two scopes running the same object never replace each other's. Tables over ``HASH_ROW_LIMIT`` rows keep
+no hashes; a table SAP counts above connectivity_manager.STREAM_ROWS is streamed in full and compared in DuckDB
+(``diff_columnar``) instead of being merged over the baseline in memory.
 """
 from __future__ import annotations
 
+import hashlib
+import json
 from dataclasses import dataclass
 
 import pandas as pd
@@ -35,12 +40,19 @@ def change_date_where(field: str, since: str) -> str:
 
 
 def merge_by_key(baseline: pd.DataFrame, fresh: pd.DataFrame, keys: list[str]) -> pd.DataFrame:
-    """The previous rows whose key was not re-read, plus every re-read row."""
+    """The previous rows whose key was not re-read, plus every re-read row (a hashed key join, no per-row Python)."""
     if not keys:
         return fresh
-    k_old = baseline[keys].astype(str).agg("|".join, axis=1)
-    k_new = set(fresh[keys].astype(str).agg("|".join, axis=1)) if len(fresh) else set()
-    return pd.concat([baseline[~k_old.isin(k_new)], fresh], ignore_index=True)
+    reread = pd.MultiIndex.from_frame(fresh[keys].astype(str))
+    gone = pd.MultiIndex.from_frame(baseline[keys].astype(str)).isin(reread)
+    return pd.concat([baseline[~gone], fresh], ignore_index=True)
+
+
+def scope_key(scope: dict | None) -> str:
+    """The record_hashes scope of an extraction: '' unscoped, else a stable hash of the scope."""
+    if not scope:
+        return ""
+    return hashlib.sha256(json.dumps(scope, sort_keys=True, separators=(",", ":"), default=str).encode()).hexdigest()[:32]
 
 
 def row_hashes(df: pd.DataFrame, key_cols: list[str]) -> pd.Series:
@@ -112,31 +124,39 @@ def _prefix(table: str) -> str:
     return f"{table}:"
 
 
-def previous_hashes(session, tenant_id: str, module: str, table: str) -> dict[str, str]:
+def previous_hashes(session, tenant_id: str, module: str, table: str, system_id: str = "",
+                    scope: str = "") -> dict[str, str]:
+    """The table's hashes the baseline left: those of the same system and scope (the baseline is always of both)."""
     p = _prefix(table)
     return {r[0][len(p):]: r[1] for r in session.execute(text(
-        "SELECT record_key, row_hash FROM record_hashes WHERE tenant_id = :t AND module = :m "
-        "AND starts_with(record_key, :p)"), {"t": tenant_id, "m": module, "p": p}).fetchall()}
+        "SELECT record_key, row_hash FROM record_hashes WHERE tenant_id = :t AND system_id = :s AND scope_key = :sc "
+        "AND module = :m AND starts_with(record_key, :p)"),
+        {"t": tenant_id, "s": system_id, "sc": scope, "m": module, "p": p}).fetchall()}
 
 
-def store_hashes(session, tenant_id: str, version_id: str, module: str, table: str, hashes: pd.Series) -> None:
-    """Replace the table's hashes with this extraction's: upsert the current rows, drop the keys that are gone."""
+def store_hashes(session, tenant_id: str, version_id: str, module: str, table: str, hashes: pd.Series,
+                 system_id: str = "", scope: str = "") -> None:
+    """Replace the table's hashes of this system and scope with this extraction's: upsert the current rows, drop the
+    keys that are gone. Another system's or scope's hashes are never touched."""
     p = _prefix(table)
     items = list(hashes.items())
     for i in range(0, len(items), _CHUNK):
         session.execute(text("""
-            INSERT INTO record_hashes (tenant_id, module, record_key, row_hash, version_id)
-            SELECT :t, :m, CAST(:p AS text) || k, h, CAST(:v AS uuid) FROM unnest(CAST(:ks AS text[]), CAST(:hs AS text[])) AS x(k, h)
-            ON CONFLICT (tenant_id, module, record_key) DO UPDATE SET row_hash = EXCLUDED.row_hash,
-                                                                      version_id = EXCLUDED.version_id"""),
-            {"t": tenant_id, "m": module, "p": p, "v": version_id,
+            INSERT INTO record_hashes (tenant_id, system_id, scope_key, module, record_key, row_hash, version_id)
+            SELECT :t, :s, :sc, :m, CAST(:p AS text) || k, h, CAST(:v AS uuid)
+              FROM unnest(CAST(:ks AS text[]), CAST(:hs AS text[])) AS x(k, h)
+            ON CONFLICT (tenant_id, system_id, scope_key, module, record_key)
+            DO UPDATE SET row_hash = EXCLUDED.row_hash, version_id = EXCLUDED.version_id"""),
+            {"t": tenant_id, "s": system_id, "sc": scope, "m": module, "p": p, "v": version_id,
              "ks": [k for k, _ in items[i:i + _CHUNK]], "hs": [h for _, h in items[i:i + _CHUNK]]})
-    session.execute(text("DELETE FROM record_hashes WHERE tenant_id = :t AND module = :m AND starts_with(record_key, :p) "
-                         "AND version_id <> CAST(:v AS uuid)"), {"t": tenant_id, "m": module, "p": p, "v": version_id})
+    session.execute(text("DELETE FROM record_hashes WHERE tenant_id = :t AND system_id = :s AND scope_key = :sc "
+                         "AND module = :m AND starts_with(record_key, :p) AND version_id <> CAST(:v AS uuid)"),
+                    {"t": tenant_id, "s": system_id, "sc": scope, "m": module, "p": p, "v": version_id})
 
 
 def track_table(session, tenant_id: str, version_id: str, module: str, table: str, df: pd.DataFrame,
-                key_cols: list[str], entry: dict, compare: bool) -> tuple[TableChange, pd.DataFrame | None]:
+                key_cols: list[str], entry: dict, compare: bool, system_id: str = "",
+                scope: str = "") -> tuple[TableChange, pd.DataFrame | None]:
     """The table's change log entry and, when the comparison ran, the changed keys (``diff_keys``; None otherwise).
     With ``compare`` (a delta whose baseline left hashes) the hash comparison runs too.
     Hashes are stored for every table under the limit, so the next delta can compare."""
@@ -149,11 +169,11 @@ def track_table(session, tenant_id: str, version_id: str, module: str, table: st
     current = row_hashes(df, key_cols)
     keys = None
     if compare:
-        previous = previous_hashes(session, tenant_id, module, table)
+        previous = previous_hashes(session, tenant_id, module, table, system_id, scope)
         change.inserted, change.updated, change.deleted, change.unchanged = diff(previous, current)
         keys = diff_keys(previous, current) if key_cols else None  # positional keys ("row:N") name no record
         change.method = "hash"
-    store_hashes(session, tenant_id, version_id, module, table, current)
+    store_hashes(session, tenant_id, version_id, module, table, current, system_id, scope)
     return change, keys
 
 

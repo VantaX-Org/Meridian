@@ -210,9 +210,10 @@ async def record_links(module: str, record_key: str,
             "SELECT max(sr.completed_at) FROM sync_runs sr JOIN sync_profiles sp ON sp.id = sr.profile_id "
             "WHERE sp.system_id = CAST(:s AS uuid) AND sp.tenant_id = CAST(:t AS uuid) AND sr.tenant_id = CAST(:t AS uuid) "
             "AND sr.status = 'completed' AND sr.completed_at <= :at"), {"s": head["system_id"], "t": t, "at": head["run_at"]})).scalar()
-    row_hash = (await db.execute(text(
-        "SELECT row_hash FROM record_hashes WHERE tenant_id = CAST(:t AS uuid) AND module = :m AND record_key = :k"),
-        {"t": t, "m": module, "k": record_key})).scalar()
+    row_hash = (await db.execute(text(  # the run's system (any, in a fixed order, without one); unscoped first
+        "SELECT row_hash FROM record_hashes WHERE tenant_id = CAST(:t AS uuid) AND module = :m AND record_key = :k "
+        "AND (CAST(:s AS text) IS NULL OR system_id = :s) ORDER BY scope_key, system_id LIMIT 1"),
+        {"t": t, "m": module, "k": record_key, "s": str(head["system_id"]) if head["system_id"] else None})).scalar()
 
     # history: events on this record's issues
     scope = head["system_id"] or "upload"

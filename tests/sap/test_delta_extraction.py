@@ -57,7 +57,7 @@ def test_delta_rereads_changed_vendors_and_keeps_the_rest_from_the_baseline(monk
     baseline = _baseline(monkeypatch)
     # V1's name drifted without a change document: the baseline value must survive (proves no full read)
     fake = FakeRFCConnector({"LFA1": _lfa1([("V1", "A-silent"), ("V2", "B2"), ("V4", "D")]), "CDHDR": _cdhdr()})
-    frames, coverage = _mgr(fake).extract("sys", ["accounts_payable"], delta=DeltaRequest("20261008", baseline.get))
+    frames, coverage = _mgr(fake).extract("sys", ["accounts_payable"], delta=DeltaRequest("20261008", lambda t, cols: baseline.get(t)))
 
     assert _names(frames) == {"V1": "A", "V2": "B2", "V4": "D"}  # V2 updated, V3 deleted, V4 created
     cov = {c["table"]: c for c in coverage}
@@ -77,7 +77,7 @@ def test_unreadable_cdhdr_falls_back_to_a_full_read(monkeypatch):
 
     baseline = _baseline(monkeypatch)
     fake = FakeRFCConnector({"LFA1": _lfa1([("V1", "A-silent"), ("V2", "B2"), ("V4", "D")])})  # no CDHDR: not authorised
-    frames, coverage = _mgr(fake).extract("sys", ["accounts_payable"], delta=DeltaRequest("20261008", baseline.get))
+    frames, coverage = _mgr(fake).extract("sys", ["accounts_payable"], delta=DeltaRequest("20261008", lambda t, cols: baseline.get(t)))
 
     assert _names(frames) == {"V1": "A-silent", "V2": "B2", "V4": "D"}
     cov = {c["table"]: c for c in coverage}
@@ -90,7 +90,7 @@ def test_row_count_disagreement_rereads_the_table_in_full(monkeypatch):
 
     baseline = _baseline(monkeypatch)
     fake = FakeRFCConnector({"LFA1": _lfa1([("V2", "B2"), ("V4", "D")]), "CDHDR": _cdhdr()})
-    frames, coverage = _mgr(fake).extract("sys", ["accounts_payable"], delta=DeltaRequest("20261008", baseline.get))
+    frames, coverage = _mgr(fake).extract("sys", ["accounts_payable"], delta=DeltaRequest("20261008", lambda t, cols: baseline.get(t)))
 
     assert _names(frames) == {"V2": "B2", "V4": "D"}
     assert "delta" not in {c["table"]: c for c in coverage}["LFA1"]
@@ -101,7 +101,7 @@ def test_missing_baseline_table_is_read_in_full(monkeypatch):
 
     _baseline(monkeypatch)
     fake = FakeRFCConnector({"LFA1": _lfa1([("V1", "A-silent"), ("V2", "B2"), ("V4", "D")]), "CDHDR": _cdhdr()})
-    frames, _ = _mgr(fake).extract("sys", ["accounts_payable"], delta=DeltaRequest("20261008", lambda t: None))
+    frames, _ = _mgr(fake).extract("sys", ["accounts_payable"], delta=DeltaRequest("20261008", lambda t, cols: None))
     assert _names(frames) == {"V1": "A-silent", "V2": "B2", "V4": "D"}
 
 

@@ -2702,6 +2702,10 @@ class RecordHash(Base):
     tenant_id = Column(UUID(as_uuid=True), ForeignKey("tenants.id"), nullable=False, primary_key=True)
     module = Column(Text, nullable=False, primary_key=True)
     record_key = Column(Text, nullable=False, primary_key=True)
+    # migration 234: the system and scope (delta_extraction.scope_key, '' unscoped) whose extraction wrote the hash;
+    # last in the key so a lookup by tenant, module and record key still uses it
+    system_id = Column(Text, nullable=False, primary_key=True, server_default=text("''"))
+    scope_key = Column(Text, nullable=False, primary_key=True, server_default=text("''"))
     row_hash = Column(Text, nullable=False)
     version_id = Column(UUID(as_uuid=True), nullable=False)
 
