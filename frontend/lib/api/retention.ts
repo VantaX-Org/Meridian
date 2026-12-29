@@ -152,3 +152,17 @@ export async function executeTenantPurge(token: string): Promise<void> {
   link.remove();
   window.URL.revokeObjectURL(url);
 }
+
+/* ─── Legal holds (api/routes/retention.py): while one is active no purge of what it covers runs ─── */
+
+export interface LegalHold {
+  id: string;
+  scope: "tenant" | "version";
+  version_id: string | null;
+  reason: string;
+  placed_by: string | null;
+  placed_at: string;
+  released_by: string | null;
+  released_at: string | null;
+  release_reason: string | null;
+}

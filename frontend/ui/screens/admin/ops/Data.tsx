@@ -7,6 +7,7 @@ import { formatInt } from "@/lib/format";
 import { useRetention, usePurgeLog, useTenantSettings } from "@/lib/v2/admin-queries";
 import { t } from "@/lib/v2/i18n";
 import { Button, Card, Code, Confirm, DataTable, EmptyState, Field, Input, Toggle } from "@/ui/kit";
+import { LegalHolds } from "./LegalHolds";
 import { Row, Sec, useAct, when } from "./shared";
 
 const days = (v: string): number | null => (v.trim() === "" ? null : Math.max(1, Number(v) || 1));
@@ -49,6 +50,7 @@ export function Data() {
             ]} />
         )}
       </Card>
+      <LegalHolds />
       <PurgeTenant />
     </Sec>
   );

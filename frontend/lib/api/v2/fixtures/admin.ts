@@ -13,6 +13,7 @@ import type { CatalogueEntry, ReportFile, ReportSchedule, ReportScheduleInput } 
 import type { MigrationWave } from "@/types/api";
 import type { Preferences } from "@/lib/preferences";
 import type { RunSchedule, ScheduleCreate } from "@/lib/api/v2/admin";
+import type { LegalHold } from "@/lib/api/retention";
 import type { RebuildOut } from "@/lib/api/v2/reports";
 
 interface Profile { id: string; system_id: string; domain: string; tables: string[]; schedule_cron: string | null; active: boolean; last_run_at: string | null; next_run_at: string | null; extraction_mode: "full" | "delta" }
@@ -86,6 +87,7 @@ interface State {
   planner: Record<string, unknown>;
   cost: Record<string, unknown>;
   retention: { policy: Record<string, unknown>; enforcement: Record<string, unknown> };
+  holds: LegalHold[];
   mappings: FieldMapping[];
   reference: Record<string, { kind: string; records: number; countries: string[] }[]>;
   audit: AuditEntry[];
@@ -280,6 +282,10 @@ function build(): State {
     planner: { minutes_per_record: 2, investigation_hours: 1, cleaning_item_hours: 0.5, exception_hours: 2, sprint_hours: 60, cost_per_record: 38, currency: "ZAR" },
     cost: { currency: "ZAR", severity: { critical: { per_record: 120 }, high: { per_record: 60 }, medium: { per_record: 25 }, low: { per_record: 5 } }, modules: {}, rules: {}, features: { MIGO: 38, ME21N: 55, VF01: 72 }, impact: { duplicate_payment: { unit_cost: 4200, factor: 1, mitigation: 0.6 } }, config_alignment: { ghost_config: 150 }, subscription_monthly: 48000 },
     retention: { policy: { versions_days: 365, reports_days: 180, audit_days: null, keep_baseline: true, keep_latest_per_system: 3 }, enforcement: { flag_enabled: true, dry_run_until: "2026-08-08T00:00:00Z", enforced: false } },
+    holds: [
+      { id: "hold-1", scope: "version", version_id: "b0000000-0000-4000-8000-000000000000", reason: "Dispute over the migrated supplier list", placed_by: "admin@example.com", placed_at: ago(9), released_by: null, released_at: null, release_reason: null },
+      { id: "hold-2", scope: "tenant", version_id: null, reason: "Audit request from the regulator", placed_by: "admin@example.com", placed_at: ago(60), released_by: "admin@example.com", released_at: ago(30), release_reason: "Audit closed" },
+    ],
     mappings,
     reference: { [SYS_ECC]: [{ kind: "postal-codes", records: 48210, countries: ["ZA", "DE", "GB"] }], [SYS_S4]: [] },
     audit,
@@ -703,6 +709,7 @@ export function adminFixtureResponse(path: string, params: Record<string, unknow
   if (path === "/settings/cost-model") return { defaults: s.cost, tenant: s.cost, effective: clone(s.cost) };
   if (path === "/settings/cost-model/features") return { features: [{ feature: "MIGO", l1: "Procure to pay" }, { feature: "ME21N", l1: "Procure to pay" }, { feature: "VF01", l1: "Order to cash" }, { feature: "FB01", l1: "Record to report" }] };
   if (path === "/settings/retention") return clone(s.retention);
+  if (path === "/settings/legal-holds") return { items: clone([...s.holds].sort((a, b) => Number(a.released_at !== null) - Number(b.released_at !== null))) };
   if (path === "/settings/retention/preview") return { items: [{ version_id: "b0000000-0000-4000-8000-000000000000", label: null, run_at: "2026-06-12T05:11:00Z", system_id: SYS_ECC, blocked_reason: null, rows_by_table: { findings: 18420, record_issues: 9210 }, bytes_freed: 48_000_000 }], generated_at: "2026-08-04T08:00:00Z" };
   if (path === "/settings/purge-log") return { items: [{ id: "pl-1", kind: "version", target_id: "b0000000", dry_run: true, rows_by_table: { findings: 18420 }, bytes_freed: 48_000_000, blocked_reason: null, actor_email: null, created_at: ago(1, 2) }] };
   const modMap = /^\/field-mappings\/module\/([^/]+)$/.exec(path);
@@ -1064,6 +1071,23 @@ export function adminFixtureWrite(method: string, path: string, body: unknown, p
     s.retention.policy = clone(b);
     s.retention.enforcement = { ...s.retention.enforcement, dry_run_until: "2026-08-11T00:00:00Z", enforced: false };
     return clone(s.retention);
+  }
+  if (method === "POST" && path === "/settings/legal-holds") {
+    const scope = text(b.scope) === "version" ? "version" : "tenant";
+    if (!text(b.reason).trim()) throw new AdminRefused(422, "A reason is required.");
+    if (s.holds.some((h) => !h.released_at && h.scope === scope && h.version_id === (scope === "version" ? text(b.version_id) : null))) throw new AdminRefused(409, "A hold with this scope is already active.");
+    const h: LegalHold = { id: nextId("hold"), scope, version_id: scope === "version" ? text(b.version_id) : null, reason: text(b.reason).trim(), placed_by: "admin@example.com", placed_at: NOW, released_by: null, released_at: null, release_reason: null };
+    s.holds.push(h);
+    return clone(h);
+  }
+  const holdRel = /^\/settings\/legal-holds\/([^/]+)\/release$/.exec(path);
+  if (holdRel && method === "POST") {
+    const h = s.holds.find((x) => x.id === decodeURIComponent(holdRel[1]));
+    if (!h) throw new AdminNotFound(path);
+    if (h.released_at) throw new AdminRefused(409, "This hold is already released.");
+    if (!text(b.reason).trim()) throw new AdminRefused(422, "A reason is required.");
+    Object.assign(h, { released_by: "admin@example.com", released_at: NOW, release_reason: text(b.reason).trim() });
+    return clone(h);
   }
   if (method === "POST" && path === "/settings/retention/preview") return { items: [], generated_at: "2026-08-04T08:00:00Z" };
   const purgeV = /^\/versions\/([^/]+)$/.exec(path);

@@ -4,6 +4,8 @@ Per tenant, applies the retention policy (api/services/retention.py) through
 api/services/purge.py:
 
 * versions the policy selects are purged one by one;
+* a legal hold (api/services/legal_hold.py) stops all of it: versions are blocked per version, reports and audit
+  rows by any active hold; each refusal is a purge_log row with ``blocked_reason`` "legal hold: <reason>";
 * report rows (and their PDF objects) older than ``reports_days`` are removed;
 * audit rows older than ``audit_days`` are removed;
 * grants past their ``expires_at`` are deleted (access hygiene, not retention: no dry-run gate), each with an
@@ -45,6 +47,7 @@ def _purge_reports(session: Any, tenant_id: str, days: int, now: datetime, dry_r
     """Report rows older than ``days`` plus their PDF objects. Returns the purge_log shape."""
     from api.config import settings
     from api.services import storage
+    from api.services.legal_hold import any_active_hold
     from api.services.purge import write_audit_row, write_purge_log
 
     cutoff = now - timedelta(days=days)
@@ -53,6 +56,12 @@ def _purge_reports(session: Any, tenant_id: str, days: int, now: datetime, dry_r
         {"t": tenant_id, "cutoff": cutoff}).fetchall()
     if not rows:
         return {"rows_by_table": {}, "bytes_freed": 0, "purge_log_id": None}
+    hold = any_active_hold(session, tenant_id)
+    if hold:
+        log_id = write_purge_log(session, tenant_id, "reports", None, dry_run, {}, 0, hold.blocked_reason, None,
+                                 source="nightly")
+        session.commit()
+        return {"rows_by_table": {}, "bytes_freed": 0, "purge_log_id": log_id, "blocked_reason": hold.blocked_reason}
     counts = {"reports": len(rows)}
     freed = 0
     errors: list[str] = []
@@ -98,6 +107,14 @@ def _purge_audit(session: Any, tenant_id: str, days: int, now: datetime, dry_run
         "SELECT count(*) FROM audit_log WHERE tenant_id = :t AND created_at < :cutoff"), p).scalar() or 0)
     if not n:
         return {"rows_by_table": {}, "purge_log_id": None}
+    from api.services.legal_hold import any_active_hold
+
+    hold = any_active_hold(session, tenant_id)
+    if hold:
+        log_id = write_purge_log(session, tenant_id, "audit", None, dry_run, {}, 0, hold.blocked_reason, None,
+                                 source="nightly")
+        session.commit()
+        return {"rows_by_table": {}, "purge_log_id": log_id, "blocked_reason": hold.blocked_reason}
     if not dry_run:  # the oldest rows go as one run, closed by a checkpoint row so the rest still verify
         from api.services.audit_chain import purge_prefix
 
