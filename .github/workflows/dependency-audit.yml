@@ -44,7 +44,11 @@ jobs:
         # pip-audit's JSON carries no severity, so any advisory fails the job; a finding that is accepted is
         # added below with --ignore-vuln and documented under "Known findings" in docs/diligence/security.md.
         run: |
-          pip-audit --requirement requirements.lock --no-deps --disable-pip --strict --desc on
+          # Ignored advisories (reason and review date: docs/diligence/security.md, finding S-6). Review by 2027-01-26.
+          pip-audit --requirement requirements.lock --no-deps --disable-pip --strict --desc on \
+            --ignore-vuln PYSEC-2026-4403 --ignore-vuln PYSEC-2026-4404 \
+            --ignore-vuln PYSEC-2026-4405 --ignore-vuln PYSEC-2026-4406 \
+            --ignore-vuln CVE-2026-137940
       - name: Python SBOM matches the committed one
         run: |
           cyclonedx-py requirements requirements.lock --of JSON --output-reproducible -o /tmp/python.cdx.json
