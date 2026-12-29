@@ -308,6 +308,8 @@ def test_delete_version_blocked_by_open_record_issues(monkeypatch):
 
         def execute(self, stmt, params=None):
             sql = " ".join(str(stmt).split())
+            if "FROM legal_holds" in sql or "pg_advisory" in sql:  # no hold placed
+                return _Res([])
             if sql.startswith("SELECT label, metadata FROM analysis_versions"):
                 return _Res([("Q1", {})])
             if sql.startswith("SELECT DISTINCT ON (scope)"):
@@ -376,6 +378,8 @@ def test_tenant_purge_sweeps_the_tenant_prefixes_and_counts_them(monkeypatch):
 
         def execute(self, stmt, params=None):
             sql = " ".join(str(stmt).split())
+            if "FROM legal_holds" in sql or "pg_advisory" in sql:  # no hold placed
+                return _Res([])
             if sql.startswith("SELECT id FROM analysis_versions"):
                 return _Res([])
             if sql.startswith("SELECT pdf_path FROM reports"):
@@ -456,6 +460,7 @@ def test_tenant_purge_needs_redis(monkeypatch):
 def test_tenant_purge_token_flow(monkeypatch):
     redis = _Redis()
     monkeypatch.setattr(routes, "get_redis", lambda: redis)
+    monkeypatch.setattr(routes, "_tenant_hold", lambda tid: None)  # no legal hold (tests/test_legal_hold.py)
     purged = []
     monkeypatch.setattr(routes, "_purge_tenant", lambda tid, actor: purged.append(tid) or {
         "rows_by_table": {"findings": 4, "analysis_versions": 2}, "bytes_freed": 99, "versions": 2,

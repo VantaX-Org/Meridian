@@ -32,6 +32,8 @@ row-level security is the second line, never the only one. Storage keys read fro
 version metadata are honoured only under this tenant's own prefixes; anything else
 is skipped and listed as ``skipped_untrusted_key`` on the purge_log row.
 
+A legal hold (api/services/legal_hold.py) on the version or the tenant blocks the purge the same way, ``force`` or not.
+
 ``dry_run=True`` runs the same checks and counts the same rows but commits only
 the purge_log row.
 """
@@ -417,7 +419,11 @@ def purge_version(session: Any, tenant_id: str, version_id: str, *, dry_run: boo
     label, metadata = row[0], row[1]
     result = PurgeResult()
 
-    blocked = None if force else open_work(session, tid, vid)
+    # a legal hold stops the purge whatever ``force`` says (api/services/legal_hold.py)
+    from api.services.legal_hold import active_hold, lock_tenant
+    lock_tenant(session, tid)  # released by the commit below; a hold placed meanwhile waits for this purge
+    hold = active_hold(session, tid, vid)
+    blocked = hold.blocked_reason if hold else (None if force else open_work(session, tid, vid))
     if blocked:
         result.blocked_reason = blocked
         result.purge_log_id = write_purge_log(session, tid, "version", vid, dry_run, {}, 0, blocked, actor,

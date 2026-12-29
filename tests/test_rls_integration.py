@@ -581,3 +581,32 @@ def test_dry_run_gate_counts_only_nightly_rows_since_the_policy_changed(engine, 
         assert e["enforced"] is False and days(e["dry_run_until"] - now) == 6
         session.execute(text("DELETE FROM purge_log WHERE tenant_id = :t"), {"t": str(tid)})
         session.commit()
+
+
+def test_legal_holds_rls_isolates_tenants(engine, two_tenants):
+    """Tenant A sees only its own holds; a hold of tenant B is invisible and cannot be written as A."""
+    from sqlalchemy import text
+    from sqlalchemy.exc import DBAPIError
+
+    eng, app_eng = engine
+    tid_a, tid_b = two_tenants
+    for tid in (tid_a, tid_b):
+        with eng.begin() as conn:
+            _set_tenant(conn, tid)
+            conn.execute(text("INSERT INTO legal_holds (tenant_id, scope, reason) VALUES (:t, 'tenant', 'matter')"),
+                         {"t": str(tid)})
+    try:
+        with app_eng.begin() as conn:
+            _set_tenant(conn, tid_a)
+            rows = conn.execute(text("SELECT tenant_id FROM legal_holds")).fetchall()
+            assert [str(r[0]) for r in rows] == [str(tid_a)]
+        with pytest.raises(DBAPIError):
+            with app_eng.begin() as conn:
+                _set_tenant(conn, tid_a)
+                conn.execute(text("INSERT INTO legal_holds (tenant_id, scope, reason) VALUES (:t, 'tenant', 'x')"),
+                             {"t": str(tid_b)})
+    finally:
+        for tid in (tid_a, tid_b):
+            with eng.begin() as conn:
+                _set_tenant(conn, tid)
+                conn.execute(text("DELETE FROM legal_holds WHERE tenant_id = :t"), {"t": str(tid)})

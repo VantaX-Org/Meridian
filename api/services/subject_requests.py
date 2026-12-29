@@ -805,6 +805,16 @@ def erase(session: Any, tenant_id: str, subject: str, actor: Actor, *, dry_run: 
     reason = (reason or "").strip()
     if len(reason) < MIN_REASON:
         raise SubjectError("reason_required", f"Give a reason of at least {MIN_REASON} characters.", 400)
+    from api.services.legal_hold import any_active_hold, lock_tenant
+    lock_tenant(session, tenant_id)  # held to the commit of the erase: no hold is placed half way through
+    hold = any_active_hold(session, tenant_id)
+    if hold:  # a dry run stays possible; erasing rows is a deletion the hold forbids
+        _ledger(session, tenant_id, kind="erasure", dry_run=False, subject_hmac=shmac, key_set_hmac=kmac,
+                keys=len(keys), rows={}, storage_doc={}, actor=actor, reason=reason, status="blocked")
+        _audit(session, tenant_id, actor, "subject_erase_blocked", str(tenant_id), shmac, {},
+               {"blocked_reason": hold.blocked_reason})
+        session.commit()
+        raise SubjectError("legal_hold", hold.blocked_reason, 409)
     if not dry_run_id:
         raise SubjectError("dry_run_required", "Run the dry run first and pass its request id.", 400)
     try:

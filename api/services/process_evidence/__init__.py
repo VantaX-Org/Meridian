@@ -220,7 +220,10 @@ def prune(session, tenant_id: str, system_id: str, keep: int) -> int:
     for rid, vid in doomed:
         try:
             if vid:
-                purge_version(session, str(tenant_id), vid, dry_run=False, actor=actor, force=True, source="nightly")
+                r = purge_version(session, str(tenant_id), vid, dry_run=False, actor=actor, force=True,
+                                  source="nightly")
+                if r.get("blocked_reason"):  # a legal hold: keep the run row, count nothing
+                    continue
                 purged += 1
         except VersionNotFound:
             pass
