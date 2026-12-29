@@ -131,8 +131,18 @@ def test_zz_backfill_from_the_writing_version_and_round_trip(eng):
     with eng.begin() as c:
         _as(c, t)
         assert dx.previous_hashes(c, t, "customer", "KNA1", sb, dx.scope_key(scope)) == {"KUNNR=2": "h"}
-    _alembic(url, "downgrade", "233")
+        # one old key under two systems: the downgrade must keep exactly one of them
+        c.execute(text("INSERT INTO record_hashes (tenant_id, system_id, scope_key, module, record_key, row_hash, "
+                       "version_id) VALUES (:t, :s, '', 'customer', 'KNA1:KUNNR=1', 'h2', :v)"),
+                  {"t": t, "s": sb, "v": vb})
     with eng.connect() as c:
+        pk = c.execute(text("SELECT pg_get_constraintdef(oid) FROM pg_constraint WHERE conname = 'record_hashes_pkey'")).scalar()
+    assert pk == "PRIMARY KEY (tenant_id, module, record_key, system_id, scope_key)"  # lookups by record keep the prefix
+    _alembic(url, "downgrade", "233")
+    with eng.begin() as c:
+        _as(c, t)
+        left = sorted(r[0] for r in c.execute(text("SELECT record_key FROM record_hashes WHERE tenant_id = :t"), {"t": t}))
+        assert left == ["KNA1:KUNNR=1", "KNA1:KUNNR=2", "KNA1:KUNNR=3"]
         assert not c.execute(text("SELECT 1 FROM information_schema.columns WHERE table_name = 'record_hashes' "
                                   "AND column_name IN ('system_id', 'scope_key')")).first()
     _alembic(url, "upgrade", "head")

@@ -8,7 +8,7 @@ record_hashes was keyed by tenant, module and record key only, and a delta extra
 and table it did not write. Two systems running the same object overwrote each other's hashes, and a scoped delta (one
 company code) deleted the hashes outside its scope, so the next unscoped delta reported them all as inserted.
 
-The key gains ``system_id`` (the extraction's system, as text) and ``scope_key`` (api/services/delta_extraction.scope_key:
+The key gains, after the record key, ``system_id`` (the extraction's system, as text) and ``scope_key`` (api/services/delta_extraction.scope_key:
 '' unscoped, else a hash of the scope). Existing rows are backfilled from the analysis_versions row that last wrote them
 (``version_id``): its metadata's system_id and scope. A row whose version is gone or names no system keeps '' for both;
 no delta reads it, and the next delta of its system and scope compares as a first run and rebuilds the hashes.
@@ -46,8 +46,11 @@ def _rls() -> None:
 
 
 def _unforced(tables: tuple[str, ...]):
-    """The forced tables among ``tables``, with FORCE lifted so the (owner) migration sees every tenant's rows."""
+    """The forced tables among ``tables``, with FORCE lifted so the (owner) migration sees every tenant's rows. A role
+    that bypasses RLS (superuser or BYPASSRLS) sees them anyway: nothing is altered, so no table is locked for it."""
     bind = op.get_bind()
+    if bind.execute(sa.text("SELECT rolsuper OR rolbypassrls FROM pg_roles WHERE rolname = current_user")).scalar():
+        return []
     forced = [t for t in tables if bind.execute(sa.text(
         "SELECT relforcerowsecurity FROM pg_class WHERE oid = CAST(:t AS regclass)"), {"t": t}).scalar()]
     for t in forced:
@@ -74,8 +77,10 @@ def upgrade() -> None:
     for t in forced:
         op.execute(f"ALTER TABLE {t} FORCE ROW LEVEL SECURITY")
     op.execute("ALTER TABLE record_hashes DROP CONSTRAINT record_hashes_pkey")
+    # system and scope last: a lookup by tenant, module and record key (not_found, record_links) keeps the key's prefix,
+    # and the delta's reads and deletes by tenant and module do too
     op.create_primary_key("record_hashes_pkey", "record_hashes",
-                          ["tenant_id", "system_id", "scope_key", "module", "record_key"])
+                          ["tenant_id", "module", "record_key", "system_id", "scope_key"])
     _rls()
 
 
