@@ -27,7 +27,7 @@ numbers, **V** the vendor's deployment engineer (on a call; never with access to
 
 - [ ] **A** `sudo bash scripts/meridian-deploy.sh`; answer the server name, the LLM tier and the SSL mode, and the
       first administrator (email, name, password). The installer writes `.env` with fresh secrets, migrates the
-      database, creates the administrator and starts the stack.
+      database, creates the administrator (Meridian seeds no default login outside development) and starts the stack.
 - [ ] **A** `docker compose -f docker/docker-compose.customer.yml ps`: every service is `running` or `healthy`.
 - [ ] **A** Note the release installed: `grep MERIDIAN_VERSION docker/.env`, and the version in `/health`.
 
