@@ -32,6 +32,8 @@ export function errorSentence(err: unknown, fallback: string): string {
   if (typeof detail === "string" && detail.trim()) return detail;
   const inner = (detail as { detail?: unknown } | null | undefined)?.detail;
   if (typeof inner === "string" && inner.trim()) return inner;
+  const blocked = (detail as { blocked_reason?: unknown } | null | undefined)?.blocked_reason;
+  if (typeof blocked === "string" && blocked.trim()) return blocked;
   const message = (err as { message?: unknown } | null)?.message;
   if (typeof message === "string" && message.trim() && !/^Request failed with status code/.test(message) && !/^Network Error$/.test(message)) return message;
   return fallback;

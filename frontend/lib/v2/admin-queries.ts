@@ -130,6 +130,10 @@ export const usePurgeLog = (enabled = true) => {
   const f = useFixture();
   return useRead(k(f, "settings", "purge-log"), () => api.getPurgeLog(20), enabled);
 };
+export const useLegalHolds = (enabled = true) => {
+  const f = useFixture();
+  return useRead(k(f, "settings", "legal-holds"), api.getLegalHolds, enabled);
+};
 export const useMappings = (q: { module?: string; search?: string } = {}, enabled = true) => {
   const f = useFixture();
   return useRead(k(f, "mappings", q), () => api.listFieldMappings(q), enabled);

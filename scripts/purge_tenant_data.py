@@ -52,6 +52,7 @@ KEEP = {
     "system_module_map",
     "sync_profiles",
     "alembic_version",
+    "legal_holds",  # a hold outlives the purge it stopped; never deleted here
 }
 
 # Objects stored outside Postgres; reported, never touched here.
@@ -260,6 +261,14 @@ def main() -> int:
             for k, v in OBJECT_STORES.items():
                 print(f"    {k}: {v}")
             return 0
+
+        # a legal hold (api/services/legal_hold.py) forbids the deletion; a dry run above stays possible
+        if "legal_holds" in tables:
+            hold = conn.execute(text(
+                "SELECT reason FROM legal_holds WHERE tenant_id = :t AND released_at IS NULL "
+                "ORDER BY (scope = 'tenant') DESC, placed_at LIMIT 1"), {"t": tenant}).fetchone()
+            if hold:
+                raise SystemExit(f"refusing to --execute: legal hold: {hold[0]}")
 
         # children first, as computed
         for t in ordered:

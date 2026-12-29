@@ -13,7 +13,7 @@ import type { AlertChannel, AlertChannelCreate, AlertChannelUpdate, Notification
 import type { Preferences, PreferencesPatch } from "@/lib/preferences";
 import type { ExtractTargetChoice } from "./extract-target";
 import type {
-  PurgeLogEntry, PurgeResult, RetentionPolicy, RetentionPreviewItem, RetentionResponse, TenantPurgeRequest,
+  LegalHold, PurgeLogEntry, PurgeResult, RetentionPolicy, RetentionPreviewItem, RetentionResponse, TenantPurgeRequest,
 } from "@/lib/api/retention";
 import type { Grant, GrantInput, GrantPreview, Matrix, Pair, Role, RoleMatrix, RolesMatrix, ConvertResult } from "@/lib/api/roles";
 import type { NotificationConfig, ScoringConfig, ScoringResponse } from "@/lib/api/settings";
@@ -141,6 +141,12 @@ export const getRetentionPreview = async (): Promise<RetentionPreviewItem[]> => 
 export const previewRetentionDraft = async (policy: RetentionPolicy): Promise<RetentionPreviewItem[]> => (await v2Send<{ items: RetentionPreviewItem[] }>("POST", "/settings/retention/preview", policy)).items;
 export const getPurgeLog = async (limit = 50): Promise<PurgeLogEntry[]> => (await v2Get<{ items: PurgeLogEntry[] }>("/settings/purge-log", { limit })).items;
 export const purgeVersion = (id: string, confirm: string): Promise<PurgeResult> => v2Send("DELETE", `/versions/${enc(id)}`, { confirm });
+/** Every legal hold of the tenant, active ones first (manage_settings). */
+export const getLegalHolds = async (): Promise<LegalHold[]> => (await v2Get<{ items: LegalHold[] }>("/settings/legal-holds")).items;
+/** Place a hold on the whole tenant (no version) or on one run. The reason is required. */
+export const placeLegalHold = (b: { scope: "tenant" | "version"; version_id?: string; reason: string }): Promise<LegalHold> => v2Send("POST", "/settings/legal-holds", b);
+/** Release a hold. The reason is required and kept with who released it. */
+export const releaseLegalHold = (id: string, reason: string): Promise<LegalHold> => v2Send("POST", `/settings/legal-holds/${enc(id)}/release`, { reason });
 export const requestTenantPurge = (): Promise<TenantPurgeRequest> => v2Send("POST", "/admin/purge-tenant", {});
 /** Step two of the purge: the API answers with the deletion certificate (a PDF) and the browser saves it. */
 export async function executeTenantPurge(token: string): Promise<string> {

@@ -930,6 +930,33 @@ MERIDIAN_ALETHEIA_IMAGE=<engine image and tag, only to pin a release other than 
 After changing any of them, run `sudo bash scripts/update.sh --version <the running version>` (it starts the engine
 by name) and reload the page.
 
+### Data retention and legal holds
+
+Open **Admin, Data retention**. The retention policy says how many days runs, reports and audit entries are kept;
+the nightly task applies it, and a run can also be deleted by hand once it is archived. Nothing is deleted for real
+until the environment flag is on and a week of nightly dry runs has been written under the current policy; the purge
+log shows every dry run and every deletion.
+
+A **legal hold** stops all of that for data under litigation. While a hold is active no purge deletes what it
+covers, whatever the retention policy says and even for the whole-tenant purge:
+
+- A **whole tenant** hold stops every purge for the tenant.
+- A **one run** hold keeps that run and everything keyed to it. The nightly report and audit-entry purges and the
+  whole-tenant purge also stop while any hold, on a run or on the tenant, is active.
+- A blocked purge deletes nothing. The purge log shows the row with the reason "legal hold: <your reason>", and the
+  delete-run and tenant-purge requests are refused with the same sentence.
+
+A hold also stops the weekly findings archive for the run or tenant it covers, the evidence-run pruning (the run
+stays) and the erasure step of a data subject request (the request is recorded as blocked; a dry run still works).
+`scripts/purge_tenant_data.py --execute` refuses while a hold is active and never deletes the holds themselves.
+Report-library files can still be deleted by hand during a hold; the hold covers purges, not a person removing a file.
+
+To place a hold, choose whole tenant or one run, type the reason (it is required) and select **Place hold**. To lift
+it, select **Release**, type the reason for releasing (also required) and confirm. A different user from the one who
+placed the hold must release it; Meridian refuses the same user with a message. A released hold stays in the list
+with who released it, when and why. Placing and releasing are audit entries (`legal_hold.place`,
+`legal_hold.release`). Both need the settings permission, which only administrators hold.
+
 ### Checks
 
 - `backups/<timestamp>/env.gpg` should exist and `env.txt` should not.

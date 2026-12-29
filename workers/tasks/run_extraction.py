@@ -180,22 +180,42 @@ def delta_plan(baseline: Optional[dict[str, object]], now: datetime, full_days: 
     return since_date(started), full_at
 
 
-def baseline_loader(prefix: str) -> Callable[[str], "Optional[pd.DataFrame]"]:
-    """``load(table)``: the baseline bundle's table with plain field names, or None if it has none."""
+# a delta holds the baseline's columns, a copy of them, and the merged frame at once
+BASELINE_MEMORY_FACTOR = 3
+
+
+def baseline_loader(prefix: str) -> Callable[[str, list[str]], "Optional[pd.DataFrame]"]:
+    """``load(table, columns)``: those columns of the baseline bundle's table (plain field names, arrow strings, blanks
+    for nulls), or None to read the table in full: the bundle has no such table or not all those columns, or the worker
+    has not the memory to hold them. Only the asked columns are decoded."""
     import pandas as pd
 
     from api.config import settings
     from api.services.storage import download_file
+    from checks.frames import ParquetTable
+    from sap.rfc import ExtractionMemoryError, require_memory
     from workers.dataset import parquet_name
 
-    def load(table: str) -> Optional[pd.DataFrame]:
+    def load(table: str, columns: list[str]) -> Optional[pd.DataFrame]:
         try:
             data = download_file(settings.minio_bucket_uploads, f"{prefix}{parquet_name(table)}")
         except Exception as e:  # ponytail: any storage miss reads the table in full; narrow once storage errors are typed
             logger.warning(f"Delta baseline {prefix}{parquet_name(table)}: {e}")
             return None
-        df = pd.read_parquet(io.BytesIO(data))
-        return df.fillna("").astype(str).rename(columns=lambda c: c.split(".", 1)[-1])
+        stored = ParquetTable(data)
+        wanted = [f"{table}.{c}" for c in columns]
+        if not set(wanted) <= set(stored.columns):
+            return None
+        try:
+            require_memory(BASELINE_MEMORY_FACTOR * sum(stored.nbytes(c) for c in wanted), f"the delta baseline of {table}")
+        except ExtractionMemoryError as e:
+            logger.warning("%s; read in full instead", e)
+            return None
+        df = stored[wanted]
+        del stored, data
+        for c in df.columns:
+            df[c] = df[c].astype("string[pyarrow]").fillna("")
+        return df.rename(columns=lambda c: c.split(".", 1)[-1])
 
     return load
 
@@ -505,6 +525,7 @@ def _extract(self, tenant_id, system_id, modules, include_config, sync_type, sco
             baseline = delta_baseline(session, tenant_id, system_id, modules, scope) if delta else None
             # the previous extraction left row hashes: compare every table with it, read dated tables by change date
             compare = bool(baseline) and delta_extraction.hashes_exist(session, tenant_id, baseline["id"])
+            hash_scope = delta_extraction.scope_key(scope)  # record_hashes are kept per system and scope
             changes: list = []
             stored_rows: dict[str, int] = {}
             activity: list[str] = []
@@ -599,7 +620,7 @@ def _extract(self, tenant_id, system_id, modules, include_config, sync_type, sco
                     key_cols = [f"{table}.{k}" for k in (getattr(t_dict, "keys", None) or []) if f"{table}.{k}" in df.columns]
                     obj = next((m for m in entry.get("modules", ()) if m in modules), modules[0])
                     change, keys = delta_extraction.track_table(session, tenant_id, version_id, obj, table, df,
-                                                                key_cols, entry, compare)
+                                                                key_cols, entry, compare, str(system_id), hash_scope)
                     changes.append(change)
                     if keys is not None and len(keys) and settings.snapshot_manifest:
                         sealed.append(store_side_object(tenant_id, version_id, "delta", table,
