@@ -1,7 +1,7 @@
 """legal_holds: a hold that stops every purge for a tenant or for one version
 
-Revision ID: 234
-Revises: 233
+Revision ID: 235
+Revises: 234
 Create Date: 2026-12-29
 
 An active hold (released_at IS NULL) blocks the version purge, the nightly retention task and the whole-tenant purge
@@ -11,8 +11,8 @@ from collections.abc import Sequence
 
 from alembic import op
 
-revision: str = "234"
-down_revision: str | None = "233"
+revision: str = "235"
+down_revision: str | None = "234"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
