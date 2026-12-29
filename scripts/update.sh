@@ -6,7 +6,14 @@
 # Usage:
 #   sudo bash scripts/update.sh                    # update to Meridian HQ's latest release
 #   sudo bash scripts/update.sh --version 2.4.1    # update to (or reinstall) one release
-#   sudo bash scripts/update.sh --rollback         # roll back to the previous release
+#   sudo bash scripts/update.sh --rollback         # roll back to the previous release. When the
+#                                                   # update moved the schema, this stops and prints
+#                                                   # the database commands unless you pass one of:
+#   sudo bash scripts/update.sh --rollback --with-db       # first downgrade the schema to the
+#                                                   # pre-update revision (current image, before
+#                                                   # the swap), then swap the images
+#   sudo bash scripts/update.sh --rollback --images-only   # swap the images only; the database
+#                                                   # commands are printed at the end
 #   sudo bash scripts/update.sh --no-verify        # skip the /health probe
 #   sudo bash scripts/update.sh --force            # update even while the worker
 #                                                   # is running a task (or does
@@ -87,11 +94,15 @@ ACTION=update
 VERIFY=true
 INCLUDE_UPDATER=false
 FORCE=false
+WITH_DB=false
+IMAGES_ONLY=false
 REQUESTED_VERSION="${MERIDIAN_TARGET_VERSION:-}"
 
 while [[ $# -gt 0 ]]; do
     case "$1" in
         --rollback)         ACTION=rollback; shift ;;
+        --with-db)          WITH_DB=true; shift ;;
+        --images-only)      IMAGES_ONLY=true; shift ;;
         --version)          [[ $# -ge 2 ]] || { echo "--version needs a release, e.g. --version 2.4.1" >&2; exit 2; }
                             REQUESTED_VERSION="$2"; shift 2 ;;
         --version=*)        REQUESTED_VERSION="${1#--version=}"; shift ;;
@@ -554,6 +565,23 @@ rollback() {
     if [[ "$missing" -eq "${#IMAGES[@]}" ]]; then
         error "No :rollback tags found — nothing to roll back to."
     fi
+    local before after now dump
+    before="$(schema_get schema_before)"; after="$(schema_get schema_after)"; dump="$(schema_get dump)"
+    now="$(schema_rev)"
+    if [[ -z "$before" || -z "$now" ]]; then
+        warn "No schema record for the last update (or the database did not answer): cannot tell whether the schema moved."
+    elif [[ "$now" != "$before" ]]; then
+        if [[ "$WITH_DB" == "true" ]]; then
+            info "Schema is at ${now}, the pre-update revision is ${before}: downgrading the database first (current image)..."
+            dc stop worker beat 2>/dev/null || true
+            backup_database   # a downgrade can drop columns: keep a dump of what is there now
+            dc exec -T api bash -c "cd /app && alembic downgrade ${before}" \
+                || error "alembic downgrade ${before} failed. Nothing was swapped. Pre-update backup: ${dump:-unknown}"
+        elif [[ "$IMAGES_ONLY" != "true" ]]; then
+            print_db_rollback "$before" "$now" "$dump" "$CURRENT_TAG"
+            error "The update moved the schema (${before} -> ${now}) and the old image may not know the newer revisions. Nothing was changed. Re-run with --with-db to downgrade first, or --images-only to swap the images alone."
+        fi
+    fi
     restore_release "$previous"
     # the release rolled back from becomes the previous one, so a second --rollback returns to it
     [[ "$CURRENT_TAG" != "$previous" ]] && set_env MERIDIAN_PREVIOUS_VERSION "$CURRENT_TAG"
@@ -566,6 +594,12 @@ rollback() {
         fi
     fi
     info "Rollback complete."
+    if [[ -n "$before" && "$now" != "$before" && "$WITH_DB" != "true" ]]; then
+        print_db_rollback "$before" "$now" "$dump" "$CURRENT_TAG"
+    elif [[ "$WITH_DB" == "true" && -n "$before" && -n "$dump" ]]; then
+        info "Schema downgraded to ${before}. If anything looks wrong, the pre-update backup restores everything:"
+        info "  $(restore_command "$dump")"
+    fi
     exit 0
 }
 
@@ -575,8 +609,38 @@ rollback() {
 # What a person needs to restore the database by hand after a failed update: no secrets, only
 # the tags, the dump and the command. Kept until the next successful update removes it.
 UPDATE_STATE_FILE="backups/update-state"
-restore_command() {
-    echo "docker compose -f $(pwd)/$COMPOSE_FILE exec -T db pg_restore -U meridian -d meridian --clean --if-exists < $(pwd)/$PRE_UPDATE_DUMP"
+restore_command() {  # restore_command [dump path]; the dump of this update by default
+    echo "docker compose -f $(pwd)/$COMPOSE_FILE exec -T db pg_restore -U meridian -d meridian --clean --if-exists < ${1:-$(pwd)/$PRE_UPDATE_DUMP}"
+}
+
+# The schema across an update, kept beside the update state: the alembic revision before and after, the tags and the
+# pre-update dump. It outlives a successful update (update-state does not) because --rollback reads it.
+SCHEMA_STATE_FILE="backups/schema-state"
+schema_rev() {  # the live alembic revision, read from the database itself so any image can answer; empty if unknown
+    dc exec -T db psql -U meridian -d meridian -Atc "SELECT version_num FROM alembic_version" 2>/dev/null \
+        | head -1 | tr -d '[:space:]' || true
+}
+schema_get() { sed -n "s/^${1}=//p" "$SCHEMA_STATE_FILE" 2>/dev/null | tail -1; }
+write_schema_state() {  # write_schema_state <revision after, empty while unknown>
+    mkdir -p backups
+    {
+        echo "from_tag=${CURRENT_TAG:-}"
+        echo "to_tag=${TARGET_TAG:-}"
+        echo "schema_before=${PRE_REV:-}"
+        echo "schema_after=${1:-}"
+        echo "dump=$(pwd)/${PRE_UPDATE_DUMP}"
+    } > "$SCHEMA_STATE_FILE"
+}
+# print_db_rollback <revision before> <revision now> <dump> <tag to run the downgrade on>: the commands, in order.
+print_db_rollback() {
+    warn "The database is not rolled back by swapping images. The schema moved from revision ${1:-unknown} to ${2:-unknown}."
+    warn "To put the database back, in this order:"
+    warn "  1. docker compose -f $(pwd)/$COMPOSE_FILE stop worker beat"
+    warn "  2. Downgrade the schema with an image that ships revision ${2:-the newer one} (the new one, not the old):"
+    warn "       MERIDIAN_VERSION=${4:-<release the update installed>} docker compose -f $(pwd)/$COMPOSE_FILE run --rm --no-deps -T api bash -c \"cd /app && alembic downgrade ${1:-<revision before>}\""
+    warn "     or, if the update's backup is the better start (the migration also moved data):"
+    warn "       $(restore_command "$3")"
+    warn "  3. Swap the images back (sudo bash scripts/update.sh --rollback --images-only) and start: docker compose -f $(pwd)/$COMPOSE_FILE start api worker beat"
 }
 write_update_state() {
     mkdir -p backups
@@ -592,7 +656,7 @@ write_update_state() {
 
 auto_rollback() {
     warn "$1 Auto-rolling back to previous images (${CURRENT_TAG})..."
-    if [[ -n "${PRE_UPDATE_DUMP:-}" ]]; then write_update_state "$1"; fi
+    if [[ -n "${PRE_UPDATE_DUMP:-}" ]]; then write_update_state "$1"; write_schema_state "$(schema_rev)"; fi
     restore_release "$CURRENT_TAG"
     set_env MERIDIAN_PREVIOUS_VERSION "$PREVIOUS_BEFORE"
     dc up -d --force-recreate api worker beat frontend nginx 2>/dev/null || true
@@ -608,6 +672,7 @@ auto_rollback() {
         warn "  2. $(restore_command)"
         warn "  3. docker compose -f $(pwd)/$COMPOSE_FILE start api worker beat"
         warn "Tags, backup file, failed step and the command are recorded in $(pwd)/$UPDATE_STATE_FILE"
+        print_db_rollback "${PRE_REV:-}" "$(schema_get schema_after)" "$(pwd)/${PRE_UPDATE_DUMP}" "${TARGET_TAG:-}"
     fi
     error "Update rolled back. Running on previous images. Check 'docker compose logs api' for why the new version failed."
 }
@@ -760,6 +825,8 @@ drain_worker
 
 write_status "backing_up" "Backing up the database..."
 backup_database
+PRE_REV="$(schema_rev)"
+write_schema_state ""
 # pinned before the storage copy: it runs the new release's api image (api.services.storage_migration)
 pin_release
 migrate_object_storage
@@ -804,9 +871,10 @@ except Exception:
 
 echo ""
 rm -f "$UPDATE_STATE_FILE"
+write_schema_state "$(schema_rev)"
 write_status "done" "Update complete. Running version: $VERSION (release ${TARGET_TAG})"
 info "Update complete. Running version: $VERSION (release ${TARGET_TAG}, pinned in ${ENV_FILE})"
-info "To revert: sudo bash scripts/update.sh --rollback"
+info "To revert: sudo bash scripts/update.sh --rollback  (schema ${PRE_REV:-unknown} -> $(schema_get schema_after); add --with-db to downgrade it too)"
 
 if [[ "$INCLUDE_UPDATER" == "true" ]]; then
     # Deliberately last, and only reached after verify_health has already
