@@ -42,9 +42,13 @@ class _PurgeSession(svc._Session):
     def __init__(self, holds=(), **kw):
         super().__init__(**kw)
         self.holds = list(holds)
+        self.locks = 0
 
     def execute(self, stmt, params=None):
         sql = " ".join(str(stmt).split())
+        if "pg_advisory" in sql:
+            self.locks += 1
+            return svc._Result([])
         if "FROM legal_holds" in sql:
             return _holds_answer(self.holds, sql, params)
         return super().execute(stmt, params)
@@ -101,6 +105,8 @@ class _NightSession(nightly._Session):
 
     def execute(self, stmt, params=None):
         sql = " ".join(str(stmt).split())
+        if "pg_advisory" in sql:
+            return nightly._Result([])
         if "FROM legal_holds" in sql:
             return _holds_answer(self.holds, sql, params)
         if sql.startswith("SELECT label, metadata FROM analysis_versions"):
@@ -189,10 +195,14 @@ class _DB:
         self.versions = set(versions)
         self.audits: list[dict] = []
         self.commits = 0
+        self.locked = False
 
     async def execute(self, stmt, params=None):
         sql = " ".join(str(stmt).split())
         if sql.startswith("SELECT set_config"):
+            return _R([])
+        if "pg_advisory" in sql:
+            self.locked = True
             return _R([])
         if sql.startswith("SELECT 1 FROM analysis_versions"):
             return _R([(1,)] if params["v"] in self.versions else [])
@@ -255,13 +265,18 @@ def test_place_list_release_with_audit(monkeypatch):
     assert r.status_code == 201, r.text
     hold = r.json()
     assert hold["reason"] == "matter 7" and hold["version_id"] == VID and hold["released_at"] is None
-    assert db.audits[-1]["a"] == "legal_hold.place" and db.commits == 1
+    assert db.audits[-1]["a"] == "legal_hold.place" and db.commits == 1 and db.locked  # placed under the tenant lock
     assert c.post("/api/v1/settings/legal-holds", json={"scope": "version", "version_id": VID, "reason": "again"}).status_code == 409
 
     assert [i["id"] for i in c.get("/api/v1/settings/legal-holds").json()["items"]] == [hold["id"]]
 
     r = c.post(f"/api/v1/settings/legal-holds/{hold['id']}/release", json={"reason": "matter closed"})
+    assert r.status_code == 403 and "different user" in r.json()["detail"]  # four-eyes: the placer cannot release
+    assert db.holds[hold["id"]][7] is None and len(db.audits) == 1
+    monkeypatch.setattr(routes, "current_user_label", lambda: "second@example.com")
+    r = c.post(f"/api/v1/settings/legal-holds/{hold['id']}/release", json={"reason": "matter closed"})
     assert r.status_code == 200, r.text
+    assert r.json()["released_by"] == "second@example.com"
     assert r.json()["release_reason"] == "matter closed" and r.json()["released_at"]
     assert db.audits[-1]["a"] == "legal_hold.release"
     assert json.loads(db.audits[-1]["af"])["release_reason"] == "matter closed"
@@ -324,3 +339,127 @@ def test_delete_version_route_answers_409_with_the_hold_reason(monkeypatch):
     c = _client(monkeypatch, _DB())
     r = c.request("DELETE", f"/api/v1/versions/{VID}", json={"confirm": "Run"})
     assert r.status_code == 409 and r.json()["detail"]["blocked_reason"] == f"legal hold: {REASON}"
+
+
+# ── review fixes ─────────────────────────────────────────────────────────────
+
+def test_purge_version_takes_the_tenant_lock_first():
+    s = _PurgeSession([_hold()])
+    purge_version(s, TENANT, VID, dry_run=False, force=True)
+    assert s.locks == 1
+
+
+def test_nightly_report_and_audit_purges_take_the_lock():
+    s = _night([_hold()])
+    task._purge_reports(s, nightly.TENANT, 30, nightly.NOW, False)
+    task._purge_audit(s, nightly.TENANT, 30, nightly.NOW, False)
+    assert s.holds and s.deletes == []
+
+
+def test_tenant_purge_stops_when_a_version_purge_is_blocked_midway(monkeypatch):
+    s = _PurgeSession()
+    s.execute_orig = s.execute
+
+    class _S(_PurgeSession):
+        def execute(self, stmt, params=None):
+            sql = " ".join(str(stmt).split())
+            if sql.startswith("SELECT id FROM analysis_versions"):
+                return svc._Result([(VID,)])
+            return super().execute(stmt, params)
+
+    monkeypatch.setattr(routes, "_sync_session", lambda t: _Ctx(_S()))
+    monkeypatch.setattr(routes, "purge_version", lambda *a, **k: {
+        "rows_by_table": {}, "bytes_freed": 0, "blocked_reason": f"legal hold: {REASON}", "storage_errors": []})
+    with pytest.raises(LegalHoldError):
+        routes._purge_tenant(str(TENANT), routes.Actor(email="a@example.com"))
+
+
+def test_tenant_purge_rechecks_the_hold_before_the_final_deletes(monkeypatch):
+    class _S(_PurgeSession):
+        calls = 0
+
+        def execute(self, stmt, params=None):
+            sql = " ".join(str(stmt).split())
+            if sql.startswith("SELECT id FROM analysis_versions"):
+                return svc._Result([])
+            if "FROM legal_holds" in sql:  # no hold at the start, one by the final session
+                _S.calls += 1
+                if _S.calls > 1:
+                    return svc._Result([(uuid.uuid4(), "tenant", None, REASON)])
+                return svc._Result([])
+            if sql.startswith("DELETE"):
+                pytest.fail("deleted while a hold was active")
+            return super().execute(stmt, params)
+
+    monkeypatch.setattr(routes, "_sync_session", lambda t: _Ctx(_S()))
+    with pytest.raises(LegalHoldError):
+        routes._purge_tenant(str(TENANT), routes.Actor(email="a@example.com"))
+    assert _S.calls == 2
+
+
+class _SubjSession:
+    def __init__(self, hold):
+        self.hold, self.sql, self.params, self.commits = hold, [], [], 0
+
+    def execute(self, stmt, params=None):
+        sql = " ".join(str(stmt).split())
+        self.sql.append(sql)
+        self.params.append(params)
+        if "FROM legal_holds" in sql:
+            return svc._Result([(uuid.uuid4(), "tenant", None, REASON)] if self.hold else [])
+        return svc._Result([])
+
+    def commit(self):
+        self.commits += 1
+
+
+def test_subject_erasure_is_refused_and_recorded_while_a_hold_is_active(monkeypatch):
+    from api.services import subject_requests as sr
+
+    monkeypatch.setattr(sr, "_resolve", lambda s, t, subj: (["k1"], "h" * 64, "m" * 64))
+    s = _SubjSession(True)
+    with pytest.raises(sr.SubjectError) as e:
+        sr.erase(s, str(TENANT), "someone", sr.Actor(email="a@example.com"), dry_run=False,
+                 confirm=sr.CONFIRM_WORD, reason="x" * 40, dry_run_id=str(uuid.uuid4()))
+    assert e.value.status == 409 and e.value.code == "legal_hold" and str(e.value) == f"legal hold: {REASON}"
+    inserted = [p for q, p in zip(s.sql, s.params) if q.startswith("INSERT INTO subject_requests")]
+    assert inserted and inserted[0]["status"] == "blocked" and s.commits == 1
+    assert not any(q.startswith(("DELETE", "UPDATE")) for q in s.sql)
+
+
+def test_purge_script_keeps_legal_holds():
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("purge_tenant_data", "scripts/purge_tenant_data.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    assert "legal_holds" in mod.KEEP
+
+
+def test_evidence_prune_keeps_a_run_whose_version_is_held(monkeypatch):
+    from api.services import process_evidence as pe
+
+    class _S:
+        deletes: list = []
+
+        def execute(self, stmt, params=None):
+            sql = " ".join(str(stmt).split())
+            if sql.startswith("SELECT id::text, version_id::text, status"):
+                return svc._Result([("r2", VID, "done"), ("r1", str(uuid.uuid4()), "done")])
+            if sql.startswith("DELETE"):
+                _S.deletes.append(params)
+            return svc._Result([])
+
+        def commit(self):
+            pass
+
+    monkeypatch.setattr("api.services.purge.purge_version", lambda *a, **k: {"blocked_reason": f"legal hold: {REASON}"})
+    assert pe.prune(_S(), str(TENANT), str(uuid.uuid4()), 1) == 0
+    assert _S.deletes == []  # the run row stays
+
+
+def test_weekly_archive_query_skips_held_versions():
+    import inspect
+
+    from workers import scheduler
+    src = inspect.getsource(scheduler)
+    assert "FROM legal_holds h WHERE h.tenant_id = :tid" in src and "h.scope = 'tenant' OR h.version_id = v.id" in src

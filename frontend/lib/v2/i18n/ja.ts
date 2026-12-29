@@ -21311,4 +21311,7 @@ export const ja: Readonly<Record<MessageKey, string>> = {
   "Purges that this hold stopped can delete the data again, the next time they run.": "このホールドが止めていた削除は、次回の実行時から再びデータを削除できます。",
   "Reason for releasing": "解除の理由",
   "Required.": "必須です。",
+  "Showing {n} of {total} runs. Search or show more.": "{total} 件中 {n} 件の実行を表示中。検索するか、さらに表示してください。",
+  "Show more runs": "さらに実行を表示",
+  "A different user from the one who placed the hold must release it.": "ホールドの解除は、設定したユーザーとは別のユーザーが行う必要があります。",
 };

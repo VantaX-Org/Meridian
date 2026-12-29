@@ -41,7 +41,7 @@ class _Session:
 
     def execute(self, stmt, params=None):
         sql = " ".join(str(stmt).split())
-        if "FROM legal_holds" in sql:  # no hold placed
+        if "FROM legal_holds" in sql or "pg_advisory" in sql:  # no hold placed
             return _Result([])
         if sql.startswith("SELECT retention"):
             return _Result([(self.retention,)])

@@ -47,5 +47,15 @@ def any_active_hold(session: Any, tenant_id: str) -> Optional[Hold]:
     return _one(session, "true", {"t": str(tenant_id)})
 
 
+LOCK_SQL = "SELECT pg_advisory_xact_lock(hashtextextended('legal_hold:' || CAST(:t AS text), 0))"
+
+
+def lock_tenant(session: Any, tenant_id: str) -> None:
+    """Serialise placing a hold with the purges of the same tenant. Transaction-scoped: held until the caller
+    commits or rolls back, so a purge that checked "no hold" finishes its deletes before a hold can be placed, and a
+    hold placed first is seen by the check. Call before ``active_hold``/``any_active_hold`` in a purge."""
+    session.execute(text(LOCK_SQL), {"t": str(tenant_id)})
+
+
 class LegalHoldError(Exception):
     """A purge was refused because of a hold; ``str()`` is the blocked reason."""

@@ -103,4 +103,30 @@ describe("Data", () => {
     expect(((await screen.findAllByRole("button", { name: "Release" }))[0] as HTMLButtonElement).disabled).toBe(true);
     expect(screen.getAllByText("Your role cannot change settings.").length).toBeGreaterThan(0);
   });
+
+  it("shows the required error when the release reason is empty", async () => {
+    mount();
+    const row = (await screen.findByText("Dispute over the migrated supplier list")).closest("tr") as HTMLElement;
+    fireEvent.click(within(row).getByRole("button", { name: "Release" }));
+    const dialog = await screen.findByRole("alertdialog");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Release hold" }));
+    expect(await within(dialog).findByText("A reason is required.")).toBeTruthy();
+    expect(within(dialog).getByText("A different user from the one who placed the hold must release it.")).toBeTruthy();
+  });
+
+  it("refuses to let the user who placed a hold release it", async () => {
+    mount();
+    fireEvent.change(await screen.findByLabelText(/^Reason/), { target: { value: "Matter 11" } });
+    fireEvent.click(screen.getByRole("button", { name: "Place hold" }));
+    expect(await screen.findByText("Legal hold placed.")).toBeTruthy();
+    const mine = (await getLegalHolds()).find((h) => h.reason === "Matter 11")!;
+    const { releaseLegalHold } = await import("@/lib/api/v2/admin");
+    await expect(releaseLegalHold(mine.id, "done")).rejects.toThrow(/different user/);
+  });
+
+  it("names a held run by its id even when the picker has not loaded it", async () => {
+    mount();
+    expect(await screen.findByText("Dispute over the migrated supplier list")).toBeTruthy();
+    expect(screen.getAllByText(/^Run/).length).toBeGreaterThan(0);
+  });
 });

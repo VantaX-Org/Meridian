@@ -21311,4 +21311,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "Purges that this hold stopped can delete the data again, the next time they run.": "Bereinigungen, die diese Aufbewahrungspflicht gestoppt hat, können die Daten beim nächsten Lauf wieder löschen.",
   "Reason for releasing": "Grund der Aufhebung",
   "Required.": "Pflichtfeld.",
+  "Showing {n} of {total} runs. Search or show more.": "{n} von {total} Läufen angezeigt. Suchen oder mehr anzeigen.",
+  "Show more runs": "Mehr Läufe anzeigen",
+  "A different user from the one who placed the hold must release it.": "Die Aufbewahrungspflicht muss von einer anderen Person aufgehoben werden als der, die sie gesetzt hat.",
 };

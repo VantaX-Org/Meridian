@@ -283,7 +283,7 @@ function build(): State {
     cost: { currency: "ZAR", severity: { critical: { per_record: 120 }, high: { per_record: 60 }, medium: { per_record: 25 }, low: { per_record: 5 } }, modules: {}, rules: {}, features: { MIGO: 38, ME21N: 55, VF01: 72 }, impact: { duplicate_payment: { unit_cost: 4200, factor: 1, mitigation: 0.6 } }, config_alignment: { ghost_config: 150 }, subscription_monthly: 48000 },
     retention: { policy: { versions_days: 365, reports_days: 180, audit_days: null, keep_baseline: true, keep_latest_per_system: 3 }, enforcement: { flag_enabled: true, dry_run_until: "2026-08-08T00:00:00Z", enforced: false } },
     holds: [
-      { id: "hold-1", scope: "version", version_id: "b0000000-0000-4000-8000-000000000000", reason: "Dispute over the migrated supplier list", placed_by: "admin@example.com", placed_at: ago(9), released_by: null, released_at: null, release_reason: null },
+      { id: "hold-1", scope: "version", version_id: "b0000000-0000-4000-8000-000000000000", reason: "Dispute over the migrated supplier list", placed_by: "legal@example.com", placed_at: ago(9), released_by: null, released_at: null, release_reason: null },
       { id: "hold-2", scope: "tenant", version_id: null, reason: "Audit request from the regulator", placed_by: "admin@example.com", placed_at: ago(60), released_by: "admin@example.com", released_at: ago(30), release_reason: "Audit closed" },
     ],
     mappings,
@@ -1085,6 +1085,7 @@ export function adminFixtureWrite(method: string, path: string, body: unknown, p
     const h = s.holds.find((x) => x.id === decodeURIComponent(holdRel[1]));
     if (!h) throw new AdminNotFound(path);
     if (h.released_at) throw new AdminRefused(409, "This hold is already released.");
+    if (h.placed_by === "admin@example.com") throw new AdminRefused(403, "A hold must be released by a different user from the one who placed it.");
     if (!text(b.reason).trim()) throw new AdminRefused(422, "A reason is required.");
     Object.assign(h, { released_by: "admin@example.com", released_at: NOW, release_reason: text(b.reason).trim() });
     return clone(h);

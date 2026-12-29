@@ -47,7 +47,7 @@ def _purge_reports(session: Any, tenant_id: str, days: int, now: datetime, dry_r
     """Report rows older than ``days`` plus their PDF objects. Returns the purge_log shape."""
     from api.config import settings
     from api.services import storage
-    from api.services.legal_hold import any_active_hold
+    from api.services.legal_hold import any_active_hold, lock_tenant
     from api.services.purge import write_audit_row, write_purge_log
 
     cutoff = now - timedelta(days=days)
@@ -56,6 +56,7 @@ def _purge_reports(session: Any, tenant_id: str, days: int, now: datetime, dry_r
         {"t": tenant_id, "cutoff": cutoff}).fetchall()
     if not rows:
         return {"rows_by_table": {}, "bytes_freed": 0, "purge_log_id": None}
+    lock_tenant(session, tenant_id)
     hold = any_active_hold(session, tenant_id)
     if hold:
         log_id = write_purge_log(session, tenant_id, "reports", None, dry_run, {}, 0, hold.blocked_reason, None,
@@ -107,8 +108,9 @@ def _purge_audit(session: Any, tenant_id: str, days: int, now: datetime, dry_run
         "SELECT count(*) FROM audit_log WHERE tenant_id = :t AND created_at < :cutoff"), p).scalar() or 0)
     if not n:
         return {"rows_by_table": {}, "purge_log_id": None}
-    from api.services.legal_hold import any_active_hold
+    from api.services.legal_hold import any_active_hold, lock_tenant
 
+    lock_tenant(session, tenant_id)
     hold = any_active_hold(session, tenant_id)
     if hold:
         log_id = write_purge_log(session, tenant_id, "audit", None, dry_run, {}, 0, hold.blocked_reason, None,

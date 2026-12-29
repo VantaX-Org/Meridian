@@ -21310,6 +21310,9 @@ export const en = {
   "Purges that this hold stopped can delete the data again, the next time they run.": "Purges that this hold stopped can delete the data again, the next time they run.",
   "Reason for releasing": "Reason for releasing",
   "Required.": "Required.",
+  "Showing {n} of {total} runs. Search or show more.": "Showing {n} of {total} runs. Search or show more.",
+  "Show more runs": "Show more runs",
+  "A different user from the one who placed the hold must release it.": "A different user from the one who placed the hold must release it.",
 } as const satisfies Record<string, string>;
 
 export type MessageKey = keyof typeof en;

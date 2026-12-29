@@ -420,7 +420,8 @@ def purge_version(session: Any, tenant_id: str, version_id: str, *, dry_run: boo
     result = PurgeResult()
 
     # a legal hold stops the purge whatever ``force`` says (api/services/legal_hold.py)
-    from api.services.legal_hold import active_hold
+    from api.services.legal_hold import active_hold, lock_tenant
+    lock_tenant(session, tid)  # released by the commit below; a hold placed meanwhile waits for this purge
     hold = active_hold(session, tid, vid)
     blocked = hold.blocked_reason if hold else (None if force else open_work(session, tid, vid))
     if blocked:

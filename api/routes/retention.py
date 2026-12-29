@@ -40,7 +40,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.deps import Tenant, get_db, get_tenant
 from api.middleware.cache import get_redis
-from api.services.legal_hold import LegalHoldError, any_active_hold
+from api.services.legal_hold import LOCK_SQL, LegalHoldError, any_active_hold, lock_tenant
 from api.services.purge import Actor, VersionNotFound, _trusted_key, purge_version, write_purge_log
 from api.services.rate_limiter import rate_limit
 from api.services.rbac import current_user_id, current_user_label, require_permission, write_audit
@@ -125,6 +125,7 @@ def _tenant_storage_prefixes(tenant_id: str) -> list[tuple[str, str]]:
 def _refuse_on_hold(session: Any, tenant_id: str, actor: Actor) -> None:
     """Raise LegalHoldError (after a blocked purge_log row) when the tenant has any active hold: a tenant purge
     deletes every version, so a hold on one version stops it too."""
+    lock_tenant(session, tenant_id)  # held to the commit: no hold can be placed while the caller deletes
     hold = any_active_hold(session, tenant_id)
     if hold:
         write_purge_log(session, tenant_id, "tenant", None, False, {}, 0, hold.blocked_reason, actor, source="tenant")
@@ -163,10 +164,13 @@ def _purge_tenant(tenant_id: str, actor: Actor) -> dict[str, Any]:
     for vid in ids:
         with _sync_session(tenant_id) as session:
             r = purge_version(session, tenant_id, vid, dry_run=False, actor=actor, force=True, source="tenant")
+        if r["blocked_reason"]:  # a hold placed after the check above; stop before the sweep below
+            raise LegalHoldError(r["blocked_reason"])
         add(r["rows_by_table"])
         bytes_freed += r["bytes_freed"]
         errors.extend(r["storage_errors"])
     with _sync_session(tenant_id) as session:
+        _refuse_on_hold(session, tenant_id, actor)  # re-check, and lock out new holds until the final commit
         for (path,) in session.execute(text(
                 "SELECT pdf_path FROM reports WHERE tenant_id = :t AND pdf_path IS NOT NULL"), {"t": tenant_id}):
             if _trusted_key(path, f"reports/{tenant_id}/") is None:
@@ -545,6 +549,7 @@ async def place_legal_hold(body: PlaceHoldBody, request: Request, db: AsyncSessi
         raise HTTPException(status_code=422, detail="A version hold needs version_id; a tenant hold must not have one.")
     t, v = str(tenant.id), str(body.version_id) if body.version_id else None
     await db.execute(text("SELECT set_config('app.tenant_id', :tid, false)"), {"tid": t})
+    await db.execute(text(LOCK_SQL), {"t": t})  # waits for a purge in flight; released at the commit below
     if v and (await db.execute(text("SELECT 1 FROM analysis_versions WHERE id = :v AND tenant_id = :t"),
                                {"v": v, "t": t})).fetchone() is None:
         raise HTTPException(status_code=404, detail="Version not found")
@@ -568,7 +573,8 @@ async def place_legal_hold(body: PlaceHoldBody, request: Request, db: AsyncSessi
              dependencies=[Depends(require_permission("manage_settings"))])
 async def release_legal_hold(hold_id: uuid.UUID, body: ReleaseHoldBody, request: Request,
                              db: AsyncSession = Depends(get_db), tenant: Tenant = Depends(get_tenant)):
-    """Release a hold; the reason is mandatory and kept with who released it."""
+    """Release a hold; the reason is mandatory and kept with who released it.
+    A different user from the one who placed it must release (four-eyes), else 403."""
     t, h = str(tenant.id), str(hold_id)
     await db.execute(text("SELECT set_config('app.tenant_id', :tid, false)"), {"tid": t})
     cur = (await db.execute(text(f"SELECT {_HOLD_COLS} FROM legal_holds WHERE id = :h AND tenant_id = :t"),
@@ -577,10 +583,13 @@ async def release_legal_hold(hold_id: uuid.UUID, body: ReleaseHoldBody, request:
         raise HTTPException(status_code=404, detail="Hold not found")
     if cur[7] is not None:
         raise HTTPException(status_code=409, detail="This hold is already released.")
+    me = current_user_label()
+    if cur[4] is not None and cur[4] == me:  # four-eyes: the user who placed a hold cannot lift it
+        raise HTTPException(status_code=403, detail="A hold must be released by a different user from the one who placed it.")
     row = (await db.execute(text(
         "UPDATE legal_holds SET released_by = :by, released_at = now(), release_reason = :r "
         f"WHERE id = :h AND tenant_id = :t AND released_at IS NULL RETURNING {_HOLD_COLS}"),
-        {"by": current_user_label(), "r": body.reason, "h": h, "t": t})).fetchone()
+        {"by": me, "r": body.reason, "h": h, "t": t})).fetchone()
     if row is None:  # released by someone else between the read and the write
         raise HTTPException(status_code=409, detail="This hold is already released.")
     out = _hold_out(row)

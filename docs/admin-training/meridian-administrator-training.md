@@ -946,8 +946,14 @@ covers, whatever the retention policy says and even for the whole-tenant purge:
 - A blocked purge deletes nothing. The purge log shows the row with the reason "legal hold: <your reason>", and the
   delete-run and tenant-purge requests are refused with the same sentence.
 
+A hold also stops the weekly findings archive for the run or tenant it covers, the evidence-run pruning (the run
+stays) and the erasure step of a data subject request (the request is recorded as blocked; a dry run still works).
+`scripts/purge_tenant_data.py --execute` refuses while a hold is active and never deletes the holds themselves.
+Report-library files can still be deleted by hand during a hold; the hold covers purges, not a person removing a file.
+
 To place a hold, choose whole tenant or one run, type the reason (it is required) and select **Place hold**. To lift
-it, select **Release**, type the reason for releasing (also required) and confirm. A released hold stays in the list
+it, select **Release**, type the reason for releasing (also required) and confirm. A different user from the one who
+placed the hold must release it; Meridian refuses the same user with a message. A released hold stays in the list
 with who released it, when and why. Placing and releasing are audit entries (`legal_hold.place`,
 `legal_hold.release`). Both need the settings permission, which only administrators hold.
 

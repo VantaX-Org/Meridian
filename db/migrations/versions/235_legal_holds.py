@@ -18,6 +18,10 @@ depends_on: str | Sequence[str] | None = None
 
 
 def upgrade() -> None:
+    # a refused erasure is recorded as 'blocked' (api/services/subject_requests.py)
+    op.execute("ALTER TABLE subject_requests DROP CONSTRAINT IF EXISTS subject_requests_status_check")
+    op.execute("ALTER TABLE subject_requests ADD CONSTRAINT subject_requests_status_check "
+               "CHECK (status IN ('done', 'incomplete', 'blocked'))")
     op.execute("""
         CREATE TABLE IF NOT EXISTS legal_holds (
             id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -34,6 +38,10 @@ def upgrade() -> None:
             CHECK (released_at IS NULL OR length(btrim(coalesce(release_reason, ''))) > 0)
         )""")
     op.execute("CREATE INDEX IF NOT EXISTS legal_holds_active_idx ON legal_holds (tenant_id) WHERE released_at IS NULL")
+    # one active hold per scope: a double click or a race cannot place the same hold twice
+    op.execute("CREATE UNIQUE INDEX IF NOT EXISTS legal_holds_one_active ON legal_holds "
+               "(tenant_id, scope, coalesce(version_id, '00000000-0000-0000-0000-000000000000'::uuid)) "
+               "WHERE released_at IS NULL")
     op.execute("ALTER TABLE legal_holds ENABLE ROW LEVEL SECURITY")
     op.execute("ALTER TABLE legal_holds FORCE ROW LEVEL SECURITY")
     op.execute("DROP POLICY IF EXISTS tenant_isolation ON legal_holds")
@@ -44,4 +52,8 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
+    op.execute("UPDATE subject_requests SET status = 'incomplete' WHERE status = 'blocked'")
+    op.execute("ALTER TABLE subject_requests DROP CONSTRAINT IF EXISTS subject_requests_status_check")
+    op.execute("ALTER TABLE subject_requests ADD CONSTRAINT subject_requests_status_check "
+               "CHECK (status IN ('done', 'incomplete'))")
     op.execute("DROP TABLE IF EXISTS legal_holds")

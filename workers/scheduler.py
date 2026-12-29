@@ -796,6 +796,10 @@ def weekly_archive():
                                         WHERE tenant_id = :tid AND status LIKE '%complete%'
                                         ORDER BY run_at DESC LIMIT 1)
                           AND EXISTS (SELECT 1 FROM findings f WHERE f.version_id = v.id)
+                          -- a legal hold on the tenant or on this version keeps its findings
+                          AND NOT EXISTS (SELECT 1 FROM legal_holds h WHERE h.tenant_id = :tid
+                                          AND h.released_at IS NULL
+                                          AND (h.scope = 'tenant' OR h.version_id = v.id))
                           -- findings still referenced by exceptions / write-back audit stay live
                           AND NOT EXISTS (SELECT 1 FROM findings f JOIN exceptions e ON e.linked_finding_id = f.id
                                           WHERE f.version_id = v.id)
