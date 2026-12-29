@@ -94,6 +94,9 @@ def candidates(edits: list[dict], min_records: int) -> list[dict]:
     return out
 
 
+STORE_CHUNK = 5000  # candidates per INSERT statement
+
+
 def store(session, tenant_id: str, candidates: list[dict], source: str) -> dict:
     """Write (or refresh, while still pending) one proposal per candidate under ``source``. A proposal someone already
     approved or rejected is left as decided. The single place a Wave 2 pre-approval precision call would go (spec 8.3).
@@ -101,24 +104,40 @@ def store(session, tenant_id: str, candidates: list[dict], source: str) -> dict:
     created = refreshed = 0
     ids: list[str] = []
     by_fp: dict[str, str] = {}
-    for c in candidates:
-        row = session.execute(text("""
+    seen: set[tuple[str, str]] = set()  # a repeat of (module, fingerprint) refreshes the row its first one wrote
+    for i in range(0, len(candidates), STORE_CHUNK):
+        chunk = candidates[i:i + STORE_CHUNK]
+        last = {(c["module"], c["fingerprint"]): c for c in chunk}  # one row per conflict key per statement: the last wins
+        cs = list(last.values())
+        got = {(r[0], r[1]): (r[2], r[3]) for r in session.execute(text("""
             INSERT INTO learned_rule_proposals (tenant_id, module, kind, table_name, field, fingerprint, body, confidence,
                                                 support_rows, violations, sample_keys, source, evidence)
-            VALUES (:t, :m, :k, :tbl, :f, :fp, CAST(:b AS jsonb), :c, :n, 0, CAST(:sk AS jsonb), :src, CAST(:ev AS jsonb))
+            SELECT :t, x.m, x.k, x.tbl, x.f, x.fp, CAST(x.b AS jsonb), x.c, x.n, 0, CAST(x.sk AS jsonb), :src,
+                   CAST(x.ev AS jsonb)
+              FROM unnest(CAST(:m AS text[]), CAST(:k AS text[]), CAST(:tbl AS text[]), CAST(:f AS text[]),
+                          CAST(:fp AS text[]), CAST(:b AS text[]), CAST(:c AS float8[]), CAST(:n AS bigint[]),
+                          CAST(:sk AS text[]), CAST(:ev AS text[]))
+                   AS x(m, k, tbl, f, fp, b, c, n, sk, ev)
             ON CONFLICT (tenant_id, module, fingerprint) DO UPDATE
                SET body = EXCLUDED.body, support_rows = EXCLUDED.support_rows, sample_keys = EXCLUDED.sample_keys,
                    confidence = EXCLUDED.confidence, evidence = EXCLUDED.evidence, updated_at = now()
              WHERE learned_rule_proposals.status = 'pending'
-            RETURNING id::text, (xmax = 0) AS inserted"""),
-            {"t": tenant_id, "m": c["module"], "k": c["kind"], "tbl": c["table_name"], "f": c["field"],
-             "fp": c["fingerprint"], "b": json.dumps(c["body"]), "c": c["confidence"], "n": c["support_rows"],
-             "sk": json.dumps(c["sample_keys"]), "src": source, "ev": json.dumps(c["evidence"])}).fetchone()
-        if row is None:  # already decided
-            continue
-        ids.append(row[0])
-        by_fp[c["fingerprint"]] = row[0]
-        created, refreshed = created + bool(row[1]), refreshed + (not row[1])
+            RETURNING module, fingerprint, id::text, (xmax = 0) AS inserted"""),
+            {"t": tenant_id, "src": source, "m": [c["module"] for c in cs], "k": [c["kind"] for c in cs],
+             "tbl": [c["table_name"] for c in cs], "f": [c["field"] for c in cs], "fp": [c["fingerprint"] for c in cs],
+             "b": [json.dumps(c["body"]) for c in cs], "c": [c["confidence"] for c in cs],
+             "n": [c["support_rows"] for c in cs], "sk": [json.dumps(c["sample_keys"]) for c in cs],
+             "ev": [json.dumps(c["evidence"]) for c in cs]}).fetchall()}
+        for c in chunk:
+            key = (c["module"], c["fingerprint"])
+            if key not in got:  # already decided
+                continue
+            pid, inserted = got[key]
+            ids.append(pid)
+            by_fp[c["fingerprint"]] = pid
+            fresh = bool(inserted) and key not in seen
+            created, refreshed = created + fresh, refreshed + (not fresh)
+            seen.add(key)
     return {"created": created, "refreshed": refreshed, "ids": ids, "by_fingerprint": by_fp}
 
 
