@@ -26,7 +26,11 @@ _CGNAT = ipaddress.ip_network("100.64.0.0/10")
 
 
 class UnsafeUrl(ValueError):
-    pass
+    """The URL may never be called (scheme, credentials, or a blocked address): final, retrying cannot help."""
+
+
+class HostNotResolved(ConnectionError):
+    """The host has no DNS answer right now: a transient failure, retried like any connection error."""
 
 
 def _allowed_hosts() -> set[str]:
@@ -79,7 +83,7 @@ def check(url: str, *, strict: bool = True) -> str:
         except (socket.gaierror, UnicodeError) as e:
             if not strict:
                 return url
-            raise UnsafeUrl(f"{host} does not resolve.") from e
+            raise HostNotResolved(f"{host} has no DNS answer right now.") from e
     for a in addrs:
         if _blocked(ipaddress.ip_address(a.split("%")[0])):
             raise UnsafeUrl(f"{host} points to a private, loopback, link-local or reserved address. "
@@ -88,7 +92,8 @@ def check(url: str, *, strict: bool = True) -> str:
 
 
 def post(url: str, **kwargs: Any) -> Any:
-    """requests.post after ``check``, never following a redirect, with a timeout. Raises UnsafeUrl."""
+    """requests.post after ``check``, never following a redirect, with a timeout. Raises UnsafeUrl (final) or
+    HostNotResolved (retryable)."""
     import requests  # type: ignore[import-untyped]
 
     # ponytail: the name is resolved again by requests after the check (DNS rebinding window of one lookup);

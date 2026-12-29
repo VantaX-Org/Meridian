@@ -47,10 +47,12 @@ def test_name_resolving_inward_is_refused(dns: dict) -> None:
         check("https://evil.example.com/hook")
 
 
-def test_unresolvable_name_accepted_at_save_refused_at_send(dns: dict) -> None:
+def test_unresolvable_name_accepted_at_save_retryable_at_send(dns: dict) -> None:
+    """No DNS answer is transient (HostNotResolved, a ConnectionError), not a blocked address (UnsafeUrl)."""
     assert check("https://later.example.com/", strict=False)
-    with pytest.raises(UnsafeUrl, match="does not resolve"):
+    with pytest.raises(outbound_url.HostNotResolved, match="no DNS answer") as e:
         check("https://later.example.com/")
+    assert not isinstance(e.value, UnsafeUrl) and isinstance(e.value, ConnectionError)
 
 
 def test_http_needs_the_setting(dns: dict, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -113,4 +115,10 @@ def test_webhook_delivery_refused_at_send_without_retry(dns: dict, monkeypatch: 
 
     out = webhooks.deliver_one(_S(), "t1", "d1")
     assert out is not None and out["status"] == "failed" and "internal address" in out["error"]
+    assert posted == []
+
+    # no DNS answer: retried, not failed for good
+    row.update(url="https://gone.example.com/h", attempts=0)
+    out = webhooks.deliver_one(_S(), "t1", "d1")
+    assert out is not None and out["status"] == "retrying" and "DNS" in out["error"] and out["attempts"] == 1
     assert posted == []

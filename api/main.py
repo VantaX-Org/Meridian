@@ -251,11 +251,10 @@ async def lifespan(app: FastAPI):
     # A superuser or BYPASSRLS database role turns tenant isolation off without an error: refuse to serve.
     import asyncio as _aio_guard
 
-    from api.services.db_role_guard import UnsafeDatabaseRole, check_engine
-    from workers.db import get_sync_engine as _guard_engine
+    from api.services.db_role_guard import UnsafeDatabaseRole, check_urls
 
-    try:
-        await _aio_guard.to_thread(check_engine, _guard_engine(), settings.env, "API")
+    try:  # the async engine's URL and the sync one, each on a throwaway NullPool engine
+        await _aio_guard.to_thread(check_urls, [settings.database_url, settings.database_url_sync], settings.env, "API")
     except UnsafeDatabaseRole:
         logger.critical("Database role check failed: refusing to start", exc_info=False)
         raise

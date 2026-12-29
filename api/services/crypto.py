@@ -3,12 +3,15 @@
 New writes are sealed with the deployment data key, ``MERIDIAN_DATA_KEY`` (any long random string; a Fernet
 key is derived from it). Values written before it existed were sealed with a key derived from the tenant's
 jwt_secret ("legacy key"); decryption tries the data key first and falls back to the legacy key, so a deploy
-never breaks stored secrets. ``scripts/reencrypt-data-key.py`` re-seals every legacy value with the data key;
-after it has run, rotating jwt_secret no longer touches stored secrets.
+never breaks stored secrets. ``reseal_all`` re-seals every legacy value with the data key at each API start;
+after the API has restarted with the key set, rotating jwt_secret no longer touches stored secrets.
+
+Rollback: a release before v0.0.858 reads only the legacy key, so once the API has re-sealed, rolling back below
+v0.0.858 makes the SSO client secret and the LLM API key unreadable (re-enter both after such a rollback).
 
 Without ``MERIDIAN_DATA_KEY`` everything keeps working on the legacy key, with a warning at each write.
 Rotating the data key itself: put the new value in MERIDIAN_DATA_KEY and the old one in MERIDIAN_DATA_KEY_PREVIOUS,
-run the re-encrypt script, then drop the previous value.
+restart the API (it re-seals), then drop the previous value.
 """
 
 import base64
@@ -48,7 +51,7 @@ def encrypt_api_key(api_key: str, jwt_secret: str) -> str:
     keys = _data_fernets()
     if not keys:
         logger.warning(f"{DATA_KEY_ENV} is not set: secret sealed with the legacy jwt_secret-derived key; "
-                       "rotating jwt_secret would make it unreadable. Set it and run scripts/reencrypt-data-key.py.")
+                       "rotating jwt_secret would make it unreadable. Set it and restart the API.")
         return Fernet(_derive_fernet_key(jwt_secret)).encrypt(api_key.encode()).decode()
     return keys[0].encrypt(api_key.encode()).decode()
 
@@ -101,7 +104,8 @@ def reseal_all(engine) -> int:  # type: ignore[no-untyped-def]
     with engine.begin() as conn:
         rows = conn.execute(text(
             "SELECT id::text AS id, jwt_secret, llm_config, sso_config FROM tenants "
-            "WHERE llm_config->>'api_key_encrypted' IS NOT NULL OR sso_config->>'client_secret_encrypted' IS NOT NULL"
+            "WHERE llm_config->>'api_key_encrypted' IS NOT NULL OR sso_config->>'client_secret_encrypted' IS NOT NULL "
+            "FOR UPDATE"  # a concurrent settings write waits instead of being overwritten by the re-seal
         )).mappings().all()
         for r in rows:
             for col, key in SEALED:

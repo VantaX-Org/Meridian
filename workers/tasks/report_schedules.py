@@ -36,7 +36,7 @@ from typing import Any, Callable, Optional
 
 import requests
 
-from api.services.outbound_url import UnsafeUrl, post as safe_post
+from api.services.outbound_url import HostNotResolved, UnsafeUrl, post as safe_post
 from celery.exceptions import SoftTimeLimitExceeded
 from sqlalchemy import text
 from sqlalchemy.orm import Session
@@ -135,7 +135,7 @@ def post_channel(channel: dict, payload: dict, summary: str, link: str) -> bool:
     try:
         resp = safe_post(channel["target"], data=body, headers=headers, timeout=10)
         return bool(resp.ok)
-    except (requests.RequestException, UnsafeUrl) as e:
+    except (requests.RequestException, UnsafeUrl, HostNotResolved) as e:
         logger.error(f"report channel {channel.get('id')} ({kind}) failed: {type(e).__name__}")
         return False
 

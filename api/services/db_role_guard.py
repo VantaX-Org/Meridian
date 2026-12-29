@@ -4,8 +4,9 @@ Postgres skips every RLS policy, FORCE included, for a superuser or a role with 
 workers must connect as ``meridian_app`` (NOSUPERUSER NOBYPASSRLS, migration 040); connected as the owner
 (``meridian``) or ``postgres`` they would serve every tenant's rows to every tenant without a single error.
 
-``check_role`` runs at API startup (api/main.py lifespan) and at worker startup (workers/celery_app.py,
-``worker_init``). Outside MERIDIAN_ENV=development/test such a role stops the process with a message naming the
+``check_urls`` runs at API startup (api/main.py lifespan: the async DATABASE_URL and DATABASE_URL_SYNC) and at
+worker and beat startup (workers/celery_app.py, ``worker_init`` / ``beat_init``), each time on a throwaway NullPool
+engine. Outside MERIDIAN_ENV=development/test such a role stops the process with a message naming the
 fix. ``MERIDIAN_ALLOW_RLS_BYPASS_ROLE=1`` lets it start anyway for a documented emergency, logged as an error at
 every start.
 """
@@ -47,6 +48,28 @@ def check_role(conn: Any, env: str, process: str) -> bool:
     raise UnsafeDatabaseRole(f"{msg} Refusing to start. (Emergency override: {OVERRIDE_ENV}=1.)")
 
 
-def check_engine(engine: Any, env: str, process: str) -> bool:
-    with engine.connect() as conn:
-        return check_role(conn, env, process)
+def sync_url(url: str) -> str:
+    return url.replace("postgresql+asyncpg://", "postgresql://", 1)
+
+
+def check_urls(urls: list[str], env: str, process: str) -> bool:
+    """``check_role`` for every distinct database URL the process uses (the async DATABASE_URL and the sync
+    DATABASE_URL_SYNC), each on a throwaway NullPool engine that is disposed at once. Never touches a shared
+    engine: in the Celery main process a pooled connection would be inherited by every forked child."""
+    from sqlalchemy import create_engine
+    from sqlalchemy.pool import NullPool
+
+    ok = True
+    for url in dict.fromkeys(sync_url(u) for u in urls if u):
+        eng = create_engine(url, poolclass=NullPool)
+        try:
+            with eng.connect() as conn:
+                ok = check_role(conn, env, process) and ok
+        finally:
+            eng.dispose()
+    return ok
+
+
+def env_urls() -> list[str]:
+    """The URLs the workers connect with (workers/db.py reads DATABASE_URL_SYNC, else DATABASE_URL)."""
+    return [os.getenv("DATABASE_URL", ""), os.getenv("DATABASE_URL_SYNC", "")]

@@ -198,8 +198,11 @@ def deliver_one(session, tenant_id: str, delivery_id: str, post: Callable[..., A
             if not 200 <= code < 300:
                 error = f"HTTP {code}"
         except outbound_url.UnsafeUrl:
-            error = "refused: the URL points to an internal address"
-            attempts = MAX_ATTEMPTS  # retrying cannot help
+            # http, credentials in the URL, or a private/loopback/link-local/reserved address: retrying cannot help
+            error = "refused: the URL is not https or points to an internal address"
+            attempts = MAX_ATTEMPTS
+        except outbound_url.HostNotResolved:
+            error = "host has no DNS answer"  # transient: retried with the usual backoff
         except Exception as e:  # noqa: BLE001 - any transport failure is a failed attempt; the URL is never logged
             error = type(e).__name__
     if error is None:

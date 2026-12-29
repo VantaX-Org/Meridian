@@ -173,6 +173,9 @@ class _Redis:
     def delete(self, k):
         self.store.pop(k, None)
 
+    def getdel(self, k):
+        return self.store.pop(k, None)
+
 
 # ── routes ───────────────────────────────────────────────────────────────────
 

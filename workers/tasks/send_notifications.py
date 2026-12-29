@@ -24,7 +24,7 @@ from datetime import datetime, timedelta, timezone
 
 import requests
 from api.services.log_safe import mask_email
-from api.services.outbound_url import UnsafeUrl, post as safe_post
+from api.services.outbound_url import HostNotResolved, UnsafeUrl, post as safe_post
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
@@ -614,7 +614,7 @@ def deliver(channel: dict, alert: dict) -> bool:
         resp = safe_post(channel["target"], data=body, headers=headers, timeout=10)
         logger.info(f"alert channel {channel.get('id')} ({kind}): HTTP {resp.status_code}")
         return resp.ok
-    except (requests.RequestException, UnsafeUrl) as e:
+    except (requests.RequestException, UnsafeUrl, HostNotResolved) as e:
         logger.error(f"alert channel {channel.get('id')} ({kind}) failed: {type(e).__name__}")
         return False
 

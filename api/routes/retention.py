@@ -491,7 +491,15 @@ async def purge_tenant(
         raise HTTPException(status_code=409, detail={
             "error": "too_early", "executes_after": executes_after.isoformat(),
             "message": "The purge token is not usable yet."})
-    r.delete(_token_key(tid, body.token))
+    # Claim the token atomically (GETDEL): of two concurrent step-two calls only one gets it back.
+    getdel = getattr(r, "getdel", None)
+    if getdel is not None:
+        claimed = getdel(_token_key(tid, body.token))
+    else:  # a Redis client without GETDEL (< 6.2): get then delete
+        claimed = r.get(_token_key(tid, body.token))
+        r.delete(_token_key(tid, body.token))
+    if not claimed:
+        raise HTTPException(status_code=404, detail="Unknown or expired purge token. Request a new one.")
     try:
         outcome = await asyncio.to_thread(_purge_tenant, tid, actor)
     except LegalHoldError as e:

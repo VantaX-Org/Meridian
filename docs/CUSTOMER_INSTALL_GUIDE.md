@@ -181,8 +181,9 @@ echo "MERIDIAN_DATA_KEY=$(openssl rand -hex 32)" | sudo tee -a .env
 It seals the secrets Meridian stores in its database (the LLM API key, the SSO client secret). Keep a copy with
 your backups and never remove it. Without it Meridian runs and logs a warning.
 
-The API and workers must connect to Postgres as `meridian_app` (the installer's default). They refuse to start
-as a superuser or BYPASSRLS role, because row-level security would be off.
+The API, workers and beat must connect to Postgres as `meridian_app` (the installer's default) on both
+`DATABASE_URL` and `DATABASE_URL_SYNC`. They refuse to start as a superuser or BYPASSRLS role, because row-level
+security would be off.
 
 ### Email delivery
 

@@ -788,6 +788,7 @@ master, set a delegation for one approver for next week, and find both changes i
    link-local (including the cloud metadata address), multicast or reserved address, and it never follows a
    redirect. To deliver to a receiver inside your network, name its host in `MERIDIAN_OUTBOUND_ALLOWED_HOSTS`
    (comma separated) in `.env`; `MERIDIAN_OUTBOUND_ALLOW_HTTP=1` also allows `http://`. Both are off by default.
+   A blocked address fails the delivery at once; a host with no DNS answer is retried.
 
 ![Administration, Webhooks: signed events and the delivery log.](img/webhooks.png)
 
@@ -878,10 +879,10 @@ touching the real one: run it monthly.
   can no longer make them unreadable. Without it Meridian keeps working on the older key derived from `jwt_secret`
   and logs a warning. Never remove it once set: the secrets it sealed cannot be read without it. To change it, put
   the new value in `MERIDIAN_DATA_KEY` and the old one in `MERIDIAN_DATA_KEY_PREVIOUS`, restart (the API re-seals),
-  then remove the previous value.
-- **The database role.** The API and the workers must connect as `meridian_app` (`DATABASE_URL` and
-  `DATABASE_URL_SYNC`), which row-level security applies to. If they connect as a superuser or a role with
-  BYPASSRLS, tenants are not isolated, so both refuse to start and log why. `MERIDIAN_ALLOW_RLS_BYPASS_ROLE=1`
+  then remove the previous value. Rolling back below v0.0.858 after the API has re-sealed with `MERIDIAN_DATA_KEY` breaks SSO sign-in and the tenant LLM key: older releases read only the jwt_secret-derived key. After such a rollback, re-enter the SSO client secret and the LLM API key, or set `MERIDIAN_DATA_KEY` only once a rollback is no longer needed.
+- **The database role.** The API, the workers and beat must connect as `meridian_app` (both `DATABASE_URL` and
+  `DATABASE_URL_SYNC`), which row-level security applies to. If either URL connects as a superuser or a role with
+  BYPASSRLS, tenants are not isolated, so they refuse to start and log why. `MERIDIAN_ALLOW_RLS_BYPASS_ROLE=1`
   starts them anyway for an emergency; it logs an error at every start, so remove it as soon as the connection
   string is fixed.
 - **`/health`** is readable signed out and answers only `status` and `version`. The full report (each component,
