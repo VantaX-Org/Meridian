@@ -1,5 +1,6 @@
 """Beat schedule: crontabs are read in the app's zone (SAST), frequent entries expire, the flash entry is opt-in."""
 from datetime import datetime, timezone
+from zoneinfo import ZoneInfo
 
 from celery.schedules import crontab, maybe_schedule
 
@@ -10,8 +11,10 @@ UTC = timezone.utc
 
 def _next_fire(name: str, after: datetime) -> datetime:
     sched = maybe_schedule(celery_app.conf.beat_schedule[name]["schedule"], app=celery_app)
-    sched.nowfun = lambda: after
-    return after + sched.remaining_estimate(after)
+    # beat's clock (app.now) is in the app zone; give the schedule the same, whatever the host TZ is
+    local = after.astimezone(ZoneInfo(celery_app.conf.timezone))
+    sched.nowfun = lambda: local
+    return (local + sched.remaining_estimate(local)).astimezone(UTC)
 
 
 def test_beat_crontabs_are_sast_not_utc():
