@@ -42,7 +42,11 @@ jobs:
         # and filter on severity. pip-audit doesn't natively support
         # severity thresholds yet — use jq on the JSON output.
         run: |
-          pip-audit --requirement requirements.txt --format json --output audit.json || true
+          # Same documented ignores as dependency-audit.yml (no fixed release; see docs/diligence/security.md, S-6).
+          pip-audit --requirement requirements.txt --format json --output audit.json \
+            --ignore-vuln PYSEC-2026-4403 --ignore-vuln PYSEC-2026-4404 \
+            --ignore-vuln PYSEC-2026-4405 --ignore-vuln PYSEC-2026-4406 \
+            --ignore-vuln CVE-2026-137940 || true
           python - <<'PY'
           import json, sys
           with open("audit.json") as f:
