@@ -23,7 +23,7 @@ def _rules(counts: list[int]) -> dict:
 
 def test_anomaly_flagged_with_expected_and_observed() -> None:
     runs = _runs([80, 81, 80, 81, 80, 60])
-    out = rs.reason(runs, _rules([0] * 6), {})
+    out = rs.reason("t1", runs, _rules([0] * 6), {})
     det = out["deterministic"]
     assert det["available"]
     top = det["anomalies"][0]
@@ -33,12 +33,12 @@ def test_anomaly_flagged_with_expected_and_observed() -> None:
 
 
 def test_flat_history_has_no_anomaly() -> None:
-    assert rs.reason(_runs([80] * 6), _rules([0] * 6), {})["deterministic"]["anomalies"] == []
+    assert rs.reason("t1", _runs([80] * 6), _rules([0] * 6), {})["deterministic"]["anomalies"] == []
 
 
 def test_rule_driver_ranked_when_failures_rise_as_score_falls() -> None:
     runs = _runs([90, 89, 85, 80, 70, 60], [90, 90, 89, 89, 88, 88])
-    det = rs.reason(runs, _rules([0, 1, 5, 10, 30, 60]), {"R1": "Missing plant"})["deterministic"]
+    det = rs.reason("t1", runs, _rules([0, 1, 5, 10, 30, 60]), {"R1": "Missing plant"})["deterministic"]
     r = det["risks"][0]
     assert r["kind"] == "rule" and r["driver"] == "R1" and r["name"] == "Missing plant"
     assert r["effect"] < 0 and 0 < r["confidence"] <= 100 and det["risk_evidence"]["confidence"] == r["confidence"]
@@ -46,12 +46,12 @@ def test_rule_driver_ranked_when_failures_rise_as_score_falls() -> None:
 
 def test_dimension_driver_when_dimension_drops() -> None:
     runs = _runs([90, 90, 89, 85, 80, 70], [95, 95, 94, 90, 85, 70])
-    kinds = {r["kind"] for r in rs.reason(runs, _rules([0] * 6), {})["deterministic"]["risks"]}
+    kinds = {r["kind"] for r in rs.reason("t1", runs, _rules([0] * 6), {})["deterministic"]["risks"]}
     assert "dimension" in kinds
 
 
 def test_too_few_runs() -> None:
-    out = rs.reason(_runs([80, 81, 82]), _rules([0] * 3), {})
+    out = rs.reason("t1", _runs([80, 81, 82]), _rules([0] * 3), {})
     assert out["deterministic"]["reason"] == "too_few_runs" and not out["deterministic"]["available"]
     assert out["engine"]["reason"] == "too_few_runs" and out["engine"]["anomalies"] == []
 
@@ -65,16 +65,16 @@ def test_too_few_runs() -> None:
 ])
 def test_engine_off_states(monkeypatch, state, reason) -> None:
     base = {"configured": True, "live": True, "token_set": True, "licence": None}
-    monkeypatch.setattr(engine, "status", lambda: {**base, **state})
-    out = rs.reason(_runs([80, 81, 80, 81, 80, 60]), _rules([0] * 6), {})
+    monkeypatch.setattr(engine, "status", lambda t: {**base, **state})
+    out = rs.reason("t1", _runs([80, 81, 80, 81, 80, 60]), _rules([0] * 6), {})
     assert out["engine"]["available"] is False and out["engine"]["reason"] == reason
     assert out["deterministic"]["available"]  # the deterministic layer is unaffected
 
 
 def test_engine_without_a_known_contract_is_not_called(monkeypatch) -> None:
-    monkeypatch.setattr(engine, "status", lambda: {"configured": True, "live": True, "token_set": True, "licence": None})
+    monkeypatch.setattr(engine, "status", lambda t: {"configured": True, "live": True, "token_set": True, "licence": None})
     monkeypatch.setattr(engine, "_call", lambda *a, **k: pytest.fail("engine called without a contract"))
-    assert rs.reason(_runs([80, 81, 80, 81, 80, 60]), _rules([0] * 6), {})["engine"]["reason"] == "not_configured"
+    assert rs.reason("t1", _runs([80, 81, 80, 81, 80, 60]), _rules([0] * 6), {})["engine"]["reason"] == "not_configured"
 
 
 def test_aggregates_hold_numbers_only() -> None:

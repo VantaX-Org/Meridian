@@ -4,8 +4,13 @@ Owner decision (5 Dec 2026, "It's all on premise"): a run's records may go to th
 every object including SuccessFactors and ECC HCM. They never go to an external or vendor LLM; prompts to a language
 model stay aggregate-only (api/services/assistant.py rewords facts it is given and nothing else).
 
-How a run reaches the engine: the worker writes one JSON Lines file per tenant and object to the top level of the
-engine's data directory (ALETHEIA_RECORDS_DIR, the `aletheia_data` volume the sidecar reads at /data/records).
+How a run reaches the engine: the worker writes one JSON Lines file per object into the tenant's own folder of the
+engine's data directory (ALETHEIA_RECORDS_DIR/<tenant id>, the `aletheia_data` volume the sidecar reads at
+/data/records/<tenant id>). That folder is the data folder of the tenant's own engine tenant
+(api/services/aletheia_engine._tenant), so the engine never reads one tenant's records into another's fact graph.
+Files written before 0.0.858 sat flat at the top of the directory (``<tenant>__<object>.jsonl``). They are listed
+until re-sent, and moved into the tenant's folder (migrate_legacy) before the tenant's next write and before its engine
+tenant is pointed at the folder, so no record file is lost on the upgrade.
 The first line is a manifest (tenant, object, run id, record count, run date); each further line is one record
 keyed as the check engine keys it, prefixed with its object (``material_master:MATNR=000000000000000001``) so the
 object-access filter resolves it. A new run of the same object replaces the file, which changes the engine's data
@@ -55,9 +60,62 @@ def send_enabled(module: str) -> bool:
     return module not in send_off()
 
 
+def _safe(name: object) -> str:
+    return re.sub(r"[^A-Za-z0-9_\-]", "_", str(name or "").strip())
+
+
+def tenant_folder(tenant_id: object) -> str:
+    """The tenant's own folder name under the records directory. Raises NoTenant without a tenant."""
+    from api.services.aletheia_engine import NoTenant
+
+    safe = _safe(tenant_id)
+    if not safe.strip("_"):
+        raise NoTenant("Aletheia records without a tenant")
+    return safe
+
+
 def _path(tenant_id: str, module: str) -> str:
-    safe = re.sub(r"[^A-Za-z0-9_\-]", "_", f"{tenant_id}__{module}")
-    return os.path.join(records_dir(), f"{safe}.jsonl")
+    return os.path.join(records_dir(), tenant_folder(tenant_id), f"{_safe(module)}.jsonl")
+
+
+def _legacy_files(tenant_id: str) -> list[str]:
+    """This tenant's record files as releases before 0.0.858 wrote them: flat ``<tenant>__<object>.jsonl`` at the top of
+    the records directory, every tenant in one folder that the one engine tenant read."""
+    d = records_dir()
+    prefix = _safe(f"{tenant_id}__")
+    if not d or not os.path.isdir(d):
+        return []
+    out = []
+    for name in sorted(os.listdir(d)):
+        path = os.path.join(d, name)
+        if name.startswith(prefix) and name.endswith(".jsonl") and os.path.isfile(path):
+            m = read_manifest(path)
+            if m and str(m.get("tenant_id")) == str(tenant_id):
+                out.append(path)
+    return out
+
+
+def migrate_legacy(tenant_id: str) -> int:
+    """Move this tenant's pre-0.0.858 flat files into its own folder, so no record file is lost when its engine
+    tenant is pointed at that folder. A file already in the folder was written later and wins; the flat copy is then
+    dropped. Returns how many files were moved. Safe when two workers migrate at once: a file another worker has
+    already moved or dropped since the listing is skipped."""
+    moved = 0
+    for path in _legacy_files(tenant_id):
+        m = read_manifest(path)
+        if m is None or str(m.get("tenant_id")) != str(tenant_id):
+            continue  # gone since the listing (another worker moved it), or not this tenant's
+        dest = _path(tenant_id, str(m.get("module") or ""))
+        try:
+            if os.path.exists(dest):
+                os.remove(path)
+                continue
+            os.makedirs(os.path.dirname(dest), exist_ok=True)
+            os.replace(path, dest)
+        except FileNotFoundError:
+            continue  # another worker moved or dropped it in between
+        moved += 1
+    return moved
 
 
 def read_manifest(path: str) -> Optional[dict]:
@@ -75,12 +133,14 @@ def write_run(tenant_id: str, version_id: str, module: str, rows: list[dict], ke
     with a reason (not_configured, switched_off, older_run, no_records). Replaces the previous run's file atomically;
     an older run never overwrites a newer one."""
     base = {"tenant_id": tenant_id, "module": module, "version_id": version_id}
+    tenant_folder(tenant_id)  # refuses a call without a tenant
     if not records_dir():
         return {**base, "status": "skipped", "reason": "not_configured"}
     if not send_enabled(module):
         return {**base, "status": "skipped", "reason": "switched_off"}
     if not rows:
         return {**base, "status": "skipped", "reason": "no_records"}
+    migrate_legacy(tenant_id)  # before this write, and before the engine tenant is pointed at the folder
     path = _path(tenant_id, module)
     prev = read_manifest(path)
     if prev and run_at and prev.get("run_at") and str(prev["run_at"]) > run_at and prev.get("version_id") != version_id:
@@ -88,8 +148,8 @@ def write_run(tenant_id: str, version_id: str, module: str, rows: list[dict], ke
     capped = rows[:max_records()]
     manifest = {"kind": MANIFEST, **base, "records": len(capped), "total": len(rows), "run_at": run_at,
                 "written_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
-                "engine_path": os.path.join(engine_dir(), os.path.basename(path))}
-    os.makedirs(records_dir(), exist_ok=True)
+                "engine_path": os.path.join(engine_dir(), tenant_folder(tenant_id), os.path.basename(path))}
+    os.makedirs(os.path.dirname(path), exist_ok=True)
     tmp = path + ".tmp"
     with open(tmp, "w", encoding="utf-8") as f:
         f.write(json.dumps(manifest) + "\n")
@@ -101,26 +161,30 @@ def write_run(tenant_id: str, version_id: str, module: str, rows: list[dict], ke
 
 
 def sent(tenant_id: str) -> list[dict]:
-    """The manifests of the objects this tenant last sent, newest first (empty when nothing is configured)."""
-    d = records_dir()
-    if not d or not os.path.isdir(d):
+    """The manifests of the objects this tenant last sent, newest first (empty when nothing is configured). The
+    tenant's own folder is read, plus its pre-0.0.858 flat files not yet moved there; a manifest naming another
+    tenant is left out."""
+    if not records_dir():
         return []
-    prefix = re.sub(r"[^A-Za-z0-9_\-]", "_", f"{tenant_id}__")
-    out = []
-    for name in sorted(os.listdir(d)):
-        if name.startswith(prefix) and name.endswith(".jsonl"):
-            m = read_manifest(os.path.join(d, name))
-            if m:
-                out.append({k: v for k, v in m.items() if k not in ("kind", "engine_path")})
-    return sorted(out, key=lambda m: str(m.get("written_at") or ""), reverse=True)
+    d = os.path.join(records_dir(), tenant_folder(tenant_id))
+    paths = [os.path.join(d, n) for n in sorted(os.listdir(d)) if n.endswith(".jsonl")] if os.path.isdir(d) else []
+    by_module: dict[str, dict] = {}
+    for path in paths + _legacy_files(tenant_id):  # the folder first: its file is the newer one
+        m = read_manifest(path)
+        if m and str(m.get("tenant_id")) == str(tenant_id):
+            by_module.setdefault(str(m.get("module")), {k: v for k, v in m.items() if k not in ("kind", "engine_path")})
+    return sorted(by_module.values(), key=lambda m: str(m.get("written_at") or ""), reverse=True)
 
 
-def register_engine_tenant() -> bool:
-    """Point Meridian's engine tenant at the records folder (POST /api/tenants replaces the tenant's config), so a
-    new extract changes its data signature. Needs the token; False when the engine did not accept it."""
+def register_engine_tenant(tenant_id: str) -> bool:
+    """Point this tenant's engine tenant at the tenant's own records folder (POST /api/tenants replaces the tenant's
+    config), so a new extract changes its data signature. Needs the token; False when the engine did not accept it."""
     from api.services import aletheia_engine as engine
 
-    res = engine._call("/api/tenants", {"id": engine._tenant(), "name": "Meridian", "data_dir": engine_dir()})
+    if records_dir():
+        migrate_legacy(tenant_id)  # the folder must hold every file before the engine tenant reads only it
+    res = engine._call("/api/tenants", {"id": engine._tenant(tenant_id), "name": "Meridian",
+                                        "data_dir": os.path.join(engine_dir(), tenant_folder(tenant_id))})
     return res is not None
 
 
