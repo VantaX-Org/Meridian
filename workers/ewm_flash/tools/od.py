@@ -1,15 +1,14 @@
 import sys, json, ssl, base64, urllib.request, urllib.parse, os
-env = {k: os.environ[k] for k in ('SAP_USER', 'SAP_PASSWD') if k in os.environ}
-_f = os.path.expanduser('~/Code/ewm-prod/.env')
-if len(env) < 2 and os.path.exists(_f):  # local fallback; the server passes creds in the environment
-    for l in open(_f):
-        if '=' in l and not l.startswith('#'):
-            k, v = l.strip().split('=', 1); env.setdefault(k, v.strip('"\''))
-AUTH = 'Basic ' + base64.b64encode(f"{env['SAP_USER']}:{env['SAP_PASSWD']}".encode()).decode()
+_need = ('SAP_USER', 'SAP_PASSWD', 'EWM_SAP_BASE', 'EWM_SAP_CLIENT')
+_miss = [k for k in _need if not os.environ.get(k)]
+if _miss:
+    sys.exit('EWM flash: set ' + ', '.join(_miss) + ' in the environment')
+AUTH = 'Basic ' + base64.b64encode(f"{os.environ['SAP_USER']}:{os.environ['SAP_PASSWD']}".encode()).decode()
 CTX = ssl._create_unverified_context()
-B = os.environ.get('EWM_SAP_BASE', 'https://10.106.218.28:44300') + '/sap/opu/odata/'
+B = os.environ['EWM_SAP_BASE'] + '/sap/opu/odata/'
+CL = os.environ['EWM_SAP_CLIENT']
 def get(svc, q, timeout=300):
-    u = B + svc + ('&' if '?' in svc else '?') + q + '&sap-client=100&$format=json'
+    u = B + svc + ('&' if '?' in svc else '?') + q + '&sap-client=' + CL + '&$format=json'
     r = urllib.request.Request(u, headers={'Authorization': AUTH, 'Accept': 'application/json', 'Accept-Encoding': 'gzip'})
     import time, gzip
     for i in range(12):  # ponytail: fixed retry; gzip keeps bodies small so proxy cuts are rare
@@ -49,7 +48,7 @@ if __name__ == '__main__':
     elif mode == 'count':
         u = sys.argv[2] + '/$count'
         q = ('$filter=' + urllib.parse.quote(sys.argv[3])) if len(sys.argv) > 3 else ''
-        r = urllib.request.Request(B + u + '?' + q + '&sap-client=100', headers={'Authorization': AUTH})
+        r = urllib.request.Request(B + u + '?' + q + '&sap-client=' + CL, headers={'Authorization': AUTH})
         print(urllib.request.urlopen(r, context=CTX, timeout=300).read().decode())
     elif mode == 'pull':
         rows = pull(sys.argv[2], sys.argv[3], sys.argv[4] if len(sys.argv) > 4 else '', top=int(os.environ.get('OD_TOP', 2000)), part=sys.argv[5] + '.part', start=int(os.environ.get('OD_SKIP', 0)), maxrows=int(os.environ.get('OD_MAX', 500000)))

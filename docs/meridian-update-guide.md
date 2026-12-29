@@ -28,9 +28,15 @@ Without `--version` the script asks Meridian HQ through the running api's licenc
 answer (an offline or air-gapped install, or the api is down), it stops before changing anything and asks for
 `--version`.
 
+An update refuses while the worker is busy or has queued tasks, because recreating the worker kills a running task
+and queued tasks would start on the new code mid-update. It names what it is waiting for; wait for it to finish and
+run the update again. `sudo bash scripts/update.sh --force`, or `MERIDIAN_UPDATE_FORCE=1`, updates anyway: any task the
+worker is running is killed.
+
 What it does, in order:
 
-1. Refuses to run while the worker is executing an extraction or a run (`MERIDIAN_UPDATE_FORCE=1` overrides).
+1. Refuses to run while the worker is executing an extraction or a run, or has tasks queued (`--force` or
+   `MERIDIAN_UPDATE_FORCE=1` overrides; see below).
 2. Resolves the release and snapshots the images of the running release as `:rollback`.
 3. Pulls the release's images by tag (`vX.Y.Z`), then copies that release's deployment files (compose file,
    nginx configuration, scripts) out of its api image; when `update.sh` itself changed it continues with the new

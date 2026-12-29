@@ -1,14 +1,18 @@
 """Celery beat schedule — 5-trigger pipeline.
 
-Triggers (all times SAST = UTC+2):
-  1. daily_analysis    — 02:00 SAST (00:00 UTC) daily
-  2. weekly_cleaning   — 03:00 SAST (01:00 UTC) Monday
-  3. monthly_report    — 04:00 SAST (02:00 UTC) 1st of month
-  4. daily_digest      — 06:00 SAST (04:00 UTC) daily
-  5. weekly_archive    — 00:00 SAST (22:00 UTC Saturday) Sunday
+Time zone: the Celery app runs in Africa/Johannesburg (workers/celery_app.py, timezone=...), so every crontab hour
+and minute below is SAST (UTC+2, no DST), not UTC. Entry names such as "daily-analysis-02am" are historical keys and
+are kept; the comment next to each crontab is the time it really fires, in SAST.
 
-Also: board pack by email to the alert channels set to weekly (Monday 07:00 SAST) or
-monthly (the 1st, 07:00 SAST) — workers/tasks/send_report_pack.py.
+Triggers (SAST):
+  1. daily_analysis    — 00:00 daily
+  2. weekly_cleaning   — 01:00 Monday
+  3. monthly_report    — 02:00 1st of month
+  4. daily_digest      — 04:00 daily
+  5. weekly_archive    — 22:00 Saturday
+
+Also: board pack by email to the alert channels set to weekly (Monday 05:00 SAST) or
+monthly (the 1st, 05:00 SAST) — workers/tasks/send_report_pack.py.
 Scheduled reports (report_schedules, migration 089): every 15 minutes the due schedules are
 generated, kept in the report history and delivered — workers/tasks/report_schedules.py.
 """
@@ -18,6 +22,7 @@ import json
 import logging
 import os
 from datetime import datetime, timedelta, timezone
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from celery.schedules import crontab
 from croniter import croniter
@@ -31,11 +36,16 @@ import workers.tasks.report_schedules  # noqa: F401 — registers the scheduled 
 import workers.tasks.process_schedules  # noqa: F401 — registers the process discovery schedule tick
 import workers.tasks.health_samples  # noqa: F401 — registers the 5-minute health sample (status page uptime)
 import workers.tasks.learned_monitor_interim  # noqa: F401 — registers the 15-minute interim learned monitor
-import workers.tasks.ewm_flash  # noqa: F401 — registers the daily EWM PDC warehouse flash
 
 logger = logging.getLogger("meridian.scheduler")
 
 SAST = timezone(timedelta(hours=2))
+
+# The EWM flash is one customer's tool: it is not in the production images, and its task and beat entry exist only
+# when this is set (and the code is present).
+EWM_FLASH_ENABLED = os.getenv("EWM_FLASH_ENABLED", "").lower() in ("1", "true", "yes")
+if EWM_FLASH_ENABLED:
+    import workers.tasks.ewm_flash  # noqa: F401 — registers the daily EWM warehouse flash
 
 
 def _get_redis():
@@ -52,7 +62,7 @@ def _set_rls(session: Session, tenant_id: str) -> None:
     session.execute(text("SET app.tenant_id = :tid"), {"tid": str(tenant_id)})
 
 
-# ── Trigger 1: daily_analysis — 02:00 SAST ──────────────────────────────────
+# ── Trigger 1: daily_analysis — 00:00 SAST ──────────────────────────────────
 
 
 @celery_app.task(name="workers.scheduler.daily_analysis",
@@ -120,7 +130,7 @@ def daily_analysis():
             logger.error(f"  tenant={tid}: daily_analysis failed: {e}", exc_info=True)
 
 
-# ── Trigger 2: weekly_cleaning_batch — 03:00 SAST Monday ────────────────────
+# ── Trigger 2: weekly_cleaning_batch — 01:00 SAST Monday ────────────────────
 
 # Runs an UPDATE ... RETURNING on cleaning_queue and writes one cleaning_audit row per changed item, actor
 # 'system:scheduler' (the same columns as api.routes.cleaning._create_audit).
@@ -349,7 +359,7 @@ def _create_stripe_invoice(session: Session, tenant_id: str, billing: dict) -> s
         return None
 
 
-# ── Trigger 3: monthly_report — 04:00 SAST 1st of month ─────────────────────
+# ── Trigger 3: monthly_report — 02:00 SAST 1st of month ─────────────────────
 
 
 def _record_impact(session: Session, tid: str, version_id: str) -> float:
@@ -521,7 +531,7 @@ def monthly_report():
             logger.error(f"  tenant={tid}: monthly_report failed: {e}", exc_info=True)
 
 
-# ── Trigger 4: daily_digest — 06:00 SAST ────────────────────────────────────
+# ── Trigger 4: daily_digest — 04:00 SAST ────────────────────────────────────
 
 
 @celery_app.task(name="workers.scheduler.daily_digest",
@@ -748,7 +758,7 @@ def escalate_exceptions():
     return {"raised": raised}
 
 
-# ── Trigger 5: weekly_archive — 00:00 SAST Sunday ───────────────────────────
+# ── Trigger 5: weekly_archive — 22:00 SAST Saturday ───────────────────────────
 
 
 @celery_app.task(name="workers.scheduler.weekly_archive",
@@ -896,13 +906,14 @@ def sync_profile_scheduler():
                 # cannot leave the profile due and enqueue it again on the next tick.
                 # ponytail: a busy system's profile stays due and runs on the first tick after it frees.
                 dispatch, systems = [], set()
+                tenant_tz = tenant_timezone(session, tid) if due_profiles else None
                 for profile_id, schedule_cron, system_id, modules, domain in due_profiles:
                     if system_id in systems:
                         continue
                     systems.add(system_id)
                     dispatch.append((str(profile_id), list(modules or []) or [domain]))
                     session.execute(text("UPDATE sync_profiles SET next_run_at = :next WHERE id = :pid"),
-                                    {"next": _compute_next_run(schedule_cron), "pid": profile_id})
+                                    {"next": _compute_next_run(schedule_cron, tenant_tz), "pid": profile_id})
                 session.commit()
 
                 # Enqueue each sync, unless the licence no longer covers any of its modules (as run_sync
@@ -922,12 +933,36 @@ def sync_profile_scheduler():
     logger.info("sync_profile_scheduler complete")
 
 
-def _compute_next_run(cron_expression: str):
-    """Compute next run time from a cron expression. Returns datetime or None."""
+def use_tenant_tz() -> bool:
+    return os.getenv("MERIDIAN_SCHEDULE_USE_TENANT_TZ", "").lower() in ("1", "true", "yes")
+
+
+def schedule_zone(tz_name: str | None = None):
+    """Zone a user extraction schedule's cron is read in. SAST (UTC+2, fixed) unless MERIDIAN_SCHEDULE_USE_TENANT_TZ=1
+    and the tenant has a valid timezone (triage_settings.timezone, the one process discovery schedules use). Off by
+    default: that column defaults to UTC, so reading it would silently move every existing schedule."""
+    if tz_name and use_tenant_tz():
+        try:
+            return ZoneInfo(tz_name)
+        except (ZoneInfoNotFoundError, ValueError):
+            logger.warning("unknown tenant timezone %r, reading schedules in SAST", tz_name)
+    return SAST
+
+
+def tenant_timezone(session: Session, tenant_id: str) -> str | None:
+    if not use_tenant_tz():
+        return None
+    return session.execute(text("SELECT timezone FROM triage_settings WHERE tenant_id = CAST(:t AS uuid)"),
+                           {"t": str(tenant_id)}).scalar()
+
+
+def _compute_next_run(cron_expression: str, tz_name: str | None = None):
+    """Compute next run time from a cron expression, read in schedule_zone(tz_name). Returns an aware datetime."""
+    zone = schedule_zone(tz_name)
     try:
-        return croniter(cron_expression, datetime.now(SAST)).get_next(datetime)
+        return croniter(cron_expression, datetime.now(zone)).get_next(datetime)
     except Exception:  # an expression croniter rejects: retry in a day rather than every tick
-        return datetime.now(SAST) + timedelta(hours=24)
+        return datetime.now(zone) + timedelta(hours=24)
 
 
 # ── Trigger 7: reap_orphans — every 10 minutes ───────────────────────────────
@@ -1029,33 +1064,29 @@ def reap_orphans():
 # ── Beat schedule configuration ──────────────────────────────────────────────
 
 celery_app.conf.beat_schedule = {
-    "ewm-pdc-daily-flash-0010": {
-        "task": "workers.tasks.ewm_flash.run_daily",
-        "schedule": crontab(hour=22, minute=10),  # 22:10 UTC = 00:10 SAST; reports on the SAST day just ended
-    },
     "daily-analysis-02am": {
         "task": "workers.scheduler.daily_analysis",
-        "schedule": crontab(hour=0, minute=0),  # 00:00 UTC = 02:00 SAST
+        "schedule": crontab(hour=0, minute=0),  # 00:00 SAST
     },
     "weekly-cleaning-monday-03am": {
         "task": "workers.scheduler.weekly_cleaning_batch",
-        "schedule": crontab(hour=1, minute=0, day_of_week=1),  # 01:00 UTC Monday = 03:00 SAST
+        "schedule": crontab(hour=1, minute=0, day_of_week=1),  # 01:00 SAST Monday
     },
     "weekly_owner_digest": {
         "task": "workers.tasks.send_owner_digests.send_owner_digests",
-        "schedule": crontab(hour=3, minute=30, day_of_week=1),  # Mon 03:30 UTC = 05:30 SAST, after weekly_cleaning
+        "schedule": crontab(hour=3, minute=30, day_of_week=1),  # Mon 03:30 SAST, after weekly_cleaning
     },
     "monthly-report-1st-04am": {
         "task": "workers.scheduler.monthly_report",
-        "schedule": crontab(hour=2, minute=0, day_of_month=1),  # 02:00 UTC 1st = 04:00 SAST
+        "schedule": crontab(hour=2, minute=0, day_of_month=1),  # 02:00 SAST 1st
     },
     "daily-digest-06am": {
         "task": "workers.scheduler.daily_digest",
-        "schedule": crontab(hour=4, minute=0),  # 04:00 UTC = 06:00 SAST
+        "schedule": crontab(hour=4, minute=0),  # 04:00 SAST
     },
     "weekly-archive-sunday-midnight": {
         "task": "workers.scheduler.weekly_archive",
-        "schedule": crontab(hour=22, minute=0, day_of_week=6),  # 22:00 UTC Saturday = 00:00 SAST Sunday
+        "schedule": crontab(hour=22, minute=0, day_of_week=6),  # 22:00 SAST Saturday
     },
     "reap-orphans-every-10min": {
         "task": "workers.scheduler.reap_orphans",
@@ -1087,11 +1118,11 @@ celery_app.conf.beat_schedule = {
     },
     "daily-mdm-snapshot-03am": {
         "task": "workers.tasks.snapshot_mdm_metrics.snapshot_mdm_metrics",
-        "schedule": crontab(hour=1, minute=30),  # 01:30 UTC = 03:30 SAST
+        "schedule": crontab(hour=1, minute=30),  # 01:30 SAST
     },
     "weekly-ai-health-narrative-monday-06am": {
         "task": "workers.tasks.ai_health_narrative.generate_health_narrative",
-        "schedule": crontab(hour=4, minute=15, day_of_week=1),  # 04:15 UTC Monday = 06:15 SAST (offset from daily_digest)
+        "schedule": crontab(hour=4, minute=15, day_of_week=1),  # 04:15 SAST Monday (offset from daily_digest)
     },
     "licence-revalidation-every-6h": {
         "task": "revalidate_licence",
@@ -1099,7 +1130,7 @@ celery_app.conf.beat_schedule = {
     },
     "alert-digest-daily": {
         "task": "workers.tasks.send_notifications.send_alert_digest",
-        "schedule": crontab(hour=4, minute=30),  # after the 00:00 UTC analysis
+        "schedule": crontab(hour=4, minute=30),  # after the 00:00 SAST analysis
         "args": ("daily",),
     },
     "alert-digest-weekly-monday": {
@@ -1109,12 +1140,12 @@ celery_app.conf.beat_schedule = {
     },
     "report-pack-weekly-monday": {
         "task": "workers.tasks.send_report_pack.send_report_pack",
-        "schedule": crontab(hour=5, minute=0, day_of_week=1),  # Mon 05:00 UTC = 07:00 SAST, after the 04:45 digests
+        "schedule": crontab(hour=5, minute=0, day_of_week=1),  # Mon 05:00 SAST, after the 04:45 digests
         "args": ("weekly",),
     },
     "report-pack-monthly-1st": {
         "task": "workers.tasks.send_report_pack.send_report_pack",
-        "schedule": crontab(hour=5, minute=0, day_of_month=1),  # 1st, 05:00 UTC = 07:00 SAST
+        "schedule": crontab(hour=5, minute=0, day_of_month=1),  # 1st, 05:00 SAST
         "args": ("monthly",),
     },
     "report-schedules-every-15min": {
@@ -1151,11 +1182,11 @@ celery_app.conf.beat_schedule = {
     },
     "nightly-mining-all-tenants-0230": {
         "task": "workers.tasks.mining.orchestrator.nightly_mining_all_tenants",
-        "schedule": crontab(hour=0, minute=30),  # 00:30 UTC = 02:30 SAST
+        "schedule": crontab(hour=0, minute=30),  # 00:30 SAST
     },
     "purge-expired-0230": {
         "task": "workers.tasks.purge_expired.purge_expired",
-        "schedule": crontab(hour=2, minute=30),  # 02:30 UTC: retention policy per tenant (dry run until enabled)
+        "schedule": crontab(hour=2, minute=30),  # 02:30 SAST: retention policy per tenant (dry run until enabled)
     },
     "webhook-deliveries-every-minute": {
         "task": "workers.tasks.webhooks.deliver_due_webhooks",
@@ -1175,43 +1206,43 @@ celery_app.conf.beat_schedule = {
     },
     "ledger-anchor-nightly-0110": {
         "task": "workers.tasks.ledger.anchor_nightly",
-        "schedule": crontab(hour=1, minute=10),  # 01:10 UTC: anchor each tenant's ledger head into the audit chain
+        "schedule": crontab(hour=1, minute=10),  # 01:10 SAST: anchor each tenant's ledger head into the audit chain
     },
     "snapshots-nightly-0130": {
         "task": "workers.tasks.snapshots.nightly",
-        "schedule": crontab(hour=1, minute=30),  # 01:30 UTC: seal unsealed versions, compact due tombstones, verify
+        "schedule": crontab(hour=1, minute=30),  # 01:30 SAST: seal unsealed versions, compact due tombstones, verify
     },
     "rule-tuning-nightly-0210": {
         "task": "workers.tasks.rule_tuning.nightly",
-        "schedule": crontab(hour=2, minute=10),  # 02:10 UTC: rule identity back-fill, precision, demotions, review queue
+        "schedule": crontab(hour=2, minute=10),  # 02:10 SAST: rule identity back-fill, precision, demotions, review queue
     },
     "normalisation-nightly-0240": {
         "task": "workers.tasks.normalisation.nightly",
-        "schedule": crontab(hour=2, minute=40),  # 02:40 UTC: learn the word list from steward decisions
+        "schedule": crontab(hour=2, minute=40),  # 02:40 SAST: learn the word list from steward decisions
     },
     "process-evidence-weekly": {
         "task": "workers.tasks.process_evidence.schedule_tick",
-        "schedule": crontab(hour=2, minute=0, day_of_week="sunday"),  # Sunday 02:00 UTC: tenants set to weekly (default off)
+        "schedule": crontab(hour=2, minute=0, day_of_week="sunday"),  # Sunday 02:00 SAST: tenants set to weekly (default off)
     },
     "process-evidence-prune-0330": {
         "task": "workers.tasks.process_evidence.prune_evidence",
-        "schedule": crontab(hour=3, minute=30),  # 03:30 UTC: keep MERIDIAN_EVIDENCE_KEEP evidence snapshots per system
+        "schedule": crontab(hour=3, minute=30),  # 03:30 SAST: keep MERIDIAN_EVIDENCE_KEEP evidence snapshots per system
     },
     "readiness-forecast-nightly-0210": {
         "task": "workers.tasks.readiness_forecast.nightly",
-        "schedule": crontab(hour=2, minute=10),  # 02:10 UTC: daily readiness snapshot and exit forecast per wave
+        "schedule": crontab(hour=2, minute=10),  # 02:10 SAST: daily readiness snapshot and exit forecast per wave
     },
     "cutover-nightly-0240": {
         "task": "workers.tasks.cutover.nightly",
-        "schedule": crontab(hour=2, minute=40),  # 02:40 UTC: capture step timings, store the cutover simulation
+        "schedule": crontab(hour=2, minute=40),  # 02:40 SAST: capture step timings, store the cutover simulation
     },
     "evidence-verify-nightly-0310": {
         "task": "workers.tasks.evidence.verify_nightly",
-        "schedule": crontab(hour=3, minute=10),  # 03:10 UTC: verify recent evidence packs, notify on a failure
+        "schedule": crontab(hour=3, minute=10),  # 03:10 SAST: verify recent evidence packs, notify on a failure
     },
     "rule-gate-reassess-0220": {
         "task": "workers.tasks.rule_gate.reassess",
-        "schedule": crontab(hour=2, minute=20),  # 02:20 UTC: grandfather once, reassess provisional rules, renew suppressions
+        "schedule": crontab(hour=2, minute=20),  # 02:20 SAST: grandfather once, reassess provisional rules, renew suppressions
     },
     "merge-requests-expire-hourly": {
         "task": "workers.tasks.blast.expire_merge_requests",
@@ -1219,6 +1250,33 @@ celery_app.conf.beat_schedule = {
     },
     "reconcile-work-counts-0340": {
         "task": "workers.tasks.reconcile_work_counts.reconcile_work_counts",
-        "schedule": crontab(hour=3, minute=40),  # 03:40 UTC: work_counts vs a live count, drift logged and repaired
+        "schedule": crontab(hour=3, minute=40),  # 03:40 SAST: work_counts vs a live count, drift logged and repaired
     },
 }
+
+if EWM_FLASH_ENABLED:
+    celery_app.conf.beat_schedule["ewm-flash-daily"] = {
+        "task": "workers.tasks.ewm_flash.run_daily",
+        "schedule": crontab(hour=0, minute=10),  # 00:10 SAST; the task reports on the SAST day just ended
+    }
+
+# Beat keeps sending while a long run holds all four slots of the single queue, so every entry that fires every
+# 15 minutes or more often expires after its own interval: a tick not picked up in time is dropped, not stacked
+# behind the next one. Seconds, by beat entry name (tests/test_beat_schedule.py checks coverage).
+BEAT_EXPIRES = {
+    "reap-orphans-every-10min": 600,
+    "sync-profile-scheduler-every-5min": 300,
+    "triage-sla-sweep-every-5min": 300,
+    "workflow-sla-sweep-every-15min": 900,
+    "stewardship-queue-populate-every-15min": 900,
+    "stewardship-ai-triage-every-15min": 900,
+    "report-schedules-every-15min": 900,
+    "process-discovery-schedules-every-5min": 300,
+    "forced-update-check-every-15min": 900,
+    "health-samples-every-5min": 300,
+    "learned-monitor-interim-every-15min": 900,
+    "webhook-deliveries-every-minute": 60,
+    "digests-every-5min": 300,
+}
+for _name, _secs in BEAT_EXPIRES.items():
+    celery_app.conf.beat_schedule[_name]["options"] = {"expires": _secs}

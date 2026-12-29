@@ -4,7 +4,7 @@
 
 Three parts:
 
-  tasks      every Celery beat entry (workers/scheduler.py), its cron, its stage of the chain and its next run (UTC)
+  tasks      every Celery beat entry (workers/scheduler.py), its cron, its stage of the chain and its next run (UTC; the cron itself is SAST)
   stages     the chain extract, checks, agents, report, monitoring, each with the tenant's latest result and counts
   schedules  the tenant's run schedules (sync_profiles), the same rows GET /api/v1/schedules lists
 
@@ -18,6 +18,7 @@ from datetime import datetime, timezone
 from typing import Any
 
 from croniter import croniter  # type: ignore[import-untyped]
+from zoneinfo import ZoneInfo
 from fastapi import APIRouter, Depends, Request
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -70,6 +71,10 @@ def cron_of(schedule: Any) -> str | None:
     return " ".join(str(p) for p in parts)
 
 
+# the Celery app's timezone (workers/celery_app.py): beat reads every crontab in it
+BEAT_TZ = ZoneInfo("Africa/Johannesburg")
+
+
 def describe(beat_schedule: dict[str, dict], now: datetime) -> list[dict]:
     """Beat entries as rows, soonest next run first. Pure: no I/O."""
     rows = []
@@ -79,7 +84,7 @@ def describe(beat_schedule: dict[str, dict], now: datetime) -> list[dict]:
         next_run = None
         if cron:
             try:
-                next_run = croniter(cron, now).get_next(datetime).isoformat()
+                next_run = croniter(cron, now.astimezone(BEAT_TZ)).get_next(datetime).astimezone(timezone.utc).isoformat()
             except (ValueError, KeyError):
                 cron = None
         rows.append({"key": key, "task": task, "stage": STAGE_OF.get(task, "platform"), "cron": cron, "next_run_at": next_run})

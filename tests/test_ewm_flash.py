@@ -28,3 +28,18 @@ def test_helpers(tmp_path, monkeypatch):
     assert f.prior_snapshot(d, date(2026, 12, 13)).name == "2026-12-12"
     f.prune(d)
     assert sorted(p.name for p in d.iterdir()) == ["2026-12-11", "2026-12-12", "2026-12-13"]
+
+
+def test_flash_is_not_shipped_and_needs_its_settings(monkeypatch):
+    root = Path(__file__).resolve().parents[1]
+    for name in ("Dockerfile.worker.prod", "Dockerfile.api.prod"):
+        assert "rm -rf workers/ewm_flash workers/tasks/ewm_flash.py" in (root / "docker" / name).read_text()
+    ignore = (root / ".dockerignore").read_text()
+    assert "workers/ewm_flash" in ignore and "workers/tasks/ewm_flash.py" in ignore
+    for var in ("EWM_FLASH_SENDER_NAME", "EWM_FLASH_PROFILE_FILE"):
+        monkeypatch.delenv(var, raising=False)
+    import pytest
+    with pytest.raises(f.FlashError, match="EWM_FLASH_SENDER_NAME"):
+        f.need_env("EWM_FLASH_SENDER_NAME")
+    with pytest.raises(f.FlashError, match="EWM_FLASH_PROFILE_FILE"):
+        f.profile()

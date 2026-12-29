@@ -2,6 +2,8 @@
 HTML + inline SVG, rendered with weasyprint.
 Usage: python3 -I pdf.py <kpi.json> <ext.json> <outdir>"""
 import json, sys, os, datetime as D, statistics as S, html
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import flash_profile as FP
 from weasyprint import HTML
 
 FONTDIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'fonts')
@@ -183,8 +185,8 @@ CSS = """
 .cover .ft { position: absolute; bottom: 18mm; left: 18mm; right: 18mm; font-family: "Plex Mono"; font-size: 7.5pt; color: #8f9bc7; border-top: 1px solid #2E5BFF; padding-top: 4mm; line-height: 1.6; }
 .cover ol { font-size: 10pt; color: #EAF0FF; line-height: 1.8; padding-left: 16px; margin-top: 10mm; }
 @page { size: A4; margin: 9mm 9mm 10mm 9mm;
-  @bottom-left { content: "Komatsu PDC - EWM warehouse 4000 - source: EWM prod OData, read-only pull """ + PULL + """ SAST"; font: 6.5pt Inter; color: #6b7399; }
-  @bottom-right { content: "goNXt - Page " counter(page) " of " counter(pages); font: 6.5pt Inter; color: #6b7399; } }
+  @bottom-left { content: """ + '"' + FP.customer + " " + FP.site + " - EWM warehouse " + FP.warehouse + " - source: EWM prod OData, read-only pull " + PULL + """ SAST"; font: 6.5pt Inter; color: #6b7399; }
+  @bottom-right { content: """ + '"' + FP.brand + """ - Page " counter(page) " of " counter(pages); font: 6.5pt Inter; color: #6b7399; } }
 * { box-sizing: border-box; }
 body { font-family: Inter, Helvetica, Arial, sans-serif; color: #04050D; font-size: 7.6pt; margin: 0; background: #fff; }
 .hd { display: flex; justify-content: space-between; align-items: center; background: #04050D; color: #EAF0FF; border-bottom: 2px solid #2E5BFF; padding: 6px 9px; margin-bottom: 7px; border-radius: 3px; }
@@ -235,7 +237,7 @@ MARK = lambda bg, sz: '<svg width="{sz}" height="{sz}" viewBox="0 0 32 32"><path
 WM = lambda bg, sz, fs: f'<span style="font-family:Space Grotesk;font-weight:700;font-size:{fs}pt;letter-spacing:.5px;white-space:nowrap">GON' + MARK(bg, sz) + 'T</span>'
 def header(tag, title, sub):
     return (f'<div class="hd"><div><h1><span class="tag">{tag}</span>{esc(title)}</h1></div>'
-            f'<div class="k">{sub}<br>Data to {PULL} SAST - warehouse 4000</div><div style="margin-left:10px;color:#EAF0FF">' + WM('#04050D', 12, 10) + '</div></div>')
+            f'<div class="k">{sub}<br>Data to {PULL} SAST - warehouse {FP.warehouse}</div><div style="margin-left:10px;color:#EAF0FF">' + WM('#04050D', 12, 10) + '</div></div>')
 def ddm(d): return d.strftime('%-d %b')
 def dwd(d): return d.strftime('%a %-d')
 
@@ -410,7 +412,7 @@ body = (header('WEEKLY', f'Warehouse flash - week of {WL}', f'Week to date ({len
         + age_chart('Open inbound lines by days past planned delivery', SN['in_open_age'], 230)
         + hbar('Open warehouse tasks by process type', sorted(((p, sum(v for kk, v in SN['open_age'].items() if kk.split('|')[0] == p)) for p in {kk.split('|')[0] for kk in SN['open_age']}), key=lambda x: -x[1]), w=230, color=C[6]) + '</div>'
         + f'<p class="note">Outbound: {SN["out_open_lines"]:,} open lines on {SN["out_open_deliveries"]:,} deliveries; {SN["out_picked_not_gi"]:,} fully picked and waiting for goods issue. '
-          f'Inbound: {SN["in_open_putaway"]:,} lines not put away, {SN["in_received_not_putaway"]:,} received but not put away, {SN["in_parkbay"]:,} on PARKBAY-01. '
+          f'Inbound: {SN["in_open_putaway"]:,} lines not put away, {SN["in_received_not_putaway"]:,} received but not put away, {SN["in_parkbay"]:,} on {FP.park_bay}. '
           f'{SN["hold_products"]:,} products have been sent to HOLD since go-live.</p>' + standing())
 BODY.append(body)
 
@@ -504,10 +506,10 @@ wipbody = (header('WIP', 'Work in progress and yesterday', 'Indication only')
     + '<h2>Oldest 10 inbound tasks</h2>' + _old(WIP['oldest_in']) + '<h2>Oldest 10 outbound tasks</h2>' + _old(WIP['oldest_out']))
 BODY.insert(0, wipbody)
 cover = (f'<div class="cover"><div class="wm" style="font-size:26pt">GON{MARK("#04050D", 30)}T</div>'
-         f'<h1>EWM warehouse flash<br>Komatsu PDC - warehouse 4000</h1>'
+         f'<h1>EWM warehouse flash<br>{FP.customer} {FP.site} - warehouse {FP.warehouse}</h1>'
          f'<div class="sub">{TODAY.strftime("%A %-d %B %Y")} - data to {PULL} SAST</div>'
          f'<ol><li>Daily: today against yesterday</li><li>Weekly: week to date against the same days last week</li><li>Monthly: {MY} by week, against {ON}</li></ol>'
-         '<div class="ft">Source: SAP EWM production OData, warehouse 4000, read-only pull.<br>'
+         f'<div class="ft">Source: SAP EWM production OData, warehouse {FP.warehouse}, read-only pull.<br>'
          'Picks = HIGH, NORM, EMER tasks with a product, counted at the source bin; putaways counted at the final bin only.<br>'
          'Days are South African time (UTC+2). Weeks start Monday.</div></div>')
-print(render(cover + ''.join('<div class="pb"></div>' + b for b in BODY), f'EWM_PDC_Flash_{TODAY}.pdf'))
+print(render(cover + ''.join('<div class="pb"></div>' + b for b in BODY), f'EWM_{FP.site}_Flash_{TODAY}.pdf'))

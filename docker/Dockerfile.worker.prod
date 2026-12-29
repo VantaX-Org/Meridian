@@ -33,6 +33,8 @@ COPY api/ api/
 COPY llm/ llm/
 COPY sap/ sap/
 COPY workers/ workers/
+# The EWM flash tool is one customer's tool: never part of a shipped image (also listed in .dockerignore).
+RUN rm -rf workers/ewm_flash workers/tasks/ewm_flash.py
 COPY db/ db/
 COPY agents/ agents/
 COPY checks/ checks/

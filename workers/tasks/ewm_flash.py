@@ -1,6 +1,6 @@
-"""Celery task: the EWM PDC (warehouse 4000) daily flash.
+"""Celery task: the EWM warehouse daily flash (off unless EWM_FLASH_ENABLED=1; not shipped in production images).
 
-Beat fires ``run_daily`` at 00:10 SAST (22:10 UTC, see workers/scheduler.py). It reports on the SAST day that has
+Beat fires ``run_daily`` at 00:10 SAST (see workers/scheduler.py; beat crontabs are SAST). It reports on the SAST day that has
 just ended. The code is in ``workers/ewm_flash`` and is the same code that ran from a laptop with launchd; this
 module is the port of its ``run_daily.sh``:
 
@@ -14,7 +14,10 @@ module is the port of its ``run_daily.sh``:
 5. Keep the last three snapshots (about 500-600 MB each).
 
 State lives under ``EWM_FLASH_DATA_DIR`` (default ``/data/ewm_flash``, the ``flash_data`` volume): ``data/``,
-``out/`` and ``logs/``. SAP credentials come from ``SAP_USER`` and ``SAP_PASSWD``; the host from ``EWM_SAP_BASE``.
+``out/`` and ``logs/``. SAP credentials come from ``SAP_USER`` and ``SAP_PASSWD``; the host from ``EWM_SAP_BASE`` and
+the client from ``EWM_SAP_CLIENT``. Customer names, labels and KPI baselines come from the JSON file named by
+``EWM_FLASH_PROFILE_FILE`` (see tools/flash_profile.py). Sender name and signature: ``EWM_FLASH_SENDER_NAME``.
+None of these has a default; a missing one fails the run with a message.
 
 The first run needs an earlier snapshot. Copy one into ``data/<date>`` on the volume, or set
 ``EWM_FLASH_BOOTSTRAP_SINCE=YYYY-MM-DD`` to build from an empty snapshot (a slow full pull of that period).
@@ -25,6 +28,7 @@ Nothing is written to SAP. Never log the credentials.
 from __future__ import annotations
 
 import fcntl
+import html
 import json
 import logging
 import os
@@ -58,6 +62,21 @@ MIME = {
 
 class FlashError(RuntimeError):
     """A step failed; the message goes in the FAILED mail."""
+
+
+def need_env(name: str) -> str:
+    v = os.getenv(name, "").strip()
+    if not v:
+        raise FlashError(f"{name} is not set")
+    return v
+
+
+def profile() -> dict:
+    """The customer profile JSON named by EWM_FLASH_PROFILE_FILE (names, labels, baselines)."""
+    try:
+        return json.loads(Path(need_env("EWM_FLASH_PROFILE_FILE")).read_text(encoding="utf-8"))
+    except (OSError, ValueError) as e:
+        raise FlashError(f"cannot read EWM_FLASH_PROFILE_FILE: {e}")
 
 
 def yesterday_sast(now: Optional[datetime] = None) -> date:
@@ -150,7 +169,7 @@ def build(day: date, root: Path, log, step: Callable[[str], None] = lambda _: No
     _run([py, "-I", "tools/wip.py", str(D), str(D / "wip.json")], log, env, "WIP build failed")
     _run([py, "tools/pdf.py", str(D / "kpi.json"), str(D / "ext.json"), str(O)], log, env, "PDF build failed")
     _run([py, "tools/build_flash.py", str(D / "kpi.json"), str(O)], log, env, "deck build failed")
-    files = sorted(O.glob(f"EWM_PDC_*_{X}.*"))
+    files = sorted(O.glob(f"EWM_{profile()['site']}_*_{X}.*"))
     if len(files) != EXPECTED_REPORTS:
         raise FlashError(f"expected {EXPECTED_REPORTS} report files, found {len(files)}")
     return files
@@ -168,26 +187,28 @@ def _client(sender: str):
 
 def send_report(day: date, files: list[Path], sender: str) -> list[str]:
     to = read_recipients(CODE_DIR / "recipients.txt", sender)
+    sender_name = need_env("EWM_FLASH_SENDER_NAME")
+    p = profile()
     dl = long_date(day)
     body = (
         "<p>Good morning,</p>"
-        f"<p>Attached is the EWM warehouse 4000 (PDC) flash for {dl}, read from production at end of day. "
+        f"<p>Attached is the EWM warehouse {p['warehouse']} ({p['site']}) flash for {dl}, read from production at end of day. "
         "Page 1 is a work-in-progress indication and needs business validation. "
         "Putaways are counted at the final bin and picks at the source bin.</p>"
-        "<ul><li>EWM_PDC_Flash: day, week and month in one PDF</li>"
+        f"<ul><li>EWM_{p['site']}_Flash: day, week and month in one PDF</li>"
         "<li>Management Flash: deck and workbook, with root cause for this week's moves</li>"
-        "<li>Findings Update: each 25 November finding against yesterday, deck and workbook</li></ul>"
-        "<p>Regards,<br>Reshigan</p>"
+        "<li>Findings Update: each baseline finding against yesterday, deck and workbook</li></ul>"
+        f"<p>Regards,<br>{html.escape(sender_name)}</p>"
     )
     atts = [(f.name, f.read_bytes(), MIME.get(f.suffix, "application/octet-stream")) for f in files]
-    if not _client(sender).send_email(to, f"EWM PDC warehouse flash - {dl}", body, sender_name="Reshigan", attachments=atts):
+    if not _client(sender).send_email(to, f"EWM {p['site']} warehouse flash - {dl}", body, sender_name=sender_name, attachments=atts):
         raise FlashError("Microsoft Graph refused the mail")
     return to
 
 
 def notify_failure(day: date, why: str, sender: str) -> None:
     try:
-        _client(sender).send_email([sender], f"EWM PDC flash FAILED - {long_date(day)}", f"<p>The EWM PDC flash for {long_date(day)} failed: {why}</p><p>Log: flash_data volume, logs/{day}.log</p>")
+        _client(sender).send_email([sender], f"EWM flash FAILED - {long_date(day)}", f"<p>The EWM PDC flash for {long_date(day)} failed: {why}</p><p>Log: flash_data volume, logs/{day}.log</p>")
     except Exception:  # the log still has the original failure
         logger.exception("could not send the FAILED notice")
 
@@ -218,6 +239,9 @@ def run_daily(self, report_date: Optional[str] = None, send: bool = True) -> dic
             try:
                 if not sender:
                     raise FlashError("no sender: set EWM_FLASH_SENDER or EMAIL_FROM")
+                if send:
+                    need_env("EWM_FLASH_SENDER_NAME")
+                profile()
                 files = build(day, root, log)
                 to = send_report(day, files, sender) if send else []
                 prune(root / "data")

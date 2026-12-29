@@ -1,8 +1,8 @@
-"""Management flash + findings update for PDC (EWM 4000), from kpi.json.
+"""Management flash + findings update for the warehouse (EWM), from kpi.json.
 Usage: python3 -I build_flash.py <kpi.json> <outdir>"""
 import json, os, sys, datetime as D, statistics as ST
 HERE = os.path.dirname(os.path.abspath(__file__))
-exec(open(os.path.join(HERE, 'build_pptx.py')).read().split('PRIO_FILL')[0])
+exec(open(os.path.join(HERE, 'build_pptx.py')).read())
 # same look as the 25 Nov diagnosis deck: navy/amber, Cambria/Calibri
 NIGHT, COBALT, SIGNAL, PAPER = NAVY, NAVY, AMBER, PALE
 
@@ -93,10 +93,10 @@ def slide(title, kicker=None, dark=False, notes=""):
 
 def cover(title, sub):
     s = slide(None, dark=True)
-    tb(s, 0.8, 0.9, 11, 0.35, "PARTS DISTRIBUTION CENTRE  |  EWM WAREHOUSE 4000", 13, True, AMBER)
+    tb(s, 0.8, 0.9, 11, 0.35, f"{FP.site_long}  |  EWM WAREHOUSE {FP.warehouse}", 13, True, AMBER)
     tb(s, 0.8, 1.45, 11.5, 1.9, title, 38, True, WHITE, HEAD)
     tb(s, 0.8, 3.45, 11, 0.9, sub, 17, color=PALE)
-    tb(s, 0.8, 6.75, 11, 0.3, f"Prepared {TODAY.strftime('%d %B %Y')}, data to {PULLED} SAST  |  Read-only analysis of PEW client 100", 11, color=PALE)
+    tb(s, 0.8, 6.75, 11, 0.3, f"Prepared {TODAY.strftime('%d %B %Y')}, data to {PULLED} SAST  |  Read-only analysis of {FP.system} client {FP.client}", 11, color=PALE)
     return s
 
 def new_deck(foot):
@@ -196,8 +196,8 @@ def rc_slide(title, kicker, w, sign, chart_fn):
 # =====================================================================
 # FLASH DECK
 # =====================================================================
-new_deck(f"PDC warehouse (EWM 4000) management flash  |  {TODAY.strftime('%A %d %B %Y')}, data to {PULLED}")
-cover("PDC warehouse management flash", f"EWM warehouse 4000. Today, this week and {MN} by week, with root cause for this week's moves.")
+new_deck(f"{FP.site} warehouse (EWM {FP.warehouse}) management flash  |  {TODAY.strftime('%A %d %B %Y')}, data to {PULLED}")
+cover(f"{FP.site} warehouse management flash", f"EWM warehouse {FP.warehouse}. Today, this week and {MN} by week, with root cause for this week's moves.")
 
 # 1 Today -------------------------------------------------------------
 s = slide(f"Daily flash: {TODAY.strftime('%A %d %B')} (to {PULLED})", "Today", notes=DEF_NOTE)
@@ -269,25 +269,23 @@ chart(s, XL_CHART_TYPE.COLUMN_CLUSTERED, 6.8, 4.2, 5.95, 2.8, wc,
 NM = 'Not measured in this extract'
 l7 = lambda k: agg(MB[k], LAST7)
 gi7 = agg(MB['ontime'], LAST7)
+SCB = FP.scorecard
 SC = [  # id, KPI, baseline, now (number or None), now text, P1 target value, P1 text, stable text, better
-    ('K01', 'Late goods issue share (last 7 days)', 0.79, None if gi7 is None else 1 - gi7, 'p', 0.40, '40%', '≤10%', -1),
-    ('K02', 'Picked, not goods-issued (now)', 2817, SN['out_picked_not_gi'], 'n', 200, '200', '<50', -1),
-    ('K03', 'Zero-quantity picks (last 7 days)', 174, sum(v(d, 'pick_zero') for d in LAST7), 'n', 500, '500', '<50', -1),
-    ('K04', 'Short picks (last 7 days)', 210, sum(v(d, 'pick_short') for d in LAST7), 'n', 250, '250', '<50', -1),
-    ('K05', 'Bin counts recorded (last 7 days, proxy for accuracy)', 0, sum(v(d, 'pi_counted') for d in LAST7), 'n', 1, 'Counting restarted', '98% accuracy', 1),
-    ('K06', 'Putaway tasks older than 1 day (now)', 766, SN['put_open_over_1d'], 'n', 400, '400', '<20', -1),
-    ('K07', 'Inbound lines more than 30 days past plan (now)', 2047, SN['in_open_age'].get('>30d', 0), 'n', 1500, '1,500', '<100', -1),
-    ('K13', 'High-priority share of new picks (last 7 days)', 0.81, l7('high'), 'p', 0.70, '70%', '<15%', -1),
+    ('K01', 'Late goods issue share (last 7 days)', SCB['K01']['base'], None if gi7 is None else 1 - gi7, 'p', SCB['K01']['p1'], SCB['K01']['p1_txt'], SCB['K01']['stable'], -1),
+    ('K02', 'Picked, not goods-issued (now)', SCB['K02']['base'], SN['out_picked_not_gi'], 'n', SCB['K02']['p1'], SCB['K02']['p1_txt'], SCB['K02']['stable'], -1),
+    ('K03', 'Zero-quantity picks (last 7 days)', SCB['K03']['base'], sum(v(d, 'pick_zero') for d in LAST7), 'n', SCB['K03']['p1'], SCB['K03']['p1_txt'], SCB['K03']['stable'], -1),
+    ('K04', 'Short picks (last 7 days)', SCB['K04']['base'], sum(v(d, 'pick_short') for d in LAST7), 'n', SCB['K04']['p1'], SCB['K04']['p1_txt'], SCB['K04']['stable'], -1),
+    ('K05', 'Bin counts recorded (last 7 days, proxy for accuracy)', SCB['K05']['base'], sum(v(d, 'pi_counted') for d in LAST7), 'n', SCB['K05']['p1'], SCB['K05']['p1_txt'], SCB['K05']['stable'], 1),
+    ('K06', 'Putaway tasks older than 1 day (now)', SCB['K06']['base'], SN['put_open_over_1d'], 'n', SCB['K06']['p1'], SCB['K06']['p1_txt'], SCB['K06']['stable'], -1),
+    ('K07', 'Inbound lines more than 30 days past plan (now)', SCB['K07']['base'], SN['in_open_age'].get('>30d', 0), 'n', SCB['K07']['p1'], SCB['K07']['p1_txt'], SCB['K07']['stable'], -1),
+    ('K13', 'High-priority share of new picks (last 7 days)', SCB['K13']['base'], l7('high'), 'p', SCB['K13']['p1'], SCB['K13']['p1_txt'], SCB['K13']['stable'], -1),
 ]
 for k, t in [('K08', 'Failed interface queues'), ('K09', 'ECC/EWM stock differences'), ('K10', 'Products missing volume/weight'),
              ('K11', 'Counter wait'), ('K12', 'Containers on demurrage'), ('K14', 'Print failures'),
              ('K15', 'Branch receipts failing (code 3)'), ('K16', 'Critical/high problems open')]:
     SC.append((k, t, None, None, 'n', None, '', '', 0))
 SC.sort(key=lambda r: r[0])
-BASE_TXT = {'K08': '3 blocked / 474', 'K09': 'Not measured', 'K10': '6,922 / 6,517', 'K11': '≥3h', 'K12': '~50',
-            'K14': '1,288', 'K15': 'Open list', 'K16': '14'}
-P1_TXT = {'K08': '0 blocked', 'K16': '8'}
-STABLE_TXT = {'K08': '0', 'K11': '30 min', 'K12': '<5', 'K16': '0'}
+BASE_TXT, P1_TXT, STABLE_TXT = FP.base_txt, FP.p1_txt, FP.stable_txt
 def sc_rows():
     out = []
     for i, b, nw_, f, p1, p1t, st_, bt in [(r[0], r[2], r[3], r[4], r[5], r[6], r[7], r[8]) for r in SC]:
@@ -300,7 +298,7 @@ def sc_rows():
     return out
 SCR = sc_rows()
 s = slide("Programme scorecard against the optimisation targets", "KPI scorecard",
-          notes="Baselines and targets from EWM_PDC_Optimisation_Programme_2026-11-30.xlsx, KPIs sheet. " + DEF_NOTE)
+          notes="Baselines and targets from the optimisation programme workbook, KPIs sheet. " + DEF_NOTE)
 def scf(r, c):
     t = SCR[r][c]
     return {'Improved': 'DCEFE3', 'Met': 'DCEFE3', 'Deteriorated': 'F6D5CE', 'Not met': 'F6D5CE'}.get(t)
@@ -328,15 +326,12 @@ _st = [(k, f"{n:,}", f"{WIP['in_stage_over'].get(k, 0):,}") for k, n in sorted(W
 _so = [(k, f"{n:,}", f"{WIP['out_stage_over'].get(k, 0):,}") for k, n in sorted(WIP['out_stage'].items(), key=lambda x: -x[1])]
 table(s, 0.6, 3.65, 6.0, ["Inbound stage", "Open", f"> {WIP['in_h']} h"], _st, [3.6, 1.2, 1.2], size=9, row_h=0.32)
 table(s, 6.8, 3.65, 5.9, ["Outbound stage", "Open", f"> {WIP['out_h']} h"], _so, [3.5, 1.2, 1.2], size=9, row_h=0.32)
-FLASH = os.path.join(OUTD, f"EWM_PDC_Management_Flash_{STAMP}.pptx"); prs.save(FLASH)
+FLASH = os.path.join(OUTD, f"EWM_{FP.site}_Management_Flash_{STAMP}.pptx"); prs.save(FLASH)
 
 # =====================================================================
 # FINDINGS UPDATE DECK
 # =====================================================================
-B = {  # 25 Nov published values
-    'pngi': 2817, 'open_lines': 5020, 'open_dlv': 4596, 'late': 0.79, 'late_med': 6.3, 'zero': 4742, 'short': 5101,
-    'canc': 19392, 'hold': 2991, 'rnp': 2794, 'open_put': 10441, 'park': 1038, 'in30': 2047, 'pi': 0, 'put1': 766,
-}
+B = FP.B  # published baseline values
 B25 = D.date(2026, 11, 25)
 SINCE = [d for d in DAYS if d > B25]
 BEFORE = [d for d in DAYS if B25 - D.timedelta(7) < d <= B25]
@@ -348,7 +343,7 @@ FU = [  # label, baseline, now, fmt, better, note
     ('Median days late at goods issue (since go-live)', B['late_med'], SN['gi_median_late_days'], 'd', -1, 'Cumulative'),
     ('Received but not put away', B['rnp'], SN['in_received_not_putaway'], 'n', -1, 'Point in time'),
     ('Open putaway lines (inbound)', B['open_put'], SN['in_open_putaway'], 'n', -1, 'Point in time'),
-    ('Lines on staging bay PARKBAY-01', B['park'], SN['in_parkbay'], 'n', -1, 'Point in time'),
+    (f'Lines on staging bay {FP.park_bay}', B['park'], SN['in_parkbay'], 'n', -1, 'Point in time'),
     ('Inbound lines more than 30 days past plan', B['in30'], SN['in_open_age'].get('>30d', 0), 'n', -1, 'Point in time'),
     ('Putaway tasks open more than 1 day', B['put1'], SN['put_open_over_1d'], 'n', -1, 'Point in time'),
     ('Picks confirmed with zero quantity (since go-live; 25 Nov restated)', B['zero'], SN['picks_zero_total'], 'n', -1, 'Cumulative'),
@@ -372,8 +367,8 @@ FUR = [[l, fv(b, f), fv(n, f), chg(b, n, f), 'Grew' if note == 'Cumulative' and 
 RTR = [[l, fv(b, f), fv(n, f), chg(b, n, f), verdict(b, n, bt)] for l, b, n, f, bt in RATES]
 imp = [r[0] for r in FUR + RTR if r[4] == 'Improved']; det = [r[0] for r in FUR + RTR if r[4] in ('Deteriorated', 'Grew')]
 
-new_deck(f"PDC warehouse (EWM 4000) findings update  |  25 November baseline to {TODAY.strftime('%d %B %Y')} {PULLED}")
-cover("Findings update since the 25 November diagnosis", "EWM warehouse 4000. Each finding against today's extract, with root cause for what got worse and what got better.")
+new_deck(f"{FP.site} warehouse (EWM {FP.warehouse}) findings update  |  25 November baseline to {TODAY.strftime('%d %B %Y')} {PULLED}")
+cover("Findings update since the 25 November diagnosis", f"EWM warehouse {FP.warehouse}. Each finding against today's extract, with root cause for what got worse and what got better.")
 s = slide(f"Findings update: what has moved since the 25 November diagnosis", "Summary", notes=DEF_NOTE)
 stat(s, 0.6, 1.5, 3.8, f"{len(imp)}", "measures improved", GREEN)
 stat(s, 4.6, 1.5, 3.8, f"{len(det)}", "measures deteriorated or still growing", RED)
@@ -442,7 +437,7 @@ def ch_put(s):
           title='Open putaway tasks at day end', size=8)
 rc_slide("What drove the deterioration since 25 November", "Root cause: deterioration", 'since', 1, ch_late)
 rc_slide("What drove the improvement since 25 November", "Root cause: improvement", 'since', -1, ch_put)
-UPD = os.path.join(OUTD, f"EWM_PDC_Findings_Update_{STAMP}.pptx"); prs.save(UPD)
+UPD = os.path.join(OUTD, f"EWM_{FP.site}_Findings_Update_{STAMP}.pptx"); prs.save(UPD)
 
 # =====================================================================
 # WORKBOOKS
@@ -481,7 +476,7 @@ ws, r0 = sheet(wb, 'Month by Week', ['Measure'] + [f"Week of {wl(w)}" for w in N
 for i, m in enumerate(M, 1):
     for c in range(2, len(NOVW) + 2): ws.cell(r0 + i, c).number_format = '0.0%' if m[5] == 'p' else '#,##0.0' if m[5] == 'd' else '#,##0'
 sheet(wb, 'Scorecard', ['ID', 'KPI', 'Baseline', 'Now', 'Since baseline', 'Phase 1 target', 'Stable target', 'Phase 1'], SCR,
-      'Baselines and targets from EWM_PDC_Optimisation_Programme_2026-11-30.xlsx.', [6, 50, 16, 26, 14, 16, 14, 10])
+      'Baselines and targets from the optimisation programme workbook.', [6, 50, 16, 26, 14, 16, 14, 10])
 DK = [m for m in M]
 ws, r0 = sheet(wb, 'Daily Data', ['Date', 'Weekday'] + [m[1] for m in DK],
                [[d, d.strftime('%a')] + [raw(m, agg(m, [d])) for m in DK] for d in DAYS], DEF_NOTE, [12, 9] + [14] * len(DK))
@@ -503,7 +498,7 @@ DEFS = [(m[1], {'S': 'Count in the period', 'R': 'Ratio of period totals', 'E': 
     ('Zero pick', 'Pick confirmed with actual quantity 0'),
     ('Released, not goods-issued', 'Delivery line with a pick task created and no goods issue yet'),
     ('Picked, not goods-issued', 'Delivery line whose last pick is confirmed and no goods issue yet'),
-    ('Source', f"PEW (EWM prod) client 100, warehouse 4000, OData extract {TODAY} {PULLED} SAST. Read-only."),
+    ('Source', f"{FP.system} (EWM prod) client {FP.client}, warehouse {FP.warehouse}, OData extract {TODAY} {PULLED} SAST. Read-only."),
     ('Not covered', 'Interface queues, ECC/EWM stock differences, counter wait, demurrage, print failures, branch receipts: not in EWM OData.')]
 sheet(wb, 'Definitions', ['Term', 'Definition'], DEFS, DEF_NOTE, [44, 110])
 _cols = ['Task', 'Product', 'Delivery', 'Stage', 'From', 'To', 'Age (h)']
@@ -513,7 +508,7 @@ sheet(wb, 'Work in progress', ['Stage', 'Open tasks', 'Older than threshold'], [
 sheet(wb, 'Oldest inbound', _cols, _r(WIP['oldest_in']), None, [14, 18, 14, 36, 16, 16, 10])
 sheet(wb, 'Oldest outbound', _cols, _r(WIP['oldest_out']), None, [14, 18, 14, 36, 16, 16, 10])
 sheet(wb, 'Short-picked bins', ['Storage type', 'Bin', 'Short picks'], [[b['type'], b['bin'], b['short']] for b in WIP['short_bins']], 'Source bins, yesterday.', [16, 20, 14])
-FX = os.path.join(OUTD, f"EWM_PDC_Management_Flash_{STAMP}.xlsx"); wb.save(FX)
+FX = os.path.join(OUTD, f"EWM_{FP.site}_Management_Flash_{STAMP}.xlsx"); wb.save(FX)
 
 wb = openpyxl.Workbook(); wb.remove(wb.active)
 ws, r0 = sheet(wb, 'Baseline vs Now', ['Finding', '25 Nov', 'Now', 'Change', 'Verdict', 'Basis'],
@@ -543,6 +538,6 @@ sheet(wb, 'Inbound and Outbound Age', ['Age against plan', 'Inbound 25 Nov', 'In
                                                                    ('8-30 days', '8-30d'), ('More than 30 days', '>30d'), ('No date', 'no date')]],
       None, [24, 16, 16, 16])
 sheet(wb, 'Definitions', ['Term', 'Definition'], DEFS, DEF_NOTE, [44, 110])
-UX = os.path.join(OUTD, f"EWM_PDC_Findings_Update_{STAMP}.xlsx"); wb.save(UX)
+UX = os.path.join(OUTD, f"EWM_{FP.site}_Findings_Update_{STAMP}.xlsx"); wb.save(UX)
 print('\n'.join([FLASH, UPD, FX, UX]))
 print('improved', imp); print('deteriorated', det)

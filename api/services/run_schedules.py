@@ -35,11 +35,21 @@ COLUMNS = ("id, tenant_id, system_id, domain, tables, schedule_cron, active, las
            "extraction_mode, name, preset, scope")
 
 
-def _next_run(cron: str | None) -> datetime | None:
+def _next_run(cron: str | None, tz: str | None = None) -> datetime | None:
+    """First occurrence of ``cron``. Read in SAST, or in the tenant's timezone when MERIDIAN_SCHEDULE_USE_TENANT_TZ=1
+    (see workers.scheduler.schedule_zone); the beat task that fires the schedule reads it the same way."""
     if not cron:
         return None
     from workers.scheduler import _compute_next_run
-    return _compute_next_run(cron)
+    return _compute_next_run(cron, tz)
+
+
+async def _tenant_tz(db: AsyncSession, tenant_id: uuid.UUID) -> str | None:
+    from workers.scheduler import use_tenant_tz
+    if not use_tenant_tz():
+        return None
+    return (await db.execute(text("SELECT timezone FROM triage_settings WHERE tenant_id = CAST(:t AS uuid)"),
+                             {"t": str(tenant_id)})).scalar()
 
 
 async def _rls(db: AsyncSession, tenant_id: uuid.UUID) -> None:
@@ -162,7 +172,7 @@ async def create_schedule(db: AsyncSession, tenant_id: uuid.UUID, *, system_id: 
         {"t": str(tenant_id), "s": str(uuid.UUID(str(system_id))), "domain": domain, "tables": list(tables or []),
          "modules": list(modules or []), "cron": cron, "preset": preset, "active": active, "mode": extraction_mode,
          "name": (name or "").strip() or None, "scope": json.dumps(scope),
-         "next": None if run_at_next_tick or not active else _next_run(cron)})).fetchone()
+         "next": None if run_at_next_tick or not active else _next_run(cron, await _tenant_tz(db, tenant_id))})).fetchone()
     return row
 
 
@@ -176,13 +186,13 @@ async def update_schedule(db: AsyncSession, tenant_id: uuid.UUID, schedule_id: s
     if "cron" in changes or "preset" in changes:
         cron, preset = resolve_cadence(changes.get("cron"), changes.get("preset"))
         sets += ["schedule_cron = :cron", "preset = :preset", "next_run_at = :next"]
-        params |= {"cron": cron, "preset": preset, "next": _next_run(cron)}
+        params |= {"cron": cron, "preset": preset, "next": _next_run(cron, await _tenant_tz(db, tenant_id))}
     if "active" in changes:
         sets.append("active = :active")
         params["active"] = bool(changes["active"])
         if changes["active"] and not cur.active and not ({"cron", "preset"} & changes.keys()):
             sets.append("next_run_at = :resume_next")  # resuming starts from the next occurrence, not a missed one
-            params["resume_next"] = _next_run(cur.schedule_cron)
+            params["resume_next"] = _next_run(cur.schedule_cron, await _tenant_tz(db, tenant_id))
     if "extraction_mode" in changes:
         sets.append("extraction_mode = :mode")
         params["mode"] = changes["extraction_mode"]

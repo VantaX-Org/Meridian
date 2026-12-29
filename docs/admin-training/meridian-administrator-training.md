@@ -419,8 +419,9 @@ table reader, and why (the extraction log lists the fields ODP could not deliver
    queue position.
 5. **Scheduled runs**: **Schedule a run** with a rhythm and a pull. The **Mode** column of the schedules shows
    **Full** or **Changes only**. On the system's **Extractions** tab each extraction profile has its own **Pull**
-   select (**Full** or **Changes only**), and **Add schedule** uses the pull chosen above it. Times are UTC. Due runs
-   start within 5 minutes of their time.
+   select (**Full** or **Changes only**), and **Add schedule** uses the pull chosen above it. Times are SAST (UTC+2, no daylight saving), unless the
+   deployment sets `MERIDIAN_SCHEDULE_USE_TENANT_TZ=1`, in which case a schedule is read in the tenant's time zone (the
+   one process discovery schedules use). Due runs start within 5 minutes of their time.
 6. **The run.** A run's page shows the tile **Pull** (**Full** or **Changes only**, with the date it started from)
    and the card **What changed**: per table, how it was read (**Changed records** or **In full**), **Rows read**,
    **Rows in table**, and how many rows are **New**, **Changed**, **Removed** and **Unchanged**. **Download the run
@@ -446,7 +447,7 @@ table reader, and why (the extraction log lists the fields ODP could not deliver
 
 ### Exercise
 
-Schedule Material master on Mondays at 04:00 UTC as **Changes only**. Note the expected time the dry run gives,
+Schedule Material master on Mondays at 04:00 SAST as **Changes only**. Note the expected time the dry run gives,
 and compare it with the actual time after Monday's run. Then open Monday's run and read its **What changed** card.
 
 ## Module 6: Scoring and money
@@ -822,6 +823,8 @@ touching the real one: run it monthly.
 - If the migrations or the health probe fail, the script rolls back to the previous images by itself and prints the
   `pg_restore` command for the pre-update dump. Rollback restores images, not the schema: when the migrations had
   already run, restore the dump as printed.
+- An update refuses while the worker is running a task or has tasks queued, and says which. Wait and run it again, or
+  override with `--force` (or `MERIDIAN_UPDATE_FORCE=1`): a running task is then killed.
 - `--no-verify` skips the health probe. `--include-updater` also upgrades the updater's own image as the very last
   step; the in-product update never passes it.
 - `MERIDIAN_VERSION` in `.env` sets the Meridian image tag; a fixed tag holds the stack at that release.
@@ -1082,7 +1085,8 @@ language or class type is refused with the reason. The change applies at the nex
 
 ### Nightly jobs
 
-Times are UTC.
+Times are SAST (UTC+2, no daylight saving): the worker's scheduler runs in Africa/Johannesburg, and these hours are
+the ones it fires at.
 
 | Time | Job |
 |---|---|
