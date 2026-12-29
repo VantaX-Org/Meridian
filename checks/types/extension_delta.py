@@ -127,5 +127,6 @@ class ExtensionDeltaCheck(BaseCheck):
 
     def _result(self, df: pd.DataFrame, ev: Evaluation, key_cols, grain):
         if self._evidence:
-            df = df.assign(**{k: s.fillna("") for k, s in self._evidence.items()})
+            # object dtype first: an all-null numeric column (no group differs) cannot take "" under newer pandas
+            df = df.assign(**{k: s.astype(object).where(s.notna(), "") for k, s in self._evidence.items()})
         return super()._result(df, ev, key_cols, grain)
