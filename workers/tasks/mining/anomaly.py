@@ -7,7 +7,7 @@ For WS13 from Meridian v3.0 spec §6.
 """
 
 import logging
-from typing import Optional
+from typing import Any, Optional
 
 import pandas as pd
 import numpy as np
@@ -83,7 +83,7 @@ def _find_anomalies(df: pd.DataFrame, module: str, method: str = "iqr") -> list[
     # Per column: one mean/std/q1/q3, vectorised masks and severity. Entries are kept as arrays and only
     # the (at most 500) survivors of the stable severity sort are turned into dicts.
     names = ["low", "medium", "high", "critical"]
-    parts = []  # (col, kind, labels, values, ranks, extra) in the order the old code appended
+    parts: list[tuple[Any, ...]] = []  # (col, kind, labels, values, ranks, extra) in the order the old code appended
 
     for col in df.columns:
         if not _is_numeric_field(col):
