@@ -135,7 +135,7 @@ CONTEXT_COLUMNS: tuple[tuple[str, str, str], ...] = (
     ("currency_source", "Currency source", "Where the currency was read from, or currency unknown."),
 )
 # Where a steward edits each SuccessFactors table: the standard Employee Central People Profile section, or the
-# Admin Center tool for foundation objects (mmbatho 2026-12-03). Standard section names only; a tenant may rename
+# Admin Center tool for foundation objects (2026-12-03). Standard section names only; a tenant may rename
 # them. Tables not listed get no location rather than a guess.
 _EC = "People Profile › "
 SF_LOCATIONS: dict[str, str] = {
@@ -169,7 +169,7 @@ def sf_location(field: Optional[str]) -> Optional[str]:
     else:
         return None
     label = field_label(field) if "." in str(field) else None
-    # name the field itself: a steward on the profile looks for "Extension", not PERPHONE.EXTENSION (mmbatho 2026-12-03)
+    # name the field itself: a steward on the profile looks for "Extension", not PERPHONE.EXTENSION (2026-12-03)
     return f"{where} › field \"{label}\" (open the record's edit dialog if the field is not on the summary view)" \
         if label and label != field else where
 

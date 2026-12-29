@@ -36,7 +36,7 @@ cockpit. That hand-off is where Meridian goes past them (section 9).
 
 Each line has an id, a pass test, and where Meridian stands today (`pass`, `part`, `fail`), judged from the code
 on `origin/main` at d18d5f36f. Budgets are measured in fixture mode (`?fixture=1`) on a mid-range laptop with a
-production build, and again against the Komatsu-size run (61,816 material records, 25,712 open work rows).
+production build, and again against a large illustrative run (about 60,000 material records, 25,000 open work rows).
 
 ## 1. Speed
 

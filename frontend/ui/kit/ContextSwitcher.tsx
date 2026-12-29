@@ -8,7 +8,7 @@ export interface ContextSystem { id: string; name: string; typeLabel: string; en
 
 /** Which system the screens are about. Lists "All systems" first, then only the real connected systems. */
 export function ContextSwitcher({ systems, current, onSelect, label, allLabel, searchLabel, envTitle, tenant }: {
-  systems: ContextSystem[]; current: string | null; onSelect: (id: string | null) => void; /** Tenant name shown before the system: "Komatsu / ECC production". */ tenant?: string | null;
+  systems: ContextSystem[]; current: string | null; onSelect: (id: string | null) => void; /** Tenant name shown before the system: "Example Co / ECC production". */ tenant?: string | null;
   label: string; allLabel: string; searchLabel: string; envTitle: (code: string) => string;
 }) {
   const now = systems.find((s) => s.id === current);

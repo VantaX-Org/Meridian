@@ -26,7 +26,7 @@ changes data.
 | 1.5 | same | **Export**, **CSV** or **Excel workbook** | `audit_log.xlsx` with the filtered entries. The export holds personal data, so it is itself audited |
 | 1.6 | same, **LLM calls** tab | Read | Every call to the language model, which service made it, and whether a deterministic rule answered first; prompts and records are never stored |
 
-The record's own trail is on the record: `/o/{system}/{object}/{key}`, tab **Audit**, lists every edit, approval,
+The record's own trail is on the record: `/o/{system}/{object}/records` (open the record), tab **Audit**, lists every edit, approval,
 rejection and rollback of that record's suggested values, with the actor and the before and after values.
 
 ## 2. Four-eyes evidence for value changes
@@ -55,7 +55,7 @@ the audit log targets or the inbox links.
 | # | Address | Control | Result |
 |---|---|---|---|
 | 4.1 | `/work` | **Policy** chip, then a class (for example **Vendor bank data**, "breached") | The records failing a rule that evidences that class (`policy=sox:vendor_bank`) |
-| 4.2 | `/admin/policypacks` | **Policy packs** in the Administration index | GxP, SOX and GDPR classes, the authority each answers to, and the evidencing rules |
+| 4.2 | `/rules?view=packs` | **Policy packs** view of Rules | GxP, SOX and GDPR classes, the authority each answers to, and the evidencing rules |
 | 4.3 | `/o/{system}/{object}` | **Policy classes breached** on the object canvas | Per object, the breached classes |
 | 4.4 | `/admin/audit` | **Action** `policy_blocked` (and `policy_gate_set`, `policy_gate_cleared`) | Every submit that a policy gate stopped ("Blocked by policy"), and who set or cleared each gate |
 

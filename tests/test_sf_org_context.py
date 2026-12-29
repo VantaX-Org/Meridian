@@ -33,7 +33,7 @@ def test_extract_brings_fo_names_and_every_entity_property(monkeypatch):
         "EmpJob": [{"userId": "U1", "startDate": "2024-01-01", "seqNumber": 1, "company": "KZA",
                     "customString7": "Z1"}],
         "EmpEmployment": [{"userId": "U1", "personIdExternal": "P1"}],
-        "FOCompany": [{"externalCode": "KZA", "name": "Komatsu South Africa", "country": "ZAF",
+        "FOCompany": [{"externalCode": "KZA", "name": "Example South Africa", "country": "ZAF",
                        "startDate": "1900-01-01", "cust_region": "SADC"}],
     }
     monkeypatch.setattr(sd, "latest_snapshot_id", lambda *_: None)
@@ -44,6 +44,6 @@ def test_extract_brings_fo_names_and_every_entity_property(monkeypatch):
     frames, _ = ConnectivityManager._extract_successfactors(
         cm, _Fake(data), ["performance_goals"], dictionary_for_system("successfactors"), None)
     fo = frames["FOCOMPANY"]
-    assert fo["FOCOMPANY.NAME"].tolist() == ["Komatsu South Africa"]
+    assert fo["FOCOMPANY.NAME"].tolist() == ["Example South Africa"]
     assert fo["FOCOMPANY.cust_region"].tolist() == ["SADC"]  # not in the dictionary, still extracted
     assert any(c.endswith(".customString7") for f in frames.values() for c in f.columns)

@@ -1,4 +1,4 @@
-"""A chunk with a repeated key logs the key and the differing columns, not row content."""
+"""A chunk with a repeated key logs the count and the column names, never key values, not row content."""
 import logging
 import time
 
@@ -20,11 +20,13 @@ def test_duplicate_key_logged(caplog) -> None:
                                                   lambda *a: None, entry, time.monotonic()))
     assert entry["duplicate_keys"] == 1 and entry["complete"] is False
     msg = caplog.text
-    assert "'MATNR': 'A'" in msg and "differ in ['VERPR']" in msg
+    assert "1 duplicate key(s) on ['MATNR', 'BWKEY']" in msg and "differ in ['VERPR']" in msg
+    assert "'A'" not in msg
 
 
 def test_duplicate_key_logged_in_helper(caplog) -> None:
     df = pd.DataFrame({"LGNUM": ["1", "1"], "LGPLA": ["A", "A"], "X": ["p", "q"]})
     with caplog.at_level(logging.WARNING, logger="meridian.connectivity_manager"):
         cm._log_duplicate_keys("LAGP", df, ["LGNUM", "LGPLA"])
-    assert "'LGPLA': 'A'" in caplog.text and "differ in ['X']" in caplog.text
+    assert "1 duplicate key(s)" in caplog.text and "differ in ['X']" in caplog.text
+    assert "'A'" not in caplog.text

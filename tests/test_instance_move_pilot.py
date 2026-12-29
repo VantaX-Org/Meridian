@@ -131,9 +131,9 @@ def test_plan_body_defaults_full_move_with_zmb_excluded():
 
 
 def test_config_diff_against_a_fake_target_maps_creates_and_flags_conflicts():
-    src = {"FOCompany": [{"externalCode": "KZA", "name": "Komatsu ZA"}, {"externalCode": "KNA", "name": "NA"},
+    src = {"FOCompany": [{"externalCode": "KZA", "name": "Example ZA"}, {"externalCode": "KNA", "name": "NA"},
                          {"externalCode": "KBW", "name": "BW"}]}
-    tgt = {"FOCompany": [{"externalCode": "KZA", "name": "Komatsu ZA"}, {"externalCode": "KNA", "name": "Other"}]}
+    tgt = {"FOCompany": [{"externalCode": "KZA", "name": "Example ZA"}, {"externalCode": "KNA", "name": "Other"}]}
     d = im.config_diff(src, tgt)["FOCompany"]
     assert d["mapped"] == [{"externalCode": "KZA"}]
     assert [r["externalCode"] for r in d["create_values"]] == ["KBW"]

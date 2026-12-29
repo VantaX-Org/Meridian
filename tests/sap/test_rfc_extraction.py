@@ -343,7 +343,7 @@ def test_extract_sink_receives_each_data_table_and_keeps_it_out_of_frames(monkey
 
 
 def test_a_failed_table_carries_its_reason_into_the_job_rows(monkeypatch):
-    """On the KMZ run ADRC failed and the reason was lost with the worker: the job row must keep it."""
+    """On a production run ADRC failed and the reason was lost with the worker: the job row must keep it."""
     from api.services import connectivity_manager as cm
     from sap.base import SAPConnectorError
 

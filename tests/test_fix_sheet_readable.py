@@ -116,7 +116,7 @@ def test_full_record_fields_follow_the_import_columns():
 
 
 def test_sf_location_names_the_screen_to_fix_in():
-    # mmbatho 2026-12-03: stewards asked where in SuccessFactors each flagged field lives
+    # 2026-12-03: stewards asked where in SuccessFactors each flagged field lives
     from api.services.fix_sheet import sf_location
 
     assert sf_location("COMPINFO.PAY_COMPONENT").startswith("People Profile › Employment Information › Compensation Information")

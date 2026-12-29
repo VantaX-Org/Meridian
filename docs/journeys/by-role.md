@@ -21,18 +21,18 @@ Notes that apply to every role:
 Legacy roles `admin`, `manager`, `steward`, `approver` and `ai_reviewer` still work for existing users. They show with
 "(legacy)" and cannot be granted again. Custom roles are built in `/admin/roles` from resource and action pairs.
 
-## Addresses in the new interface
+## Old addresses
 
-With the new interface turned on (preference `ui_next`), the old addresses below redirect to their new home and keep the
-query string. The steps in `steps.json` still name the old addresses, which stay valid with the flag off.
+The interface has one set of addresses. Addresses from earlier releases redirect to their new home and keep the query
+string. The steps in `steps.json` name the current addresses.
 
 | Old address | New address |
 |---|---|
-| `/work`, `/work/analytics` | `/next/work`, `/next/work/analytics` |
-| `/fix-drafts`, `/data-requests`, `/cleansing`, `/requests`, `/people` | `/next/work/fix-drafts`, `/next/work/data-requests`, `/next/work/approve`, `/next/work/requests`, `/next/work/people` |
-| Monitoring feed, learned monitors | `/monitor`, `/monitor?tab=learned` |
-| Rules, Aletheia, master data, insights screens | `/more/rules`, `/more/aletheia`, `/more/master-data`, `/more/insights` (tab in `?tab=`) |
-| Runs, systems, reports, atlas, administration | `/more/runs`, `/more/systems`, `/more/reports`, `/more/atlas`, `/more/admin` |
+| `/fix-drafts` | `/rules?view=fix-drafts` |
+| `/data-requests`, `/cleansing` | `/work/requests`, `/work?filter=proposed` |
+| `/monitoring`, `/monitors` | `/monitor`, `/monitor?view=learned` |
+| `/systems`, `/atlas` | `/`, `/s` |
+| `/admin/workflows`, `/admin/matchrules` | `/requests/workflows`, `/mdm/match-rules` |
 
 Migration, S/4 readiness, go-live and system compare stay at their own addresses and are linked from **More**. `/run/...`,
 `/o/...` and `/s/<id>` do not move. Keyboard: `g` then `w` (Work), `n` (Monitor), `m` (More); `Ctrl/Cmd+K` opens the palette.
@@ -80,18 +80,18 @@ or when a setting must change.
 
 1. `/` and click **Open Administration**. `/admin` shows "Administration".
 2. Open **Licence** (`/admin/licence`) to see what the licence covers.
-3. Open **Single sign-on** (`/admin/sso`) and **Sign-in page** (`/admin/signin`).
+3. Open **Sign-in and SCIM** (`/admin/signin`) for single sign-on, the sign-in page and user provisioning.
 4. Open **Users** (`/admin/users`) and invite people. They accept at `/accept-invite`.
 5. Open **Roles and permissions** (`/admin/roles`) to grant roles, scope them by system or object, and set expiry.
 6. Go to `/s` and click **Connect a system**. `/s/new` shows "Set up Meridian".
-7. Open **Approval workflows** (`/admin/workflows`), **Stewardship** (`/admin/stewardship`), **Settings**
-   (`/admin/settings`) and **Alerts** (`/admin/alerts`).
+7. Open **Approval workflows** (`/admin/workflows`), **Stewardship** (`/people/stewardship`), **Settings**
+   (`/admin/settings`) and **Notifications** (`/admin/notify`).
 
 **Weekly**
 
 1. `/admin/system` ("Platform and updates") to check the platform.
 2. `/admin/audit` ("Audit log") to review changes.
-3. `/admin/viewas` ("View as a role") to check what a role sees. The banner reads "Viewing as {role}." Leave with
+3. The account menu (top right), **View as a role**, to check what a role sees. The banner reads "Viewing as {role}." Leave with
    **Stop viewing as**. View as is read-only.
 
 **Can.** Everything.
@@ -121,7 +121,7 @@ With no wave, the button is **Open the no-go objects** (`/work?verdict=no-go`).
 
 1. `/?view=waves`. The matrix groups by wave. The toggle group is "Group the matrix".
 2. Click a wave's **Readiness certificate of {wave}**, or **Edit {wave}** to change it.
-3. `/load/analysis` ("Migration") for per-object verdicts: "Ready to load", "Ready with conditions", "Not ready to load".
+3. `/load/runs` ("Migration runs") for per-object verdicts: "Ready to load", "Ready with conditions", "Not ready to load".
 4. `/go-live` ("Go-live flight deck"), `/forecast` ("Sprint plan") and `/value` ("Cost avoided month by month").
 
 **Weekly: who holds the work**
@@ -272,7 +272,7 @@ Below it the Basis home shows connections, extractions, failed jobs and schedule
 6. `/runs?view=jobs` to check jobs.
 
 **Can.** Analyse, extract, upload, export, manage systems, field mappings (`/admin/mappings`), database sources
-(`/admin/externaldb`), run process discovery, ask Aletheia.
+(`/admin/external-db`), run process discovery, ask Aletheia.
 
 **Cannot.**
 
@@ -350,7 +350,7 @@ viewer."
 
 1. `/rules` ("Rules"). Click a rule (`/r/{id}`): "One rule and what it finds in the newest run."
 2. `/admin/audit` ("Audit log").
-3. `/admin/policypacks` ("Policy packs").
+3. `/rules?view=packs` ("Policy packs").
 4. `/work` and open a batch (`?open=batch:{id}`) to check who built and who approved it.
 5. Export grids with **Export to Excel**.
 

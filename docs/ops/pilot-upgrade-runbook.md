@@ -2,12 +2,12 @@
 
 | | |
 |---|---|
-| Meridian server | `10.106.221.25` |
+| Meridian server | `192.0.2.10` |
 | Install directory | `/opt/meridian` (default of `scripts/install.sh`) |
 | Licence | online (HQ licence server) |
 | SAP connectivity | RFC — SAP NW RFC SDK installed on the server |
 
-Run every command as root on `10.106.221.25`, from `/opt/meridian`.
+Run every command as root on `192.0.2.10`, from `/opt/meridian`.
 
 ## 0. One-time: refresh the deployment files
 

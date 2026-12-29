@@ -485,7 +485,7 @@ def person_batches(step: dict, records: list[tuple[str, dict]], size: int = BATC
 # ── pilot sample and country scope ───────────────────────────────────────────
 
 PILOT_PER_CELL = 10
-PILOT_CLOSURE_CAP = 1000  # D8: full manager chain; the Komatsu pilot needs 283 (cap 200 cut it)
+PILOT_CLOSURE_CAP = 1000  # D8: full manager chain; a pilot with a deep manager chain needed about 280 (cap 200 cut it)
 EXCLUDED_COUNTRIES = ("ZMB",)  # out of scope: no country rules in the target tenant
 ACTIVE_STATUS = ("A", "U", "P", "S")  # EmpJob.emplStatus codes the EC rule pack treats as active
 _MANAGER_REFS = ("EmpJob.managerId", "EmpJobRelationships.relUserId")

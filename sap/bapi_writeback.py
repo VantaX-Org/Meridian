@@ -36,6 +36,7 @@ trust: step 2 checks each one against the connected system before anything is se
 """
 from __future__ import annotations
 
+import hashlib
 import logging
 from dataclasses import dataclass, field
 from typing import Any, Optional
@@ -686,6 +687,7 @@ def write_record(conn: Any, module: str, record_key: str, changes: dict[str, Any
     nothing is sent, so a change made in SAP since the extraction is never overwritten.
     """
     cache = {} if cache is None else cache
+    kref = hashlib.sha256(record_key.encode()).hexdigest()[:12]  # logs carry this, never the SAP key value
     spec = OBJECTS[module]
     res = RecordResult(record_key=record_key, fields=sorted(_full(f) for f in changes))
     try:
@@ -697,7 +699,7 @@ def write_record(conn: Any, module: str, record_key: str, changes: dict[str, Any
             changes = {f: v for f, v in changes.items() if _full(f) not in export}
             res.fields = sorted(_full(f) for f in changes)
             logger.info("write-back vendor %s: %d field(s) through the business partner, %d to the export",
-                        record_key, len(changes), len(export))
+                        kref, len(changes), len(export))
             if not changes:
                 return res
             call_key = "|".join(f"{k}={v}" for k, v in keys.items())
@@ -715,13 +717,13 @@ def write_record(conn: Any, module: str, record_key: str, changes: dict[str, Any
                     f"{s['field']} expected {s['expected']!r}, "
                     + ("could not be read back" if s["found"] is None else f"SAP has {s['found']!r}")
                     for s in res.stale)
-                logger.info("write-back %s: skipped as stale (%d field(s))", record_key, len(res.stale))
+                logger.info("write-back %s: skipped as stale (%d field(s))", kref, len(res.stale))
                 return res
         for bapi, params in calls.items():
             problems = verify_params(conn, bapi, params, cache)
             if problems:
                 res.error = "; ".join(problems)
-                logger.warning("write-back %s %s: interface check failed (%d problems)", bapi, record_key,
+                logger.warning("write-back %s %s: interface check failed (%d problems)", bapi, kref,
                                len(problems))
                 return res
         # simulate
@@ -737,7 +739,7 @@ def write_record(conn: Any, module: str, record_key: str, changes: dict[str, Any
             res.simulate_messages += msgs
         res.simulated = True
         if failed(res.simulate_messages):
-            logger.info("write-back %s: simulation refused (%s)", record_key,
+            logger.info("write-back %s: simulation refused (%s)", kref,
                         ",".join(sorted({m["type"] for m in res.simulate_messages})))
             return res
         if not apply:
@@ -750,16 +752,16 @@ def write_record(conn: Any, module: str, record_key: str, changes: dict[str, Any
         res.applied = True
         if failed(res.messages):
             _call(conn, ROLLBACK, {})
-            logger.info("write-back %s: rolled back (%s)", record_key,
+            logger.info("write-back %s: rolled back (%s)", kref,
                         ",".join(sorted({m["type"] for m in res.messages})))
             return res
         commit = return_messages(_call(conn, COMMIT, {"WAIT": "X"}))
         res.messages += commit
         res.committed = not failed(commit)
-        logger.info("write-back %s via %s: %s (%d fields)", record_key, ",".join(res.bapi_calls),
+        logger.info("write-back %s via %s: %s (%d fields)", kref, ",".join(res.bapi_calls),
                     "committed" if res.committed else "commit failed", len(res.fields))
     except SAPConnectorError as e:
         res.error = str(e)
         res.connector_error = True
-        logger.warning("write-back %s: connector error (%s)", record_key, type(e).__name__)
+        logger.warning("write-back %s: connector error (%s)", kref, type(e).__name__)
     return res

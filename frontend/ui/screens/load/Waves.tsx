@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { t, useInterfaceLang } from "@/lib/v2/i18n";
+import { RoleNote, roleReason, useCan } from "@/lib/permissions";
 import { createWave, type MigrationWave } from "@/lib/api/v2/reports";
 import { sortWaves } from "@/lib/v2/waves";
 import { Button, Card, Chip, StatTile, DataTable, EmptyState, Field, FieldChips, Input, PageHeader, Select, Sheet, TrendArea, useAletheiaScope, useToast } from "@/ui/kit";
@@ -28,6 +29,7 @@ export function Waves() {
   const href = useHref();
   const qc = useQueryClient();
   const toast = useToast();
+  const may = useCan()("analyse");
   const [open, setOpen] = useState(false);
   const [f, setF] = useState({ name: "", date: "", stage: "plan", min: "80", source: "", target: "", modules: [] as string[] });
   const waves = sortWaves(q.data ?? []);
@@ -55,7 +57,7 @@ export function Waves() {
   const crumbs = useCrumbs();
   return (
     <>
-      <PageHeader crumbs={crumbs("load", t("Migration waves"))} back={back} title={t("Migration waves")} context={t("Group objects into waves and track each wave to sign-off.")} actions={<Button variant="primary" onClick={() => setOpen(true)}>{t("New wave")}</Button>} />
+      <PageHeader crumbs={crumbs("load", t("Migration waves"))} back={back} title={t("Migration waves")} context={t("Group objects into waves and track each wave to sign-off.")} actions={<><RoleNote may={may} action="load" /><Button variant="primary" disabled={!may} title={may ? undefined : roleReason("load")} onClick={() => setOpen(true)}>{t("New wave")}</Button></>} />
       {waves.length ? (
         <dl className="mx-tiles">
           <StatTile label={t("Waves")} value={waves.length} note={t("{n} signed off", { n: waves.filter((w) => w.signed_off_at).length })} />
@@ -98,7 +100,7 @@ export function Waves() {
         <Field label={t("Minimum readiness")}><Input inputMode="decimal" value={f.min} onChange={(e) => setF({ ...f, min: e.target.value })} /></Field>
         <Field label={t("Source system")}><Select value={f.source} onChange={(e) => setF({ ...f, source: e.target.value })} options={[{ value: "", label: t("Choose a system") }, ...sys.map((s) => ({ value: s.id, label: s.name }))]} /></Field>
         <Field label={t("Target system")}><Select value={f.target} onChange={(e) => setF({ ...f, target: e.target.value })} options={[{ value: "", label: t("Choose a system") }, ...sys.map((s) => ({ value: s.id, label: s.name }))]} /></Field>
-        <div className="mx-actions"><Button variant="primary" disabled={!ok || add.isPending} title={!ok ? t("Fill in the required fields first.") : add.isPending ? t("Working…") : undefined} onClick={() => add.mutate()}>{t("Create wave")}</Button></div>
+        <div className="mx-actions"><Button variant="primary" disabled={!may || !ok || add.isPending} title={!may ? roleReason("load") : !ok ? t("Fill in the required fields first.") : add.isPending ? t("Working…") : undefined} onClick={() => add.mutate()}>{t("Create wave")}</Button></div>
       </Sheet>
     </>
   );

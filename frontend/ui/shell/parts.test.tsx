@@ -80,9 +80,9 @@ describe("failed-job line", () => {
     const jobs = [{ id: "j1", kind: "extraction", status: "failed", label: "Extraction | Material master", modules: ["material_master"], error: "RFC_LOGON_FAILURE. Check the user.", started_at: now - 600, finished_at: now - 500, system_id: "sys1" }];
     const rq = await import("@/lib/v2/runs-queries");
     vi.spyOn(rq, "useV2Jobs").mockReturnValue({ jobs } as unknown as ReturnType<typeof rq.useV2Jobs>);
-    vi.spyOn(rq, "useSystemsExtended").mockReturnValue({ data: [{ id: "sys1", name: "Sanbox (KMZ)" }] } as unknown as ReturnType<typeof rq.useSystemsExtended>);
+    vi.spyOn(rq, "useSystemsExtended").mockReturnValue({ data: [{ id: "sys1", name: "Sandbox (QAS)" }] } as unknown as ReturnType<typeof rq.useSystemsExtended>);
     const { container } = renderWithQuery(<FailedJobLine />);
-    expect(container.textContent).toContain("Sanbox (KMZ)");
+    expect(container.textContent).toContain("Sandbox (QAS)");
     fireEvent.click(screen.getByRole("button", { name: "Dismiss" }));
     expect(container.querySelector("[data-testid=status-failure]")).toBeNull();
   });

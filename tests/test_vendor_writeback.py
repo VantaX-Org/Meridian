@@ -4,6 +4,7 @@ the table reads (CVI_VEND_LINK, BUT000, LFA1, BUT020, BUT0BK); no live SAP.
 """
 from __future__ import annotations
 
+import hashlib
 import logging
 
 import pandas as pd
@@ -172,10 +173,11 @@ def test_an_error_in_the_simulation_stops_the_commit():
     assert record_failed(r.as_dict())
 
 
-def test_the_vendor_log_carries_keys_and_types_never_values(caplog):
+def test_the_vendor_log_carries_a_key_hash_never_key_or_values(caplog):
     caplog.set_level(logging.INFO, logger="meridian.sap.writeback")
     bw.write_record(VendorRFC(), "accounts_payable", KEY, {"LFA1.NAME1": "SECRET-NAME-7"}, apply=True)
-    assert LIFNR in caplog.text and "SECRET-NAME-7" not in caplog.text
+    assert LIFNR not in caplog.text and "SECRET-NAME-7" not in caplog.text
+    assert hashlib.sha256(KEY.encode()).hexdigest()[:12] in caplog.text
 
 
 # ── route helpers and the export file ────────────────────────────────────────

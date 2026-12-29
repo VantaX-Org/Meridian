@@ -1,4 +1,4 @@
-"""Fixture contract for SuccessFactors rule depth batch 5 (Komatsu countries ZAF, BWA, MOZ, NAM):
+"""Fixture contract for SuccessFactors rule depth batch 5 (pilot countries ZAF, BWA, MOZ, NAM):
 EC1312-EC1313, pay scale area and pay scale type against the legal entity country.
 Each fixture has one clean row and one bad row; the rule must flag only the bad one."""
 import re

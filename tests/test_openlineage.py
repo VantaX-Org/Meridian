@@ -14,10 +14,10 @@ FIELDS = {"MARA": ["MATNR", "MTART"]}
 
 
 def test_extraction_and_scoring_events():
-    ev = ol.run_payloads("t1", RUN, FIELDS, "KMP")
+    ev = ol.run_payloads("t1", RUN, FIELDS, "PRD")
     assert [(e["job"]["name"], e["eventType"]) for e in ev] == [
-        ("meridian.extraction.KMP", "START"), ("meridian.extraction.KMP", "COMPLETE"),
-        ("meridian.scoring.KMP", "START"), ("meridian.scoring.KMP", "COMPLETE")]
+        ("meridian.extraction.PRD", "START"), ("meridian.extraction.PRD", "COMPLETE"),
+        ("meridian.scoring.PRD", "START"), ("meridian.scoring.PRD", "COMPLETE")]
     for e in ev:
         assert e["schemaURL"] == ol.RUN_EVENT_SCHEMA and e["producer"] == ol.PRODUCER
         assert e["job"]["namespace"] == "meridian://t1"
@@ -25,20 +25,20 @@ def test_extraction_and_scoring_events():
     assert ext["run"]["runId"] == str(uuid.uuid5(uuid.UUID(VID), "extraction"))
     assert ext["eventTime"] == "2026-12-08T09:30:00+00:00"
     (src,) = ext["inputs"]
-    assert src["namespace"] == "sap://KMP" and src["name"] == "MARA"
+    assert src["namespace"] == "sap://PRD" and src["name"] == "MARA"
     assert src["facets"]["schema"]["fields"] == [{"name": "MATNR"}, {"name": "MTART"}]
     assert src["facets"]["schema"]["_schemaURL"] == ol.SCHEMA_FACET
     (out,) = ext["outputs"]
-    assert out["name"] == "KMP.extract.MARA" and out["outputFacets"]["outputStatistics"]["rowCount"] == 10
+    assert out["name"] == "PRD.extract.MARA" and out["outputFacets"]["outputStatistics"]["rowCount"] == 10
     score = ev[3]
-    assert score["run"]["runId"] == VID and score["inputs"][0]["name"] == "KMP.extract.MARA"
-    assert score["outputs"][0]["name"] == "KMP.dqs.material_master"
+    assert score["run"]["runId"] == VID and score["inputs"][0]["name"] == "PRD.extract.MARA"
+    assert score["outputs"][0]["name"] == "PRD.dqs.material_master"
     assert score["outputs"][0]["facets"]["meridian_dqs"]["composite_score"] == 81.5
 
 
 def test_extraction_never_downloaded_fails_and_stops():
     run = {**RUN, "metadata": {**RUN["metadata"], "downloaded_at": None}}
-    ev = ol.run_payloads("t1", run, FIELDS, "KMP")
+    ev = ol.run_payloads("t1", run, FIELDS, "PRD")
     assert [e["eventType"] for e in ev] == ["START", "FAIL"]
 
 

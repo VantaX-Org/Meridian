@@ -7,6 +7,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useSearchParams } from "next/navigation";
 import { useFixture, withFixture } from "@/lib/api/v2/fixture";
 import { t, useInterfaceLang } from "@/lib/v2/i18n";
+import { RoleNote, roleReason, useCan } from "@/lib/permissions";
 import { runImpactDryRun, type ImpactResult } from "@/lib/api/v2/rule-impact";
 import { createCustomRule, createDraft, dryRunCustomRule, dryRunDraftBody, generateDraft, publishDraftById, type CustomRuleDraft } from "@/lib/api/v2/rulelib";
 import { labelText, moduleText } from "@/lib/v2/labels";
@@ -38,6 +39,7 @@ export function customBody(module: string, d: RuleDraft): CustomRuleDraft {
 export function DryRun() {
   const crumbs = useCrumbs();
   useInterfaceLang();
+  const may = useCan()("manage_rules");
   const fx = useFixture();
   const toast = useToast();
   const qc = useQueryClient();
@@ -127,7 +129,7 @@ export function DryRun() {
               <Field label={t("Severity")}>
                 <Select value={severity} onChange={(e) => setSeverity(e.target.value)} options={[{ value: NO_CHANGE, label: t("Keep as is") }, ...SEVERITIES.map((s) => ({ value: s, label: sevLabel(s) }))]} />
               </Field>
-              <div className="mx-rules-row"><Button variant="primary" disabled={!module.trim() || !ruleId.trim() || impact.isPending} title={impact.isPending ? t("Wait for the last action to finish.") : !module.trim() || !ruleId.trim() ? t("Enter a module and a rule first.") : undefined} onClick={() => impact.mutate()}>{t("Check the impact")}</Button></div>
+              <div className="mx-rules-row"><RoleNote may={may} action="manage_rules" /><Button variant="primary" disabled={!may || !module.trim() || !ruleId.trim() || impact.isPending} title={!may ? roleReason("manage_rules") : impact.isPending ? t("Wait for the last action to finish.") : !module.trim() || !ruleId.trim() ? t("Enter a module and a rule first.") : undefined} onClick={() => impact.mutate()}>{t("Check the impact")}</Button></div>
             </div>
             {r ? (
               r.evaluated ? (
@@ -151,7 +153,7 @@ export function DryRun() {
             <RuleBuilder draft={draft} onChange={setDraft} fields={allFields} conditions={CONDITIONS.map((v) => ({ value: v, label: condLabel(v) }))}
               severities={SEVERITIES.map((v) => ({ value: v, label: sevLabel(v) }))}
               labels={{ field: t("Field"), condition: t("Condition"), value: t("Value or pattern"), severity: t("Severity"), dryRun: t("Try it on the data"), save: t("Save rule"), result: t("Result of the check") }}
-              busy={custom.isPending || customSave.isPending} onDryRun={() => custom.mutate()} onSave={() => customSave.mutate()}
+              busy={!may || custom.isPending || customSave.isPending} onDryRun={() => may && custom.mutate()} onSave={() => may && customSave.mutate()}
               result={c ? (c.error ? <p className="mx-muted">{c.error}</p> : (
                 <dl className="mx-tiles">
                   <StatTile label={t("Records failing")} value={compactCount(c.failing)} note={t("of {n} checked", { n: compactCount(c.population) })} />
@@ -163,14 +165,15 @@ export function DryRun() {
             {gate.available ? <Stepper label={t("Rule steps")} current={flow} steps={[{ id: "describe", label: t("Describe") }, { id: "rule", label: t("Rule") }, { id: "meaning", label: t("Check the meaning") }, { id: "review", label: t("Sample review") }, { id: "publish", label: t("Publish") }]} /> : null}
             <div className="mx-rules-form">
               <Field label={t("What should the rule check?")}><Input value={description} onChange={(e) => setDescription(e.target.value)} /></Field>
-              <div className="mx-rules-row"><Button variant="secondary" disabled={!description.trim() || gen.isPending} title={gen.isPending ? t("Wait for the last action to finish.") : !description.trim() ? t("Describe the rule first.") : undefined} onClick={() => gen.mutate()}>{t("Draft the rule")}</Button></div>
+              <div className="mx-rules-row"><RoleNote may={may} action="manage_rules" />
+              <Button variant="secondary" disabled={!may || !description.trim() || gen.isPending} title={!may ? roleReason("manage_rules") : gen.isPending ? t("Wait for the last action to finish.") : !description.trim() ? t("Describe the rule first.") : undefined} onClick={() => gen.mutate()}>{t("Draft the rule")}</Button></div>
               <Field label={t("Rule definition")}>
                 <Textarea mono value={yaml} onChange={(e) => setYaml(e.target.value)} rows={8} spellCheck={false} aria-label={t("Rule definition")} />
               </Field>
               <div className="mx-rules-row">
-                <Button variant="secondary" disabled={!yaml.trim() || dry.isPending} title={dry.isPending ? t("Wait for the last action to finish.") : !yaml.trim() ? t("Draft or paste a rule first.") : undefined} onClick={() => dry.mutate()}>{t("Try it on the data")}</Button>
-                <Button variant="secondary" disabled={!yaml.trim() || save.isPending} title={save.isPending ? t("Wait for the last action to finish.") : !yaml.trim() ? t("Draft or paste a rule first.") : undefined} onClick={() => save.mutate()}>{t("Save as draft")}</Button>
-                <Button variant="primary" disabled={!saved || publish.isPending || gate.blocks(review)} title={publish.isPending ? t("Wait for the last action to finish.") : !saved ? t("Save the draft first.") : gate.blocks(review) ? TIP_REVIEW_FIRST() : undefined} onClick={() => publish.mutate()}>{t("Publish")}</Button>
+                <Button variant="secondary" disabled={!may || !yaml.trim() || dry.isPending} title={!may ? roleReason("manage_rules") : dry.isPending ? t("Wait for the last action to finish.") : !yaml.trim() ? t("Draft or paste a rule first.") : undefined} onClick={() => dry.mutate()}>{t("Try it on the data")}</Button>
+                <Button variant="secondary" disabled={!may || !yaml.trim() || save.isPending} title={!may ? roleReason("manage_rules") : save.isPending ? t("Wait for the last action to finish.") : !yaml.trim() ? t("Draft or paste a rule first.") : undefined} onClick={() => save.mutate()}>{t("Save as draft")}</Button>
+                <Button variant="primary" disabled={!may || !saved || publish.isPending || gate.blocks(review)} title={!may ? roleReason("manage_rules") : publish.isPending ? t("Wait for the last action to finish.") : !saved ? t("Save the draft first.") : gate.blocks(review) ? TIP_REVIEW_FIRST() : undefined} onClick={() => publish.mutate()}>{t("Publish")}</Button>
               </div>
             </div>
             {yaml ? <YamlView label={t("Rule definition")} text={yaml} /> : null}

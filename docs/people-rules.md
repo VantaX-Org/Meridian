@@ -76,9 +76,9 @@ Counts are the new rules only. The matrix lists, for each view, the tables its r
 - `FOCOMPANY.STATUS` and `FODEPARTMENT.STATUS` value sets are not known, so no rule was written.
 - Code-fit rules for location, position, department and job codes were removed: Employee Central codes are alphanumeric by design and are mapped on replication, so a pattern rule flags every record.
 
-## SuccessFactors depth batch 3: Komatsu countries
+## SuccessFactors depth batch 3: pilot countries
 
-Batch 3 adds 21 rules for the Komatsu SuccessFactors countries South Africa (ZAF), Botswana (BWA), Mozambique (MOZ) and Namibia (NAM). Each rule is scoped by `applies_when` to its country, so rows from other countries are not in its population. Fixtures with one clean and one bad row are in `tests/test_sf_depth_rules_batch3.py`.
+Batch 3 adds 21 rules for the pilot SuccessFactors countries South Africa (ZAF), Botswana (BWA), Mozambique (MOZ) and Namibia (NAM). Each rule is scoped by `applies_when` to its country, so rows from other countries are not in its population. Fixtures with one clean and one bad row are in `tests/test_sf_depth_rules_batch3.py`.
 
 | Area | Rules | What they check |
 |---|---|---|

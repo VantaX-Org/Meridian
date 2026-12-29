@@ -1,7 +1,7 @@
 import type { CountryScore } from "@/lib/api/v2/runs";
 import { currentTag, t } from "./i18n";
 
-// ponytail: ISO 3 to 2 for the countries Komatsu runs in; Intl names 2-letter codes, others show the code alone.
+// ponytail: ISO 3 to 2 for the pilot countries; Intl names 2-letter codes, others show the code alone.
 const ISO2: Record<string, string> = { ZAF: "ZA", NAM: "NA", BWA: "BW", MOZ: "MZ", ZMB: "ZM", ZWE: "ZW", COD: "CD", GHA: "GH" };
 
 /** The country's name in the interface language, from an ISO 2 or 3 code; the code itself when Intl has no name. */

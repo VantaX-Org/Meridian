@@ -50,8 +50,8 @@ product or with a comment mention on a record or batch.
 
 | # | Who | Address | Control | Result |
 |---|---|---|---|---|
-| 4.1 | Lead | `/admin/digests` | Not in the lead's Administration index; typed directly it reads "Managing digests needs the manage settings permission. Ask an administrator to grant it." ([F29](friction-audit.md#findings)) | Dead end |
-| 4.2 | Administrator | `/admin/digests` | **Add a digest**: for the role Programme lead / CIO or a wave, cadence, channel (email, alert channel, webhook) | "Monday leadership digest, Role: Programme lead / CIO, Mondays at 07:00 UTC" |
+| 4.1 | Lead | `/people/digests` | Opened without the permission it reads "Managing digests needs the manage settings permission. Ask an administrator to grant it." ([F29](friction-audit.md#findings)) | Dead end |
+| 4.2 | Administrator | `/people/digests` | **Add a digest**: for the role Programme lead / CIO or a wave, cadence, channel (email, alert channel, webhook) | "Monday leadership digest, Role: Programme lead / CIO, Mondays at 07:00 UTC" |
 
 **Hand-off lead to administrator**: outside Meridian.
 

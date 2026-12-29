@@ -346,9 +346,9 @@ def _restore_signal_handlers(previous: dict) -> None:
 
 
 def _log_duplicate_keys(table: str, df: pd.DataFrame, kcols: list[str]) -> None:
-    """Log repeated key values and the differing column names, never row content."""
+    """Log how many keys repeat, the key and differing column names, never key values or row content."""
     dups = df[df.duplicated(subset=kcols, keep=False)]
-    logger.warning(f"extract: {table} duplicate keys {dups[kcols].drop_duplicates().head(10).to_dict('records')}"
+    logger.warning(f"extract: {table} {len(dups[kcols].drop_duplicates())} duplicate key(s) on {kcols}"
                    f" differ in {[c for c in dups.columns if dups[c].nunique(dropna=False) > 1]}")
 
 

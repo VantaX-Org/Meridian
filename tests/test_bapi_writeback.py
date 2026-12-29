@@ -5,6 +5,7 @@ claims, and answers each BAPI with a configurable RETURN.
 """
 from __future__ import annotations
 
+import hashlib
 import logging
 
 import pytest
@@ -172,10 +173,11 @@ def test_a_field_this_release_lacks_is_never_sent():
     assert conn.names() == [] and "has no field PLND_DELRY" in r.error
 
 
-def test_the_log_carries_keys_and_types_never_values(caplog):
+def test_the_log_carries_a_key_hash_and_types_never_key_or_values(caplog):
     caplog.set_level(logging.INFO, logger="meridian.sap.writeback")
     bw.write_record(FakeRFC(testrun=True), "material_master", MAT_KEY, {"MARA.MATKL": "SECRET-GROUP-9"}, apply=True)
-    assert caplog.records and "SECRET-GROUP-9" not in caplog.text and MAT_KEY in caplog.text
+    assert caplog.records and "SECRET-GROUP-9" not in caplog.text
+    assert MAT_KEY not in caplog.text and hashlib.sha256(MAT_KEY.encode()).hexdigest()[:12] in caplog.text
 
 
 def test_a_connector_error_is_recorded():
