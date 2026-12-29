@@ -103,11 +103,20 @@ def _call(path: str, body: Optional[dict] = None, timeout: float = _TIMEOUT, err
         return None
 
 
-def _ensure_tenant(engine_tenant: str) -> None:
-    """Register one engine tenant once (needs the token). An existing tenant is left untouched."""
+def _ensure_tenant(tenant_id: object) -> None:
+    """Register the tenant's engine tenant once (needs the token). An existing tenant is left untouched. A new engine
+    tenant other than the deployment's own is created on the tenant's own records folder, so it never reads the
+    shared folder; the deployment's tenant keeps the config it had before 0.0.858."""
+    et = _tenant(tenant_id)
     listed = _call("/api/tenants")
-    if listed is not None and engine_tenant not in (listed.get("tenants") or []):
-        _call("/api/tenants", {"id": engine_tenant, "name": "Meridian"})
+    if listed is None or et in (listed.get("tenants") or []):
+        return
+    body: dict = {"id": et, "name": "Meridian"}
+    if not is_default_tenant(tenant_id):
+        from api.services import aletheia_records as records
+
+        body["data_dir"] = os.path.join(records.engine_dir(), records.tenant_folder(tenant_id))
+    _call("/api/tenants", body)
 
 
 def _date(epoch) -> Optional[str]:
@@ -131,7 +140,7 @@ def status(tenant_id: object) -> dict:
         out["live"] = True
         out["version"] = health.get("version")
         if out["token_set"]:
-            _ensure_tenant(et)
+            _ensure_tenant(tenant_id)
         lic = _call(f"/api/{et}/license") or {}
         verdict = lic.get("license") or {}
         payload = verdict.get("payload") or {}

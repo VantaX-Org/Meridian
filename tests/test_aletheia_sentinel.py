@@ -149,11 +149,22 @@ def test_sentinel_alert_on_drift_once_per_run(monkeypatch, alert_env) -> None:
 
 
 def test_sentinel_alert_on_novel_names_the_spiking_evidence(monkeypatch, alert_env) -> None:
-    from api.services import monitor
-    monkeypatch.setattr(engine, "surprises", lambda t, runs: {"available": True, "surprises": [
-        {"metric": "failing_rules", "version_id": "v5", "expected": 10, "observed": 30, "z": 5.0}]})
-    monkeypatch.setattr(engine, "learn_trend", lambda t, runs: OFF)
+    from api.services import aletheia_sentinel, monitor
+    reached: list[tuple[str, str]] = []
+    real = aletheia_sentinel.sentinel
+
+    def spy(tid, runs, module):
+        reached.append(("sentinel", tid))
+        return real(tid, runs, module)
+
+    monkeypatch.setattr(aletheia_sentinel, "sentinel", spy)
+    monkeypatch.setattr(engine, "surprises", lambda t, runs: reached.append(("surprises", t)) or {
+        "available": True, "surprises": [
+            {"metric": "failing_rules", "version_id": "v5", "expected": 10, "observed": 30, "z": 5.0}]})
+    monkeypatch.setattr(engine, "learn_trend", lambda t, runs: reached.append(("learn_trend", t)) or OFF)
     assert monitor.notify_sentinel(_Session(), "t1", "v5", ["material_master"]) == ["material_master"]
+    # the post-run alert has no request: the tenant it was given reaches the sentinel and every engine call
+    assert reached == [("sentinel", "t1"), ("surprises", "t1"), ("learn_trend", "t1")]
     n = alert_env["notices"][0]
     assert "novel" in n["title"] and "Failing rules 30, expected 10, z 5.0" in n["body"]
     assert "spiking" in n["body"]

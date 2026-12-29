@@ -84,7 +84,8 @@ def test_unlicensed_sidecar_reports_and_still_learns(sidecar):
     st = engine.status(TA)
     assert st["live"] and st["version"] == "1.7.0" and st["tenant"] == EA
     assert st["licence"]["licensed"] is False and st["usage"] == {"calls": 3}
-    assert ("POST", "/api/tenants", {"id": EA, "name": "Meridian"}) in SEEN  # registered once
+    # registered once, on the tenant's own records folder: a new engine tenant never reads the shared folder
+    assert ("POST", "/api/tenants", {"id": EA, "name": "Meridian", "data_dir": f"/data/records/{TA}"}) in SEEN
     out = engine.learn_trend(TA, RUNS)
     assert out["available"] is True
     sent = next(b for m, p, b in SEEN if p == f"/api/{EA}/learn")
@@ -230,3 +231,28 @@ def test_the_default_tenant_learns_into_the_legacy_engine_tenant(sidecar, monkey
     engine.learn_trend(TA, RUNS)
     assert [p for m, p, _ in SEEN if m == "POST" and p.endswith("/learn")] == ["/api/meridian/learn",
                                                                                f"/api/{EA}/learn"]
+
+
+def test_a_new_engine_tenant_is_created_on_its_own_folder_and_the_default_keeps_its_config(monkeypatch):
+    from api.config import settings
+
+    monkeypatch.delenv("ALETHEIA_TENANT", raising=False)
+    monkeypatch.delenv("ALETHEIA_RECORDS_ENGINE_DIR", raising=False)
+    monkeypatch.setattr(settings, "deployment_tenant_id", DEFAULT_TID)
+    posted = []
+
+    def call(path, body=None, **k):
+        if body is None:
+            return {"tenants": ["other"]}
+        posted.append(body)
+        return {}
+
+    monkeypatch.setattr(engine, "_call", call)
+    engine._ensure_tenant(TA)
+    engine._ensure_tenant(DEFAULT_TID)
+    assert posted == [{"id": EA, "name": "Meridian", "data_dir": f"/data/records/{TA}"},
+                      {"id": "meridian", "name": "Meridian"}]
+    posted.clear()
+    monkeypatch.setattr(engine, "_call", lambda path, body=None, **k: posted.append(body) or {"tenants": [EA]})
+    engine._ensure_tenant(TA)  # already there: left untouched
+    assert posted == [None]

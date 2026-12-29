@@ -330,3 +330,90 @@ def test_ask_meridians_fact_graph_asks_for_the_sessions_tenant(monkeypatch):
     monkeypatch.setattr(engine, "chat", lambda tid, q: seen.append((tid, q)) or {"available": False})
     src = a.DbSources(None, TENANT, None)
     assert run(src.fact_graph("who")) is None and seen == [(str(TENANT.id), "who")]
+
+
+def test_two_workers_migrating_at_once_neither_raises_nor_touches_another_tenant(rec_dir, monkeypatch):
+    mm = _legacy(rec_dir, DEFAULT_TID, "material_master")
+    bp = _legacy(rec_dir, DEFAULT_TID, "business_partner")
+    other = _legacy(rec_dir, "tb", "hcm")
+    listing = records._legacy_files(DEFAULT_TID)  # worker A lists ...
+    assert records.migrate_legacy(DEFAULT_TID) == 2  # ... worker B moves both files ...
+    monkeypatch.setattr(records, "_legacy_files", lambda t: listing)
+    assert records.migrate_legacy(DEFAULT_TID) == 0  # ... and A, working from its stale listing, skips them
+    assert not mm.exists() and not bp.exists() and other.exists()
+    assert sorted(p.name for p in (rec_dir / DEFAULT_TID).glob("*.jsonl")) == ["business_partner.jsonl",
+                                                                               "material_master.jsonl"]
+    assert json.loads(other.read_text().splitlines()[0])["tenant_id"] == "tb"
+
+
+def test_a_file_that_vanishes_between_check_and_move_is_skipped(rec_dir, monkeypatch):
+    path = _legacy(rec_dir, DEFAULT_TID, "material_master")
+    real = records.os.replace
+
+    def gone(src, dst):  # another worker moved it after this one read its manifest
+        if src == str(path):
+            raise FileNotFoundError(src)
+        return real(src, dst)
+
+    monkeypatch.setattr(records.os, "replace", gone)
+    assert records.migrate_legacy(DEFAULT_TID) == 0
+    (rec_dir / DEFAULT_TID).mkdir(exist_ok=True)
+    (rec_dir / DEFAULT_TID / "material_master.jsonl").write_text("newer\n")
+    real_remove = records.os.remove
+    monkeypatch.setattr(records.os, "remove", lambda p: (_ for _ in ()).throw(FileNotFoundError(p))
+                        if p == str(path) else real_remove(p))
+    assert records.migrate_legacy(DEFAULT_TID) == 0
+
+
+# ── the worker task: register when files moved, warn when registration fails, never crash ──
+
+class _Conn:
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *a):
+        return False
+
+    def execute(self, *a, **k):
+        return SimpleNamespace(scalar=lambda: None)
+
+
+def _task(monkeypatch, register):
+    from workers.tasks import aletheia_records as task
+
+    monkeypatch.setattr(task, "get_sync_engine", lambda: SimpleNamespace(connect=_Conn))
+    monkeypatch.setattr(records, "register_engine_tenant", register)
+    return task
+
+
+def test_the_task_registers_when_files_moved_even_with_nothing_sent(rec_dir, monkeypatch):
+    _legacy(rec_dir, DEFAULT_TID, "material_master")
+    calls = []
+    task = _task(monkeypatch, lambda t: calls.append(t) or True)
+    out = task.send_records.run("v1", DEFAULT_TID, [], "unused.parquet")
+    assert out["moved"] == 1 and calls == [DEFAULT_TID]
+
+
+@pytest.mark.parametrize("outcome", ["refused", "raises"])
+def test_a_failed_registration_warns_and_does_not_crash_the_task(rec_dir, monkeypatch, caplog, outcome):
+    import logging
+
+    _legacy(rec_dir, DEFAULT_TID, "material_master")
+
+    def register(t):
+        if outcome == "raises":
+            raise RuntimeError("engine down")
+        return False
+
+    task = _task(monkeypatch, register)
+    with caplog.at_level(logging.INFO, logger="meridian.workers.aletheia_records"):
+        out = task.send_records.run("v1", DEFAULT_TID, [], "unused.parquet")
+    assert out["status"] == "done"
+    assert any(r.levelno == logging.WARNING and "not" in r.getMessage() for r in caplog.records)
+    assert not any(r.levelno == logging.INFO for r in caplog.records)
+
+
+def test_nothing_moved_and_nothing_sent_does_not_register(rec_dir, monkeypatch):
+    calls = []
+    task = _task(monkeypatch, lambda t: calls.append(t) or True)
+    assert task.send_records.run("v1", DEFAULT_TID, [], "unused.parquet")["moved"] == 0 and calls == []

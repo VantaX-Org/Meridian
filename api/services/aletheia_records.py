@@ -98,16 +98,22 @@ def _legacy_files(tenant_id: str) -> list[str]:
 def migrate_legacy(tenant_id: str) -> int:
     """Move this tenant's pre-0.0.858 flat files into its own folder, so no record file is lost when its engine
     tenant is pointed at that folder. A file already in the folder was written later and wins; the flat copy is then
-    dropped. Returns how many files were moved."""
+    dropped. Returns how many files were moved. Safe when two workers migrate at once: a file another worker has
+    already moved or dropped since the listing is skipped."""
     moved = 0
     for path in _legacy_files(tenant_id):
-        m = read_manifest(path) or {}
+        m = read_manifest(path)
+        if m is None or str(m.get("tenant_id")) != str(tenant_id):
+            continue  # gone since the listing (another worker moved it), or not this tenant's
         dest = _path(tenant_id, str(m.get("module") or ""))
-        if os.path.exists(dest):
-            os.remove(path)
-            continue
-        os.makedirs(os.path.dirname(dest), exist_ok=True)
-        os.replace(path, dest)
+        try:
+            if os.path.exists(dest):
+                os.remove(path)
+                continue
+            os.makedirs(os.path.dirname(dest), exist_ok=True)
+            os.replace(path, dest)
+        except FileNotFoundError:
+            continue  # another worker moved or dropped it in between
         moved += 1
     return moved
 

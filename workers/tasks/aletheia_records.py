@@ -44,6 +44,11 @@ def send_records(self, version_id: str, tenant_id: str, modules: list[str], parq
         conn.execute(text("SELECT set_config('app.tenant_id', :t, false)"), {"t": str(tenant_id)})
         at = conn.execute(text("SELECT run_at FROM analysis_versions WHERE id = :v"), {"v": version_id}).scalar()
     run_at = at.isoformat() if at else None
+    try:  # pre-0.0.858 flat files first, so the engine follows them even when nothing new is sent
+        moved = records.migrate_legacy(str(tenant_id))
+    except Exception:
+        logger.warning("could not move the engine record files of tenant %s into its folder", tenant_id, exc_info=True)
+        moved = 0
     out = []
     for module in modules:
         if not records.send_enabled(module):
@@ -56,7 +61,17 @@ def send_records(self, version_id: str, tenant_id: str, modules: list[str], parq
         except Exception:
             logger.exception("could not send %s records of run %s to the engine", module, version_id)
             out.append({"module": module, "status": "failed"})
-    if any(o.get("status") == "sent" for o in out):
-        registered = records.register_engine_tenant(str(tenant_id))
-        logger.info("records of run %s sent to the engine sidecar (tenant registered: %s)", version_id, registered)
-    return {"status": "done", "modules": out}
+    if moved or any(o.get("status") == "sent" for o in out):
+        try:
+            registered = records.register_engine_tenant(str(tenant_id))
+        except Exception:
+            logger.warning("engine tenant of %s not registered on its records folder (run %s)", tenant_id, version_id,
+                           exc_info=True)
+            registered = False
+        else:
+            if registered:
+                logger.info("records of run %s sent to the engine sidecar (tenant registered)", version_id)
+            else:
+                logger.warning("engine did not accept the records folder of tenant %s (run %s); it reads the folder "
+                               "once a later run registers it", tenant_id, version_id)
+    return {"status": "done", "modules": out, "moved": moved}
