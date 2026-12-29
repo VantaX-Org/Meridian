@@ -843,7 +843,9 @@ def check_load_decision(preparer: Optional[str], approver: Optional[str], existi
     """Pure four-eyes rule for a load decision. Returns (status, detail) when refused, else None."""
     if existing:
         return 409, "This load already has a decision."
-    if not approver or (preparer and str(preparer) == str(approver)):
+    if not preparer:
+        return 403, "This run was started by the schedule, so no one prepared it: start the run by hand to load it."
+    if not approver or str(preparer) == str(approver):
         return 403, "A different user from the one who prepared the load must decide it."
     if decision == "rejected" and not (comment or "").strip():
         return 422, "A rejection needs a comment."

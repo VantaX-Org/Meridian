@@ -301,6 +301,24 @@ def _finish(session: Session, tid: str, run_id: str, status: str, reason, report
 _WRITE_OPTS = {**_OPTS, "acks_late": False, "reject_on_worker_lost": False}
 
 
+def _live_refusal(session: Session, tenant_id: str, plan: dict, run: dict) -> Optional[str]:
+    """Send-time re-check of the live gates the route applied (flag, sandbox, second user's approval)."""
+    from api.config import settings
+    from api.services.sandbox import held_back_sync
+
+    if not settings.live_writeback_enabled:
+        return "Live write-back is off on this server."
+    if held_back_sync(session, tenant_id, "write_back", "instance_move", str(plan["id"])):
+        session.commit()
+        return "Sandbox mode is on: nothing is written to SAP."
+    _rls(session, tenant_id)
+    row = session.execute(text("SELECT decision, decided_by FROM move_plan_approvals "
+                               "WHERE plan_id = :p AND preflight_hash = :h"),
+                          {"p": str(plan["id"]), "h": im.plan_hash(plan)}).mappings().first()
+    refused = im.check_live_approval(dict(row) if row else None, str(run["requested_by"]) if run.get("requested_by") else None)
+    return refused[1] if refused else None
+
+
 @celery_app.task(name="workers.tasks.run_instance_move.run_move", **_WRITE_OPTS)
 def run_move(self, tenant_id: str, run_id: str) -> str:
     """Load (or dry-run, retry or delta) one move run. Resumable: finished batches are checkpointed."""
@@ -321,6 +339,11 @@ def run_move(self, tenant_id: str, run_id: str) -> str:
         if why:
             _finish(session, tenant_id, run_id, "refused", why, {})
             return "refused"
+        if not run["dry_run"]:
+            why = _live_refusal(session, tenant_id, plan, run)
+            if why:
+                _finish(session, tenant_id, run_id, "refused", why, {})
+                return "refused"
         conn = None
         try:
             ctx = _prepare(session, engine, tenant_id, plan)

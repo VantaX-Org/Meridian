@@ -859,11 +859,10 @@ log "Database verified: ${_table_count} tables created ✓"
 # =============================================================================
 # Create the admin user
 # =============================================================================
-# The API's dev-tenant auto-seed (api/main.py lifespan) runs on container start,
-# which happens BEFORE migrations create the users/tenants tables — so it fails
-# silently, and since `up -d` never recreates an already-running api container,
-# it's never retried. Without this step no admin account is ever created —
-# ADMIN_EMAIL/ADMIN_PASSWORD would sit unused in .env and nothing could log in.
+# The API seeds no default administrator outside MERIDIAN_ENV=development (a
+# well-known default login is not acceptable on a customer install), so this
+# step is the only way the first admin exists. ADMIN_EMAIL/ADMIN_PASSWORD from
+# .env are used here and nowhere else.
 section "Creating admin user"
 if docker compose "${COMPOSE_FILES[@]}" exec -T api \
     python scripts/manage_users.py create \

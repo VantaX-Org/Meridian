@@ -156,9 +156,47 @@ class TokenVersionUnavailable(Exception):
 
 
 def forget_token_version(user_id: str) -> None:
-    """Drop a cached token version after the column changed in this process."""
+    """Drop a cached token version (and must-change flag) after the column changed in this process."""
     with _token_version_lock:
         _token_version_cache.pop(str(user_id), None)
+        _must_change_cache.pop(str(user_id), None)
+
+
+# A user who must change the password may reach only these routes until they have (server-side; the
+# frontend redirect is a convenience, not the control). API keys and SCIM tokens have no such flag.
+_MUST_CHANGE_ALLOWED = {"/api/v1/auth/change-password", "/api/v1/auth/logout", "/api/v1/auth/me"}
+_must_change_cache: dict[str, tuple[bool, float]] = {}
+
+
+def _lookup_must_change(user_id: str, tenant_id: str) -> bool:
+    from sqlalchemy import text
+
+    from api.deps import get_sync_engine_or_create
+
+    try:
+        with get_sync_engine_or_create().begin() as conn:
+            conn.execute(text("SELECT set_config('app.tenant_id', :t, true)"), {"t": tenant_id})
+            row = conn.execute(
+                text("SELECT must_change_password FROM users WHERE id = :uid AND tenant_id = :tid"),
+                {"uid": user_id, "tid": tenant_id},
+            ).fetchone()
+    except Exception as e:
+        raise TokenVersionUnavailable(str(e)) from e
+    return bool(row[0]) if row else False
+
+
+def _must_change_password(user_id: str, tenant_id: str) -> bool:
+    """users.must_change_password, cached like the token version (cleared by forget_token_version)."""
+    now = time.monotonic()
+    with _token_version_lock:
+        hit = _must_change_cache.get(user_id)
+    if hit and hit[1] > now:
+        return hit[0]
+    flag = _lookup_must_change(user_id, tenant_id)
+    if not flag:  # a True answer is always re-read, so a password change takes effect on every worker at once
+        with _token_version_lock:
+            _must_change_cache[user_id] = (flag, now + _TOKEN_VERSION_TTL_S)
+    return flag
 
 
 def _lookup_token_version(user_id: str, tenant_id: str) -> int | None:
@@ -309,6 +347,16 @@ class LocalAuthMiddleware(BaseHTTPMiddleware):
                 status_code=401,
                 content={"detail": "Session has been revoked. Sign in again."},
             )
+
+        if request.url.path not in _MUST_CHANGE_ALLOWED:
+            try:
+                must_change = await run_in_threadpool(_must_change_password, str(user_id), str(tenant_id))
+            except TokenVersionUnavailable as e:
+                logger.warning(f"Could not check must_change_password: {e}")
+                return JSONResponse(status_code=503, content={"detail": "Authentication check unavailable"})
+            if must_change:
+                return JSONResponse(status_code=403, content={
+                    "detail": "You must change your password before using Meridian. Sign in and set a new password first."})
 
         # The verified tenant: TenantMiddleware sets RLS from it and get_tenant returns it.
         request.state.tenant_id = uuid.UUID(str(tenant_id))

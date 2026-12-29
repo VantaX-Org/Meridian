@@ -35,6 +35,19 @@ def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item
 
 
 @pytest.fixture(autouse=True)
+def _must_change_off(request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch) -> None:
+    """The must_change_password check reads users; route tests stub auth with users that need not exist.
+    Tests marked ``must_change`` keep the real lookup (they stub the DB read themselves)."""
+    if request.node.get_closest_marker("must_change"):
+        return
+    try:
+        import api.middleware.local_auth  # noqa: F401
+    except ModuleNotFoundError:
+        return
+    monkeypatch.setattr("api.middleware.local_auth._must_change_password", lambda _uid, _tid: False)
+
+
+@pytest.fixture(autouse=True)
 def _session_revocation_off(request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch) -> None:
     """LocalAuthMiddleware reads users.token_version for every session token (session revocation).
     Route tests bypass authentication by stubbing the token decode with a user that need not exist,

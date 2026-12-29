@@ -1,6 +1,6 @@
 /**
  * Fixture answers for the instance move (`?fixture=1`), in the shapes of api/routes/instance_move.py:
- *   GET /migration/move/plans, GET /migration/move/plans/{plan_id}, GET /migration/move/reconciliations/{recon_id}
+ *   GET /migration/move/plans, GET /migration/move/plans/{plan_id}, GET /migration/move/plans/{plan_id}/live-approval, GET /migration/move/reconciliations/{recon_id}
  * Every other path answers NONE_MOVE and falls through.
  */
 import type { MovePlan, Reconciliation } from "../../next/move";
@@ -34,9 +34,16 @@ const RECON: Reconciliation & { plan_id: string } = {
   reason: null,
 };
 
+/** Prepared by someone else and waiting, so the demo shows Approve and Reject. */
+const APPROVAL = {
+  plan_id: PLAN.id, preflight_hash: "fixture-hash", decision: null, decided_by: null, decided_by_label: null, decided_at: null,
+  comment: null, prepared_by: "fixture-preparer", prepared_by_label: "Priya Nair",
+};
+
 export function moveRead(path: string): unknown {
   if (path === "/migration/move/plans") return [structuredClone(PLAN)];
   if (path === `/migration/move/plans/${PLAN.id}`) return structuredClone(PLAN);
+  if (path === `/migration/move/plans/${PLAN.id}/live-approval`) return structuredClone(APPROVAL);
   if (path === `/migration/move/reconciliations/${RECON.id}`) return structuredClone(RECON);
   return NONE_MOVE;
 }

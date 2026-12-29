@@ -345,7 +345,7 @@ Keep `POOL_SIZE + MAX_OVERFLOW` below the Postgres `max_connections` left after 
 
 ### After Installation
 
-1. **Change default passwords**: Use the dashboard to update admin password
+1. **No default login**: Meridian ships no default administrator outside a development environment. The installer creates the first one from the email and password you give it (or run `python scripts/manage_users.py create --email <email> --password <password> --role admin` in the api container). An account flagged "must change password" (for example after an administrator reset) is refused by the API on every route except change-password, logout and me until a new password is set
 2. **Enable HTTPS**: Configure reverse proxy (Nginx/Traefik) with SSL certificate
 3. **Restrict access**: Use firewall rules to limit dashboard access to your network
 4. **Backup regularly**: Schedule backups of the database and configuration

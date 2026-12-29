@@ -111,6 +111,21 @@ Before and after each mock, four questions are answered where they are asked.
 | 7.7 | Load lead | `/load/runs/{id}`, tab **Load files** | Column **Evidence**, **Verify now**, **Download** | Each check of the pack; a failed check is named and nothing else is shown as trusted |
 | 7.8 | Admin | `/admin/signin` | **Signing key**, **Rotate** | The fingerprint to record outside the system; older packs still verify |
 
+## 8. Live move to a new instance: second user's approval
+
+A live "Move to new instance" run, and a live delta, write to the target. They need the live write-back flag on the
+server, no sandbox mode, and a second user's approval of the plan as pre-flighted now.
+
+| # | Address | Control | Result |
+|---|---|---|---|
+| 8.1 | `/load/move`, step **Load** | The preparer runs the dry run | "Dry run passed". The card **Second approval for the live load** shows "Waiting"; **Load into {name}** is off and says why |
+| 8.2 | same | A second user with the approve permission opens the plan and writes a comment | **Approve live load**, or **Reject live load** (a rejection needs the comment) |
+| 8.3 | same | The user who prepared the plan | Cannot decide: the card says a different user must |
+| 8.4 | same | A user other than the approver starts the live run | **Load into {name}** is on. The approver cannot start it |
+
+**Decision**: approve or reject. The approval holds for this plan and this pre-flight only: a new plan or a new
+pre-flight voids it and the card returns to "Waiting". The same card shows on the delta step.
+
 ## Rules for the wave
 
 | Step | Who | Where | What happens |

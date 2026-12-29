@@ -20,7 +20,7 @@ from api.deps import Tenant, get_db, get_tenant
 from api.middleware.licence import licensed_module
 from api.services.branded_xlsx import ColumnSpec, csv_response
 from api.services.migration import instance_move as im
-from api.services.rbac import current_user_id, require_permission, scope_from_path, write_audit
+from api.services.rbac import current_user_id, require_permission, require_scope, scope_from_path, write_audit
 
 router = APIRouter(prefix="/api/v1/migration/move", tags=["migration"], dependencies=[Depends(licensed_module())])
 _SYSTEM_COLS = "id, name, system_type, host, client, sysnr, base_url, company_id, migration_target"
@@ -166,12 +166,95 @@ async def preflight(plan_id: uuid.UUID, db: AsyncSession = Depends(get_db), tena
             "cleansing": pre.get("cleansing"), "config": pre.get("config")}
 
 
+class ApprovalBody(BaseModel):
+    decision: Literal["approved", "rejected"]
+    comment: Optional[str] = Field(default=None, max_length=2000)
+
+
+async def _current_approval(db, tenant, plan: dict) -> Optional[dict]:
+    row = (await db.execute(text("SELECT decision, decided_by, decided_at, comment FROM move_plan_approvals "
+                                 "WHERE plan_id = :p AND preflight_hash = :h AND tenant_id = :t"),
+                            {"p": str(plan["id"]), "h": im.plan_hash(plan), "t": str(tenant.id)})).mappings().first()
+    return dict(row) if row else None
+
+
+async def _require_live_gates(db, request, tenant, plan: dict) -> None:
+    """A live run writes to the target: it needs the `apply` permission, the live write-back flag, a non-sandbox
+    tenant and a second user's approval of this plan's current pre-flight (same gates as the staging load)."""
+    from api.config import settings
+    from api.services.sandbox import held_back
+
+    await require_scope(request, db, tenant, "apply", scope_from_path(request))
+    if not settings.live_writeback_enabled:
+        raise HTTPException(status_code=403, detail="Live write-back is off on this server.")
+    if await held_back(db, tenant.id, "write_back", "instance_move", str(plan["id"])):
+        await db.commit()  # keep the skip held_back recorded
+        raise HTTPException(status_code=409, detail="Sandbox mode is on: nothing is written to SAP.")
+    refused = im.check_live_approval(await _current_approval(db, tenant, plan), current_user_id(request))
+    if refused:
+        raise HTTPException(status_code=refused[0], detail=refused[1])
+
+
+@router.get("/plans/{plan_id}/live-approval", dependencies=[Depends(require_permission("view", scope=scope_from_path))])
+async def get_live_approval(plan_id: uuid.UUID, db: AsyncSession = Depends(get_db),
+                            tenant: Tenant = Depends(get_tenant)) -> dict:
+    """The decision on this plan's current pre-flight, if any (a new pre-flight needs a new decision)."""
+    await _rls(db, tenant)
+    plan = await _one(db, "SELECT * FROM move_plans WHERE id = :i", i=str(plan_id))
+    a = await _current_approval(db, tenant, plan)
+    ids = [str(x) for x in (plan.get("created_by"), a and a["decided_by"]) if x]
+    names = {str(r["id"]): r["label"] for r in (await db.execute(
+        text("SELECT id, coalesce(name, email) AS label FROM users WHERE id = ANY(CAST(:ids AS uuid[]))"),
+        {"ids": ids})).mappings()} if ids else {}
+    creator = plan.get("created_by")
+    return {"plan_id": str(plan_id), "preflight_hash": im.plan_hash(plan), "decision": a and a["decision"],
+            "decided_by": a and str(a["decided_by"]), "decided_by_label": a and names.get(str(a["decided_by"])),
+            "decided_at": a and a["decided_at"], "comment": a and a["comment"],
+            "prepared_by": str(creator) if creator else None, "prepared_by_label": names.get(str(creator)) if creator else None}
+
+
+@router.post("/plans/{plan_id}/live-approval", dependencies=[Depends(require_permission("approve", scope=scope_from_path))])
+async def decide_live_approval(plan_id: uuid.UUID, body: ApprovalBody, request: Request,
+                               db: AsyncSession = Depends(get_db), tenant: Tenant = Depends(get_tenant)) -> dict:
+    """Four-eyes decision on a live move of this plan as pre-flighted now. The user who prepared the plan can
+    never decide it; one decision per plan and pre-flight."""
+    from sqlalchemy.exc import IntegrityError
+
+    from api.routes.migration import check_load_decision
+
+    await _rls(db, tenant)
+    plan = await _one(db, "SELECT * FROM move_plans WHERE id = :i", i=str(plan_id))
+    me = current_user_id(request)
+    existing = await _current_approval(db, tenant, plan)
+    creator = plan.get("created_by")
+    refused = check_load_decision(str(creator) if creator else None, str(me) if me else None, existing is not None,
+                                  body.decision, body.comment)
+    if refused:
+        raise HTTPException(status_code=refused[0], detail=refused[1])
+    h = im.plan_hash(plan)
+    try:
+        await db.execute(text("INSERT INTO move_plan_approvals (tenant_id, plan_id, preflight_hash, decision, "
+                              "decided_by, comment) VALUES (:t, :p, :h, :d, :u, :c)"),
+                         {"t": str(tenant.id), "p": str(plan_id), "h": h, "d": body.decision, "u": me,
+                          "c": (body.comment or "").strip() or None})
+    except IntegrityError:
+        await db.rollback()
+        raise HTTPException(status_code=409, detail="This load already has a decision.")
+    await write_audit(db, tenant.id, request, f"instance_move_live_{body.decision}", "move_plan", str(plan_id), None,
+                      {"preflight_hash": h, "decided_by": str(me), "prepared_by": str(creator),
+                       "comment": (body.comment or "").strip() or None})
+    await db.commit()
+    return {"plan_id": str(plan_id), "preflight_hash": h, "decision": body.decision, "decided_by": str(me)}
+
+
 async def _start(db, request, tenant, plan_id, kind: str, dry_run: bool, waves=None, since=None, report=None) -> dict:
     plan = await _one(db, "SELECT * FROM move_plans WHERE id = :i", i=str(plan_id))
     src, tgt = await _system(db, plan["source_system_id"]), await _system(db, plan["target_system_id"])
     why = im.check_safety(src, tgt, dry_run)
     if why:
         raise HTTPException(status_code=409, detail=why)
+    if not dry_run:
+        await _require_live_gates(db, request, tenant, plan)
     rid = str(uuid.uuid4())
     import json
     await db.execute(text("""INSERT INTO move_runs (id, tenant_id, plan_id, kind, dry_run, waves, since, report,
@@ -255,6 +338,8 @@ async def resume_run(run_id: uuid.UUID, request: Request, db: AsyncSession = Dep
                           run["dry_run"])
     if why:
         raise HTTPException(status_code=409, detail=why)
+    if not run["dry_run"]:
+        await _require_live_gates(db, request, tenant, plan)
     await db.execute(text("UPDATE move_runs SET status = 'stopped', reason = NULL, finished_at = NULL WHERE id = :i"),
                      {"i": str(run_id)})
     if not run["dry_run"]:

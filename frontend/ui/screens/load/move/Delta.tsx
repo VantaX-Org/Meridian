@@ -10,12 +10,14 @@ import { labelText } from "@/lib/v2/labels";
 import { useHref } from "../common";
 import { Button, Card, Field, Input, StatTile } from "@/ui/kit";
 import { WaveProgress } from "./charts";
+import { LiveApprovalCard, useLiveGate } from "./LiveApproval";
 
 const num = (n: number) => formatInt(n);
 
 /** Step 7: at cut-over, send only what changed in the source since a date. */
 export function Delta({ planId, onBack }: { planId: string; onBack: () => void }) {
   const [since, setSince] = useState("");
+  const gate = useLiveGate(planId).reason;
   const [runId, setRunId] = useState<string | null>(null);
   const go = useMutation({ mutationFn: (dry: boolean) => startDelta(planId, since, dry), onSuccess: (x) => setRunId(x.id) });
   const r = useRun(runId).data;
@@ -24,6 +26,8 @@ export function Delta({ planId, onBack }: { planId: string; onBack: () => void }
   const all = (r?.waves ?? []).flatMap((w) => w.steps);
 
   return (
+    <div className="mx-col">
+    <LiveApprovalCard planId={planId} />
     <Card title={t("Send the cut-over delta")} sub={t("Sends only the rows that changed in the source after the date you choose. Use the date of your first full load.")}>
       <div className="mx-col">
         <Field label={t("Changed since")} hint={t("Rows changed on or after this date are sent again.")}>
@@ -41,12 +45,14 @@ export function Delta({ planId, onBack }: { planId: string; onBack: () => void }
         ) : null}
         {r && !r.dry_run && r.status === "completed" ? <p>{t("The delta is sent. The move is complete.")} <Link href={href("/load")}>{t("Back to Load")}</Link></p> : null}
         {go.isError ? <p className="mx-field-e" role="alert">{apiDetail(go.error) ?? t("The delta could not start.")}</p> : null}
+        {gate ? <p className="mx-muted" role="status">{gate}</p> : null}
         <div className="mx-actions">
           <Button onClick={onBack}>{t("Back")}</Button>
           <Button variant={dryOk ? undefined : "primary"} disabled={!since || go.isPending} title={!since ? t("Pick a date first.") : go.isPending ? t("Working…") : undefined} onClick={() => go.mutate(true)}>{t("Dry run the delta")}</Button>
-          <Button variant="primary" disabled={!dryOk || go.isPending} title={!dryOk ? t("Run a dry run of the delta first.") : go.isPending ? t("Working…") : undefined} onClick={() => go.mutate(false)}>{t("Send the delta")}</Button>
+          <Button variant="primary" disabled={!dryOk || go.isPending || !!gate} title={!dryOk ? t("Run a dry run of the delta first.") : gate ?? (go.isPending ? t("Working…") : undefined)} onClick={() => go.mutate(false)}>{t("Send the delta")}</Button>
         </div>
       </div>
     </Card>
+    </div>
   );
 }

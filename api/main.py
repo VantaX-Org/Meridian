@@ -189,6 +189,56 @@ configure_logging()
 logger = logging.getLogger("meridian")
 
 
+async def _seed_default_admin(session, env: str) -> bool:
+    """Seed admin@meridian.local / "admin" (must change password) for a development deployment with no users.
+
+    Never outside MERIDIAN_ENV=development: a well-known default login is not acceptable on a customer
+    install, where the installer creates the first administrator with scripts/manage_users.py."""
+    from sqlalchemy import text
+
+    if env != "development":
+        return False
+    # Ensure at least one admin user exists for local auth.
+    # Migration 039 FORCEs RLS on `users` — so we MUST set the
+    # tenant context before the COUNT / INSERT, otherwise
+    # current_setting('app.tenant_id') is empty and the ::uuid
+    # cast fails.
+    await session.execute(
+        text("SET app.tenant_id = '00000000-0000-0000-0000-000000000001'")
+    )
+    user_count = await session.execute(
+        text("SELECT COUNT(*) FROM users WHERE tenant_id = '00000000-0000-0000-0000-000000000001'")
+    )
+    if user_count.scalar() == 0:
+        import uuid as _uuid
+        from api.services.local_auth import hash_password
+        default_pw = hash_password("admin")
+        admin_id = str(_uuid.uuid4())
+        await session.execute(
+            text(
+                "INSERT INTO users (id, tenant_id, email, name, role, password_hash, is_active, "
+                "must_change_password) "
+                "VALUES (:id, '00000000-0000-0000-0000-000000000001', "
+                "'admin@meridian.local', 'Admin', 'platform_admin', :pw, true, true)"
+            ),
+            {"id": admin_id, "pw": default_pw},
+        )
+        # Roles are grants: users.role mirrors this unscoped grant (rbac.recompute_users_role).
+        await session.execute(
+            text(
+                "INSERT INTO user_role_scopes (tenant_id, user_id, role_key) "
+                "VALUES ('00000000-0000-0000-0000-000000000001', :id, 'platform_admin') "
+                "ON CONFLICT DO NOTHING"
+            ),
+            {"id": admin_id},
+        )
+        await session.commit()
+        # The seeded password is public: sign-in answers must_change_password and the
+        # interface sends the administrator to the change screen first.
+        logger.info("Default admin user created: admin@meridian.local (change the password at first sign-in)")
+    return True
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     logger.info("Meridian API starting")
@@ -279,44 +329,7 @@ async def lifespan(app: FastAPI):
                         await session.commit()
                         logger.info("Dev tenant jwt_secret generated")
 
-                    # Ensure at least one admin user exists for local auth.
-                    # Migration 039 FORCEs RLS on `users` — so we MUST set the
-                    # tenant context before the COUNT / INSERT, otherwise
-                    # current_setting('app.tenant_id') is empty and the ::uuid
-                    # cast fails.
-                    await session.execute(
-                        text("SET app.tenant_id = '00000000-0000-0000-0000-000000000001'")
-                    )
-                    user_count = await session.execute(
-                        text("SELECT COUNT(*) FROM users WHERE tenant_id = '00000000-0000-0000-0000-000000000001'")
-                    )
-                    if user_count.scalar() == 0:
-                        import uuid as _uuid
-                        from api.services.local_auth import hash_password
-                        default_pw = hash_password("admin")
-                        admin_id = str(_uuid.uuid4())
-                        await session.execute(
-                            text(
-                                "INSERT INTO users (id, tenant_id, email, name, role, password_hash, is_active, "
-                                "must_change_password) "
-                                "VALUES (:id, '00000000-0000-0000-0000-000000000001', "
-                                "'admin@meridian.local', 'Admin', 'platform_admin', :pw, true, true)"
-                            ),
-                            {"id": admin_id, "pw": default_pw},
-                        )
-                        # Roles are grants: users.role mirrors this unscoped grant (rbac.recompute_users_role).
-                        await session.execute(
-                            text(
-                                "INSERT INTO user_role_scopes (tenant_id, user_id, role_key) "
-                                "VALUES ('00000000-0000-0000-0000-000000000001', :id, 'platform_admin') "
-                                "ON CONFLICT DO NOTHING"
-                            ),
-                            {"id": admin_id},
-                        )
-                        await session.commit()
-                        # The seeded password is public: sign-in answers must_change_password and the
-                        # interface sends the administrator to the change screen first.
-                        logger.info("Default admin user created: admin@meridian.local (change the password at first sign-in)")
+                    await _seed_default_admin(session, settings.env)
             except Exception as e:
                 logger.warning(f"Dev tenant init failed: {e}")
 

@@ -9,6 +9,7 @@ import { labelText } from "@/lib/v2/labels";
 import { t } from "@/lib/v2/i18n";
 import { Button, Card, Confirm, DataTable, FieldChip, StatTile, type Column, ExportMenu } from "@/ui/kit";
 import { WaveProgress } from "./charts";
+import { LiveApprovalCard, useLiveGate } from "./LiveApproval";
 import { displayKey } from "@/lib/v2/work";
 
 interface Row { key: string; wave: number; entity: string; sent: number; ok: number; failed: number; error_rate: number }
@@ -55,6 +56,7 @@ export function MoveLoad({ planId, runId, onRun, onBack, onNext }: { planId: str
   const run = useRun(runId);
   const r = run.data;
   const [ask, setAsk] = useState(false);
+  const gate = useLiveGate(planId).reason;
   const start = useMutation({ mutationFn: (dry: boolean) => startRun(planId, dry), onSuccess: (x) => onRun(x.id) });
   const act = useMutation({ mutationFn: (a: "stop" | "resume" | "retry-failed") => runAction(runId as string, a), onSuccess: () => qc.invalidateQueries({ queryKey: moveKeys.run(runId) }) });
 
@@ -100,9 +102,10 @@ export function MoveLoad({ planId, runId, onRun, onBack, onNext }: { planId: str
       </Card>
       {rows.length ? <Card title={t("By entity")}><DataTable columns={cols()} rows={rows} rowKey={(x) => x.key} label={t("By entity")} /></Card> : null}
       {r?.cleansing ? <RunCleansingCard c={r.cleansing} /> : null}
+      {dryOk ? <LiveApprovalCard planId={planId} /> : null}
       {dryOk ? (
         <Card title={t("Dry run passed")} sub={t("Nothing has been written yet. The next button writes real data.")}>
-          <div className="mx-actions"><Button variant="primary" disabled={start.isPending} title={start.isPending ? t("Working…") : undefined} onClick={() => setAsk(true)}>{t("Load into {name}", { name })}</Button></div>
+          <div className="mx-col">{gate ? <p className="mx-muted" role="status">{gate}</p> : null}<div className="mx-actions"><Button variant="primary" disabled={start.isPending || !!gate} title={gate ?? (start.isPending ? t("Working…") : undefined)} onClick={() => setAsk(true)}>{t("Load into {name}", { name })}</Button></div></div>
         </Card>
       ) : null}
       <Confirm

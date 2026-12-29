@@ -698,6 +698,24 @@ every write-back back.
 
 Live write-back has not yet been run against a live SAP system by the vendor; run it first on a quality system.
 
+### Live move to a new instance: second user's approval
+
+A live **Move to new instance** run, and a live delta, write to the target system, so they follow the same rules as
+live write-back and one more. They need `MERIDIAN_LIVE_WRITEBACK_ENABLED=true` on the server (otherwise the API answers
+403 "Live write-back is off on this server."), a tenant that is not in sandbox mode, the `apply` permission for the
+user who starts the run, and a second user's approval:
+
+- On the **Load** step, after a passed dry run, the card **Second approval for the live load** shows who prepared the
+  plan, the current decision (none, approved or rejected, by whom and when) and whether it matches the plan as
+  pre-flighted now. **Load into the target** stays off, with the reason beside it, until an approval matches.
+- A user with the `approve` permission who did not prepare the plan chooses **Approve live load** or **Reject live
+  load**. A rejection needs a comment. The preparer cannot decide, and the user who approved cannot start the live run.
+- The approval is bound to the plan and its pre-flight. A new plan or a new pre-flight voids it; decide again.
+- The API behind the card is `GET` and `POST /api/v1/migration/move/plans/{id}/live-approval`. Each decision is audited
+  (`instance_move_live_approved`, `instance_move_live_rejected`).
+- A run queued by the schedule has no preparer and cannot be approved: the load step says "start the run by hand to
+  load it".
+
 ### SuccessFactors target workbook
 
 For a SuccessFactors migration, the new system's workbook is the input. On the Migration analysis page, the panel

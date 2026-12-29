@@ -1163,6 +1163,26 @@ def check_safety(source: dict, target: dict, dry_run: bool) -> Optional[str]:
     return None
 
 
+def plan_hash(plan: dict) -> str:
+    """What a live approval is bound to: the built plan and its pre-flight. Either changing voids the approval."""
+    import hashlib
+
+    return hashlib.sha256(json.dumps({"plan": plan.get("plan"), "preflight": plan.get("preflight")},
+                                     sort_keys=True, default=str).encode()).hexdigest()
+
+
+def check_live_approval(approval: Optional[dict], starter: Optional[str]) -> Optional[tuple[int, str]]:
+    """Four-eyes rule for starting a live run: (status, detail) when refused, else None. ``approval`` is the
+    decision recorded for the plan's current hash; the approver must not be the user starting the run."""
+    if not approval:
+        return 409, "A live move needs approval by a second user for this plan and its current pre-flight first."
+    if approval["decision"] != "approved":
+        return 409, "The approver rejected this plan; it needs a new pre-flight and a new approval."
+    if not starter or str(approval["decided_by"]) == str(starter):
+        return 403, "A different user from the one starting the live move must have approved it."
+    return None
+
+
 def auth_preflight(connector) -> Optional[str]:
     """One request to the target before any load. Returns the stop reason, or None when the target answered.
     Never retried: repeated attempts with wrong credentials lock the account."""
