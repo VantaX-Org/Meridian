@@ -41,7 +41,8 @@ What it does, in order:
 3. Pulls the release's images by tag (`vX.Y.Z`), then copies that release's deployment files (compose file,
    nginx configuration, scripts) out of its api image; when `update.sh` itself changed it continues with the new
    one.
-4. Backs up the database (`backups/pre-update-<time>.dump`).
+4. Backs up the database (`backups/pre-update-<time>.dump`) and records the alembic revision before the update, the
+   dump's path and the tags in `backups/schema-state`. The revision after the update is added when it ends.
 5. Pins the release: writes `MERIDIAN_VERSION=vX.Y.Z` to the install's `.env` (beside the compose file,
    `docker/.env` on a customer install) and keeps the tag it replaced as `MERIDIAN_PREVIOUS_VERSION`. Every
    other line of `.env`, its owner and its mode are kept.
@@ -59,8 +60,9 @@ server-level override. Run `docker compose exec nginx nginx -t` after adding a f
 
 If the migration or the health check fails, the script rolls back on its own: the `:rollback` images are the
 running release again, `.env` names that release, and the services are recreated on it. The database is not
-restored automatically. If it had already migrated, restore it yourself from the dump the script names in its output
-(the `pg_restore` line it prints), or take the schema back with the down-migrations in
+restored automatically. When it rolls back, the script prints the revision before and after, the
+`alembic downgrade <revision>` command and the `pg_restore` line for the dump. If the database had already
+migrated, run one of them, or take the schema back with the down-migrations in
 [runbooks section 3](sustain/runbooks.md#3-update-with-updatesh-and-roll-back).
 
 ## Roll back
@@ -71,8 +73,29 @@ sudo bash scripts/update.sh --rollback
 
 This restores the previous release: `MERIDIAN_VERSION` goes back to `MERIDIAN_PREVIOUS_VERSION`, the `:rollback`
 images are tagged as that release, and the services are recreated on it. The release rolled back from becomes the
-previous one, so a second `--rollback` returns to it. Database changes are not undone by a rollback; restore the
-pre-update dump when the newer release had migrated.
+previous one, so a second `--rollback` returns to it.
+
+Swapping images does not touch the database, and the older image may not ship the newer alembic revisions. So when
+the live revision differs from the one recorded before the update (`backups/schema-state`), `--rollback` stops before
+changing anything and prints the commands. Choose one:
+
+```bash
+sudo bash scripts/update.sh --rollback --with-db       # downgrade the schema first, then swap the images
+sudo bash scripts/update.sh --rollback --images-only   # swap the images only; the commands are printed at the end
+```
+
+`--with-db` stops worker and beat, takes a fresh dump, runs `alembic downgrade <revision before the update>` in the
+current api container (the image that still has the newer revisions), and only then swaps the images. If the
+downgrade fails nothing is swapped. To do it by hand, in this order:
+
+```bash
+docker compose exec api alembic downgrade <revision before the update>   # while the newer image still runs
+sudo bash scripts/update.sh --rollback --images-only
+```
+
+A down-migration can drop data. If the newer release also moved data, restore the pre-update dump instead:
+`docker compose exec -T db pg_restore -U meridian -d meridian --clean --if-exists < backups/pre-update-<time>.dump`
+(`backups/schema-state` holds the exact path). Nothing is downgraded silently.
 
 ## Check what is running
 
