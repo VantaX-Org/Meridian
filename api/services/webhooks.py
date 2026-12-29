@@ -190,14 +190,16 @@ def deliver_one(session, tenant_id: str, delivery_id: str, post: Callable[..., A
         headers = {"Content-Type": "application/json", "User-Agent": "Meridian-Webhooks/1",
                    "X-Meridian-Event": row["event"], "X-Meridian-Delivery": row["id"], "X-Meridian-Timestamp": ts,
                    "X-Meridian-Signature": sign(unseal(tenant_id, row["secret"]), ts, body)}
-        if post is None:
-            import requests
-            post = requests.post
+        from api.services import outbound_url
+        post = post or outbound_url.post  # checks the address at send time and follows no redirect
         try:
             resp = post(row["url"], data=body, headers=headers, timeout=TIMEOUT_SECONDS)
             code = int(resp.status_code)
             if not 200 <= code < 300:
                 error = f"HTTP {code}"
+        except outbound_url.UnsafeUrl:
+            error = "refused: the URL points to an internal address"
+            attempts = MAX_ATTEMPTS  # retrying cannot help
         except Exception as e:  # noqa: BLE001 - any transport failure is a failed attempt; the URL is never logged
             error = type(e).__name__
     if error is None:
@@ -231,14 +233,15 @@ def due(session, tenant_id: str, now: datetime | None = None, limit: int = 200) 
 # ── event builders (ids, names and numbers only) ─────────────────────────────
 
 
-def _system_name(session, sid: str | None) -> str | None:
+def _system_name(session, tenant_id: str, sid: str | None) -> str | None:
     if not sid:
         return None
     try:
         uuid.UUID(str(sid))
     except ValueError:
         return None
-    return session.execute(text("SELECT name FROM sap_systems WHERE id = CAST(:s AS uuid)"), {"s": sid}).scalar()
+    return session.execute(text("SELECT name FROM sap_systems WHERE id = CAST(:s AS uuid) AND tenant_id = :t"),
+                           {"s": sid, "t": str(tenant_id)}).scalar()
 
 
 def run_events(session, tenant_id: str, version_id: str) -> dict[str, int]:
@@ -254,7 +257,7 @@ def run_events(session, tenant_id: str, version_id: str) -> dict[str, int]:
     if run is None:
         return {}
     summary = run["dqs_summary"] if isinstance(run["dqs_summary"], dict) else {}
-    system = {"system_id": run["sid"], "system_name": _system_name(session, run["sid"])}
+    system = {"system_id": run["sid"], "system_name": _system_name(session, tenant_id, run["sid"])}
     objects = [{"module": m, "score": s.get("composite_score"), "raw_score": s.get("raw_score"),
                 "breaches": len(breach_ids(s))} for m, s in sorted(summary.items()) if isinstance(s, dict)]
     out = {"run.finished": len(emit_safe(session, tenant_id, "run.finished", {
@@ -309,7 +312,7 @@ def run_failed(session, tenant_id: str, version_id: str) -> int:
     openlineage.emit_run(session, tenant_id, version_id, failed=True)  # off unless an endpoint is set
     return len(emit_safe(session, tenant_id, "run.failed", {
         "run_id": row["id"], "label": row["label"], "status": row["status"], "system_id": row["sid"],
-        "system_name": _system_name(session, row["sid"])}))
+        "system_name": _system_name(session, tenant_id, row["sid"])}))
 
 
 def batch_event(session, tenant_id: str, batch_id: str, event: str) -> int:

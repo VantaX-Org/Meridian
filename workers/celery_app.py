@@ -49,6 +49,29 @@ from api.utils.metrics import connect_celery_signals  # noqa: E402
 
 connect_celery_signals()
 
+from celery.signals import worker_init  # noqa: E402
+
+
+@worker_init.connect
+def _refuse_rls_bypass_role(**_: object) -> None:
+    """A superuser or BYPASSRLS role turns tenant isolation off: the worker refuses to start (api/services/db_role_guard.py)."""
+    from api.config import settings
+    from api.services.db_role_guard import UnsafeDatabaseRole, check_engine
+    from workers.db import get_sync_engine
+
+    try:
+        check_engine(get_sync_engine(), settings.env, "worker")
+    except UnsafeDatabaseRole as e:
+        import logging
+
+        logging.getLogger("meridian.db_role_guard").critical(str(e))
+        # SystemExit, not the error itself: Celery's Signal.send logs and swallows an Exception from a receiver.
+        raise SystemExit(3) from e
+    except Exception as e:  # noqa: BLE001 - an unreachable database is reported by the health probes
+        import logging
+
+        logging.getLogger("meridian.db_role_guard").warning(f"Database role check skipped: {type(e).__name__}")
+
 # Auto-discover tasks in workers/tasks/
 celery_app.autodiscover_tasks(["workers.tasks"])
 

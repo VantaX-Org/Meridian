@@ -30,25 +30,53 @@ def _client(monkeypatch: pytest.MonkeyPatch, db: dict[str, Any] | None = None,
     monkeypatch.setattr(health, "_probe_disk", lambda: UP)
     app = FastAPI()
     app.include_router(health.router)
+    app.dependency_overrides[health.require_manage_system] = lambda: None  # the full report is admin-only
     return TestClient(app)
 
 
+def _full(c: TestClient) -> dict[str, Any]:
+    r = c.get("/api/v1/system/health")
+    assert r.status_code == 200, r.text
+    return r.json()
+
+
 def test_ready_when_both_answer(monkeypatch: pytest.MonkeyPatch) -> None:
-    r = _client(monkeypatch, UP, UP).get("/health")
+    c = _client(monkeypatch, UP, UP)
+    r = c.get("/health")
     assert r.status_code == 200
     body = r.json()
     assert body["status"] == "ok"  # scripts/update.sh greps for "status":"ok"
-    assert body["components"] == {"db": UP, "redis": UP, "workers": UP, "beat": UP, "disk": UP}
-    assert body["degraded"] == []
-    assert {"version", "licence", "email_backend", "timestamp"} <= set(body)
+    assert '"status":"ok"' in r.text
+    full = _full(c)
+    assert full["components"] == {"db": UP, "redis": UP, "workers": UP, "beat": UP, "disk": UP}
+    assert full["degraded"] == []
+    assert {"version", "licence", "email_backend", "timestamp"} <= set(full)
+
+
+def test_unauthenticated_health_answers_status_and_version_only(monkeypatch: pytest.MonkeyPatch) -> None:
+    """No licence, components, email backend or time for an anonymous scan; update.sh reads status and version."""
+    for db in (UP, DOWN):
+        body = _client(monkeypatch, db, UP).get("/health").json()
+        assert set(body) == {"status", "version"}, body
+
+
+def test_full_report_needs_manage_system(monkeypatch: pytest.MonkeyPatch) -> None:
+    from api.routes import health
+
+    app = FastAPI()
+    app.include_router(health.router)
+    r = TestClient(app).get("/api/v1/system/health")
+    assert r.status_code in (401, 403)
 
 
 @pytest.mark.parametrize("db,redis,down", [(DOWN, UP, "db"), (UP, DOWN, "redis"), (DOWN, DOWN, None)])
 def test_503_with_per_component_status_when_one_is_down(monkeypatch: pytest.MonkeyPatch, db: dict[str, Any],
                                                         redis: dict[str, Any], down: str | None) -> None:
-    r = _client(monkeypatch, db, redis).get("/health")
+    c = _client(monkeypatch, db, redis)
+    r = c.get("/health")
     assert r.status_code == 503
-    body = r.json()
+    assert r.json()["status"] == "degraded"
+    body = _full(c)
     assert body["status"] == "degraded"
     assert body["components"]["db"]["status"] == db["status"]
     assert body["components"]["redis"]["status"] == redis["status"]
@@ -59,9 +87,10 @@ def test_503_with_per_component_status_when_one_is_down(monkeypatch: pytest.Monk
 
 def test_stopped_workers_are_reported_but_do_not_fail_readiness(monkeypatch: pytest.MonkeyPatch) -> None:
     workers = {"status": "down", "latency_ms": None, "detail": "No worker answered the ping"}
-    r = _client(monkeypatch, UP, UP, workers).get("/health")
+    c = _client(monkeypatch, UP, UP, workers)
+    r = c.get("/health")
     assert r.status_code == 200
-    body = r.json()
+    body = _full(c)
     assert body["status"] == "ok"
     assert body["components"]["workers"]["status"] == "down"
     assert body["degraded"] == ["workers"]
@@ -85,18 +114,18 @@ def test_live_touches_no_dependency(monkeypatch: pytest.MonkeyPatch) -> None:
 
 def test_unreachable_redis_is_down_not_an_error(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("REDIS_URL", "redis://127.0.0.1:1/0")
-    r = _client(monkeypatch, db=UP).get("/health")
-    assert r.status_code == 503
-    redis = r.json()["components"]["redis"]
+    c = _client(monkeypatch, db=UP)
+    assert c.get("/health").status_code == 503
+    redis = _full(c)["components"]["redis"]
     assert redis["status"] == "down" and "127.0.0.1" not in (redis["detail"] or "")
 
 
 @pytest.mark.skipif(not (os.environ.get("MERIDIAN_TEST_DB_URL") and os.environ.get("REDIS_URL")),
                     reason="needs the test Postgres (MERIDIAN_TEST_DB_URL) and Redis (REDIS_URL)")
 def test_real_probes_against_the_test_services(monkeypatch: pytest.MonkeyPatch) -> None:
-    r = _client(monkeypatch).get("/health")
-    assert r.status_code == 200, r.text
-    comps = r.json()["components"]
+    c = _client(monkeypatch)
+    assert c.get("/health").status_code == 200
+    comps = _full(c)["components"]
     assert comps["db"]["status"] == comps["redis"]["status"] == "up"  # no worker runs beside the test services
 
 

@@ -122,7 +122,7 @@ async def test_status_page_shape(owner, monkeypatch):
         fixed_components(monkeypatch, "down")
         assert (await client.get("/api/v1/status/page", params={"tenant": tid})).json()["status"] == "outage"
         h = (await client.get("/health")).json()
-        assert {"status", "version", "licence", "timestamp"} <= set(h)
+        assert set(h) == {"status", "version"}  # licence and the rest only at /api/v1/system/health
         assert "llm_provider" not in h  # /health is unauthenticated: the LLM stays unidentifiable
 
 

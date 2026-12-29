@@ -467,6 +467,8 @@ def test_tenant_purge_token_flow(monkeypatch):
         "storage_errors": [], "purge_log_id": "log-9", "purged_at": NOW + timedelta(hours=25)})
     monkeypatch.setattr(routes, "_certificate_pdf", lambda name, tid, outcome, actor: b"%PDF-cert")
     c, _ = _client(monkeypatch)
+    who = ["requester"]
+    monkeypatch.setattr(routes, "_actor", lambda request: routes.Actor(user_id=who[0], email=f"{who[0]}@example.com"))
 
     # step one: a token, usable 24 h later
     r = c.post("/api/v1/admin/purge-tenant", json={})
@@ -474,6 +476,14 @@ def test_tenant_purge_token_flow(monkeypatch):
     token, after = r.json()["token"], datetime.fromisoformat(r.json()["executes_after"])
     assert after == NOW + timedelta(hours=24)
     assert list(redis.store) == [f"meridian:purge-tenant:{TENANT}:{token}"]
+
+    # four eyes: the requester cannot run it, even after the delay, and the token survives the refusal
+    monkeypatch.setattr(routes, "_now", lambda: NOW + timedelta(hours=24, minutes=1))
+    r = c.post("/api/v1/admin/purge-tenant", json={"token": token})
+    assert r.status_code == 403 and "different administrator" in r.json()["detail"]
+    assert purged == [] and len(redis.store) == 1
+    monkeypatch.setattr(routes, "_now", lambda: NOW)
+    who[0] = "second-admin"
 
     # too early
     r = c.post("/api/v1/admin/purge-tenant", json={"token": token})
@@ -493,3 +503,15 @@ def test_tenant_purge_token_flow(monkeypatch):
     # the token is single-use
     assert redis.store == {}
     assert c.post("/api/v1/admin/purge-tenant", json={"token": token}).status_code == 404
+
+
+def test_tenant_purge_token_without_a_requester_is_refused(monkeypatch):
+    """A token issued before the four-eyes rule holds only the time: nobody can be confirmed as a second person."""
+    redis = _Redis()
+    monkeypatch.setattr(routes, "get_redis", lambda: redis)
+    monkeypatch.setattr(routes, "_tenant_hold", lambda tid: None)
+    monkeypatch.setattr(routes, "_actor", lambda request: routes.Actor(user_id="second-admin"))
+    redis.store[f"meridian:purge-tenant:{TENANT}:old"] = (NOW - timedelta(hours=1)).isoformat()
+    c, _ = _client(monkeypatch)
+    r = c.post("/api/v1/admin/purge-tenant", json={"token": "old"})
+    assert r.status_code == 403 and "Request a new token" in r.json()["detail"]

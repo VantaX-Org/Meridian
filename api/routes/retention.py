@@ -7,8 +7,9 @@
 * ``GET /api/v1/settings/purge-log``: the purge history, newest first.
 * ``DELETE /api/v1/versions/{id}``: purge one archived version for good; the body must
   repeat the version's label (its id when it has none).
-* ``POST /api/v1/admin/purge-tenant``: two-step. The first call issues a token that
-  becomes usable 24 hours later; the second call with that token purges every
+* ``POST /api/v1/admin/purge-tenant``: two-step, four eyes. The first call issues a token that
+  becomes usable 24 hours later; the second call with that token, made by a different
+  administrator than the one who requested it (403 otherwise), purges every
   version, report and audit row, sweeps the tenant's storage prefixes and returns a
   one-page certificate PDF. The audit middleware writes its row for that POST after
   the handler returns; that row and the purge_log row are the record of deletion and
@@ -446,8 +447,9 @@ async def purge_tenant(
     request: Request,
     tenant: Tenant = Depends(get_tenant),
 ):
-    """Step one (no token): returns ``{token, executes_after}`` 24 hours out.
-    Step two (token, after that time): purges everything and returns the certificate PDF."""
+    """Step one (no token): returns ``{token, executes_after}`` 24 hours out and records who asked.
+    Step two (token, after that time, by a different administrator, else 403): purges everything and returns
+    the certificate PDF."""
     r = get_redis()
     if r is None:
         raise HTTPException(status_code=503, detail="The purge needs Redis to hold the delay token.")
@@ -461,14 +463,29 @@ async def purge_tenant(
     if not body.token:
         token = secrets.token_urlsafe(24)
         executes_after = _now() + PURGE_TOKEN_DELAY
-        r.setex(_token_key(tid, token), PURGE_TOKEN_TTL_S, executes_after.isoformat())
+        # the requester is kept with the token: step two must come from someone else (four eyes)
+        r.setex(_token_key(tid, token), PURGE_TOKEN_TTL_S,
+                json.dumps({"executes_after": executes_after.isoformat(), "requested_by": actor.user_id}))
         logger.warning("tenant purge requested for %s by %s, executes after %s", tid, mask_email(actor.email), executes_after)
         return {"token": token, "executes_after": executes_after}
 
     stored = r.get(_token_key(tid, body.token))
     if not stored:
         raise HTTPException(status_code=404, detail="Unknown or expired purge token. Request a new one.")
-    executes_after = datetime.fromisoformat(stored if isinstance(stored, str) else stored.decode())
+    raw = stored if isinstance(stored, str) else stored.decode()
+    try:
+        held = json.loads(raw)
+    except ValueError:  # a token issued before the four-eyes rule holds the time only: no requester to compare
+        held = {"executes_after": raw, "requested_by": None}
+    requester = held.get("requested_by")
+    if not requester or not actor.user_id:
+        raise HTTPException(status_code=403, detail=(
+            "This purge token does not record who requested it, so a second administrator cannot be confirmed. "
+            "Request a new token."))
+    if str(requester) == str(actor.user_id):
+        raise HTTPException(status_code=403, detail=(
+            "A different administrator must run the purge. The person who requested the token cannot also run it."))
+    executes_after = datetime.fromisoformat(held["executes_after"])
     now = _now()
     if now < executes_after:
         raise HTTPException(status_code=409, detail={

@@ -46,10 +46,10 @@ _COLS = "id::text, url, events, active, description, created_by::text, created_a
 
 
 def _https(url: str) -> str:
-    url = url.strip()
-    if not url.startswith("https://") or len(url) < 12:
-        raise ValueError("url must be an https:// URL")
-    return url
+    """https, and a host that is not private, loopback, link-local or metadata (api/services/outbound_url.py)."""
+    from api.services.outbound_url import check
+
+    return check(url, strict=False)
 
 
 class WebhookCreate(BaseModel):
@@ -327,9 +327,7 @@ class OpenLineageIn(BaseModel):
     @classmethod
     def _url(cls, v: str) -> str:
         v = v.strip()
-        if v and not v.startswith(("https://", "http://")):
-            raise ValueError("url must be an http:// or https:// URL")
-        return v
+        return _https(v) if v else v
 
 
 async def _lineage_view(db, tid: str) -> dict:

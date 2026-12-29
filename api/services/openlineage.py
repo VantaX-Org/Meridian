@@ -112,9 +112,9 @@ def load_sync(session, tenant_id: str) -> Optional[dict]:
 
 def send(url: str, api_key: Optional[str], events: list[dict], post: Optional[Callable[..., Any]] = None) -> list[dict]:
     """POST each event; one result per event (``status`` sent/failed, ``code`` or ``error``). Never raises."""
-    import requests  # type: ignore[import-untyped]
+    from api.services import outbound_url
 
-    post = post or requests.post
+    post = post or outbound_url.post  # address checked at send time, no redirects
     headers = {"Content-Type": "application/json", **({"Authorization": f"Bearer {api_key}"} if api_key else {})}
     out = []
     for ev in events:
@@ -144,7 +144,7 @@ def emit_run(session, tenant_id: str, version_id: str, failed: bool = False,
             if run is None or held_back_sync(session, tenant_id, "openlineage", "run", version_id):
                 return 0
             sid = (run["metadata"] or {}).get("system_id")
-            system = _system_name(session, sid) or sid or "upload"
+            system = _system_name(session, tenant_id, sid) or sid or "upload"
             profiles = session.execute(text(
                 "SELECT table_name, profile FROM table_profiles WHERE tenant_id = :t AND version_id = CAST(:v AS uuid)"),
                 {"t": str(tenant_id), "v": version_id}).all()

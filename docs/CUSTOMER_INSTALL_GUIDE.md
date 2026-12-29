@@ -170,6 +170,20 @@ Once installation completes, you'll see:
 
 3. **Start using Meridian!**
 
+### Data key
+
+Before or right after the first start, add a data key to `.env` and restart the API:
+
+```bash
+echo "MERIDIAN_DATA_KEY=$(openssl rand -hex 32)" | sudo tee -a .env
+```
+
+It seals the secrets Meridian stores in its database (the LLM API key, the SSO client secret). Keep a copy with
+your backups and never remove it. Without it Meridian runs and logs a warning.
+
+The API and workers must connect to Postgres as `meridian_app` (the installer's default). They refuse to start
+as a superuser or BYPASSRLS role, because row-level security would be off.
+
 ### Email delivery
 
 Meridian sends email through one of three backends, tried in this order. Set the variables for the one you use in `.env` (the API and the workers read the same file) and restart the stack.

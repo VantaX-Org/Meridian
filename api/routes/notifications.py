@@ -308,8 +308,8 @@ def _redact(kind: str, target: str) -> str:
 @router.get("/alert-channels", response_model=AlertChannelList, dependencies=[Depends(require_permission("view"))])
 async def list_alert_channels(db: AsyncSession = Depends(get_db), tenant: Tenant = Depends(get_tenant)):
     await _set_rls(db, tenant.id)
-    rows = (await db.execute(text(f"SELECT {_CHANNEL_COLS}, target FROM alert_channels ORDER BY created_at")
-                             )).mappings().all()
+    rows = (await db.execute(text(f"SELECT {_CHANNEL_COLS}, target FROM alert_channels WHERE tenant_id = :t "
+                                  "ORDER BY created_at"), {"t": str(tenant.id)})).mappings().all()
     return {"channels": [{**{k: v for k, v in r.items() if k != "target"},
                           "target": _redact(r["kind"], r["target"])} for r in rows]}
 
@@ -322,8 +322,12 @@ async def create_alert_channel(body: AlertChannelCreate, db: AsyncSession = Depe
     if body.kind == "email":
         if not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", target):
             raise HTTPException(status_code=400, detail="target must be an email address")
-    elif not target.startswith("https://"):
-        raise HTTPException(status_code=400, detail="target must be an https:// URL")
+    else:
+        from api.services.outbound_url import UnsafeUrl, check
+        try:
+            target = check(target, strict=False)
+        except UnsafeUrl as e:
+            raise HTTPException(status_code=400, detail=f"target: {e}") from None
     if body.report_pack != "off" and body.kind != "email":
         raise HTTPException(status_code=400, detail=_REPORT_PACK_EMAIL_ONLY)
     if body.digest == "off" and not body.immediate_critical and body.report_pack == "off":
@@ -345,7 +349,8 @@ async def update_alert_channel(channel_id: uuid.UUID, body: AlertChannelUpdate, 
     secret are write-once: remove the channel and add it again to change them."""
     await _set_rls(db, tenant.id)
     cur = (await db.execute(text("SELECT kind, digest, immediate_critical, enabled, report_pack, target "
-                                 "FROM alert_channels WHERE id = :id"), {"id": str(channel_id)})).mappings().first()
+                                 "FROM alert_channels WHERE id = :id AND tenant_id = :t"),
+                            {"id": str(channel_id), "t": str(tenant.id)})).mappings().first()
     if not cur:
         raise HTTPException(status_code=404, detail="Alert channel not found")
     new = {**cur, **body.model_dump(exclude_none=True)}
@@ -355,9 +360,9 @@ async def update_alert_channel(channel_id: uuid.UUID, body: AlertChannelUpdate, 
         raise HTTPException(status_code=400, detail=_NEVER_FIRES)
     row = (await db.execute(text(f"""
         UPDATE alert_channels SET digest = :d, immediate_critical = :i, enabled = :e, report_pack = :r
-        WHERE id = :id RETURNING {_CHANNEL_COLS}, target
+        WHERE id = :id AND tenant_id = :t RETURNING {_CHANNEL_COLS}, target
     """), {"d": new["digest"], "i": new["immediate_critical"], "e": new["enabled"], "r": new["report_pack"],
-           "id": str(channel_id)})).mappings().one()
+           "id": str(channel_id), "t": str(tenant.id)})).mappings().one()
     await db.commit()
     return {**{k: v for k, v in row.items() if k != "target"}, "target": _redact(row["kind"], row["target"])}
 
@@ -367,7 +372,8 @@ async def update_alert_channel(channel_id: uuid.UUID, body: AlertChannelUpdate, 
 async def delete_alert_channel(channel_id: uuid.UUID, db: AsyncSession = Depends(get_db),
                                tenant: Tenant = Depends(get_tenant)):
     await _set_rls(db, tenant.id)
-    res = await db.execute(text("DELETE FROM alert_channels WHERE id = :id"), {"id": str(channel_id)})
+    res = await db.execute(text("DELETE FROM alert_channels WHERE id = :id AND tenant_id = :t"),
+                           {"id": str(channel_id), "t": str(tenant.id)})
     if not res.rowcount:
         raise HTTPException(status_code=404, detail="Alert channel not found")
     await db.commit()
@@ -383,8 +389,8 @@ async def send_test_alert(channel_id: uuid.UUID, db: AsyncSession = Depends(get_
     from workers.tasks.send_user_invitation import _resolve_app_base_url
 
     await _set_rls(db, tenant.id)
-    row = (await db.execute(text("SELECT id, kind, target, secret FROM alert_channels WHERE id = :id"),
-                            {"id": str(channel_id)})).mappings().first()
+    row = (await db.execute(text("SELECT id, kind, target, secret FROM alert_channels WHERE id = :id AND tenant_id = :t"),
+                            {"id": str(channel_id), "t": str(tenant.id)})).mappings().first()
     if not row:
         raise HTTPException(status_code=404, detail="Alert channel not found")
     alert = sn.build_alert("test", None, None, None, {"SAMPLE-001"}, 0, 0, _resolve_app_base_url())

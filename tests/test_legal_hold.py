@@ -325,7 +325,9 @@ def test_tenant_purge_route_maps_a_hold_placed_after_the_check(monkeypatch):
 
     monkeypatch.setattr(routes, "_purge_tenant", raced)
     c = _client(monkeypatch, _DB())
+    monkeypatch.setattr(routes, "_actor", lambda request: routes.Actor(user_id="requester"))
     token = c.post("/api/v1/admin/purge-tenant", json={}).json()["token"]
+    monkeypatch.setattr(routes, "_actor", lambda request: routes.Actor(user_id="second-admin"))  # four eyes
     monkeypatch.setattr(routes, "_now", lambda: routes.datetime.now(routes.timezone.utc) + timedelta(hours=25))
     r = c.post("/api/v1/admin/purge-tenant", json={"token": token})
     assert r.status_code == 409 and "legal hold" in r.json()["detail"]["blocked_reason"]

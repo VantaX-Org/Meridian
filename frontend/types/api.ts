@@ -251,15 +251,10 @@ export interface LicenceStatus {
   reason?: string;
 }
 
-/** Which email backend the API picked from its environment; null means per-user email cannot be sent. */
-export type EmailBackend = "graph" | "smtp" | "resend";
-
+/** GET /health: unauthenticated, so status and version only (the full report is GET /api/v1/system/health). */
 export interface HealthResponse {
   status: string;
   version: string;
-  licence: LicenceStatus;
-  email_backend: EmailBackend | null;
-  timestamp: string;
 }
 
 /* ─── Report ─── */

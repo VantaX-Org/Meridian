@@ -24,6 +24,7 @@ from datetime import datetime, timedelta, timezone
 
 import requests
 from api.services.log_safe import mask_email
+from api.services.outbound_url import UnsafeUrl, post as safe_post
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
@@ -424,7 +425,7 @@ def _send_teams_card(config: dict, version_data: dict):
     }
 
     try:
-        resp = requests.post(webhook, json=card, timeout=10)
+        resp = safe_post(webhook, json=card, timeout=10)
         logger.info(f"Teams card sent: status={resp.status_code}")
     except Exception as e:
         logger.error(f"Teams card send failed: {e}")
@@ -610,10 +611,10 @@ def deliver(channel: dict, alert: dict) -> bool:
         ts = str(int(time.time()))
         headers |= {"X-Meridian-Timestamp": ts, "X-Meridian-Signature": sign(channel["secret"], ts, body)}
     try:
-        resp = requests.post(channel["target"], data=body, headers=headers, timeout=10)
+        resp = safe_post(channel["target"], data=body, headers=headers, timeout=10)
         logger.info(f"alert channel {channel.get('id')} ({kind}): HTTP {resp.status_code}")
         return resp.ok
-    except requests.RequestException as e:
+    except (requests.RequestException, UnsafeUrl) as e:
         logger.error(f"alert channel {channel.get('id')} ({kind}) failed: {type(e).__name__}")
         return False
 
