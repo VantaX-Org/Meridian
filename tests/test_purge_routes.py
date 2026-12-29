@@ -93,6 +93,8 @@ def _client(monkeypatch, db: _DB | None = None, role="admin") -> tuple[TestClien
     db = db or _DB()
     monkeypatch.setenv("MERIDIAN_DEV_ROLE_HEADER", "1")
     monkeypatch.setattr(routes, "_now", lambda: NOW)
+    # the purge route's rate limiter would count across tests against CI's real Redis
+    monkeypatch.setattr("api.services.rate_limiter.get_redis", lambda: None)
     app = FastAPI()
     app.include_router(router)
 

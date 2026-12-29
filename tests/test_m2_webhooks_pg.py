@@ -39,7 +39,7 @@ class Receiver:
     def __init__(self, *codes: int):
         self.codes, self.calls = list(codes) or [200], []
 
-    def __call__(self, url, data=None, headers=None, timeout=None):
+    def __call__(self, url, data=None, headers=None, timeout=None, **_kw):
         self.calls.append({"url": url, "body": data, "headers": headers})
         return Resp(self.codes.pop(0) if len(self.codes) > 1 else self.codes[0])
 
