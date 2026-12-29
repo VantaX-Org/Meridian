@@ -7,13 +7,14 @@ For WS13 from Meridian v3.0 spec §6.
 """
 
 import logging
-from typing import Optional
+from typing import Any, Optional
 
 import pandas as pd
 import numpy as np
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
+from checks.base import reraise_soft_limit
 from workers.celery_app import celery_app
 from workers.db import get_sync_engine
 
@@ -79,67 +80,79 @@ def _find_anomalies(df: pd.DataFrame, module: str, method: str = "iqr") -> list[
     Returns:
         List of {field, value, z_score_or_iqr, record_index, severity} dicts
     """
-    anomalies = []
-    
+    # Per column: one mean/std/q1/q3, vectorised masks and severity. Entries are kept as arrays and only
+    # the (at most 500) survivors of the stable severity sort are turned into dicts.
+    names = ["low", "medium", "high", "critical"]
+    parts: list[tuple[Any, ...]] = []  # (col, kind, labels, values, ranks, extra) in the order the old code appended
+
     for col in df.columns:
         if not _is_numeric_field(col):
             continue
-        
+
         try:
             series = pd.to_numeric(df[col], errors="coerce")
             if series.isna().all():
                 continue
-            
-            # Detect outliers
-            if method in ("iqr", "both"):
-                outliers_iqr = _detect_outliers_iqr(series)
-                for idx in series[outliers_iqr].index:
-                    val = series[idx]
-                    if pd.isna(val):
-                        continue
-                    q1 = series.quantile(0.25)
-                    q3 = series.quantile(0.75)
-                    iqr = q3 - q1
-                    anomalies.append({
-                        "field": col,
-                        "value": float(val),
-                        "detection_method": "iqr",
-                        "record_index": int(idx),
-                        "severity": _compute_severity(val, series),
-                        "module": module,
-                        "bounds": {
-                            "lower": float(q1 - 1.5 * iqr),
-                            "upper": float(q3 + 1.5 * iqr),
-                        },
-                    })
-            
-            if method in ("zscore", "both"):
-                outliers_zs = _detect_outliers_zscore(series)
-                for idx in series[outliers_zs].index:
-                    val = series[idx]
-                    if pd.isna(val):
-                        continue
-                    mean = series.mean()
-                    std = series.std()
-                    z_score = (val - mean) / std if std > 0 else 0
-                    anomalies.append({
-                        "field": col,
-                        "value": float(val),
-                        "detection_method": "zscore",
-                        "z_score": float(z_score),
-                        "record_index": int(idx),
-                        "severity": _compute_severity(val, series),
-                        "module": module,
-                    })
-                    
+
+            n = len(series)
+            vals = series.to_numpy(dtype=float)
+            labels = series.index
+            mean = series.mean()
+            std = series.std()
+            if std == 0:
+                rank_all = None
+            else:
+                z = np.abs(vals - mean) / std
+                rank_all = np.select([z > 5, z > 4, z > 3], [3, 2, 1], default=0)
+
+            def _rank(mask):
+                return rank_all[mask] if rank_all is not None else np.zeros(int(mask.sum()), dtype=int)
+
+            if method in ("iqr", "both") and n >= 4:
+                q1 = series.quantile(0.25)
+                q3 = series.quantile(0.75)
+                iqr = q3 - q1
+                lower = q1 - 1.5 * iqr
+                upper = q3 + 1.5 * iqr
+                m = (vals < lower) | (vals > upper)  # NaN compares False
+                parts.append((col, "iqr", labels[m], vals[m], _rank(m),
+                              {"lower": float(lower), "upper": float(upper)}))
+
+            if method in ("zscore", "both") and n >= 3 and std != 0:
+                zs = (vals - mean) / std
+                m = np.abs(zs) > 3.0
+                parts.append((col, "zscore", labels[m], vals[m], _rank(m), zs[m]))
+
         except Exception as e:
+            reraise_soft_limit(e)
             logger.debug(f"Skipping column {col} for anomaly detection: {e}")
             continue
-    
-    # Sort by severity
-    anomalies.sort(key=lambda x: (["low", "medium", "high", "critical"].index(x["severity"])))
-    
-    return anomalies[:500]  # Cap at 500 anomalies per module
+
+    if not parts:
+        return []
+
+    ranks = np.concatenate([p[4] for p in parts])
+    order = np.argsort(ranks, kind="stable")[:500]  # Cap at 500 anomalies per module
+    offsets = np.cumsum([0] + [len(p[2]) for p in parts])
+    anomalies = []
+    for o in order:
+        k = int(np.searchsorted(offsets, o, side="right")) - 1
+        col, kind, labels, vals, rk, extra = parts[k]
+        i = int(o - offsets[k])
+        item = {
+            "field": col,
+            "value": float(vals[i]),
+            "detection_method": kind,
+        }
+        if kind == "zscore":
+            item["z_score"] = float(extra[i])
+        item["record_index"] = int(labels[i])
+        item["severity"] = names[int(rk[i])]
+        item["module"] = module
+        if kind == "iqr":
+            item["bounds"] = dict(extra)
+        anomalies.append(item)
+    return anomalies
 
 
 def _record_key_of(df: pd.DataFrame, col: str, idx) -> Optional[str]:
@@ -220,7 +233,12 @@ def run_anomaly(self, version_id: str, tenant_id: str, module: str, parquet_path
         with Session(engine) as session:
             session.execute(text("SET app.tenant_id = :tid"), {"tid": str(tenant_id)})
 
-            for anomaly in anomalies:
+            # data_anomalies has no unique constraint: replace this version+module's rows in one transaction
+            session.execute(
+                text("DELETE FROM data_anomalies WHERE tenant_id = :tid AND version_id = :vid AND module_id = :mod"),
+                {"tid": tenant_id, "vid": version_id, "mod": module},
+            )
+            if anomalies:
                 session.execute(
                     text("""
                         INSERT INTO data_anomalies (
@@ -234,23 +252,25 @@ def run_anomaly(self, version_id: str, tenant_id: str, module: str, parquet_path
                             :method, :z_score, :severity,
                             CAST(:bounds AS jsonb), now()
                         )
-                        ON CONFLICT DO NOTHING
                     """),
-                    {
-                        "tid": tenant_id,
-                        "vid": version_id,
-                        "mod": module,
-                        "field": anomaly["field"],
-                        "value": anomaly["value"],
-                        "record_idx": anomaly["record_index"],
-                        "record_key": anomaly.get("record_key"),
-                        "method": anomaly["detection_method"],
-                        "z_score": anomaly.get("z_score"),
-                        "severity": anomaly["severity"],
-                        "bounds": _json.dumps(anomaly.get("bounds", {})),
-                    },
+                    [
+                        {
+                            "tid": tenant_id,
+                            "vid": version_id,
+                            "mod": module,
+                            "field": a["field"],
+                            "value": a["value"],
+                            "record_idx": a["record_index"],
+                            "record_key": a.get("record_key"),
+                            "method": a["detection_method"],
+                            "z_score": a.get("z_score"),
+                            "severity": a["severity"],
+                            "bounds": _json.dumps(a.get("bounds", {})),
+                        }
+                        for a in anomalies
+                    ],
                 )
-            
+
             session.commit()
         
         logger.info(f"run_anomaly complete: found {len(anomalies)} anomalies for {module}")
