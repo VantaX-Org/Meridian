@@ -56,7 +56,7 @@ export function LegalHolds() {
           columns={[
             { key: "scope", label: t("Covers"), render: (r) => (r.scope === "tenant" ? t("Whole tenant") : <>{t("Run")} <RunName id={r.version_id} /></>) },
             { key: "reason", label: t("Reason"), render: (r) => r.reason },
-            { key: "placed", label: t("Placed"), render: (r) => `${when(r.placed_at)} · ${r.placed_by ?? ""}`, sort: (r) => r.placed_at },
+            { key: "placed", label: t("Placed"), render: (r) => `${when(r.placed_at)}, ${r.placed_by ?? ""}`, sort: (r) => r.placed_at },
             { key: "state", label: t("Status"), render: (r) => (r.released_at ? t("Released {when}: {why}", { when: when(r.released_at), why: r.release_reason ?? "" }) : t("Active")) },
             { key: "act", label: "", render: (r) => (r.released_at ? "" : (
               <Button disabled={!may || busy} title={may ? undefined : t("Your role cannot change settings.")} onClick={() => { setWhy(""); setTried(false); setReleasing(r); }}>{t("Release")}</Button>
