@@ -12,3 +12,8 @@ def test_rule():
     assert rule("a", "a", True, "approved", None)[0] == 409  # already decided wins over who is asking
     assert rule("a", "b", False, "rejected", "  ")[0] == 422
     assert rule("a", "b", False, "rejected", "Wrong plant") is None
+
+
+def test_scheduled_run_has_no_preparer_and_says_so():
+    code, msg = rule(None, "b", False, "approved", None)
+    assert code == 403 and "started by the schedule" in msg and "start the run by hand" in msg

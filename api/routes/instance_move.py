@@ -202,9 +202,15 @@ async def get_live_approval(plan_id: uuid.UUID, db: AsyncSession = Depends(get_d
     await _rls(db, tenant)
     plan = await _one(db, "SELECT * FROM move_plans WHERE id = :i", i=str(plan_id))
     a = await _current_approval(db, tenant, plan)
+    ids = [str(x) for x in (plan.get("created_by"), a and a["decided_by"]) if x]
+    names = {str(r["id"]): r["label"] for r in (await db.execute(
+        text("SELECT id, coalesce(name, email) AS label FROM users WHERE id = ANY(CAST(:ids AS uuid[]))"),
+        {"ids": ids})).mappings()} if ids else {}
+    creator = plan.get("created_by")
     return {"plan_id": str(plan_id), "preflight_hash": im.plan_hash(plan), "decision": a and a["decision"],
-            "decided_by": a and str(a["decided_by"]), "decided_at": a and a["decided_at"],
-            "comment": a and a["comment"]}
+            "decided_by": a and str(a["decided_by"]), "decided_by_label": a and names.get(str(a["decided_by"])),
+            "decided_at": a and a["decided_at"], "comment": a and a["comment"],
+            "prepared_by": str(creator) if creator else None, "prepared_by_label": names.get(str(creator)) if creator else None}
 
 
 @router.post("/plans/{plan_id}/live-approval", dependencies=[Depends(require_permission("approve", scope=scope_from_path))])

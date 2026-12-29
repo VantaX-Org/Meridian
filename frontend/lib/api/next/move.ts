@@ -6,6 +6,7 @@
  */
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import apiClient, { uploadApiClient } from "@/lib/api/client";
+import { t } from "@/lib/v2/i18n";
 
 const BASE = "/api/v1/migration/move";
 
@@ -91,6 +92,7 @@ export const moveKeys = {
   systems: ["next", "move", "systems"] as const,
   plan: (id: string | null) => ["next", "move", "plan", id] as const,
   run: (id: string | null) => ["next", "move", "run", id] as const,
+  approval: (id: string | null) => ["next", "move", "approval", id] as const,
   recon: (id: string | null) => ["next", "move", "recon", id] as const,
 };
 
@@ -109,6 +111,22 @@ export const runAction = (id: string, a: "stop" | "resume" | "retry-failed") => 
 export const startReconcile = (id: string) => apiClient.post<{ id: string }>(`${BASE}/plans/${id}/reconcile`).then((r) => r.data);
 export const getReconciliation = (id: string) => apiClient.get<Reconciliation>(`${BASE}/reconciliations/${id}`).then((r) => r.data);
 export const startDelta = (id: string, since: string, dry_run: boolean) => apiClient.post<MoveRun>(`${BASE}/plans/${id}/delta`, { since, dry_run }).then((r) => r.data);
+
+/** The four-eyes decision on a plan's current pre-flight (api/routes/instance_move.py). `decision` is null when none matches the current plan: a re-plan or a new pre-flight voids an earlier one. */
+export interface LiveApproval {
+  plan_id: string;
+  preflight_hash: string;
+  decision: "approved" | "rejected" | null;
+  decided_by: string | null;
+  decided_by_label: string | null;
+  decided_at: string | null;
+  comment: string | null;
+  prepared_by: string | null;
+  prepared_by_label: string | null;
+}
+export const getLiveApproval = (id: string) => apiClient.get<LiveApproval>(`${BASE}/plans/${id}/live-approval`).then((r) => r.data);
+export const decideLiveApproval = (id: string, decision: "approved" | "rejected", comment?: string) =>
+  apiClient.post(`${BASE}/plans/${id}/live-approval`, { decision, comment: comment || null }).then((r) => r.data);
 
 /** The server's own words for a refused call (422 same system, 409 safety check), else null. */
 export function apiDetail(e: unknown): string | null {
@@ -156,4 +174,23 @@ export function useSetTarget() {
       apiClient.patch<{ id: string; migration_target: boolean }>(`/api/v1/systems/${id}/migration-target`, { enabled: target }).then((r) => r.data),
     onSuccess: () => qc.invalidateQueries({ queryKey: moveKeys.systems }),
   });
+}
+
+/** The live-move decision for the plan as it stands now. */
+export const useLiveApproval = (id: string | null) => useQuery({ queryKey: moveKeys.approval(id), queryFn: () => getLiveApproval(id as string), enabled: !!id });
+export function useDecideLiveApproval(id: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (v: { decision: "approved" | "rejected"; comment?: string }) => decideLiveApproval(id, v.decision, v.comment),
+    onSettled: () => qc.invalidateQueries({ queryKey: moveKeys.approval(id) }),
+  });
+}
+
+/** Why the live buttons are off, or null when an approval by someone else than `me` matches the plan. */
+export function liveBlock(a: LiveApproval | undefined, me: string | null | undefined): string | null {
+  if (!a) return t("Checking for a second user's approval.");
+  if (a.decision === "rejected") return t("The approver rejected this plan. Run the pre-flight again to ask for a new decision.");
+  if (a.decision !== "approved") return t("A second user must approve this plan and its current pre-flight before it can load for real.");
+  if (me && a.decided_by === me) return t("You approved this move, so a different user must start the live run.");
+  return null;
 }

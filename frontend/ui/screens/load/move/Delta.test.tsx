@@ -3,7 +3,7 @@ import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { renderScreen } from "../test-utils";
 import { stubLayout } from "@/ui/testing/layout-stub";
 import { Delta } from "./Delta";
-import { RUN, route } from "./move-fixture";
+import { APPROVAL, RUN, route } from "./move-fixture";
 
 vi.mock("next/navigation", async () => (await import("@/ui/testing/nav-store")).navigationMock);
 vi.mock("@/lib/api/client", async (orig) => {
@@ -24,6 +24,7 @@ const B = "/api/v1/migration/move";
 describe("Delta", () => {
   it("needs a date and a dry run, then sends the delta", async () => {
     const calls = route({
+      [`GET ${B}/plans/p1/live-approval`]: { ...APPROVAL, decision: "approved", decided_by: "u-other", decided_by_label: "Sam Okoye" },
       [`POST ${B}/plans/p1/delta`]: (b: unknown) => ((b as { dry_run: boolean }).dry_run ? { ...RUN, id: "d0" } : { ...RUN, id: "d1", dry_run: false }),
       [`GET ${B}/runs/d0`]: { ...RUN, id: "d0" },
       [`GET ${B}/runs/d1`]: { ...RUN, id: "d1", dry_run: false },

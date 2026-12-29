@@ -193,8 +193,9 @@ def _must_change_password(user_id: str, tenant_id: str) -> bool:
     if hit and hit[1] > now:
         return hit[0]
     flag = _lookup_must_change(user_id, tenant_id)
-    with _token_version_lock:
-        _must_change_cache[user_id] = (flag, now + _TOKEN_VERSION_TTL_S)
+    if not flag:  # a True answer is always re-read, so a password change takes effect on every worker at once
+        with _token_version_lock:
+            _must_change_cache[user_id] = (flag, now + _TOKEN_VERSION_TTL_S)
     return flag
 
 

@@ -33,6 +33,7 @@ def upgrade() -> None:
         )""")
     op.execute("ALTER TABLE move_plan_approvals ENABLE ROW LEVEL SECURITY")
     op.execute("ALTER TABLE move_plan_approvals FORCE ROW LEVEL SECURITY")
+    op.execute("DROP POLICY IF EXISTS tenant_isolation ON move_plan_approvals")
     op.execute("""
         CREATE POLICY tenant_isolation ON move_plan_approvals
         USING (tenant_id = current_setting('app.tenant_id', true)::uuid)

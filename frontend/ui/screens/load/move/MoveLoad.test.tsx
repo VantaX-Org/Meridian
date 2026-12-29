@@ -3,7 +3,7 @@ import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { renderScreen } from "../test-utils";
 import { stubLayout } from "@/ui/testing/layout-stub";
 import { MoveLoad } from "./MoveLoad";
-import { PLAN, RUN, route } from "./move-fixture";
+import { APPROVAL, PLAN, RUN, route } from "./move-fixture";
 
 vi.mock("next/navigation", async () => (await import("@/ui/testing/nav-store")).navigationMock);
 vi.mock("@/lib/api/client", async (orig) => {
@@ -43,11 +43,13 @@ describe("MoveLoad", () => {
       ...SYS,
       [`GET ${B}/plans/p1`]: PLAN,
       [`GET ${B}/runs/r1`]: RUN,
+      [`GET ${B}/plans/p1/live-approval`]: { ...APPROVAL, decision: "approved", decided_by: "u-other", decided_by_label: "Sam Okoye" },
       [`POST ${B}/plans/p1/runs`]: { ...RUN, id: "r2", dry_run: false },
     });
     const onRun = vi.fn();
     renderScreen(<MoveLoad planId="p1" runId="r1" onRun={onRun} onBack={() => undefined} onNext={() => undefined} />);
     expect(await screen.findByText("Dry run passed")).toBeTruthy();
+    await waitFor(() => expect((screen.getByRole("button", { name: "Load into New S4" }) as HTMLButtonElement).disabled).toBe(false));
     expect(screen.getByRole("button", { name: "Retry failed" })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Load into New S4" }));
     const dialog = await screen.findByRole("alertdialog");
@@ -57,6 +59,15 @@ describe("MoveLoad", () => {
     fireEvent.click(confirm as HTMLElement);
     await waitFor(() => expect(onRun).toHaveBeenCalledWith("r2"));
     expect(calls.some((c) => (c.body as { dry_run?: boolean } | undefined)?.dry_run === false)).toBe(true);
+  });
+
+  it("keeps the live load off, with the reason, until a second user approves", async () => {
+    route({ ...SYS, [`GET ${B}/plans/p1`]: PLAN, [`GET ${B}/runs/r1`]: RUN, [`GET ${B}/plans/p1/live-approval`]: APPROVAL });
+    renderScreen(<MoveLoad planId="p1" runId="r1" onRun={() => undefined} onBack={() => undefined} onNext={() => undefined} />);
+    const live = (await screen.findByRole("button", { name: "Load into New S4" })) as HTMLButtonElement;
+    await screen.findByText("Waiting");
+    expect(live.disabled).toBe(true);
+    expect(screen.getAllByText(/second user must approve/).length).toBeGreaterThan(0);
   });
 
   it("shows the server's reason when a load is refused, and the stopping state", async () => {

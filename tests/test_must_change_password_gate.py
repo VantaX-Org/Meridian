@@ -63,3 +63,10 @@ def test_forget_token_version_clears_flag_cache(flag: dict[str, bool]) -> None:
     flag["must"] = False
     mw.forget_token_version(UID)  # what change-password does
     assert c.get("/api/v1/ping", headers=_h()).status_code == 200
+
+
+def test_true_is_never_cached_so_other_workers_see_a_password_change(flag: dict[str, bool]) -> None:
+    c = _client()
+    assert c.get("/api/v1/ping", headers=_h()).status_code == 403
+    flag["must"] = False  # another worker cleared it; this process has no cache entry to forget
+    assert c.get("/api/v1/ping", headers=_h()).status_code == 200

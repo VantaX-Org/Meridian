@@ -25,6 +25,9 @@ class _Db:
         class R:
             def scalar(self) -> int:
                 return 0
+
+            def mappings(self) -> list:
+                return []
         return R()
 
     async def commit(self) -> None:
@@ -159,3 +162,14 @@ def test_plan_hash_changes_with_preflight():
     a = im.plan_hash(PLAN)
     assert a == im.plan_hash(dict(PLAN))
     assert a != im.plan_hash({**PLAN, "preflight": {"status": "completed", "issues": [1]}})
+
+
+def test_get_live_approval_names_the_preparer_and_the_current_decision(client):
+    client.state["approval"] = {"decision": "approved", "decided_by": "approver", "decided_at": None, "comment": None}
+    r = client.get(f"/api/v1/migration/move/plans/{PLAN['id']}/live-approval", headers={"X-User-Role": "viewer"})
+    b = r.json()
+    assert r.status_code == 200 and b["decision"] == "approved" and b["decided_by"] == "approver"
+    assert b["prepared_by"] == str(PLAN["created_by"])
+    client.state["approval"] = None
+    assert client.get(f"/api/v1/migration/move/plans/{PLAN['id']}/live-approval",
+                      headers={"X-User-Role": "viewer"}).json()["decision"] is None

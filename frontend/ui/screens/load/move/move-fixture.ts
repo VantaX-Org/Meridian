@@ -1,6 +1,6 @@
 import { vi } from "vitest";
 import apiClient from "@/lib/api/client";
-import type { MovePlan, MoveRun, Reconciliation } from "@/lib/api/next/move";
+import type { LiveApproval, MovePlan, MoveRun, Reconciliation } from "@/lib/api/next/move";
 
 /** Mocked answers for the move API. Synthetic names only. */
 export const PLAN: MovePlan = {
@@ -37,6 +37,12 @@ export const RUN: MoveRun = {
     summary: { cells_fixed_per_rule: { "SF-EC-014": 320 }, records_still_failing: 1 },
     unfixable: [{ rule: "SF-EC-031", field: "email", record_key: "1001", current_value: "a@x", reason: "Email must be valid" }],
   },
+};
+
+/** The live-move decision of plan p1: none yet, prepared by someone else. */
+export const APPROVAL: LiveApproval = {
+  plan_id: "p1", preflight_hash: "h", decision: null, decided_by: null, decided_by_label: null, decided_at: null,
+  comment: null, prepared_by: "u-prep", prepared_by_label: "Priya Nair",
 };
 
 export const RECON: Reconciliation = {
