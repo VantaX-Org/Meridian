@@ -61,6 +61,7 @@ class UpdateStatus(BaseModel):
     message: Optional[str] = None
     started_at: Optional[str] = None
     updated_at: Optional[str] = None
+    exit_code: Optional[int] = None
 
 
 @app.post("/update", status_code=202)
@@ -105,8 +106,24 @@ async def start_update(x_updater_secret: Optional[str] = Header(None, alias="X-U
     return JSONResponse({"status": "started"}, status_code=202)
 
 
+def _with_exit_code(data: dict) -> dict:
+    """Add the script's exit code once it has exited. A non-zero exit that left no terminal state (the script died, or
+    was killed, after its last progress write) is reported as failed, never as the stale in-progress state."""
+    rc = _process.returncode if _process is not None else None
+    if rc is None:
+        return data
+    data = {**data, "exit_code": rc}
+    if rc != 0 and data.get("state") not in ("failed", "rolled_back", "done"):
+        data.update(state="failed", message=f"update.sh exited with code {rc} after: {data.get('message') or 'no progress written'}")
+    return data
+
+
 @app.get("/status", response_model=UpdateStatus)
 async def get_status() -> dict:
+    return _with_exit_code(await _read_status())
+
+
+async def _read_status() -> dict:
     global _last_good_status
 
     if not os.path.isfile(STATUS_FILE):

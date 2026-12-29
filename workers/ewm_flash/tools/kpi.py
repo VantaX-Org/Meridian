@@ -2,8 +2,10 @@
 on 25 Nov) plus daily series 1 Nov..today for the management flash.
 Usage: python3 -I kpi.py <datadir> <out.json>
 Days are South African time (UTC+2)."""
-import json, sys, collections as C, datetime as D, statistics as S
+import os, json, sys, collections as C, datetime as D, statistics as S
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import flash_profile as FP
 dd, outp = sys.argv[1], sys.argv[2]
 def L(f): return json.load(open(f'{dd}/{f}.json'))
 def dt(s):
@@ -137,7 +139,7 @@ snap['in_lines_total'] = len(ii)
 snap['in_open_putaway'] = len(iop)
 snap['in_received_not_putaway'] = sum(1 for i in iop if i['GoodsReceiptStatus'] == '9')
 snap['in_not_received'] = sum(1 for i in ii if i['GoodsReceiptStatus'] != '9' and i['CompletionStatus'] != '9')
-snap['in_parkbay'] = sum(1 for i in iop if i.get('StagingBay') == 'PARKBAY-01')
+snap['in_parkbay'] = sum(1 for i in iop if i.get('StagingBay') == FP.park_bay)
 snap['in_gr_complete'] = sum(1 for i in ii if i['GoodsReceiptStatus'] == '9')
 snap['in_putaway_complete'] = sum(1 for i in ii if i['PutawayStatus'] == '9')
 iag = C.Counter()

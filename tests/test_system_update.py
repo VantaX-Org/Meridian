@@ -155,3 +155,23 @@ def test_api_asks_the_updater_for_hq_latest_version(monkeypatch):
     assert sent["json"] == {"version": "2.4.1"} and sent["url"].endswith("/update")
     asyncio.run(updater_client.trigger_update())
     assert sent["json"] is None
+
+
+def test_status_reports_failed_with_the_exit_code_when_the_script_died(monkeypatch, tmp_path):
+    import updater.main as sidecar
+    from fastapi.testclient import TestClient
+
+    class _Proc:
+        returncode = 1
+
+    status = tmp_path / "s.json"
+    status.write_text('{"state": "pulling", "message": "Resolving", "started_at": "t", "updated_at": "t"}')
+    monkeypatch.setattr(sidecar, "STATUS_FILE", str(status))
+    monkeypatch.setattr(sidecar, "_process", _Proc())
+    body = TestClient(sidecar.app).get("/status").json()
+    assert body["state"] == "failed" and body["exit_code"] == 1 and "Resolving" in body["message"]
+    status.write_text('{"state": "rolled_back", "message": "back", "started_at": "t", "updated_at": "t"}')
+    assert TestClient(sidecar.app).get("/status").json()["state"] == "rolled_back"  # terminal state kept
+    _Proc.returncode = 0
+    status.write_text('{"state": "done", "message": "ok", "started_at": "t", "updated_at": "t"}')
+    assert TestClient(sidecar.app).get("/status").json()["exit_code"] == 0

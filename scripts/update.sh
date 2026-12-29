@@ -34,7 +34,13 @@ set -euo pipefail
 GREEN='\033[0;32m'; RED='\033[0;31m'; YELLOW='\033[1;33m'; NC='\033[0m'
 info()  { echo -e "${GREEN}[INFO]${NC}  $*"; }
 warn()  { echo -e "${YELLOW}[WARN]${NC}  $*"; }
-error() { echo -e "${RED}[ERROR]${NC} $*"; exit 1; }
+# error also records the failure for the sidecar (a no-op without MERIDIAN_UPDATE_STATUS_FILE), unless a terminal
+# state (failed / rolled_back / done) is already written: a rollback that ends in error() stays "rolled_back".
+error() {
+    echo -e "${RED}[ERROR]${NC} $*"
+    if [[ -z "${STATUS_TERMINAL:-}" ]]; then write_status failed "$*"; fi
+    exit 1
+}
 
 # write_status <state> <message>
 # Lets the updater sidecar (updater/main.py) surface progress via GET
@@ -47,8 +53,9 @@ error() { echo -e "${RED}[ERROR]${NC} $*"; exit 1; }
 # this is how a fresh run's timestamp is distinguished from a stale one left
 # over by a previous run.
 write_status() {
-    [[ -z "${MERIDIAN_UPDATE_STATUS_FILE:-}" ]] && return 0
     local state="$1" message="$2"
+    case "$state" in failed|rolled_back|done) STATUS_TERMINAL=1 ;; esac
+    [[ -z "${MERIDIAN_UPDATE_STATUS_FILE:-}" ]] && return 0
     python3 - "$MERIDIAN_UPDATE_STATUS_FILE" "$state" "$message" <<'PYEOF' 2>/dev/null || true
 import json
 import os
@@ -504,7 +511,8 @@ PYEOF
     local state
     state=$(docker inspect --format '{{.State.Status}}' docker-nginx-1 2>/dev/null || true)
     if [[ "$state" == "exited" || "$state" == "dead" || "$state" == "created" ]]; then
-        error "nginx is $state after the update — the site is unreachable even if the api is healthy"
+        # not error(): that exits before the caller can roll back
+        echo -e "${RED}[ERROR]${NC} nginx is $state after the update — the site is unreachable even if the api is healthy"
         return 1
     fi
     warn "Could not confirm the entry point over HTTP (last code: '${code:-none}', nginx state: '${state:-unknown}'). Check it from your network."
@@ -521,7 +529,7 @@ verify_health() {
     while [[ $elapsed -lt $timeout ]]; do
         if dc exec -T api curl -sf http://localhost:8000/health 2>/dev/null | grep -q '"status":"ok"'; then
             info "API healthy ✓"
-            verify_entrypoint
+            verify_entrypoint || return 1
             return 0
         fi
         sleep "$interval"

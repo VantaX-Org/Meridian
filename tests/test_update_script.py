@@ -272,3 +272,18 @@ def test_missing_engine_image_or_token_never_fails_the_update(tmp_path):
     env["FAIL_ENGINE"] = "1"
     calls = _run(host, env)  # ok=True: the update still completes
     assert any("alembic upgrade head" in c for c in calls)
+
+
+def test_error_writes_failed_status_and_keeps_a_rolled_back_state(tmp_path):
+    host, env = _setup(tmp_path, new_update_sh=False)
+    status = tmp_path / "status.json"
+    env = {**env, "MERIDIAN_UPDATE_STATUS_FILE": str(status), "FAIL_MIGRATE": "1"}
+    _run(host, env, ok=False)  # the migration fails, the update rolls back and ends in error()
+    import json
+    assert json.loads(status.read_text())["state"] == "rolled_back"
+    status.unlink()
+    r = subprocess.run(["bash", "scripts/update.sh"], cwd=host, env={**env, "FAIL_MIGRATE": "", "HQ_LATEST": ""},
+                       capture_output=True, text=True, timeout=60)
+    assert r.returncode != 0, r.stdout  # no release to install: error() after the "pulling" write
+    st = json.loads(status.read_text())
+    assert st["state"] == "failed" and st["message"]

@@ -8,3 +8,6 @@
 .env.*
 .DS_Store
 **/*.log
+# one customer's EWM flash tool: not shipped in any image
+workers/ewm_flash
+workers/tasks/ewm_flash.py

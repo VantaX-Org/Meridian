@@ -25,7 +25,7 @@ def test_describe_maps_stage_and_next_run_sorted():
     rows = describe(beat, NOW)
     assert [r["key"] for r in rows] == ["sync", "daily", "other"]
     assert rows[0]["stage"] == "extract" and rows[0]["next_run_at"] == "2026-11-15T10:05:00+00:00"
-    assert rows[1]["stage"] == "checks" and rows[1]["next_run_at"] == "2026-11-16T00:00:00+00:00"
+    assert rows[1]["stage"] == "checks" and rows[1]["next_run_at"] == "2026-11-15T22:00:00+00:00"  # 00:00 SAST
     assert rows[2]["stage"] == "platform" and rows[2]["next_run_at"] is None
 
 
