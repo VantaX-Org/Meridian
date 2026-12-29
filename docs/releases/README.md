@@ -6,6 +6,7 @@ This folder holds one release-notes file for each Meridian release. The file is 
 
 | Release | Previous | Notes |
 |---|---|---|
+| v0.0.858 | v0.0.857 | [v0.0.858.md](v0.0.858.md) |
 | v0.0.857 | v0.0.856 | [v0.0.857.md](v0.0.857.md) |
 | v0.0.856 | v0.0.855 | [v0.0.856.md](v0.0.856.md) |
 | v0.0.855 | v0.0.854 | [v0.0.855.md](v0.0.855.md) |

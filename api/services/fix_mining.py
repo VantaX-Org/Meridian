@@ -115,7 +115,7 @@ def store(session, tenant_id: str, candidates: list[dict], source: str) -> dict:
             SELECT :t, x.m, x.k, x.tbl, x.f, x.fp, CAST(x.b AS jsonb), x.c, x.n, 0, CAST(x.sk AS jsonb), :src,
                    CAST(x.ev AS jsonb)
               FROM unnest(CAST(:m AS text[]), CAST(:k AS text[]), CAST(:tbl AS text[]), CAST(:f AS text[]),
-                          CAST(:fp AS text[]), CAST(:b AS text[]), CAST(:c AS float8[]), CAST(:n AS int[]),
+                          CAST(:fp AS text[]), CAST(:b AS text[]), CAST(:c AS float8[]), CAST(:n AS bigint[]),
                           CAST(:sk AS text[]), CAST(:ev AS text[]))
                    AS x(m, k, tbl, f, fp, b, c, n, sk, ev)
             ON CONFLICT (tenant_id, module, fingerprint) DO UPDATE

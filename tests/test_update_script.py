@@ -28,8 +28,12 @@ case "$1" in
     if [[ "$args" == *"pg_dump"* ]]; then echo "PGDMP-fake"; fi
     if [[ "$args" == *"curl -sf http://localhost:8000/health"* ]]; then echo '{"status":"ok","version":"9.9.9"}'; fi
     if [[ "$args" == *"revalidate"* ]]; then echo "log line"; echo "MERIDIAN_LATEST=${HQ_LATEST-2.4.1}"; fi
-    if [[ "$args" == *"alembic upgrade head"* && -n "${FAIL_MIGRATE:-}" ]]; then exit 1; fi
+    if [[ "$args" == *"alembic upgrade head"* && -n "${FAIL_MIGRATE:-}" ]]; then
+      [[ -n "${PART_MIGRATED:-}" ]] && touch "$CALLS.migrated"
+      exit 1
+    fi
     if [[ "$args" == *"alembic upgrade head"* ]]; then touch "$CALLS.migrated"; fi
+    if [[ "$args" == *"pg_dump"* && -f "$CALLS.migrated" && -n "${FAIL_DUMP2:-}" ]]; then exit 1; fi
     if [[ "$args" == *"alembic downgrade"* && -n "${FAIL_DOWNGRADE:-}" ]]; then exit 1; fi
     if [[ "$args" == *"alembic downgrade"* ]]; then touch "$CALLS.downgraded"; fi
     if [[ "$args" == *"alembic_version"* && -n "${PRE_REV:-}" ]]; then
@@ -343,7 +347,7 @@ def test_rollback_with_db_downgrades_before_the_images_are_swapped(tmp_path):
     assert r.returncode == 0, r.stdout + r.stderr
     calls = Path(env["CALLS"]).read_text().splitlines()
     down = _index(calls, "alembic downgrade 233")
-    assert "exec -T api" in calls[down]  # the current image, which ships revision 234
+    assert "run --rm --no-deps -T api" in calls[down]  # a one-off container of the current image (ships 234)
     assert down < _index(calls, "docker tag ghcr.io/vantax-org/meridian-api:rollback") < _index(calls, "up -d --force-recreate")
     assert _env(host)["MERIDIAN_VERSION"] == "v2.3.0"
     assert "pg_restore" in r.stdout + r.stderr
@@ -356,6 +360,7 @@ def test_rollback_images_only_swaps_and_prints_the_commands_at_the_end(tmp_path)
     assert r.returncode == 0, out
     assert "alembic downgrade" not in Path(env["CALLS"]).read_text()
     assert out.rindex("alembic downgrade 233") > out.index("Rollback complete") and "pg_restore" in out
+    assert "Swap the images back" not in out
     assert _env(host)["MERIDIAN_VERSION"] == "v2.3.0"
 
 
@@ -370,7 +375,50 @@ def test_failed_downgrade_leaves_the_images_alone(tmp_path):
 def test_auto_rollback_prints_the_schema_commands(tmp_path):
     host, env = _setup(tmp_path, new_update_sh=False)
     (host / "docker/.env").write_text("MERIDIAN_VERSION=v2.3.0\n")
-    r = _out(host, {**env, "FAIL_MIGRATE": "1", "PRE_REV": "233"})
+    r = _out(host, {**env, "FAIL_MIGRATE": "1", "PRE_REV": "233", "POST_REV": "234", "PART_MIGRATED": "1"})
     out = r.stdout + r.stderr
     assert r.returncode != 0 and "alembic downgrade 233" in out and "pg_restore" in out
-    assert _schema(host)["schema_before"] == "233"
+    assert "--images-only" not in out  # the images are swapped already: never say to swap again
+    assert not (host / "backups/schema-state").exists()  # the failed update leaves no record behind
+    (tmp_path / "b").mkdir()  # schema never moved: no downgrade block
+    host2, env2 = _setup(tmp_path / "b", new_update_sh=False)
+    r = _out(host2, {**env2, "FAIL_MIGRATE": "1", "PRE_REV": "233"})
+    assert r.returncode != 0 and "alembic downgrade" not in r.stdout + r.stderr
+
+
+def test_rollback_without_a_schema_record_warns_and_swaps(tmp_path):
+    host, env = _setup(tmp_path, new_update_sh=False)
+    (host / "docker/.env").write_text("MERIDIAN_VERSION=v2.3.0\n")
+    _run(host, env)
+    (host / "backups/schema-state").unlink()
+    r = _out(host, env, "--rollback")
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert "No schema record" in r.stdout + r.stderr
+    assert _env(host)["MERIDIAN_VERSION"] == "v2.3.0"
+
+
+def test_with_db_restarts_worker_and_beat_when_the_downgrade_fails(tmp_path):
+    host, env = _updated_to_234(tmp_path)
+    r = _out(host, {**env, "FAIL_DOWNGRADE": "1"}, "--rollback", "--with-db")
+    calls = Path(env["CALLS"]).read_text().splitlines()
+    assert r.returncode != 0 and "NOT swapped" in r.stdout + r.stderr
+    assert "run --rm --no-deps -T api" in calls[_index(calls, "alembic downgrade 233")]
+    assert any(c.endswith("start worker beat") for c in calls[_index(calls, "alembic downgrade 233"):])
+
+
+def test_with_db_restarts_worker_and_beat_when_the_backup_fails(tmp_path):
+    host, env = _updated_to_234(tmp_path)
+    r = _out(host, {**env, "FAIL_DUMP2": "1"}, "--rollback", "--with-db")
+    calls = Path(env["CALLS"]).read_text().splitlines()
+    assert r.returncode != 0 and "alembic downgrade" not in "\n".join(calls)
+    assert any(c.endswith("start worker beat") for c in calls)
+    assert _env(host)["MERIDIAN_VERSION"] == "v2.4.1"
+
+
+def test_with_db_refuses_when_the_revisions_are_unknown(tmp_path):
+    host, env = _setup(tmp_path, new_update_sh=False)
+    (host / "docker/.env").write_text("MERIDIAN_VERSION=v2.3.0\n")
+    _run(host, env)
+    r = _out(host, env, "--rollback", "--with-db")
+    assert r.returncode != 0 and "unknown" in r.stdout + r.stderr
+    assert _env(host)["MERIDIAN_VERSION"] == "v2.4.1"
