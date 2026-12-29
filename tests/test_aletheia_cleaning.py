@@ -28,7 +28,7 @@ HISTORY = [
 
 
 def _data():
-    return {"run": {"id": "v3", "label": "Run 3"}, "module": "material_master", "rules": RULES, "history": HISTORY,
+    return {"tenant_id": "t1", "run": {"id": "v3", "label": "Run 3"}, "module": "material_master", "rules": RULES, "history": HISTORY,
             "findings": [_finding("R-NULL", "MARA.MTART", 40, severity="critical"), _finding("R-DOM", "MARA.MEINS", 2),
                          _finding("R-FMT", "MARA.MATKL", 6),
                          _finding("R-ONE", "MARA.SPART", 4, vfm={"X1": {"suggested_value": "01"},
@@ -75,8 +75,8 @@ def test_changes_narrative() -> None:
 
 def test_engine_gets_counts_only(monkeypatch) -> None:
     sent = []
-    monkeypatch.setattr(engine, "_gate", lambda n, m: None)
-    monkeypatch.setattr(engine, "_tenant", lambda: "t1")
+    monkeypatch.setattr(engine, "_gate", lambda t, n, m: None)
+    monkeypatch.setattr(engine, "_tenant", lambda t: f"meridian-{t}")
 
     def call(path, body=None, timeout=4):
         sent.append((path, body))
@@ -85,17 +85,17 @@ def test_engine_gets_counts_only(monkeypatch) -> None:
     monkeypatch.setattr(engine, "_call", call)
     eng = ac.build(_data())["engine"]
     path, body = sent[0]
-    assert path == "/api/t1/learn"
+    assert path == "/api/meridian-t1/learn"
     assert set(body) == {"rule:R-NULL", "rule:R-DOM", "rule:R-OLD", "rule:R-FMT", "rule:R-ONE"}
     assert all(isinstance(v, float) for vs in body.values() for v in vs)
     assert eng["available"] and eng["ranges"] == [{"rule": "R-NULL", "mean": 11, "low": 8, "high": 14, "n": 3,
                                                    "latest": 40.0, "outside": True}]
     monkeypatch.setattr(engine, "_call", lambda *a, **k: None)
-    assert ac.learn(HISTORY)["reason"] == "engine_error"
+    assert ac.learn("t1", HISTORY)["reason"] == "engine_error"
 
 
 def test_engine_gate() -> None:
-    assert ac.learn(HISTORY[:2])["available"] is False
+    assert ac.learn("t1", HISTORY[:2])["available"] is False
 
 
 def test_workbook_rows_follow_batches() -> None:

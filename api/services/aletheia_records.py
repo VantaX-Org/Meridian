@@ -4,8 +4,10 @@ Owner decision (5 Dec 2026, "It's all on premise"): a run's records may go to th
 every object including SuccessFactors and ECC HCM. They never go to an external or vendor LLM; prompts to a language
 model stay aggregate-only (api/services/assistant.py rewords facts it is given and nothing else).
 
-How a run reaches the engine: the worker writes one JSON Lines file per tenant and object to the top level of the
-engine's data directory (ALETHEIA_RECORDS_DIR, the `aletheia_data` volume the sidecar reads at /data/records).
+How a run reaches the engine: the worker writes one JSON Lines file per object into the tenant's own folder of the
+engine's data directory (ALETHEIA_RECORDS_DIR/<tenant id>, the `aletheia_data` volume the sidecar reads at
+/data/records/<tenant id>). That folder is the data folder of the tenant's own engine tenant
+(api/services/aletheia_engine._tenant), so the engine never reads one tenant's records into another's fact graph.
 The first line is a manifest (tenant, object, run id, record count, run date); each further line is one record
 keyed as the check engine keys it, prefixed with its object (``material_master:MATNR=000000000000000001``) so the
 object-access filter resolves it. A new run of the same object replaces the file, which changes the engine's data
@@ -55,9 +57,27 @@ def send_enabled(module: str) -> bool:
     return module not in send_off()
 
 
+def _safe(name: object) -> str:
+    return re.sub(r"[^A-Za-z0-9_\-]", "_", str(name or "").strip())
+
+
+def tenant_folder(tenant_id: object) -> str:
+    """The tenant's own folder name under the records directory. Raises NoTenant without a tenant."""
+    from api.services.aletheia_engine import NoTenant
+
+    safe = _safe(tenant_id)
+    if not safe.strip("_"):
+        raise NoTenant("Aletheia records without a tenant")
+    return safe
+
+
 def _path(tenant_id: str, module: str) -> str:
-    safe = re.sub(r"[^A-Za-z0-9_\-]", "_", f"{tenant_id}__{module}")
-    return os.path.join(records_dir(), f"{safe}.jsonl")
+    return os.path.join(records_dir(), tenant_folder(tenant_id), f"{_safe(module)}.jsonl")
+
+
+def _legacy_path(tenant_id: str, module: str) -> str:
+    """Where releases before 0.0.858 wrote the file: flat, every tenant in one folder the one engine tenant read."""
+    return os.path.join(records_dir(), f"{_safe(f'{tenant_id}__{module}')}.jsonl")
 
 
 def read_manifest(path: str) -> Optional[dict]:
@@ -75,6 +95,7 @@ def write_run(tenant_id: str, version_id: str, module: str, rows: list[dict], ke
     with a reason (not_configured, switched_off, older_run, no_records). Replaces the previous run's file atomically;
     an older run never overwrites a newer one."""
     base = {"tenant_id": tenant_id, "module": module, "version_id": version_id}
+    tenant_folder(tenant_id)  # refuses a call without a tenant
     if not records_dir():
         return {**base, "status": "skipped", "reason": "not_configured"}
     if not send_enabled(module):
@@ -88,39 +109,46 @@ def write_run(tenant_id: str, version_id: str, module: str, rows: list[dict], ke
     capped = rows[:max_records()]
     manifest = {"kind": MANIFEST, **base, "records": len(capped), "total": len(rows), "run_at": run_at,
                 "written_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
-                "engine_path": os.path.join(engine_dir(), os.path.basename(path))}
-    os.makedirs(records_dir(), exist_ok=True)
+                "engine_path": os.path.join(engine_dir(), tenant_folder(tenant_id), os.path.basename(path))}
+    os.makedirs(os.path.dirname(path), exist_ok=True)
     tmp = path + ".tmp"
     with open(tmp, "w", encoding="utf-8") as f:
         f.write(json.dumps(manifest) + "\n")
         for key, row in zip(keys, capped):
             f.write(json.dumps({"record_key": f"{module}:{key}", "module": module, "values": row}, default=str) + "\n")
     os.replace(tmp, path)
+    try:  # the pre-0.0.858 flat file of this tenant and object, which the shared engine tenant could read
+        os.remove(_legacy_path(tenant_id, module))
+    except FileNotFoundError:
+        pass
     return {**base, "status": "sent", "records": len(capped), "total": len(rows), "run_at": run_at,
             "written_at": manifest["written_at"]}
 
 
 def sent(tenant_id: str) -> list[dict]:
-    """The manifests of the objects this tenant last sent, newest first (empty when nothing is configured)."""
-    d = records_dir()
-    if not d or not os.path.isdir(d):
+    """The manifests of the objects this tenant last sent, newest first (empty when nothing is configured). Only the
+    tenant's own folder is read, and a manifest naming another tenant is left out."""
+    if not records_dir():
         return []
-    prefix = re.sub(r"[^A-Za-z0-9_\-]", "_", f"{tenant_id}__")
+    d = os.path.join(records_dir(), tenant_folder(tenant_id))
+    if not os.path.isdir(d):
+        return []
     out = []
     for name in sorted(os.listdir(d)):
-        if name.startswith(prefix) and name.endswith(".jsonl"):
+        if name.endswith(".jsonl"):
             m = read_manifest(os.path.join(d, name))
-            if m:
+            if m and str(m.get("tenant_id")) == str(tenant_id):
                 out.append({k: v for k, v in m.items() if k not in ("kind", "engine_path")})
     return sorted(out, key=lambda m: str(m.get("written_at") or ""), reverse=True)
 
 
-def register_engine_tenant() -> bool:
-    """Point Meridian's engine tenant at the records folder (POST /api/tenants replaces the tenant's config), so a
-    new extract changes its data signature. Needs the token; False when the engine did not accept it."""
+def register_engine_tenant(tenant_id: str) -> bool:
+    """Point this tenant's engine tenant at the tenant's own records folder (POST /api/tenants replaces the tenant's
+    config), so a new extract changes its data signature. Needs the token; False when the engine did not accept it."""
     from api.services import aletheia_engine as engine
 
-    res = engine._call("/api/tenants", {"id": engine._tenant(), "name": "Meridian", "data_dir": engine_dir()})
+    res = engine._call("/api/tenants", {"id": engine._tenant(tenant_id), "name": "Meridian",
+                                        "data_dir": os.path.join(engine_dir(), tenant_folder(tenant_id))})
     return res is not None
 
 

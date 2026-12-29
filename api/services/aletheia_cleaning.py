@@ -80,7 +80,7 @@ def load(s: Session, tid: str, vid: str, module: str) -> Optional[dict]:
             calibration = fix_calibration.load(s, tid)
     except Exception:  # then the rules keep their own ratings
         calibration = {}
-    return {"run": data["run"], "module": module, "findings": data["findings"], "rules": wb.rule_meta(module),
+    return {"tenant_id": str(tid), "run": data["run"], "module": module, "findings": data["findings"], "rules": wb.rule_meta(module),
             "values": values, "history": history, "drafts": drafts, "calibration": calibration}
 
 
@@ -272,13 +272,13 @@ def engine_series(history: list[dict]) -> dict[str, list[float]]:
     return {f"rule:{c}": [float(h["rules"].get(c, 0)) for h in history] for c in ids}
 
 
-def learn(history: list[dict]) -> dict:
+def learn(tenant_id: str, history: list[dict]) -> dict:
     """Each failing rule's learned normal range of failures; available False plus a reason when it cannot run."""
-    off = engine._gate(len(history), LEARN_MIN_RUNS)
+    off = engine._gate(tenant_id, len(history), LEARN_MIN_RUNS)
     if off:
         return {**off, "ranges": []}
     series = engine_series(history)
-    res = engine._call(f"/api/{engine._tenant()}/learn", series)
+    res = engine._call(f"/api/{engine._tenant(tenant_id)}/learn", series)
     if res is None:
         return {"available": False, "reason": "engine_error", "ranges": []}
     out = []
@@ -297,7 +297,7 @@ def learn(history: list[dict]) -> dict:
 def build(data: dict, use_engine: bool = True) -> dict:
     out = plan(data["findings"], data["rules"], data["values"], data["history"], data["drafts"],
                data.get("calibration"))
-    eng = learn(data["history"]) if use_engine else {"available": False, "reason": "not_configured", "ranges": []}
+    eng = learn(data["tenant_id"], data["history"]) if use_engine else {"available": False, "reason": "not_configured", "ranges": []}
     n = len(data["history"])
     run = data["run"]
     return {"version_id": str(run["id"]), "run_label": run.get("label"), "module": data["module"], **out,

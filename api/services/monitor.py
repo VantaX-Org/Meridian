@@ -175,7 +175,7 @@ def notify_sentinel(session, tenant_id: str, version_id: str, modules: list[str]
         trend = insights_aggregate.trends(session, tenant_id, version_id, None, 12, module)
         if not trend:
             continue
-        out = aletheia_sentinel.sentinel(trend["runs"], module)
+        out = aletheia_sentinel.sentinel(str(tenant_id), trend["runs"], module)
         if out["verdict"] not in SENTINEL_ALERT_VERDICTS or (out["latest"] or {}).get("version_id") != version_id:
             continue
         ev = (out["novelty"] if out["verdict"] == "novel" else out["drift"])["evidence"]

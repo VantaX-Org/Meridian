@@ -73,8 +73,8 @@ class EngineDrivers(BaseModel):
 
 
 @router.get("/api/v1/aletheia/engine", response_model=EngineStatus, dependencies=[Depends(require_permission("view"))])
-async def get_engine_status():
-    return await run_in_threadpool(engine.status)
+async def get_engine_status(tenant: Tenant = Depends(get_tenant)):
+    return await run_in_threadpool(engine.status, str(tenant.id))
 
 
 @router.get("/api/v1/insights/engine-drivers", response_model=EngineDrivers, response_model_exclude_unset=True,
@@ -83,7 +83,7 @@ async def get_engine_drivers(version_id: Optional[uuid.UUID] = None, system_id: 
                              limit: int = Query(12, ge=3, le=50),
                              db: AsyncSession = Depends(get_db), tenant: Tenant = Depends(get_tenant)):
     trend = await _agg(db, tenant, agg.trends, version_id and str(version_id), system_id, limit)
-    out = await run_in_threadpool(engine.learn_trend, trend["runs"])
+    out = await run_in_threadpool(engine.learn_trend, str(tenant.id), trend["runs"])
     return {"lineage": trend["lineage"], "labels": engine.METRICS, **out}
 
 
@@ -182,7 +182,7 @@ async def get_foresight(version_id: Optional[uuid.UUID] = None, system_id: Optio
         target = float(scoring_config((row[0] if row else None) or {})["thresholds"]["target"])
         source = "tenant"
     trend = await _agg(db, tenant, agg.trends, version_id and str(version_id), system_id, limit)
-    out = await run_in_threadpool(foresight.foresight, trend["runs"], target)
+    out = await run_in_threadpool(foresight.foresight, str(tenant.id), trend["runs"], target)
     return {"lineage": trend["lineage"], "labels": engine.METRICS, "target_source": source, **out}
 
 
@@ -238,7 +238,7 @@ async def get_reason(version_id: Optional[uuid.UUID] = None, system_id: Optional
     """Anomalies and causal risks over the run history: a z-score and driver ranking that answer without the engine,
     plus the engine's own reasoning layer. Only scores and per-rule counts leave Meridian, never record values."""
     data = await _agg(db, tenant, reasoning.load, version_id and str(version_id), system_id, limit)
-    out = await run_in_threadpool(reasoning.reason, data["runs"], data["rules"], data["rule_names"])
+    out = await run_in_threadpool(reasoning.reason, str(tenant.id), data["runs"], data["rules"], data["rule_names"])
     return {"lineage": data["lineage"], "labels": engine.METRICS, **out}
 
 
@@ -418,7 +418,7 @@ async def get_sentinel(module: str, version_id: Optional[uuid.UUID] = None, syst
     if module not in _modules():
         raise HTTPException(status_code=422, detail=f"Unknown module: {module}")
     trend = await _agg(db, tenant, agg.trends, version_id and str(version_id), system_id, limit, module)
-    out = await run_in_threadpool(sentinel_svc.sentinel, trend["runs"], module)
+    out = await run_in_threadpool(sentinel_svc.sentinel, str(tenant.id), trend["runs"], module)
     return {"lineage": trend["lineage"], "labels": engine.METRICS, **out}
 
 
@@ -479,42 +479,43 @@ async def fact_graph_records(request: Request, tenant: Tenant = Depends(get_tena
 
 @router.get("/api/v1/aletheia/fact-graph/standing", response_model=FactGraph,
             dependencies=[Depends(require_permission("view"))])
-async def fact_graph_standing(request: Request):
+async def fact_graph_standing(request: Request, tenant: Tenant = Depends(get_tenant)):
     """Answers the engine gave before, re-checked against the latest extract: stands, revised or withdrawn. A new
     extract changes the engine's data signature, so its answers are re-checked (retracted when they no longer hold)."""
-    return _scoped(await run_in_threadpool(engine.standing), _allowed(request), "answers")
+    return _scoped(await run_in_threadpool(engine.standing, str(tenant.id)), _allowed(request), "answers")
 
 
 @router.get("/api/v1/aletheia/fact-graph/foresight", response_model=FactGraph,
             dependencies=[Depends(require_permission("view"))])
-async def fact_graph_foresight(request: Request, days: int = Query(7, ge=1, le=90)):
+async def fact_graph_foresight(request: Request, days: int = Query(7, ge=1, le=90),
+                               tenant: Tenant = Depends(get_tenant)):
     """Standing answers likely to move within `days`, from how often their facts moved before."""
-    return _scoped(await run_in_threadpool(engine.foresight, days), _allowed(request), "at_risk", "unrated")
+    return _scoped(await run_in_threadpool(engine.foresight, str(tenant.id), days), _allowed(request), "at_risk", "unrated")
 
 
 @router.get("/api/v1/aletheia/fact-graph/learn", response_model=FactGraph,
             dependencies=[Depends(require_permission("view"))])
-async def fact_graph_learn(request: Request):
+async def fact_graph_learn(request: Request, tenant: Tenant = Depends(get_tenant)):
     """Terms people asked about that the engine could not answer, and how many questions teaching each would unlock."""
-    return _scoped(await run_in_threadpool(engine.to_learn), _allowed(request), "learn")
+    return _scoped(await run_in_threadpool(engine.to_learn, str(tenant.id)), _allowed(request), "learn")
 
 
 @router.get("/api/v1/aletheia/fact-graph/search", response_model=FactGraph,
             dependencies=[Depends(require_permission("view"))])
 async def fact_graph_search(request: Request, q: str = Query(..., min_length=1, max_length=200),
-                            module: Optional[str] = None):
+                            module: Optional[str] = None, tenant: Tenant = Depends(get_tenant)):
     """Search the engine's memory; results that name an object the caller may not read are left out."""
     from api.services.object_access import require_object
 
     if module:
         require_object(request, module)
-    return _scoped(await run_in_threadpool(engine.memory_search, q), _allowed(request), "results")
+    return _scoped(await run_in_threadpool(engine.memory_search, str(tenant.id), q), _allowed(request), "results")
 
 
 @router.get("/api/v1/aletheia/fact-graph/chat", response_model=FactGraph,
             dependencies=[Depends(require_permission("view"))])
 async def fact_graph_chat(request: Request, q: str = Query(..., min_length=1, max_length=500),
-                          module: Optional[str] = None):
+                          module: Optional[str] = None, tenant: Tenant = Depends(get_tenant)):
     """Ask the fact graph. The answer comes with the facts it rests on (entity, attribute, value, source, version);
     when any of those belongs to an object the caller may not read, the answer is withheld."""
     from api.services import aletheia_records as records
@@ -522,7 +523,7 @@ async def fact_graph_chat(request: Request, q: str = Query(..., min_length=1, ma
 
     if module:
         require_object(request, module)
-    res = await run_in_threadpool(engine.chat, q)
+    res = await run_in_threadpool(engine.chat, str(tenant.id), q)
     if not res.get("available"):
         return {"lineage": _FACT_LINEAGE, "available": False, "reason": res.get("reason")}
     proof = records.filter_proof(res.get("result") or {}, _allowed(request))
@@ -537,13 +538,13 @@ class TeachBody(BaseModel):
 
 @router.post("/api/v1/aletheia/fact-graph/teach", response_model=FactGraph,
              dependencies=[Depends(require_permission("manage_rules"))])
-async def fact_graph_teach(body: TeachBody):
+async def fact_graph_teach(body: TeachBody, tenant: Tenant = Depends(get_tenant)):
     """Teach the engine what a word means (term to attribute), or forget it. The engine refuses an attribute it does
     not know and lists the ones it does."""
     term, attribute = body.term.strip(), body.attribute.strip()
     if not term or not attribute:
         raise HTTPException(status_code=422, detail="term and attribute are required")
-    res = await run_in_threadpool(engine.teach, term, attribute, body.forget)
+    res = await run_in_threadpool(engine.teach, str(tenant.id), term, attribute, body.forget)
     if not res.get("available"):
         return {"lineage": _FACT_LINEAGE, "available": False, "reason": res.get("reason")}
     return {"lineage": _FACT_LINEAGE, "available": True, "result": res.get("result")}

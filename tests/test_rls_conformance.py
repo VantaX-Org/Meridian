@@ -187,3 +187,17 @@ def test_rls_collector_resolves_indirect_migrations() -> None:
     enabled = _rls_enabled_tables()
     for table in ("exceptions", "llm_decision_cache", "config_inventory", "z_object_registry"):
         assert table in enabled, f"RLS collector missed indirectly-enabled table {table!r}"
+
+
+# Tables Meridian keeps for Aletheia. survivorship_decisions has no model in db/schema.py, so the schema-driven check
+# above cannot see it; it is listed here. The engine's own fact graph lives in the sidecar, one engine tenant per
+# Meridian tenant (api/services/aletheia_engine._tenant, tests/test_aletheia_engine.py).
+ALETHEIA_TABLES = ("aletheia_actions", "survivorship_decisions")
+
+
+def test_aletheia_tables_have_rls_and_the_236_policy() -> None:
+    enabled = _rls_enabled_tables()
+    assert set(ALETHEIA_TABLES) <= enabled
+    src = (MIGRATIONS_DIR / "236_aletheia_tenant_isolation.py").read_text(encoding="utf-8")
+    assert "FORCE ROW LEVEL SECURITY" in src and "CREATE POLICY tenant_isolation" in src and "WITH CHECK" in src
+    assert all(f'"{t}"' in src for t in ALETHEIA_TABLES)

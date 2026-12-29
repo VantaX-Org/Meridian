@@ -26,6 +26,7 @@ def req(scope):
 
 
 MATERIAL_ONLY = frozenset({"material_master"})
+TENANT = SimpleNamespace(id=uuid.UUID("0a0a0a0a-0000-4000-8000-00000000000a"))
 
 PROOF = {
     "answer": "Material master MATNR=4711 has no material type; employee_central:PERNR=1001 shares the plant.",
@@ -68,7 +69,7 @@ def test_write_run_writes_manifest_and_object_prefixed_records(rec_dir, monkeypa
     out = records.write_run("t1", "v1", "material_master", [{"MARA.MTART": "FERT"}, {"MARA.MTART": None}],
                             ["MATNR=1", "MATNR=2"], run_at="2026-12-05T10:00:00")
     assert out["status"] == "sent" and out["records"] == 2
-    lines = [json.loads(x) for x in (rec_dir / "t1__material_master.jsonl").read_text().splitlines()]
+    lines = [json.loads(x) for x in (rec_dir / "t1" / "material_master.jsonl").read_text().splitlines()]
     assert lines[0]["kind"] == "manifest" and lines[0]["tenant_id"] == "t1" and lines[0]["version_id"] == "v1"
     assert lines[0]["module"] == "material_master" and lines[0]["records"] == 2
     assert [x["record_key"] for x in lines[1:]] == ["material_master:MATNR=1", "material_master:MATNR=2"]
@@ -124,29 +125,32 @@ def test_filter_items_drops_list_entries_naming_a_foreign_object():
 # ── the routes ───────────────────────────────────────────────────────────────
 
 def test_chat_route_withholds_for_a_scoped_caller_and_answers_an_admin(monkeypatch):
-    monkeypatch.setattr(engine, "chat", lambda q: {"available": True, "result": PROOF})
-    scoped = run(routes.fact_graph_chat(req(MATERIAL_ONLY), q="what about 4711", module=None))
+    monkeypatch.setattr(engine, "chat", lambda t, q: {"available": True, "result": PROOF})
+    scoped = run(routes.fact_graph_chat(req(MATERIAL_ONLY), q="what about 4711", module=None, tenant=TENANT))
     assert scoped["withheld"] == 1 and scoped["result"]["answer"] is None
     assert all("employee_central" not in f["entity"] for f in scoped["result"]["facts_retrieved"])
-    admin = run(routes.fact_graph_chat(req(None), q="what about 4711", module=None))
+    admin = run(routes.fact_graph_chat(req(None), q="what about 4711", module=None, tenant=TENANT))
     assert admin["withheld"] == 0 and admin["result"]["answer"] == PROOF["answer"]
 
 
 def test_chat_route_refuses_a_module_the_caller_is_not_assigned(monkeypatch):
-    monkeypatch.setattr(engine, "chat", lambda q: {"available": True, "result": PROOF})
+    monkeypatch.setattr(engine, "chat", lambda t, q: {"available": True, "result": PROOF})
     with pytest.raises(HTTPException) as e:
-        run(routes.fact_graph_chat(req(MATERIAL_ONLY), q="x", module="employee_central"))
+        run(routes.fact_graph_chat(req(MATERIAL_ONLY), q="x", module="employee_central", tenant=TENANT))
     assert e.value.status_code == 403
 
 
 def test_standing_route_filters_answers_and_counts_what_it_withheld(monkeypatch):
     answers = [{"query": "material_master:MATNR=1 type", "status": "withdrawn"},
                {"query": "hcm:PERNR=1 plant", "status": "stands"}]
-    monkeypatch.setattr(engine, "standing", lambda: {"available": True, "result": {"answers": answers, "withdrawn": 1}})
-    out = run(routes.fact_graph_standing(req(MATERIAL_ONLY)))
+    asked = []
+    monkeypatch.setattr(engine, "standing", lambda t: asked.append(t) or {"available": True,
+                                                                         "result": {"answers": answers, "withdrawn": 1}})
+    out = run(routes.fact_graph_standing(req(MATERIAL_ONLY), tenant=TENANT))
     assert out["withheld"] == 1 and out["result"]["answers"] == [answers[0]]
-    monkeypatch.setattr(engine, "standing", lambda: {"available": False, "reason": "not_configured"})
-    assert run(routes.fact_graph_standing(req(None)))["available"] is False
+    assert asked == [str(TENANT.id)]  # the engine is asked for the caller's tenant only
+    monkeypatch.setattr(engine, "standing", lambda t: {"available": False, "reason": "not_configured"})
+    assert run(routes.fact_graph_standing(req(None), tenant=TENANT))["available"] is False
 
 
 def test_records_route_lists_only_assigned_objects(rec_dir):
@@ -163,13 +167,13 @@ def test_teach_needs_manage_rules_and_a_term(monkeypatch):
                .get("action") for d in route.dependencies]
     assert actions == ["manage_rules"]
     with pytest.raises(HTTPException) as e:
-        run(routes.fact_graph_teach(routes.TeachBody(term=" ", attribute="x")))
+        run(routes.fact_graph_teach(routes.TeachBody(term=" ", attribute="x"), tenant=TENANT))
     assert e.value.status_code == 422
     seen = []
-    monkeypatch.setattr(engine, "teach", lambda t, at, f: seen.append((t, at, f)) or {"available": True,
-                                                                                       "result": {"ok": True}})
-    out = run(routes.fact_graph_teach(routes.TeachBody(term="mat type", attribute="MTART")))
-    assert out["result"] == {"ok": True} and seen == [("mat type", "MTART", False)]
+    monkeypatch.setattr(engine, "teach", lambda tid, t, at, f: seen.append((tid, t, at, f)) or {"available": True,
+                                                                                                 "result": {"ok": True}})
+    out = run(routes.fact_graph_teach(routes.TeachBody(term="mat type", attribute="MTART"), tenant=TENANT))
+    assert out["result"] == {"ok": True} and seen == [(str(TENANT.id), "mat type", "MTART", False)]
 
 
 # ── Ask Meridian's fact-graph fallback ───────────────────────────────────────
@@ -212,3 +216,74 @@ def test_fact_graph_answers_when_the_figures_do_not_with_its_facts_as_evidence(n
 def test_a_withheld_or_weak_fact_graph_answer_is_refused(no_model):
     assert _ask(_Graph(records.filter_proof(PROOF, MATERIAL_ONLY)))["intent"] == "refused"
     assert _ask(_Graph({**PROOF, "withheld": False, "confidence": 0.2}))["intent"] == "refused"
+
+
+# ── tenant isolation of the record files and the engine tenant they feed ─────
+
+def test_each_tenant_writes_and_reads_only_its_own_folder(rec_dir):
+    records.write_run("ta", "va", "material_master", [{"a": 1}], ["MATNR=1"])
+    records.write_run("tb", "vb", "material_master", [{"a": 2}], ["MATNR=2"])
+    assert (rec_dir / "ta" / "material_master.jsonl").exists() and (rec_dir / "tb" / "material_master.jsonl").exists()
+    assert [m["version_id"] for m in records.sent("ta")] == ["va"]
+    assert [m["version_id"] for m in records.sent("tb")] == ["vb"]
+    # a file of another tenant copied into A's folder is not listed as A's
+    (rec_dir / "ta" / "stray.jsonl").write_text((rec_dir / "tb" / "material_master.jsonl").read_text())
+    assert [m["version_id"] for m in records.sent("ta")] == ["va"]
+
+
+def test_a_tenant_id_cannot_climb_out_of_the_records_folder(rec_dir):
+    records.write_run("../ta", "v1", "material_master", [{"a": 1}], ["MATNR=1"])
+    assert not (rec_dir.parent / "ta").exists()
+    assert all(p.resolve().is_relative_to(rec_dir.resolve()) for p in rec_dir.rglob("*.jsonl"))
+
+
+@pytest.mark.parametrize("tid", ["", None, "  ", "//"])
+def test_records_refuse_a_call_without_a_tenant(rec_dir, tid):
+    with pytest.raises(engine.NoTenant):
+        records.write_run(tid, "v1", "material_master", [{"a": 1}], ["MATNR=1"])
+    with pytest.raises(engine.NoTenant):
+        records.sent(tid)
+    with pytest.raises(engine.NoTenant):
+        records.register_engine_tenant(tid)
+
+
+def test_the_flat_pre_0_0_858_file_is_removed_when_the_tenant_sends_again(rec_dir):
+    legacy = rec_dir / "ta__material_master.jsonl"
+    legacy.write_text("{}\n")
+    records.write_run("ta", "v1", "material_master", [{"a": 1}], ["MATNR=1"])
+    assert not legacy.exists() and (rec_dir / "ta" / "material_master.jsonl").exists()
+
+
+def test_each_tenant_registers_its_own_engine_tenant_on_its_own_folder(monkeypatch):
+    monkeypatch.delenv("ALETHEIA_TENANT", raising=False)
+    monkeypatch.delenv("ALETHEIA_RECORDS_ENGINE_DIR", raising=False)
+    posted = []
+    monkeypatch.setattr(engine, "_call", lambda path, body=None, **k: posted.append((path, body)) or {})
+    assert records.register_engine_tenant("ta") and records.register_engine_tenant("tb")
+    assert posted == [("/api/tenants", {"id": "meridian-ta", "name": "Meridian", "data_dir": "/data/records/ta"}),
+                      ("/api/tenants", {"id": "meridian-tb", "name": "Meridian", "data_dir": "/data/records/tb"})]
+
+
+def test_every_fact_graph_route_asks_the_engine_for_the_callers_tenant_only(monkeypatch):
+    seen = []
+
+    def fake(name):
+        return lambda tid, *a: seen.append((name, tid)) or {"available": True, "result": {}}
+
+    for name in ("standing", "foresight", "to_learn", "memory_search", "chat", "teach"):
+        monkeypatch.setattr(engine, name, fake(name))
+    tid = str(TENANT.id)
+    run(routes.fact_graph_standing(req(None), tenant=TENANT))
+    run(routes.fact_graph_foresight(req(None), days=7, tenant=TENANT))
+    run(routes.fact_graph_learn(req(None), tenant=TENANT))
+    run(routes.fact_graph_search(req(None), q="x", module=None, tenant=TENANT))
+    run(routes.fact_graph_chat(req(None), q="x", module=None, tenant=TENANT))
+    run(routes.fact_graph_teach(routes.TeachBody(term="a", attribute="b"), tenant=TENANT))
+    assert seen == [(n, tid) for n in ("standing", "foresight", "to_learn", "memory_search", "chat", "teach")]
+
+
+def test_ask_meridians_fact_graph_asks_for_the_sessions_tenant(monkeypatch):
+    seen = []
+    monkeypatch.setattr(engine, "chat", lambda tid, q: seen.append((tid, q)) or {"available": False})
+    src = a.DbSources(None, TENANT, None)
+    assert run(src.fact_graph("who")) is None and seen == [(str(TENANT.id), "who")]

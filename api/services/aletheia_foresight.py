@@ -184,14 +184,14 @@ def project(runs: list[dict], target: float) -> dict:
     }
 
 
-def foresight(runs: list[dict], target: float) -> dict:
+def foresight(tenant_id: str, runs: list[dict], target: float) -> dict:
     """Projection plus the engine layer. The engine layer degrades on its own: the projection never waits on it."""
-    learned = engine.learn_trend(runs)
+    learned = engine.learn_trend(tenant_id, runs)
     normal = None
     if learned.get("available"):
         normal = next(({k: r.get(k) for k in ("mean", "low", "high", "n", "latest", "outside")}
                        for r in learned.get("ranges") or [] if r.get("metric") == "composite"), None)
-    seen = engine.surprises(runs)
+    seen = engine.surprises(tenant_id, runs)
     eng: dict = {"available": bool(seen.get("available")), "reason": seen.get("reason"), "normal": normal,
                  "surprises": seen.get("surprises") or [], "methodology": seen.get("methodology") or []}
     eng["evidence"] = {

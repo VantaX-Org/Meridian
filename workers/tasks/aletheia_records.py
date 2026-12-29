@@ -1,7 +1,7 @@
 """Celery task: send one run's records to Meridian's own Aletheia engine sidecar (self-hosted, on premise).
 
 Every data object of the run is written, unless switched off in ALETHEIA_RECORD_SEND_OFF, as one JSON Lines file
-per tenant and object (api/services/aletheia_records.py). Nothing goes to an external or vendor model. Best effort:
+per object in the tenant's own folder, read only by the tenant's own engine tenant (api/services/aletheia_records.py). Nothing goes to an external or vendor model. Best effort:
 a failure here never touches the run.
 """
 from __future__ import annotations
@@ -37,6 +37,7 @@ def send_records(self, version_id: str, tenant_id: str, modules: list[str], parq
     from api.services import aletheia_records as records
     from workers.dataset import load_module_frame
 
+    records.tenant_folder(tenant_id)  # refuses a run without a tenant
     if not records.records_dir():
         return {"status": "skipped", "reason": "not_configured"}
     with get_sync_engine().connect() as conn:
@@ -56,6 +57,6 @@ def send_records(self, version_id: str, tenant_id: str, modules: list[str], parq
             logger.exception("could not send %s records of run %s to the engine", module, version_id)
             out.append({"module": module, "status": "failed"})
     if any(o.get("status") == "sent" for o in out):
-        registered = records.register_engine_tenant()
+        registered = records.register_engine_tenant(str(tenant_id))
         logger.info("records of run %s sent to the engine sidecar (tenant registered: %s)", version_id, registered)
     return {"status": "done", "modules": out}

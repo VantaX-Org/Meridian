@@ -24,12 +24,12 @@ OFF = {"available": False, "reason": "not_configured"}
 
 @pytest.fixture
 def engine_off(monkeypatch):
-    monkeypatch.setattr(engine, "surprises", lambda runs: OFF)
-    monkeypatch.setattr(engine, "learn_trend", lambda runs: OFF)
+    monkeypatch.setattr(engine, "surprises", lambda t, runs: OFF)
+    monkeypatch.setattr(engine, "learn_trend", lambda t, runs: OFF)
 
 
 def test_steady_without_engine(engine_off) -> None:
-    out = sn.sentinel(_runs([70, 70.5, 69.8, 70.2, 70.1, 70.3]), "material_master")
+    out = sn.sentinel("t1", _runs([70, 70.5, 69.8, 70.2, 70.1, 70.3]), "material_master")
     assert out["verdict"] == "steady" and out["basis"] == []
     assert out["novelty"]["available"] is False and out["novelty"]["reason"] == "not_configured"
     assert out["drift"]["reason"] == "not_configured" and out["deterministic"]["available"] is True
@@ -39,14 +39,14 @@ def test_steady_without_engine(engine_off) -> None:
 
 
 def test_unusual_from_the_deterministic_layer(engine_off) -> None:
-    out = sn.sentinel(_runs([70, 70.5, 69.8, 70.2, 70.1, 50]), "material_master")
+    out = sn.sentinel("t1", _runs([70, 70.5, 69.8, 70.2, 70.1, 50]), "material_master")
     assert out["verdict"] == "unusual"
     assert {b["metric"] for b in out["basis"]} >= {"composite"}
     assert out["deterministic"]["anomalies"][0]["version_id"] == "v5"
 
 
 def test_too_few_runs(engine_off) -> None:
-    out = sn.sentinel(_runs([70, 71]), "material_master")
+    out = sn.sentinel("t1", _runs([70, 71]), "material_master")
     assert out["verdict"] == "too_few_runs" and out["deterministic"]["reason"] == "too_few_runs"
 
 
@@ -59,14 +59,14 @@ def test_novel_outranks_drift_and_drift_outranks_unusual(monkeypatch) -> None:
     learned = {"available": True, "ranges": [
         {"metric": "composite", "mean": 70, "low": 69, "high": 71, "n": 6, "latest": 50, "outside": True},
         {"metric": "critical", "mean": 0, "low": 0, "high": 0, "n": 6, "latest": 0, "outside": False}]}
-    monkeypatch.setattr(engine, "surprises", lambda r: novel)
-    monkeypatch.setattr(engine, "learn_trend", lambda r: learned)
-    out = sn.sentinel(runs, "material_master")
+    monkeypatch.setattr(engine, "surprises", lambda t, r: novel)
+    monkeypatch.setattr(engine, "learn_trend", lambda t, r: learned)
+    out = sn.sentinel("t1", runs, "material_master")
     assert out["verdict"] == "novel"
     assert out["basis"] == [{"metric": "failing_rules", "expected": 10, "observed": 30, "z": 5.0}]
     assert out["drift"]["ranges"][0]["metric"] == "composite"  # breached ranges first
-    monkeypatch.setattr(engine, "surprises", lambda r: {**novel, "surprises": novel["surprises"][1:]})
-    out = sn.sentinel(runs, "material_master")
+    monkeypatch.setattr(engine, "surprises", lambda t, r: {**novel, "surprises": novel["surprises"][1:]})
+    out = sn.sentinel("t1", runs, "material_master")
     assert out["verdict"] == "drift" and out["basis"][0]["low"] == 69 and out["basis"][0]["observed"] == 50
 
 
@@ -124,8 +124,8 @@ def alert_env(monkeypatch):
 
 
 def _drift(monkeypatch) -> None:
-    monkeypatch.setattr(engine, "surprises", lambda runs: OFF)
-    monkeypatch.setattr(engine, "learn_trend", lambda runs: {"available": True, "ranges": [
+    monkeypatch.setattr(engine, "surprises", lambda t, runs: OFF)
+    monkeypatch.setattr(engine, "learn_trend", lambda t, runs: {"available": True, "ranges": [
         {"metric": "composite", "mean": 70, "low": 69, "high": 71, "n": 6, "latest": 50, "outside": True}]})
 
 
@@ -150,9 +150,9 @@ def test_sentinel_alert_on_drift_once_per_run(monkeypatch, alert_env) -> None:
 
 def test_sentinel_alert_on_novel_names_the_spiking_evidence(monkeypatch, alert_env) -> None:
     from api.services import monitor
-    monkeypatch.setattr(engine, "surprises", lambda runs: {"available": True, "surprises": [
+    monkeypatch.setattr(engine, "surprises", lambda t, runs: {"available": True, "surprises": [
         {"metric": "failing_rules", "version_id": "v5", "expected": 10, "observed": 30, "z": 5.0}]})
-    monkeypatch.setattr(engine, "learn_trend", lambda runs: OFF)
+    monkeypatch.setattr(engine, "learn_trend", lambda t, runs: OFF)
     assert monitor.notify_sentinel(_Session(), "t1", "v5", ["material_master"]) == ["material_master"]
     n = alert_env["notices"][0]
     assert "novel" in n["title"] and "Failing rules 30, expected 10, z 5.0" in n["body"]
