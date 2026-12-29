@@ -5,7 +5,8 @@ Read-only: every request is a GET. Exit 0 only when every check passes; any chec
 
 Usage:
     export MERIDIAN_TOKEN=...   # an API key or bearer token of a user with "view" permission
-    python scripts/verify_module_prod.py --module material_master --base-url http://10.106.221.25 \\
+    export MERIDIAN_BASE_URL=http://meridian.example.invalid   # the deployment under test; no default
+    python scripts/verify_module_prod.py --module material_master \\
         --expect-commit 3c1b2e6f6
 
 MERIDIAN_TOKEN is sent as ``Authorization: Bearer <token>``. Create it the normal way (Admin, API keys, or a
@@ -265,11 +266,15 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0],
                                  epilog="Token: set MERIDIAN_TOKEN (sent as a Bearer token, view permission).")
     ap.add_argument("--module", required=True, help="successfactors, customer_master, material_master, or a raw module")
-    ap.add_argument("--base-url", required=True, help="e.g. http://10.106.221.25")
+    ap.add_argument("--base-url", default=os.environ.get("MERIDIAN_BASE_URL"),
+                    help="deployment URL; defaults to $MERIDIAN_BASE_URL (no built-in default)")
     ap.add_argument("--expect-commit", default="origin/main", help="commit the deployment should be (default origin/main)")
     ap.add_argument("--allow-missing-family", action="append", default=[], choices=sorted(FAMILIES),
                     help="waive one family that legitimately has no rules for this module (repeatable)")
     a = ap.parse_args(argv)
+    if not a.base_url:
+        print("Set MERIDIAN_BASE_URL or pass --base-url; there is no default host.", file=sys.stderr)
+        return 2
     token = os.environ.get("MERIDIAN_TOKEN")
     if not token:
         print("MERIDIAN_TOKEN is not set; the API checks need a view-permission token.", file=sys.stderr)

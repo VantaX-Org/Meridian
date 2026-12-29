@@ -14,10 +14,10 @@ def manifest(monkeypatch):
 
 def test_production_placeholder_uses_licence_company(monkeypatch, manifest):
     monkeypatch.setattr("api.config.settings.env", "production")
-    manifest["company_name"] = "Komatsu Africa"
-    assert deps.display_tenant_name("Dev Tenant") == "Komatsu Africa"
-    assert deps.display_tenant_name("Tenant") == "Komatsu Africa"
-    assert deps.display_tenant_name(None) == "Komatsu Africa"
+    manifest["company_name"] = "Example Africa"
+    assert deps.display_tenant_name("Dev Tenant") == "Example Africa"
+    assert deps.display_tenant_name("Tenant") == "Example Africa"
+    assert deps.display_tenant_name(None) == "Example Africa"
 
 
 def test_production_placeholder_without_licence_is_empty(monkeypatch, manifest):
@@ -29,10 +29,10 @@ def test_real_name_kept_everywhere(monkeypatch, manifest):
     manifest["company_name"] = "Other"
     for env in ("production", "development"):
         monkeypatch.setattr("api.config.settings.env", env)
-        assert deps.display_tenant_name("Komatsu Mining") == "Komatsu Mining"
+        assert deps.display_tenant_name("Example Mining") == "Example Mining"
 
 
 def test_development_keeps_dev_label(monkeypatch, manifest):
     monkeypatch.setattr("api.config.settings.env", "development")
-    manifest["company_name"] = "Komatsu Africa"
+    manifest["company_name"] = "Example Africa"
     assert deps.display_tenant_name("Dev Tenant") == "Dev Tenant"

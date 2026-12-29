@@ -58,7 +58,7 @@
 - **MBEW and MARD stay out of the delta.** Goods movements change stock and moving price without writing change documents, so a delta always reads these two tables in full.
 - **Record keys.** `finding_records.record_key` is built by `checks/base.py:record_keys` as `FIELD=value|FIELD=value`, using plain field names.
 - **Fake SAP in tests.** `tests/sap/fake_rfc.py` (`FakeRFCConnector`, `_filter`) is an in-memory RFC_READ_TABLE. It asserts that every OPTIONS line is 72 characters or fewer.
-- **Running tests.** Run pytest from the worktree root, `/Users/reshigan/Code/GONXT/Technology/Platforms/Meridian/Meridian_2/.claude/worktrees/market-leader`. Frontend tests are `npm --prefix frontend test -- <path>` and `npm --prefix frontend run lint:tokens`.
+- **Running tests.** Run pytest from the worktree root, `<worktree>`. Frontend tests are `npm --prefix frontend test -- <path>` and `npm --prefix frontend run lint:tokens`.
 
 ## File map
 

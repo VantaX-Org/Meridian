@@ -1,6 +1,6 @@
 """A dropped RFC session must cost one page, not the table.
 
-On the KMZ run EORD and MARD failed with RFC_CLOSED after an hour of paging. The reader now
+On a production run EORD and MARD failed with RFC_CLOSED after an hour of paging. The reader now
 reopens the connection and reads the same page again, twice at most. ABAP errors such as
 OPTION_NOT_VALID are not network drops and must still fail at once.
 """

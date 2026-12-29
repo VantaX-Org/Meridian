@@ -16,7 +16,7 @@ The FastAPI router `/api/v1/process-discovery` serves runs, models, the DFG, var
 - Postgres 15 with RLS.
 - Next.js app router, TypeScript, React Query, `@/design` primitives, vitest.
 
-**Spec (binding):** `docs/superpowers/specs/2026-10-11-process-discovery-design.md`, called "spec" below. All paths are relative to the worktree root `/Users/reshigan/Code/GONXT/Technology/Platforms/Meridian/Meridian_2/.claude/worktrees/process-discovery`. Task numbers 19–30 match the spec's §9 waves.
+**Spec (binding):** `docs/superpowers/specs/2026-10-11-process-discovery-design.md`, called "spec" below. All paths are relative to the worktree root `<worktree>`. Task numbers 19–30 match the spec's §9 waves.
 
 ## Global Constraints
 
@@ -8234,7 +8234,7 @@ vi.mock("next/navigation", () => ({
 vi.mock("@/hooks/use-role", () => ({ useRole: () => ({ can: (a: string) => h.can(a) }) }));
 
 const L1S = ["PTP", "OTC", "R2R", "PP", "PM", "QM", "PS", "WH", "HTR", "MDG", "SFX", "ARB", "CNQ"];
-const SYS = { id: "sys-1", name: "KSA PRD", system_type: "S4HANA" } as unknown as SAPSystemExtended;
+const SYS = { id: "sys-1", name: "Example PRD", system_type: "S4HANA" } as unknown as SAPSystemExtended;
 const reference = (l1: string): CatalogueRow => ({ l1, name: `${l1} process`, coverage: "reference", reason: null, last_run: null, sources: [] });
 const lastRun = (over: Partial<NonNullable<CatalogueRow["last_run"]>>): NonNullable<CatalogueRow["last_run"]> => ({
   id: "run-1", status: "completed", job_id: null, finished_at: "2026-10-10T00:00:00Z", error: null,
@@ -8273,7 +8273,7 @@ describe("process catalogue", () => {
 
   it("shows 13 reference cards and a Run discovery action before any run", async () => {
     renderWithQuery(<ProcessCataloguePage />);
-    expect(await screen.findByText("0 of 13 processes discovered on KSA PRD; 13 reference only.")).toBeTruthy();
+    expect(await screen.findByText("0 of 13 processes discovered on Example PRD; 13 reference only.")).toBeTruthy();
     expect(screen.getAllByText("Reference, not discovered")).toHaveLength(13);
     expect(screen.getAllByText("Never run")).toHaveLength(13);
     const action = screen.getByRole("link", { name: /Run discovery/ });
@@ -9391,7 +9391,7 @@ vi.mock("next/navigation", () => ({
 }));
 vi.mock("@/hooks/use-role", () => ({ useRole: () => ({ can: (a: string) => h.can(a) }) }));
 
-const SYS = { id: "sys-1", name: "KSA PRD", system_type: "S4HANA" } as unknown as SAPSystemExtended;
+const SYS = { id: "sys-1", name: "Example PRD", system_type: "S4HANA" } as unknown as SAPSystemExtended;
 const stats = (case_count: number, share: number, median_seconds: number): DiscoveryStats => ({
   case_count, share, event_count: case_count, median_seconds, p90_seconds: median_seconds * 2, rework_rate: 0.1,
   automation_rate: 0.5, fitness: 0.9, observed: true, case_type: "po_item", edges: [], entry_count: case_count,

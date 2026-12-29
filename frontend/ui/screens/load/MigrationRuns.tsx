@@ -5,6 +5,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { t, useInterfaceLang } from "@/lib/v2/i18n";
+import { RoleNote, roleReason, useCan } from "@/lib/permissions";
 import { useFixture } from "@/lib/api/v2/fixture";
 import { getMigrationRuns, releaseFor, startMigration, type MigrationMode, type MigrationRun } from "@/lib/api/v2/migration";
 import { Button, Card, Chip, DataTable, EmptyState, Field, FieldChip, PageHeader, Select, Sheet, useAletheiaScope, useToast } from "@/ui/kit";
@@ -25,6 +26,7 @@ export function MigrationRuns() {
   const href = useHref();
   const qc = useQueryClient();
   const toast = useToast();
+  const may = useCan()("analyse");
   const [open, setOpen] = useState(false);
   const [f, setF] = useState({ mode: "source_to_destination" as MigrationMode, source: "", dest: "", modules: [] as string[] });
   const runs = q.data?.runs ?? [];
@@ -52,7 +54,7 @@ export function MigrationRuns() {
   const crumbs = useCrumbs();
   return (
     <>
-      <PageHeader crumbs={crumbs("load", t("Migration runs"))} back={back} title={t("Migration runs")} context={t("Each run measures how much of the source data can load into the target.")} actions={<Button variant="primary" onClick={() => setOpen(true)}>{t("Start a run")}</Button>} />
+      <PageHeader crumbs={crumbs("load", t("Migration runs"))} back={back} title={t("Migration runs")} context={t("Each run measures how much of the source data can load into the target.")} actions={<><RoleNote may={may} action="load" /><Button variant="primary" disabled={!may} title={may ? undefined : roleReason("load")} onClick={() => setOpen(true)}>{t("Start a run")}</Button></>} />
       <Card title={t("Runs")} sub={t("{n} runs", { n: runs.length })}>
         <Gate loading={q.isLoading} error={q.isError} retry={() => void q.refetch()} what={t("the runs")}>
           {runs.length ? (
@@ -84,7 +86,7 @@ export function MigrationRuns() {
         <Field label={t("Objects")}>
           <span className="mx-links">{mods.map((m) => <Chip key={m} selected={f.modules.includes(m)} onClick={() => setF({ ...f, modules: f.modules.includes(m) ? f.modules.filter((x) => x !== m) : [...f.modules, m] })}>{`${m} ${humanize(m)}`}</Chip>)}</span>
         </Field>
-        <Button variant="primary" disabled={!ok || start.isPending} title={!ok ? t("Fill in the required fields first.") : start.isPending ? t("Working…") : undefined} onClick={() => start.mutate()}>{t("Start analysis")}</Button>
+        <Button variant="primary" disabled={!may || !ok || start.isPending} title={!may ? roleReason("load") : !ok ? t("Fill in the required fields first.") : start.isPending ? t("Working…") : undefined} onClick={() => start.mutate()}>{t("Start analysis")}</Button>
       </Sheet>
     </>
   );

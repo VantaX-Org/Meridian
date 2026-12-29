@@ -27,7 +27,7 @@ Routes that changed since the older journeys were written:
   request in its panel (`/requests?open=request:{id}`).
 - [Find, fix, approve, send](find-fix-approve-send.md) uses the fixture batch `B-241`. Real batch ids differ; open the
   batch from its row on `/work`.
-- [Monthly governance](monthly-governance.md) uses `/admin/digests`. The section opens with `manage_settings` or
+- [Monthly governance](monthly-governance.md) uses `/people/digests`. The section opens with `manage_settings` or
   `manage_digests`, so a programme lead can open it.
 
 `frontend/e2e/v2-journeys.spec.ts` walks every journey in steps.json in fixture mode. At each step the page must draw,

@@ -3,7 +3,7 @@ listed as uncovered instead of silently passing."""
 from checks.types.format_check import ID_TYPES, VALIDATORS, validator_coverage
 
 
-def test_komatsu_countries_each_appear_covered_or_listed():
+def test_pilot_countries_each_appear_covered_or_listed():
     rows = validator_coverage(["ZAF", "BWA", "NAM", "MOZ", "", None])
     for iso2 in ("ZA", "BW", "NA", "MZ"):
         mine = [r for r in rows if r["iso2"] == iso2]

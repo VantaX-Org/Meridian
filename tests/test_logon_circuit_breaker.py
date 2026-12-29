@@ -20,7 +20,7 @@ from sap.rfc import (_LOGON_BLOCKED, _logon_key, _note_logon_failure, clear_logo
 
 
 class _Params:
-    host, sysnr, client, user = "10.106.205.90", "28", "220", "RESHIGANG"
+    host, sysnr, client, user = "192.0.2.20", "00", "100", "EXAMPLE_USER"
 
 
 @pytest.fixture(autouse=True)

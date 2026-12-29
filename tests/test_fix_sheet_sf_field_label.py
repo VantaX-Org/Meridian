@@ -1,4 +1,4 @@
-"""SF fields in the fix sheet carry the profile field's name, not TABLE.FIELD (mmbatho 2026-12-03, phone extension)."""
+"""SF fields in the fix sheet carry the profile field's name, not TABLE.FIELD (phone extension)."""
 from api.services.fix_sheet import field_label, sf_location
 
 

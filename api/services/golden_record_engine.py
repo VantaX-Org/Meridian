@@ -14,6 +14,7 @@ Writes to master_records table.
 import logging
 import os
 import uuid
+from api.services.log_safe import key_ref
 from datetime import datetime, timezone
 from typing import Optional
 
@@ -510,12 +511,12 @@ async def process_sync_batch(
         await db.commit()
         logger.info(
             f"Golden record {record_id} {'created' if is_new else 'updated'} "
-            f"for {domain}/{sap_object_key} — confidence={overall_confidence:.2f}, status={status}"
+            f"for {domain}/{key_ref(sap_object_key)} — confidence={overall_confidence:.2f}, status={status}"
         )
         return record_id
 
     except Exception as e:
-        logger.error(f"Golden record engine failed for {domain}/{sap_object_key}: {e}")
+        logger.error(f"Golden record engine failed for {domain}/{key_ref(sap_object_key)}: {type(e).__name__}")
         await db.rollback()
         return None
 

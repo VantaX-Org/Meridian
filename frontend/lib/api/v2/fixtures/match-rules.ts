@@ -7,7 +7,7 @@ import type { MatchRule, MatchRuleInput, MatchSimulation, ProposedRule } from ".
 
 export const NONE_MATCH = Symbol("not a match rules path");
 
-const TENANT = "komatsu";
+const TENANT = "example";
 const refuse = (status: number, detail: string): never => {
   throw Object.assign(new Error(detail), { status, response: { status, data: { detail } } });
 };

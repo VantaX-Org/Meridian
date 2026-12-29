@@ -9,7 +9,7 @@ The request, verbatim: "the frontend needs a massive enterprise scale global pla
 
 The line stays. The score ruler with its 70 and 85 gates, the Aletheia dock, the five places (Home, Objects, Clean, Load, Monitor) and light mode by default are unchanged. What changes is the frame around them. Today the product reads as a well-made single-team tool: one centred 80rem column, large rounded cards, pill navigation, 36px controls, a single-initial avatar. A global platform reads differently, and the difference is seven things:
 
-1. **Context is always on screen.** Which tenant, which system, which environment (PROD or QA), which time zone, which run. A user at Komatsu who has production ECC and a sandbox S/4HANA open in two tabs must never have to guess.
+1. **Context is always on screen.** Which tenant, which system, which environment (PROD or QA), which time zone, which run. A user at Example Co who has production ECC and a sandbox S/4HANA open in two tabs must never have to guess.
 2. **Density.** 13px body, 32px controls and rows, 8px card radius, hairlines in place of shadows. More rows and more numbers per screen, with the same legibility.
 3. **Full width.** Content fills the window up to 1680px. Tables and charts use the space; prose stays capped at 72ch.
 4. **One page skeleton.** Breadcrumbs, title with status, meta row, process stepper, actions, KPI strip, then content. Every route uses it.
@@ -126,7 +126,7 @@ Two fixed tiers, 88px total, then the page. `AppShell` keeps its current props a
 
 ```
 +----------------------------------------------------------------------------------------------+
-| [M] Meridian | Komatsu / ECC production, client 100 v | PROD |   [ Search or jump to   Ctrl K ] |
+| [M] Meridian | Example Co / ECC production, client 100 v | PROD |   [ Search or jump to   Ctrl K ] |
 |                                    Healthy   [bell 3]   EN  SAST UTC+02:00   [Ask Aletheia] [TM] |
 +----------------------------------------------------------------------------------------------+
 | Home  Objects  Clean  Load  Monitor  |  More v              Objects / Material master / Records |
@@ -138,7 +138,7 @@ Two fixed tiers, 88px total, then the page. `AppShell` keeps its current props a
 Left to right:
 
 - **Brand.** Glyph and "Meridian", link to Home.
-- **Context switcher** (NEW `kit/ContextSwitcher.tsx`). A button showing tenant, then system with its client or data centre: "Komatsu / ECC production, client 100". It opens a popover with two lists: tenants the user belongs to (hidden when there is one) and connected systems from the existing `/s` data, each with its type label from `systemTypeLabel`, its environment badge and its last-run time. A search field appears above eight entries. Choosing a system scopes Objects, Clean, Load and Monitor to it and is kept in the URL (`/o/[system]/...` already carries it; elsewhere a `?system=` parameter). "All systems" is the first entry and the default on Home.
+- **Context switcher** (NEW `kit/ContextSwitcher.tsx`). A button showing tenant, then system with its client or data centre: "Example Co / ECC production, client 100". It opens a popover with two lists: tenants the user belongs to (hidden when there is one) and connected systems from the existing `/s` data, each with its type label from `systemTypeLabel`, its environment badge and its last-run time. A search field appears above eight entries. Choosing a system scopes Objects, Clean, Load and Monitor to it and is kept in the URL (`/o/[system]/...` already carries it; elsewhere a `?system=` parameter). "All systems" is the first entry and the default on Home.
 - **Environment badge** (NEW `kit/EnvBadge.tsx`). A solid-bordered chip beside the switcher: `PROD`, `QA`, `DEV`. The three codes are the same in every language; the tooltip carries the translated long form ("Production system. Changes here reach live data."). PROD uses the `--mx-env-prod` pair, QA and sandbox the `--mx-env-qa` pair, fixture and demo the `--mx-env-dev` pair. When the scoped system is PROD the global bar also gets a 2px `--mx-stop` top edge, so the state is visible in peripheral vision. The environment comes from the system record. If the backend does not carry it, see gap G1; never infer PROD from a system name.
 - **Search** (existing `mx-jump`). Centred, 22rem wide, opens the existing `CommandPalette`. The palette gains group headers (Go to, Objects, Rules, Records, Runs, Actions, Ask Aletheia), a recent list when empty, and a footer line with the key hints. The hint reads "Cmd K" on macOS and "Ctrl K" elsewhere.
 - **Health word** (existing `HealthWord`). Status dot plus word.

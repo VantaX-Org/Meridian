@@ -6,6 +6,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { deleteSavedView, exportFindings, getFindings, getFindingsAggregate, getRunCauseClusters, getSavedViews, postSavedView, searchWork, type FindingRow } from "@/lib/api/v2/findings";
 import { getGroups, postAcceptAll, postSetValue, postUndo, type WorkGroup } from "@/lib/api/v2/work";
 import { t } from "@/lib/v2/i18n";
+import { RoleNote, roleReason, useCan } from "@/lib/permissions";
 import { whole } from "@/lib/v2/format";
 import { labelText } from "@/lib/v2/labels";
 import { useCrumbs } from "@/ui/screens/flow";
@@ -28,6 +29,9 @@ export function FindingsBoard() {
   const qc = useQueryClient();
   const toast = useToast();
   const chat = useAletheia();
+  const can = useCan();
+  const mayPropose = can("propose");
+  const mayApprove = can("approve");
   const [module, setModule] = useState("");
   const [severity, setSeverity] = useState("");
   const [q, setQ] = useState("");
@@ -119,7 +123,7 @@ export function FindingsBoard() {
       <PageHeader variant="stage" crumbs={crumbs("work", t("Findings"))} title={headline} lead={t("Every failing rule, worst first. Accept the fixes Meridian can prove, or open a rule to set one value.")}
         visual={<StageScore value={groups.data ? sureN : null} label={t("Records with a provable fix")} naLabel={t("n/a")} fieldLabel={t("Rules by fix confidence")}
           field={gl.slice(0, 40).map((g) => ({ id: g.check_id, label: `${g.check_id}: ${g.message ?? ""}`.trim(), tone: g.proposed === 0 ? "stop" : (g.suggestion_share ?? 0) >= 0.95 ? "go" : "watch" }))} />}
-        actions={<Button variant="primary" size="xl" disabled={!top || act.isPending} title={top ? t("Accept the suggested value on rule {rule}", { rule: top.check_id }) : t("No rule reaches 95%")} onClick={() => top && setAsk({ kind: "accept", rules: [top] })}>{top ? t("Accept suggestion for {n}", { n: whole(top.proposed) }) : t("No suggestion to accept")}</Button>} />
+        actions={<><RoleNote may={mayPropose} action="propose" /><Button variant="primary" size="xl" disabled={!mayPropose || !top || act.isPending} title={!mayPropose ? roleReason("propose") : top ? t("Accept the suggested value on rule {rule}", { rule: top.check_id }) : t("No rule reaches 95%")} onClick={() => top && setAsk({ kind: "accept", rules: [top] })}>{top ? t("Accept suggestion for {n}", { n: whole(top.proposed) }) : t("No suggestion to accept")}</Button></>} />
       <AletheiaInline variant="strip" title={t("Aletheia readout")} scope={t("Scoped to findings")} question={null} empty={t("There is nothing to explain yet. Run a score first.")} evidenceLabel={t("Evidence")}
         answer={groups.data ? [t("{r} rules have a suggested value on 95% or more of their records.", { r: sureRules.length }), t("{r} rules have no proposed fix.", { r: gl.filter((g) => g.proposed === 0).length })] : []}
         evidence={sureRules.slice(0, 3).map((g) => ({ id: g.check_id, label: g.check_id }))}
@@ -139,7 +143,7 @@ export function FindingsBoard() {
                     </li>
                   ))}
                 </ul>
-                <Button variant="secondary" disabled={sureN === 0 || act.isPending} title={sureN === 0 ? t("No rule reaches 95%") : t("Accept the suggested value on every rule where 95% or more of the records agree")} onClick={() => setAsk({ kind: "bulk", rules: sureRules })}>{t("Accept {n} at 95% or higher", { n: whole(sureN) })}</Button>
+                <Button variant="secondary" disabled={!mayPropose || sureN === 0 || act.isPending} title={!mayPropose ? roleReason("propose") : sureN === 0 ? t("No rule reaches 95%") : t("Accept the suggested value on every rule where 95% or more of the records agree")} onClick={() => setAsk({ kind: "bulk", rules: sureRules })}>{t("Accept {n} at 95% or higher", { n: whole(sureN) })}</Button>
               </>
             )}
           </Card>
@@ -159,7 +163,7 @@ export function FindingsBoard() {
                       <span className="mx-pkg-s" data-status={x.status}>{({ draft: t("Draft"), approved: t("Approved"), awaiting_load: t("Awaiting load"), exported: t("Exported") } as Record<string, string>)[x.status] ?? x.status}</span>
                       <span className="mx-pkg-c">{t("{n} fixes, {a} sure", { n: whole(x.items), a: whole(x.auto_approvable) })}</span>
                       <PackageActions id={x.id} name={x.name} status={x.status} />
-                      <Button variant="secondary" disabled={x.status !== "draft" || x.auto_approvable === 0 || sure.isPending} title={x.status !== "draft" ? t("Only a draft batch can be accepted") : t("Accept the proposals Meridian is sure of in this batch")} onClick={() => sure.mutate(x.id)}>{t("Accept sure fixes")}</Button>
+                      <Button variant="secondary" disabled={!mayApprove || x.status !== "draft" || x.auto_approvable === 0 || sure.isPending} title={!mayApprove ? roleReason("approve") : x.status !== "draft" ? t("Only a draft batch can be accepted") : t("Accept the proposals Meridian is sure of in this batch")} onClick={() => sure.mutate(x.id)}>{t("Accept sure fixes")}</Button>
                     </li>
                   ))}
                 </ul>
@@ -220,7 +224,7 @@ export function FindingsBoard() {
                   { key: "conf", label: t("Confidence"), align: "end", sort: (r) => r.group?.suggestion_share ?? -1, render: pct },
                   { key: "go", label: t("Act"), render: (r) => r.group ? (
                     <span className="mx-chips">
-                      <Button variant="secondary" disabled={r.group.proposed === 0 || act.isPending} title={r.group.proposed === 0 ? t("Meridian has no suggested value for these records") : t("Accept Meridian's suggested value for every record of this rule")} onClick={() => setAsk({ kind: "accept", rules: [r.group as WorkGroup] })}>{t("Accept all")}</Button>
+                      <Button variant="secondary" disabled={!mayPropose || r.group.proposed === 0 || act.isPending} title={!mayPropose ? roleReason("propose") : r.group.proposed === 0 ? t("Meridian has no suggested value for these records") : t("Accept Meridian's suggested value for every record of this rule")} onClick={() => setAsk({ kind: "accept", rules: [r.group as WorkGroup] })}>{t("Accept all")}</Button>
                       <Button variant="ghost" title={t("Open this rule to type one value for its records")} onClick={() => setOpen(r.id)}>{t("Set a value")}</Button>
                     </span>
                   ) : null },
@@ -235,13 +239,13 @@ export function FindingsBoard() {
               <div className="mx-col">
                 <p>{t("{n} records fail this rule and {p} have a proposed fix.", { n: sel.group.records, p: sel.group.proposed })}</p>
                 <div className="mx-chips">
-                  <Button variant="secondary" disabled={sel.group.proposed === 0 || act.isPending} title={sel.group.proposed === 0 ? t("Meridian has no suggested value for these records") : t("Accept Meridian's suggested value for every record of this rule")} onClick={() => setAsk({ kind: "accept", rules: [sel.group as WorkGroup] })}>{t("Accept all {n}", { n: sel.group.proposed })}</Button>
+                  <Button variant="secondary" disabled={!mayPropose || sel.group.proposed === 0 || act.isPending} title={!mayPropose ? roleReason("propose") : sel.group.proposed === 0 ? t("Meridian has no suggested value for these records") : t("Accept Meridian's suggested value for every record of this rule")} onClick={() => setAsk({ kind: "accept", rules: [sel.group as WorkGroup] })}>{t("Accept all {n}", { n: sel.group.proposed })}</Button>
                   {(() => {
                     const g = sel.group;
                     const sug = g.suggested_value ?? "";
                     const v = vals[g.check_id] ?? sug;
                     const same = !!sug && v === sug;
-                    const why = act.isPending ? t("A change is being saved") : !v.trim() ? t("Type a value to save it.") : undefined;
+                    const why = !mayPropose ? roleReason("propose") : act.isPending ? t("A change is being saved") : !v.trim() ? t("Type a value to save it.") : undefined;
                     return (
                       <>
                         <Field label={t("Set one value for the blanks")} hint={groupHint(g)}>

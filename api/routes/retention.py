@@ -25,6 +25,7 @@ engine in a worker thread (api/services/purge.py), the same way report PDFs do.
 from __future__ import annotations
 
 import asyncio
+from api.services.log_safe import mask_email
 import json
 import logging
 import secrets
@@ -461,7 +462,7 @@ async def purge_tenant(
         token = secrets.token_urlsafe(24)
         executes_after = _now() + PURGE_TOKEN_DELAY
         r.setex(_token_key(tid, token), PURGE_TOKEN_TTL_S, executes_after.isoformat())
-        logger.warning("tenant purge requested for %s by %s, executes after %s", tid, actor.email, executes_after)
+        logger.warning("tenant purge requested for %s by %s, executes after %s", tid, mask_email(actor.email), executes_after)
         return {"token": token, "executes_after": executes_after}
 
     stored = r.get(_token_key(tid, body.token))
@@ -478,7 +479,7 @@ async def purge_tenant(
         outcome = await asyncio.to_thread(_purge_tenant, tid, actor)
     except LegalHoldError as e:
         raise HTTPException(status_code=409, detail={"blocked_reason": str(e)})
-    logger.warning("tenant purge executed for %s by %s: %s", tid, actor.email, outcome["rows_by_table"])
+    logger.warning("tenant purge executed for %s by %s: %s", tid, mask_email(actor.email), outcome["rows_by_table"])
     pdf = await asyncio.to_thread(_certificate_pdf, tenant.name, tid, outcome, actor)
     return Response(content=pdf, media_type="application/pdf", headers={
         "Content-Disposition": f'attachment; filename="deletion-certificate-{tid[:8]}.pdf"',

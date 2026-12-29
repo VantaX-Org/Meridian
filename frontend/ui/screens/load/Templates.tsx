@@ -4,6 +4,7 @@ import { formatInt } from "@/lib/format";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { t, useInterfaceLang } from "@/lib/v2/i18n";
+import { RoleNote, roleReason, useCan } from "@/lib/permissions";
 import { useFixture } from "@/lib/api/v2/fixture";
 import {
   checkTemplate, downloadBlankTemplate, downloadTemplateFile, exportTemplate, getTemplateFields, saveTemplateMapping, uploadTemplate,
@@ -24,6 +25,9 @@ export function Templates() {
   const fx = useFixture();
   const qc = useQueryClient();
   const toast = useToast();
+  const can = useCan();
+  const mayEdit = can("analyse");
+  const mayCheck = can("export");
   const plan = useLoadPlan();
   const mods = (plan.data?.objects ?? []).map((o) => o.module);
   const [pick, setPick] = useState("");
@@ -57,7 +61,8 @@ export function Templates() {
         title={t("Target templates")}
         context={t("Kept workbooks that the load reads and fills")}
         actions={<>
-          <Button variant="primary" onClick={() => setImporting(true)}>{t("Upload a template")}</Button>
+          <RoleNote may={mayEdit} action="load" />
+          <Button variant="primary" disabled={!mayEdit} title={mayEdit ? undefined : roleReason("load")} onClick={() => setImporting(true)}>{t("Upload a template")}</Button>
           <ImportDialog open={importing} onClose={() => setImporting(false)} label={t("Upload a template")} closeLabel={t("Close")}
             accept=".xlsx,.xlsm,.csv" fileLabel={t("Choose a template file")} hint={t("Drop the target workbook.")} target={t("PROD")}
             apply={async (f) => { await uploadTemplate(mod, f, f.name.replace(/\.[^.]+$/, "")); invalidateLoad(qc); return t("Template kept"); }} />
@@ -92,8 +97,8 @@ export function Templates() {
         <Card title={cur.name} sub={cur.filename}>
           <div className="mx-links">
             <LoadMode load={load} />
-            <Button variant="secondary" onClick={() => check.mutate(cur)} disabled={check.isPending || !!load.why}
-              title={check.isPending ? t("The check is running.") : load.why || t("Fill the template from the latest run and show what is held. Nothing is stored.")}>{t("Check this template")}</Button>
+            <Button variant="secondary" onClick={() => check.mutate(cur)} disabled={!mayCheck || check.isPending || !!load.why}
+              title={!mayCheck ? roleReason("export") : check.isPending ? t("The check is running.") : load.why || t("Fill the template from the latest run and show what is held. Nothing is stored.")}>{t("Check this template")}</Button>
             <ExportMenu label={t("Download")}
               summary={load.why || (load.mode === "incremental" ? t("The filled files hold only the rows changed since {date}.", { date: load.since }) : t("The filled files hold every record and its full history."))}
               formats={[{ id: "kept", label: t("The kept file"), hint: t("As it was uploaded") }, { id: "filled", label: t("Filled template"), hint: t("With the current fields") }, { id: "csv", label: t("Filled as CSV files"), hint: t("One file per sheet, in a zip") }]}
@@ -119,7 +124,7 @@ export function Templates() {
               ]}
             />
           ) : <EmptyState heading={t("Every column has a target field")} body={t("Nothing to map. Download the template to load.")} />}
-          {Object.keys(draft).length ? <div className="mx-actions"><Button variant="primary" onClick={() => save.mutate(cur)} disabled={save.isPending} title={save.isPending ? t("Working…") : undefined}>{t("Save the mapping")}</Button></div> : null}
+          {Object.keys(draft).length ? <div className="mx-actions"><Button variant="primary" onClick={() => save.mutate(cur)} disabled={!mayEdit || save.isPending} title={!mayEdit ? roleReason("load") : save.isPending ? t("Working…") : undefined}>{t("Save the mapping")}</Button></div> : null}
         </Card>
       ) : null}
       {report ? (

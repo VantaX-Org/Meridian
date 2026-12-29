@@ -61,12 +61,12 @@ def test_customer_sales_area_names_its_company_code():
     knvv = frame("KNVV", KUNNR=["C1"] * 3, VKORG=["1000", "2000", "3000"], VTWEG=["10"] * 3, SPART=["00"] * 3,
                  KTGRD=["01", "01", "02"], LOEVM=[""] * 3)
     tvko = frame("TVKO", VKORG=["1000", "2000", "3000"], BUKRS=["ZA01", "ZA01", "NA01"], WAERS=["ZAR"] * 3)
-    t001 = frame("T001", BUKRS=["ZA01", "NA01"], BUTXT=["Komatsu South Africa", "Komatsu Namibia"])
+    t001 = frame("T001", BUKRS=["ZA01", "NA01"], BUTXT=["Example South Africa", "Example Namibia"])
     tf = TableFrames({"KNVV": knvv, "TVKO": tvko, "T001": t001}, DDIC)
     out = extensions.build(tf, "sd_customer_master", record="C1")
     ktgrd = next(s for s in out["summary"] if s["field"] == "KNVV.KTGRD")
     assert ktgrd["extensions_flagged"] == 1
     [m] = out["record"]["matrices"]
     unit = next(u for u in m["org_units"] if u["id"].startswith("3000"))
-    assert unit["parts"][0]["text"] == "Komatsu Namibia"
+    assert unit["parts"][0]["text"] == "Example Namibia"
     assert unit["parts"][0]["text_source"] == "TVKO.BUKRS > T001.BUTXT"

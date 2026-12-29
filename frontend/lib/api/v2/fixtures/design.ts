@@ -7,7 +7,7 @@ const std = (type: string, length: number, domain: string) => ({ type, length, d
 const TABLES = [
   { table: "MARA", description: "General material data", category: "TRANSP", delivery_class: "A", customer_table: false, field_count: 241, customer_fields: 3 },
   { table: "LFA1", description: "Vendor master (general section)", category: "TRANSP", delivery_class: "A", customer_table: false, field_count: 168, customer_fields: 1 },
-  { table: "ZMM_PART_ATTR", description: "Komatsu part attributes", category: "TRANSP", delivery_class: "A", customer_table: true, field_count: 14, customer_fields: 14 },
+  { table: "ZMM_PART_ATTR", description: "Example part attributes", category: "TRANSP", delivery_class: "A", customer_table: true, field_count: 14, customer_fields: 14 },
 ];
 
 const DETAIL: Record<string, unknown> = {

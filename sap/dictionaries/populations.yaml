@@ -407,7 +407,7 @@ tables:
   BNKA:
     - {id: deleted, field: BNKA.LOEVM, label: *deleted_label}
   # employees on a global assignment are paid by their home employment, and contingent workers by their
-  # agency, so neither needs a compensation record on this employment (mmbatho 2026-12-03, COMP251)
+  # agency, so neither needs a compensation record on this employment (COMP251)
   EMPEMPLOYMENT:
     - {id: global_assignment, field: EMPEMPLOYMENT.ASSIGNMENT_CLASS, values: [GA], only_rules: [COMP251],
        label: "on a global assignment (paid by the home employment)"}

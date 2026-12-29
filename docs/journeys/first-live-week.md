@@ -30,7 +30,7 @@ the screens, the controls and the hand-offs.
 | 1.3 | A | `/` | **Open Administration** (the next-step button) | `/admin` |
 | 1.4 | A | `/admin/licence` | **Licence** in the index, then **Check with Meridian HQ now** | Reads **Valid** with tier, seats, expiry and modules |
 | 1.5 | A | `/admin/users` | **Invite a user** (`?open=user:new`): email, name, first role **SAP Basis**; **Send the invitation**. Repeat for the SAP team (auditor or analyst) | "Invitation sent to ... They get a link that works for seven days." |
-| 1.6 | A | `/admin/sso` (optional) | Connect the identity provider, **Test sign-in** | Password sign-in stays as the way in |
+| 1.6 | A | `/admin/signin` (optional) | Connect the identity provider, **Test sign-in** | Password sign-in stays as the way in |
 
 **Hand-off A to B and S**: the invitation email (seven-day link to `/accept-invite`). Invite them on day 1 even
 though the checklist lists users in section 10: Basis connects the system on day 1 and needs an account to do it
@@ -105,7 +105,7 @@ keys or values.
 |---|---|---|---|---|
 | 6.1 | A | `/admin/users` | **Invite a user** for each steward, owner and the auditor, scoped to systems or objects where needed; or SCIM under **Provisioning (SCIM)** | The seat meter stays within the licence |
 | 6.2 | Each person | `/accept-invite`, then `/` | Set a password | Their own start screen |
-| 6.3 | A | `/admin/stewardship` | Owner per object, stewards per slice; **Check what applying does**, **Apply** | Every object has an owner, so approvals have someone to go to |
+| 6.3 | A | `/people/stewardship` | Owner per object, stewards per slice; **Check what applying does**, **Apply** | Every object has an owner, so approvals have someone to go to |
 | 6.4 | B | `/s/{id}?tab=extractions` | The **Schedules** card; add a schedule per object with its **Pull**: weekdays **Changes since last pull**, weekly **Full pull** | The Basis home lists them under **Schedules** |
 | 6.5 | A | Host shell (leaves Meridian) | `scripts/backup.sh`, a restore drill, `scripts/update.sh --version <release>` | Backups scheduled; a pinned release |
 | 6.6 | A | `/admin/system` | **Download diagnostics bundle** | Sent to the vendor with the ticked checklist; no SAP data |

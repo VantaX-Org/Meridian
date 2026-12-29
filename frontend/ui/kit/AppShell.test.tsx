@@ -6,7 +6,7 @@ describe("AppShell", () => {
   it("shows sections with the active one marked, and a user menu", () => {
     const out = vi.fn();
     render(
-      <AppShell brand="Meridian" navLabel="Sections" skipLabel="Skip to content" skipNavLabel="Skip links" userMenuLabel="Account" user={{ name: "Resh", email: "r@x.co" }}
+      <AppShell brand="Meridian" navLabel="Sections" skipLabel="Skip to content" skipNavLabel="Skip links" userMenuLabel="Account" user={{ name: "Alex Example", email: "r@x.co" }}
         sections={[{ id: "h", label: "Home", href: "/", active: true }, { id: "w", label: "Work", href: "/work" }]}
         menu={[{ id: "out", label: "Sign out", onClick: out }]}>
         <p>Body</p>
@@ -24,7 +24,7 @@ describe("AppShell", () => {
   it("renders the launcher and the aside slot", () => {
     const open = vi.fn();
     render(
-      <AppShell brand="Meridian" navLabel="Sections" skipLabel="Skip to content" skipNavLabel="Skip links" userMenuLabel="Account" user={{ name: "Resh", email: "r@x.co" }} sections={[]} menu={[]}
+      <AppShell brand="Meridian" navLabel="Sections" skipLabel="Skip to content" skipNavLabel="Skip links" userMenuLabel="Account" user={{ name: "Alex Example", email: "r@x.co" }} sections={[]} menu={[]}
         launcher={{ label: "Ask Aletheia", onOpen: open }} aside={<p>Panel slot</p>}>
         <p>Body</p>
       </AppShell>,
@@ -35,7 +35,7 @@ describe("AppShell", () => {
   });
   it("renders the banner under the top bar and the actions in its account menu", () => {
     render(
-      <AppShell brand="Meridian" navLabel="Sections" skipLabel="Skip to content" skipNavLabel="Skip links" userMenuLabel="Account" user={{ name: "Resh" }} sections={[]} menu={[]}
+      <AppShell brand="Meridian" navLabel="Sections" skipLabel="Skip to content" skipNavLabel="Skip links" userMenuLabel="Account" user={{ name: "Alex Example" }} sections={[]} menu={[]}
         banner={<div role="status">Offline band</div>} actions={<a href="/status">Healthy</a>}>
         <p>Body</p>
       </AppShell>,

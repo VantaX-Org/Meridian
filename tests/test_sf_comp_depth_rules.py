@@ -416,7 +416,7 @@ def test_auto_fix_proposal_passes_the_rule(rid, dirty, fixed):
 
 
 def test_history_pay_record_is_not_judged():
-    # mmbatho 2026-12-03: a blank pay group / salary on a replaced record was flagged; only the record in force counts
+    # 2026-12-03: a blank pay group / salary on a replaced record was flagged; only the record in force counts
     # u's 2020 record (history) and 2024 record (current) are both bad; v is clean so the fields count as maintained
     pg = {"COMPINFO": ci(USERID=["u", "u", "v"], SALARY=[1000.0, 1000.0, 1000.0], PAY_GROUP=[None, None, "PG1"],
                          IS_CURRENT=["false", "true", "true"])}
@@ -435,7 +435,7 @@ def test_comp016_flags_a_real_duplicate_component_once():
 
 
 def test_comp251_skips_global_assignees_and_contingent_workers():
-    # mmbatho 2026-12-03: expats on a global assignment are paid by the home employment
+    # 2026-12-03: expats on a global assignment are paid by the home employment
     tables = {"EMPEMPLOYMENT": emp(STATUS=["A", "A", "A", "A", "T"], ASSIGNMENT_CLASS=["ST", "GA", "ST", "ST", "ST"],
                                    IS_CONTINGENT_WORKER=["false", "false", "true", "false", "false"]),
               "COMPINFO": ci(USERID=["u4"], SALARY=[1000.0])}

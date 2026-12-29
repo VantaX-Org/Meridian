@@ -1,4 +1,4 @@
-"""Fixture contract for SuccessFactors rule depth batch 3 (Komatsu countries ZAF, BWA, MOZ, NAM):
+"""Fixture contract for SuccessFactors rule depth batch 3 (pilot countries ZAF, BWA, MOZ, NAM):
 EC1295-EC1307, PAY223-PAY227, BEN112-BEN114.
 Each fixture has one clean row and one bad row; the rule must flag only the bad one."""
 import re

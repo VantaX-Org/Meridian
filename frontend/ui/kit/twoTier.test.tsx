@@ -10,9 +10,9 @@ const base = { brand: "M", navLabel: "n", skipLabel: "s", skipNavLabel: "k", use
 
 describe("initials", () => {
   it("takes first and last word, else two letters", () => {
-    expect(initials("Resh Gan")).toBe("RG");
+    expect(initials("Alex Example")).toBe("AE");
     expect(initials("Ada Byron Lovelace")).toBe("AL");
-    expect(initials("resh", "x@y.co")).toBe("RE");
+    expect(initials("alex", "x@y.co")).toBe("AL");
     expect(initials("", "x@y.co")).toBe("XY");
   });
 });
