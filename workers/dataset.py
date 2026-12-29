@@ -139,6 +139,18 @@ def load_dataset(path: str, dictionary: Dictionary, modules: Optional[list[str]]
     return TableFrames.from_flat(df, dictionary, conversions=conversions), df, len(df), len(df.columns)
 
 
+def _one_to_one_closure(anchor: str, edges) -> set[str]:
+    """The anchor plus every table reachable from it through 1:1 edges."""
+    out, todo = {anchor}, [anchor]
+    while todo:
+        cur = todo.pop()
+        for e in edges:
+            if e.parent == cur and e.cardinality == "one" and e.child not in out:
+                out.add(e.child)
+                todo.append(e.child)
+    return out
+
+
 def load_module_frame(path: str, module: str, dictionary: Optional[Dictionary] = None,
                       anchor: Optional[str] = None) -> pd.DataFrame:
     """One flat frame for record-level consumers (cleaning, dedup, mining).
@@ -153,10 +165,19 @@ def load_module_frame(path: str, module: str, dictionary: Optional[Dictionary] =
     from sap.ddic import get_dictionary
 
     d = dictionary or get_dictionary("s4hana")
-    frames, flat, _, _ = load_dataset(path, d, [module])
+    edges, anchors = _graph()
+    # a bundle reads only the anchor and its 1:1 tables: decoding every table of a large
+    # module (e.g. 40M-row stock tables) blew the mining time limits and worker memory
+    want = anchor or anchors.get(module)
+    only = _one_to_one_closure(want, edges) if path.endswith("/") and want else None
+    try:
+        frames, flat, _, _ = load_dataset(path, d, [module], tables=only)
+    except ValueError:  # none of those tables in the bundle: fall back to every table
+        frames, flat, _, _ = load_dataset(path, d, [module])
     if flat is not None:
         return flat
-    edges, anchors = _graph()
+    if only is not None and want not in frames.frames:  # anchor missing: best effort needs every table
+        frames, _, _, _ = load_dataset(path, d, [module])
     anchor = anchor if anchor in frames.frames else anchors.get(module)
     if anchor not in frames.frames:
         anchor = max(frames.frames, key=lambda t: len(frames.frames[t]))  # best effort: largest table
