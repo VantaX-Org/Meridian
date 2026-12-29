@@ -59,17 +59,17 @@ class _Stub(BaseHTTPRequestHandler):
         if self.path == "/health":
             return self._send({"status": "ok", "version": "1.7.0"})
         if self.path == "/api/tenants":
-            return self._send({"tenants": ["meridian"]})
-        if self.path == "/api/meridian/license":
+            return self._send({"tenants": ["meridian-t1"]})
+        if self.path == "/api/meridian-t1/license":
             return self._send({"license": {"valid": False, "reason": "no license key", "payload": {}}})
         self._send({"error": "nope"}, 404)
 
     def do_POST(self):
         body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
         SEEN.append((self.path, body))
-        if self.path == "/api/meridian/learn":
+        if self.path == "/api/meridian-t1/learn":
             return self._send({"benchmarks": {"composite": {"mean": 66.0, "low": 58.0, "high": 74.0, "n": 6}}})
-        if self.path == "/api/meridian/model-insights":
+        if self.path == "/api/meridian-t1/model-insights":
             return self._send({"learned": {"recon_loss": 0.1, "jepa_loss": 0.2}, "methodology": ["m1", "m2"],
                                "findings": [{"severity": "neg", "money_at_stake": 9e9, "drilldown": [
                                    {"kpi": "failing_rules", "timestep": 4, "predicted": 15.0, "actual": 3.0, "z": 6.1}]},
@@ -96,7 +96,7 @@ def sidecar(monkeypatch):
 
 def test_engine_layer_maps_surprises_to_runs_and_sends_only_aggregates(sidecar) -> None:
     runs = _runs([60, 63, 65, 68, 70, 73])
-    out = fs.foresight(runs, 90)
+    out = fs.foresight("t1", runs, 90)
     eng = out["engine"]
     assert eng["available"] and eng["methodology"] == ["m1", "m2"]
     assert eng["normal"]["high"] == 74.0 and eng["normal"]["outside"] is False
@@ -107,18 +107,18 @@ def test_engine_layer_maps_surprises_to_runs_and_sends_only_aggregates(sidecar) 
     sent = next(b for p, b in SEEN if p.endswith("/model-insights"))
     assert set(sent) == {"series", "epochs", "context"} and sent["context"] == {}
     assert all(isinstance(v, float) for s in sent["series"].values() for v in s)
-    fs.foresight(runs, 90)  # second call is served from the cache
+    fs.foresight("t1", runs, 90)  # second call is served from the cache
     assert sum(p.endswith("/model-insights") for p, _ in SEEN) == 1
 
 
 def test_engine_layer_degrades_without_engine(monkeypatch) -> None:
     engine._cache.clear()
     monkeypatch.delenv("ALETHEIA_URL", raising=False)
-    out = fs.foresight(_runs([60, 63, 65, 68, 70, 73]), 90)
+    out = fs.foresight("t1", _runs([60, 63, 65, 68, 70, 73]), 90)
     assert out["projection"]["available"] is True
     assert out["engine"]["available"] is False and out["engine"]["reason"] == "not_configured"
     assert out["engine"]["surprises"] == [] and out["engine"]["normal"] is None
-    assert engine.surprises(_runs([60, 61, 62]))["reason"] == "too_few_runs"
+    assert engine.surprises("t1", _runs([60, 61, 62]))["reason"] == "too_few_runs"
     engine._cache.clear()
 
 

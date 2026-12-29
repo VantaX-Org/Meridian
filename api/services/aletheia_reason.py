@@ -134,7 +134,7 @@ def risks(series: dict[str, list[float]], rules: dict[str, dict[str, int]], name
     return out[:TOP]
 
 
-def reason(runs: list[dict], rules: dict[str, dict[str, int]], names: dict[str, str]) -> dict:
+def reason(tenant_id: str, runs: list[dict], rules: dict[str, dict[str, int]], names: dict[str, str]) -> dict:
     series = _series(runs)
     n = len(runs)
     evid = lambda method, inputs: {"inputs": inputs, "method": method, "confidence": None, "runs": n,  # noqa: E731
@@ -152,7 +152,7 @@ def reason(runs: list[dict], rules: dict[str, dict[str, int]], names: dict[str, 
     det["risk_evidence"] = evid(_METHOD_RISK, inputs)
     if det["available"]:
         det["risk_evidence"]["confidence"] = max((r["confidence"] for r in det["risks"]), default=0)
-    eng = engine.reason(runs, aggregates(runs, rules))
+    eng = engine.reason(tenant_id, runs, aggregates(runs, rules))
     return {"runs": [{"version_id": r.get("version_id"), "label": r.get("label"), "run_at": r.get("run_at"),
                       "composite": r.get("composite")} for r in runs],
             "deterministic": det,

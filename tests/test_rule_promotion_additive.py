@@ -30,7 +30,7 @@ def test_existing_functions_unchanged():
     for name in ("classify", "enable", "revert", "drift"):
         assert now_defs[name] == old_defs[name], name
     assert rp.BUCKETS == ("promote", "review", "skip_unused", "needs_value_set")
-    assert set(now_defs) - set(old_defs) == GATE_NAMES  # only names of the gate block are new
+    assert set(now_defs) - set(old_defs) <= GATE_NAMES  # only names of the gate block are new (none once main has it)
     assert "# ---- precision gate (Phase 2, Wave 5)" in src and src.rstrip().endswith(inspect.getsource(rp.with_gate).rstrip())
 
 

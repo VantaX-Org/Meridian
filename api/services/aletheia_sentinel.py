@@ -39,7 +39,7 @@ def _evidence(inputs: list[str], method: str, runs: list[dict], confidence: Opti
             "first_run": runs[0].get("run_at") if runs else None, "last_run": runs[-1].get("run_at") if runs else None}
 
 
-def sentinel(runs: list[dict], module: str) -> dict:
+def sentinel(tenant_id: str, runs: list[dict], module: str) -> dict:
     """Novelty, drift and the deterministic check for one object's runs (oldest first), plus the verdict on the
     latest run. Each layer degrades on its own and carries its gate reason and evidence."""
     series = reasoning._series(runs)
@@ -52,13 +52,13 @@ def sentinel(runs: list[dict], module: str) -> dict:
     deterministic = {"available": det_ok, "reason": None if det_ok else "too_few_runs", "anomalies": anomalies,
                      "evidence": _evidence([measures], reasoning._METHOD_ANOMALY, runs)}
 
-    seen = engine.surprises(runs)
+    seen = engine.surprises(tenant_id, runs)
     surprises: list[dict[str, Any]] = seen.get("surprises") or []
     novelty = {"available": bool(seen.get("available")), "reason": seen.get("reason"),
                "surprises": surprises, "methodology": seen.get("methodology") or [],
                "evidence": _evidence([measures], _NOVELTY_METHOD, runs)}
 
-    learned = engine.learn_trend(runs)
+    learned = engine.learn_trend(tenant_id, runs)
     ranges = learned.get("ranges") or []
     drift = {"available": bool(learned.get("available")), "reason": learned.get("reason"),
              "ranges": sorted(ranges, key=lambda r: (not r.get("outside"), str(r.get("metric")))),

@@ -271,7 +271,7 @@ class DbSources:
         from api.services import aletheia_engine as engine
         from api.services.aletheia_records import filter_proof
 
-        res = await run_in_threadpool(engine.chat, question)
+        res = await run_in_threadpool(engine.chat, str(self.tenant.id), question)
         return filter_proof(res["result"] or {}, self.allowed) if res.get("available") else None
 
     async def _agg(self, fn: Any, *args: Any, **kw: Any) -> Optional[dict]:
@@ -364,7 +364,8 @@ class DbSources:
         trend = await self._agg(agg.trends, None, None, 12, module)
         if trend is None:
             return None
-        return await run_in_threadpool(aletheia_sentinel.sentinel, trend["runs"], module or "all objects")
+        return await run_in_threadpool(aletheia_sentinel.sentinel, str(self.tenant.id), trend["runs"],
+                                       module or "all objects")
 
     async def burndown(self, vid: Optional[str], module: Optional[str]) -> Optional[dict]:
         from api.services import work_analytics
