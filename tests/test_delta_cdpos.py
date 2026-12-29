@@ -44,7 +44,7 @@ def _run(conn, monkeypatch, flag=True, cap=200_000, dd=None):
     monkeypatch.setattr(settings, "source_guard_fields", flag)
     monkeypatch.setattr(settings, "source_guard_cdpos_max_rows", cap)
     d = dd or Dictionary(release="t", tables={"CDHDR": CDHDR, "CDPOS": CDPOS, "MARA": MARA})
-    req = DeltaRequest("20261201", lambda t: None)
+    req = DeltaRequest("20261201", lambda t, cols: None)
     ConnectivityManager._delta_keys(conn, d, {"MARA": Plan()}, req, [])
     return req
 

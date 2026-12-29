@@ -126,7 +126,7 @@ def test_changedocs_object_holds_only_dictionary_fields(monkeypatch):
 
     d = Dictionary(release="t", tables={"CDHDR": table(without_utime), "MARA": Table(
         name="MARA", description="", fields={"MATNR": Field("MARA", "MATNR", True, "CHAR", 18)}, keys=("MATNR",))})
-    req = DeltaRequest("20261201", lambda t: None)
+    req = DeltaRequest("20261201", lambda t, cols: None)
     changed, _ = ConnectivityManager._delta_keys(Conn(), d, {"MARA": Plan()}, req, [])
     assert asked == [[f for f in CDHDR_FIELDS if f != "UTIME"]] and changed["MATERIAL"] == {"1"}
     stored = pq.read_table(io.BytesIO(changedocs_bytes(req.changedocs)))
@@ -134,7 +134,7 @@ def test_changedocs_object_holds_only_dictionary_fields(monkeypatch):
 
     # a dictionary without CDHDR: nothing is requested, nothing is kept, no object
     asked.clear()
-    req2 = DeltaRequest("20261201", lambda t: None)
+    req2 = DeltaRequest("20261201", lambda t, cols: None)
     cov: list = []
     out = ConnectivityManager._delta_keys(Conn(), Dictionary(release="t", tables={"MARA": d.tables["MARA"]}), {"MARA": Plan()}, req2, cov)
     assert out == ({}, {}) and asked == [] and changedocs_bytes(req2.changedocs) is None
