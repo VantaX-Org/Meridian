@@ -14,6 +14,7 @@ import pandas as pd
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
+from checks.base import reraise_soft_limit
 from workers.celery_app import celery_app
 from workers.db import get_sync_engine
 
@@ -155,6 +156,7 @@ def _detect_relationships(df: pd.DataFrame, module: str, max_pairs: int = 100) -
                     })
                     
         except Exception as e:
+            reraise_soft_limit(e)
             logger.debug(f"Skipping pair ({col_a}, {col_b}): {e}")
             continue
     
