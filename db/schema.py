@@ -2700,6 +2700,9 @@ class RecordHash(Base):
     __tablename__ = "record_hashes"
 
     tenant_id = Column(UUID(as_uuid=True), ForeignKey("tenants.id"), nullable=False, primary_key=True)
+    # migration 234: the system and scope (delta_extraction.scope_key, '' unscoped) whose extraction wrote the hash
+    system_id = Column(Text, nullable=False, primary_key=True, server_default=text("''"))
+    scope_key = Column(Text, nullable=False, primary_key=True, server_default=text("''"))
     module = Column(Text, nullable=False, primary_key=True)
     record_key = Column(Text, nullable=False, primary_key=True)
     row_hash = Column(Text, nullable=False)

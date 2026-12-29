@@ -284,10 +284,10 @@ def connect_onprem_odata(params: dict):
 @dataclass(frozen=True)
 class DeltaRequest:
     """Re-read only what SAP's change documents say changed since ``since`` (YYYYMMDD), over
-    the baseline version's tables. ``load_baseline(table)`` returns the baseline's frame with
-    plain field names, or None when it has none."""
+    the baseline version's tables. ``load_baseline(table, columns)`` returns those columns of the baseline's
+    table with plain field names, or None when it has none (or not those columns, or no memory to hold them)."""
     since: str
-    load_baseline: Callable[[str], Optional[pd.DataFrame]]
+    load_baseline: Callable[[str, list[str]], Optional[pd.DataFrame]]
     # the previous extraction left row hashes: tables with a date-of-last-change field are read by that date
     # (api/services/delta_extraction.py)
     by_change_date: bool = False
@@ -625,10 +625,11 @@ class ConnectivityManager:
                     rp = paths[table]
                     path_info = self._path_info(rp, reader)
                     # Too big to hold: hand the sink one key range at a time. Only plain reads whose
-                    # rows nothing else in this run needs.
+                    # rows nothing else in this run needs. A delta streams it too, in full, rather than merge it
+                    # over the baseline in memory: the worker compares it with the baseline in DuckDB
+                    # (delta_extraction.diff_columnar), so its delta path is not taken.
                     if (sink is not None and plan.purpose == "data" and table not in needed_raw
                             and rp.path != "odp" and not (plan.via or plan.slices or plan.wide_where)
-                            and (delta is None or not (delta.by_change_date or table in delta_map))
                             and (counts.get(table) or 0) > STREAM_ROWS and t.keys
                             and hasattr(connector, "read_table_chunks")):
                         entry = {"table": table, "status": "running", "rows": 0, "purpose": plan.purpose,
@@ -968,7 +969,7 @@ class ConnectivityManager:
         from sap.extraction_plan import in_lists
 
         cls, key = covered[table]
-        baseline = delta.load_baseline(table)
+        baseline = delta.load_baseline(table, cols)
         if baseline is None or not set(cols) <= set(baseline.columns):
             return None, None
         ids = changed.get(cls, set())
@@ -997,7 +998,7 @@ class ConnectivityManager:
         field = get_change_date_field(table)
         if not field or field not in cols:
             return None, None
-        baseline = delta.load_baseline(table)
+        baseline = delta.load_baseline(table, cols)
         if baseline is None or not set(cols) <= set(baseline.columns):
             return None, None
         fresh = connector.read_table_full(table, cols, keys, where=" AND ".join(

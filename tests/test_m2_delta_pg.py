@@ -52,7 +52,7 @@ def test_date_delta_read():
     from api.services.connectivity_manager import ConnectivityManager, DeltaRequest
 
     base = pd.DataFrame({"MATNR": ["1", "2"], "LAEDA": ["20260101", "20260101"], "MTART": ["FERT", "HALB"]})
-    req = DeltaRequest("20261001", lambda t: base, by_change_date=True)
+    req = DeltaRequest("20261001", lambda t, cols: base, by_change_date=True)
     conn = Conn([("2", "20261015", "FERT"), ("3", "20261016", "ROH")])
     cols = ["MATNR", "LAEDA", "MTART"]
     df, info = ConnectivityManager._date_delta_read(conn, "MARA", cols, ["MATNR"], "LVORM = ''", req, 3, 1000)
