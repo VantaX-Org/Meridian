@@ -100,8 +100,8 @@ const DEDUP: [DedupCandidate, Record<string, string>, Record<string, string>][] 
   [
     { id: "dd-1", object_type: "business_partner", record_key_a: "0000100231", record_key_b: "0000100877", match_score: 94, match_method: "fuzzy", status: "pending", created_at: "2026-08-14T06:10:00Z",
       match_fields: { NAME_ORG1: { a: "Example Mining Corp", b: "Example Mining Corp.", method: "fuzzy", score: 97 }, STCD1: { a: "4410187263", b: "4410187263", method: "exact" } } },
-    { PARTNER: "0000100231", NAME_ORG1: "Example Mining Corp", STCD1: "4410187263", CITY1: "Milwaukee", TEL_NUMBER: "" },
-    { PARTNER: "0000100877", NAME_ORG1: "Example Mining Corp.", STCD1: "4410187263", CITY1: "Milwaukee", TEL_NUMBER: "+1 414 671 4400" },
+    { PARTNER: "0000100231", NAME_ORG1: "Example Mining Corp", STCD1: "4410187263", CITY1: "Springfield", TEL_NUMBER: "" },
+    { PARTNER: "0000100877", NAME_ORG1: "Example Mining Corp.", STCD1: "4410187263", CITY1: "Springfield", TEL_NUMBER: "+1 555 010 0100" },
   ],
   [
     { id: "dd-2", object_type: "material_master", record_key_a: "000000000010004711", record_key_b: "000000000010006640", match_score: 88, match_method: "fuzzy", status: "pending", created_at: "2026-08-14T06:10:00Z",

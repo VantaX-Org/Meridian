@@ -73,7 +73,7 @@ export function Pairs() {
                   <span className="mx-row-end"><span>{p.last ? when(p.last.at) : t("Never")}</span>
                     <span className="mx-row-acts">
                       <Button variant="secondary" disabled={!may || run.isPending} title={!may ? roleReason("load") : run.isPending ? t("Working…") : undefined} onClick={(e) => { e.stopPropagation(); run.mutate(p.id); }}>{t("Run comparison")}</Button>
-                      <span onClick={(e) => e.stopPropagation()}><ActionMenu label={t("More actions")} items={may ? [{ id: "del", label: t("Remove"), danger: true, onClick: () => setDrop(p) }] : []} /></span>
+                      {may ? <span onClick={(e) => e.stopPropagation()}><ActionMenu label={t("More actions")} items={[{ id: "del", label: t("Remove"), danger: true, onClick: () => setDrop(p) }]} /></span> : null}
                     </span>
                   </span>
                 ) },

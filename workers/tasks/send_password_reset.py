@@ -12,6 +12,7 @@ from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
 
 import requests
+from api.services.log_safe import mask_email
 
 from workers import email_templates as mail
 from workers.celery_app import celery_app
@@ -72,9 +73,9 @@ def _send_email_smtp(recipient: str, subject: str, body: str):
             if os.getenv("SMTP_USER"):
                 smtp.login(os.getenv("SMTP_USER"), os.getenv("SMTP_PASSWORD", ""))
             smtp.sendmail(msg["From"], recipient, msg.as_string())
-        logger.info(f"Password-reset email sent via SMTP to {recipient}")
+        logger.info(f"Password-reset email sent via SMTP to {mask_email(recipient)}")
     except Exception as e:
-        logger.error(f"SMTP send failed for {recipient}: {e}")
+        logger.error(f"SMTP send failed for {mask_email(recipient)}: {e}")
 
 
 def _send_email_resend(recipient: str, subject: str, body: str):
@@ -99,9 +100,9 @@ def _send_email_resend(recipient: str, subject: str, body: str):
             },
             timeout=10,
         )
-        logger.info(f"Password-reset email sent via Resend to {recipient}: status={resp.status_code}")
+        logger.info(f"Password-reset email sent via Resend to {mask_email(recipient)}: status={resp.status_code}")
     except Exception as e:
-        logger.error(f"Resend send failed for {recipient}: {e}")
+        logger.error(f"Resend send failed for {mask_email(recipient)}: {e}")
 
 
 @celery_app.task(

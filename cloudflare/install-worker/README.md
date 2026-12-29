@@ -67,6 +67,6 @@ performs the install.
 ## Why this replaces the dead endpoint
 
 The previous `get.meridian.vantax.co.za` host was decommissioned (no DNS record)
-alongside the old `reshigan-085.workers.dev` licence worker. This worker
+alongside the old `example-account.workers.dev` licence worker. This worker
 re-implements the same server-side-token model, pointed at the production
 licence endpoint `licence.meridian.vantax.co.za`.

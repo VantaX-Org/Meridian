@@ -21,6 +21,7 @@ from __future__ import annotations
 import json
 import logging
 import uuid
+from api.services.log_safe import key_ref
 from datetime import date, datetime, timezone
 from typing import Literal, Optional
 
@@ -450,7 +451,7 @@ async def submit_values(request_id: uuid.UUID, body: SubmitBody, request: Reques
                 done += 1  # the change request keeps its own audit trail (crs.transition)
                 continue
             except Exception as e:  # noqa: BLE001  the change request refused it: fall back to the cleaning queue
-                logger.warning("data request change request not opened for %s: %s", item.record_key, type(e).__name__)
+                logger.warning("data request change request not opened for %s: %s", key_ref(item.record_key), type(e).__name__)
         qid = str(uuid.uuid4())
         await db.execute(text("""
             INSERT INTO cleaning_queue (id, tenant_id, object_type, record_key, status, priority, record_data_before,

@@ -10,6 +10,7 @@ from __future__ import annotations
 import functools
 import heapq
 import logging
+import hashlib
 import multiprocessing
 import multiprocessing.util
 import os
@@ -351,7 +352,7 @@ class RFCConnector(SAPConnector):
         # cooldown must lift at once - otherwise the operator unlocks the user and Meridian still
         # refuses for the remainder of the window it set itself.
         clear_logon_block(params)
-        logger.info("RFC logon ok: %s (client %s, user %s)", params.host, params.client, params.user)
+        logger.info("RFC logon ok: system ref %s", hashlib.sha256(_logon_key(params).encode()).hexdigest()[:12])
         self._open_extra = lambda: pyrfc.Connection(**rfc_logon_kwargs(params))
         self._resolve_read_function()
 

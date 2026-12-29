@@ -23,6 +23,7 @@ import uuid
 from datetime import datetime, timedelta, timezone
 
 import requests
+from api.services.log_safe import mask_email
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
@@ -303,7 +304,7 @@ def _send_email_smtp(recipient: str, subject: str, body: str,
             if os.getenv("SMTP_USER"):
                 smtp.login(os.getenv("SMTP_USER"), os.getenv("SMTP_PASSWORD", ""))
             smtp.sendmail(msg["From"], recipient, msg.as_string())
-        logger.info(f"Email sent via SMTP to {recipient}")
+        logger.info(f"Email sent via SMTP to {mask_email(recipient)}")
         return True
     except Exception as e:
         logger.error(f"SMTP send failed: {e}")

@@ -113,7 +113,7 @@ describe("states", () => {
   });
   it("each state has one action", () => {
     const f = vi.fn();
-    const all = [<NothingPulled key="1" object="Material" onPull={f} />, <QueueClear key="2" onAll={f} />, <NoMatch key="3" onClear={f} />, <PullProgress key="4" object="Material" done={5} total={10} onStop={f} />, <StaleData key="5" age="3 days" onRefresh={f} />, <SapUnreachable key="6" system="KMP" onRetry={f} />, <RowsRejected key="7" bad={14} total={1240} onDownload={f} />, <NotAssigned key="8" object="Material" onBack={f} />];
+    const all = [<NothingPulled key="1" object="Material" onPull={f} />, <QueueClear key="2" onAll={f} />, <NoMatch key="3" onClear={f} />, <PullProgress key="4" object="Material" done={5} total={10} onStop={f} />, <StaleData key="5" age="3 days" onRefresh={f} />, <SapUnreachable key="6" system="PRD" onRetry={f} />, <RowsRejected key="7" bad={14} total={1240} onDownload={f} />, <NotAssigned key="8" object="Material" onBack={f} />];
     for (const s of all) { const { unmount } = render(s); expect(screen.getAllByRole("button")).toHaveLength(1); fireEvent.click(screen.getByRole("button")); unmount(); }
     expect(f).toHaveBeenCalledTimes(8);
   });

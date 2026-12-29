@@ -144,7 +144,7 @@ let seq = 10;
 /** One downloaded load file: the S/4HANA migration cockpit file of run mig-0002, in wave 1. */
 const loadEvents: LoadEvent[] = [{
   id: "exp-0001", run_id: "mig-0002", export_format: "s4_migration_cockpit", record_count: 42_139, filename: "material_master_cockpit.xlsx",
-  exported_at: "2026-08-02T09:30:00Z", exported_by: "u-me", exported_by_label: "Resh Naidoo", modules: ["material_master", "business_partner"],
+  exported_at: "2026-08-02T09:30:00Z", exported_by: "u-me", exported_by_label: "Alex Example", modules: ["material_master", "business_partner"],
   wave_id: "wave-1", wave_name: "Wave 1", wave_stage: "mock1", snapshot_kept: true,
 }];
 
@@ -154,7 +154,7 @@ const loadApproval = (id: string) => {
   const d = loadDecisions[id];
   return {
     run_id: id, prepared_by: "u-prep", prepared_by_label: "Pat Preparer", prepared_at: "2026-08-02T09:00:00Z",
-    decision: d?.decision ?? null, decided_by: d ? "u-me" : null, decided_by_label: d ? "Resh Naidoo" : null,
+    decision: d?.decision ?? null, decided_by: d ? "u-me" : null, decided_by_label: d ? "Alex Example" : null,
     decided_at: d?.at ?? null, comment: d?.comment ?? null,
   };
 };

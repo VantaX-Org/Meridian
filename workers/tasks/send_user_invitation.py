@@ -11,6 +11,7 @@ from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
 
 import requests
+from api.services.log_safe import mask_email
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
@@ -126,10 +127,10 @@ def _send_email_smtp(recipient: str, subject: str, body: str) -> bool:
             if os.getenv("SMTP_USER"):
                 smtp.login(os.getenv("SMTP_USER"), os.getenv("SMTP_PASSWORD", ""))
             smtp.sendmail(msg["From"], recipient, msg.as_string())
-        logger.info(f"Invitation email sent via SMTP to {recipient}")
+        logger.info(f"Invitation email sent via SMTP to {mask_email(recipient)}")
         return True
     except Exception as e:
-        logger.error(f"SMTP send failed for {recipient}: {e}")
+        logger.error(f"SMTP send failed for {mask_email(recipient)}: {e}")
         return False
 
 
@@ -155,10 +156,10 @@ def _send_email_resend(recipient: str, subject: str, body: str) -> bool:
             },
             timeout=10,
         )
-        logger.info(f"Invitation email sent via Resend to {recipient}: status={resp.status_code}")
+        logger.info(f"Invitation email sent via Resend to {mask_email(recipient)}: status={resp.status_code}")
         return resp.ok
     except Exception as e:
-        logger.error(f"Resend email send failed for {recipient}: {e}")
+        logger.error(f"Resend email send failed for {mask_email(recipient)}: {e}")
         return False
 
 
@@ -219,7 +220,7 @@ def send_invitation_email(
         invite_token: Signed JWT for the /accept-invite page. If empty (legacy
             callers, mid-rollout workers), the email links to /sign-in instead.
     """
-    logger.info(f"send_invitation_email: user={user_id}, tenant={tenant_id}, email={recipient_email}")
+    logger.info(f"send_invitation_email: user={user_id}, tenant={tenant_id}, email={mask_email(recipient_email)}")
 
     try:
         engine = get_sync_engine()

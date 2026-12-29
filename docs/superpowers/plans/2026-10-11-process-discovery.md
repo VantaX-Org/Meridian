@@ -16,7 +16,7 @@ The FastAPI router `/api/v1/process-discovery` serves runs, models, the DFG, var
 - Postgres 15 with RLS.
 - Next.js app router, TypeScript, React Query, `@/design` primitives, vitest.
 
-**Spec (binding):** `docs/superpowers/specs/2026-10-11-process-discovery-design.md`, called "spec" below. All paths are relative to the worktree root `/Users/reshigan/Code/GONXT/Technology/Platforms/Meridian/Meridian_2/.claude/worktrees/process-discovery`. Task numbers 19–30 match the spec's §9 waves.
+**Spec (binding):** `docs/superpowers/specs/2026-10-11-process-discovery-design.md`, called "spec" below. All paths are relative to the worktree root `<worktree>`. Task numbers 19–30 match the spec's §9 waves.
 
 ## Global Constraints
 

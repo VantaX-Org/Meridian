@@ -38,6 +38,17 @@ describe("create and run controls follow the viewer's permissions", () => {
     expect((await btn(name)).disabled).toBe(false);
   });
 
+  it("a viewer gets no More actions menu on a pair, a programme lead does", async () => {
+    as("viewer");
+    const v = mount(<Pairs />);
+    await btn("Run comparison");
+    expect(screen.queryByRole("button", { name: "More actions" })).toBeNull();
+    v.unmount();
+    as("programme_lead");
+    mount(<Pairs />);
+    expect((await screen.findAllByRole("button", { name: "More actions" })).length).toBeGreaterThan(0);
+  });
+
   it("the rule drafting and impact buttons are disabled for a viewer", async () => {
     as("viewer");
     mount(<DryRun />);

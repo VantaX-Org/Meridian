@@ -1494,7 +1494,7 @@ The legacy `/workbench/triage`, `/workbench/progress`, `/workbench/report`, `/wo
 - [ ] **Step 4: Delete the legacy pages and add redirects**
 
   ```bash
-  cd /Users/reshigan/Code/GONXT/Technology/Platforms/Meridian/Meridian_2/.claude/worktrees/redesign/frontend
+  cd <worktree>/frontend
   git rm "app/(dashboard)/glossary/page.tsx" "app/(dashboard)/glossary/[id]/page.tsx"
   ```
   Add to `next.config.ts`'s `redirects()` array:
@@ -1553,7 +1553,7 @@ The legacy `/workbench/triage`, `/workbench/progress`, `/workbench/report`, `/wo
 - [ ] **Step 5: Delete the legacy pages and add redirects**
 
   ```bash
-  cd /Users/reshigan/Code/GONXT/Technology/Platforms/Meridian/Meridian_2/.claude/worktrees/redesign/frontend
+  cd <worktree>/frontend
   git rm "app/(dashboard)/golden-records/page.tsx" "app/(dashboard)/golden-records/[id]/page.tsx" "app/(dashboard)/golden-records/[id]/merge/page.tsx"
   ```
   ```ts
@@ -1604,7 +1604,7 @@ The legacy `/workbench/triage`, `/workbench/progress`, `/workbench/report`, `/wo
 - [ ] **Step 3: Delete the legacy pages and add redirects**
 
   ```bash
-  cd /Users/reshigan/Code/GONXT/Technology/Platforms/Meridian/Meridian_2/.claude/worktrees/redesign/frontend
+  cd <worktree>/frontend
   git rm "app/(dashboard)/match-rules/page.tsx" "app/(dashboard)/match-rules/constraints/page.tsx" "app/(dashboard)/match-rules/tuning/page.tsx"
   ```
   ```ts
@@ -1660,7 +1660,7 @@ The legacy `/workbench/triage`, `/workbench/progress`, `/workbench/report`, `/wo
 - [ ] **Step 4: Delete the legacy pages/components and add redirects**
 
   ```bash
-  cd /Users/reshigan/Code/GONXT/Technology/Platforms/Meridian/Meridian_2/.claude/worktrees/redesign/frontend
+  cd <worktree>/frontend
   git rm "app/(dashboard)/business-process/page.tsx" "app/(dashboard)/process/page.tsx" "app/(dashboard)/process/map.tsx" "app/(dashboard)/process/designer/page.tsx"
   git rm components/process/readiness.tsx components/process/features.tsx
   git rm -r components/process/designer
@@ -1713,7 +1713,7 @@ The legacy `/workbench/triage`, `/workbench/progress`, `/workbench/report`, `/wo
 - [ ] **Step 3: Delete the legacy files and add the redirect**
 
   ```bash
-  cd /Users/reshigan/Code/GONXT/Technology/Platforms/Meridian/Meridian_2/.claude/worktrees/redesign/frontend
+  cd <worktree>/frontend
   git rm "app/(dashboard)/lineage/page.tsx" components/process/lineage.tsx
   ```
   ```ts
@@ -1762,7 +1762,7 @@ The legacy `/workbench/triage`, `/workbench/progress`, `/workbench/report`, `/wo
 - [ ] **Step 3: Delete the legacy files and add redirects**
 
   ```bash
-  cd /Users/reshigan/Code/GONXT/Technology/Platforms/Meridian/Meridian_2/.claude/worktrees/redesign/frontend
+  cd <worktree>/frontend
   git rm "app/(dashboard)/mining/page.tsx" "app/(dashboard)/relationships/page.tsx" components/process/graph.tsx
   ```
   ```ts
@@ -1836,7 +1836,7 @@ The legacy `/workbench/triage`, `/workbench/progress`, `/workbench/report`, `/wo
 - [ ] **Step 3: Delete the legacy page and add the redirect**
 
   ```bash
-  cd /Users/reshigan/Code/GONXT/Technology/Platforms/Meridian/Meridian_2/.claude/worktrees/redesign/frontend
+  cd <worktree>/frontend
   git rm "app/(dashboard)/analytics/page.tsx"
   ```
   ```ts
@@ -1885,7 +1885,7 @@ The legacy `/workbench/triage`, `/workbench/progress`, `/workbench/report`, `/wo
 - [ ] **Step 3: Delete the legacy page and add the redirect**
 
   ```bash
-  cd /Users/reshigan/Code/GONXT/Technology/Platforms/Meridian/Meridian_2/.claude/worktrees/redesign/frontend
+  cd <worktree>/frontend
   git rm "app/(dashboard)/contracts/page.tsx"
   ```
   ```ts
@@ -1934,7 +1934,7 @@ The legacy `/workbench/triage`, `/workbench/progress`, `/workbench/report`, `/wo
 - [ ] **Step 3: Delete the legacy page and add the redirect**
 
   ```bash
-  cd /Users/reshigan/Code/GONXT/Technology/Platforms/Meridian/Meridian_2/.claude/worktrees/redesign/frontend
+  cd <worktree>/frontend
   git rm "app/(dashboard)/settings/scoring/page.tsx"
   ```
   ```ts
@@ -1983,7 +1983,7 @@ The legacy `/workbench/triage`, `/workbench/progress`, `/workbench/report`, `/wo
 - [ ] **Step 3: Delete the legacy page and add the redirect**
 
   ```bash
-  cd /Users/reshigan/Code/GONXT/Technology/Platforms/Meridian/Meridian_2/.claude/worktrees/redesign/frontend
+  cd <worktree>/frontend
   git rm "app/(dashboard)/settings/exception-billing/page.tsx"
   ```
   ```ts
@@ -2040,7 +2040,7 @@ The legacy `/workbench/triage`, `/workbench/progress`, `/workbench/report`, `/wo
 - [ ] **Step 5: Delete the legacy pages and add redirects**
 
   ```bash
-  cd /Users/reshigan/Code/GONXT/Technology/Platforms/Meridian/Meridian_2/.claude/worktrees/redesign/frontend
+  cd <worktree>/frontend
   git rm "app/(dashboard)/exceptions/page.tsx" "app/(dashboard)/exceptions/rules/page.tsx"
   ```
   ```ts
@@ -2249,7 +2249,7 @@ This is the biggest single task because it is the Wave 3 exit criterion (spec se
 - [ ] **Step 3: Delete every remaining `(dashboard)` page, Aurora, ui-core, shell, legacy styles and `workspaces.ts`**
 
   ```bash
-  cd /Users/reshigan/Code/GONXT/Technology/Platforms/Meridian/Meridian_2/.claude/worktrees/redesign/frontend
+  cd <worktree>/frontend
   git rm -r "app/(dashboard)"
   git rm -r components/aurora components/ui-core components/shell lib/aurora
   git rm app/styles/aurora.css app/styles/ui-core.css
@@ -2280,7 +2280,7 @@ This is the biggest single task because it is the Wave 3 exit criterion (spec se
 - [ ] **Step 5: Add the no-legacy-import grep check and run it**
 
   ```bash
-  cd /Users/reshigan/Code/GONXT/Technology/Platforms/Meridian/Meridian_2/.claude/worktrees/redesign/frontend
+  cd <worktree>/frontend
   grep -rn "lib/aurora\|components/aurora\|components/ui-core\|components/shell" app lib components design 2>/dev/null
   ```
   Expected: no output. If anything matches, fix that import (point it at `@/design`) before continuing — this is the literal Wave 3 exit test from spec section 12 ("No file imports from `lib/aurora`, `components/aurora`, `components/ui-core`").
@@ -2304,7 +2304,7 @@ This is the biggest single task because it is the Wave 3 exit criterion (spec se
 - [ ] **Step 9: Commit**
 
   ```bash
-  cd /Users/reshigan/Code/GONXT/Technology/Platforms/Meridian/Meridian_2/.claude/worktrees/redesign
+  cd <worktree>
   git add next.config.ts frontend/app/globals.css frontend/scripts/lint-tokens.mjs frontend/scripts/lint-tokens.allow.txt frontend/DESIGN.md CLAUDE.md
   git commit -m "$(cat <<'EOF'
   Retire the legacy Aurora/ui-core shell and redirect every orphaned route
