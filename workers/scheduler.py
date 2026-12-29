@@ -45,7 +45,12 @@ SAST = timezone(timedelta(hours=2))
 # when this is set (and the code is present).
 EWM_FLASH_ENABLED = os.getenv("EWM_FLASH_ENABLED", "").lower() in ("1", "true", "yes")
 if EWM_FLASH_ENABLED:
-    import workers.tasks.ewm_flash  # noqa: F401 — registers the daily EWM warehouse flash
+    try:
+        import workers.tasks.ewm_flash  # noqa: F401 — registers the daily EWM warehouse flash
+    except ModuleNotFoundError:  # production images leave the tool out: run it from a source checkout instead
+        logging.getLogger("meridian.scheduler").warning(
+            "EWM_FLASH_ENABLED is set but the EWM flash is not in this image; its beat entry is skipped")
+        EWM_FLASH_ENABLED = False
 
 
 def _get_redis():

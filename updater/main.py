@@ -113,7 +113,7 @@ def _with_exit_code(data: dict) -> dict:
     if rc is None:
         return data
     data = {**data, "exit_code": rc}
-    if rc != 0 and data.get("state") not in ("failed", "rolled_back"):
+    if rc != 0 and data.get("state") not in ("failed", "rolled_back", "done"):
         data.update(state="failed", message=f"update.sh exited with code {rc} after: {data.get('message') or 'no progress written'}")
     return data
 
