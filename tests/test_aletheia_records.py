@@ -247,11 +247,50 @@ def test_records_refuse_a_call_without_a_tenant(rec_dir, tid):
         records.register_engine_tenant(tid)
 
 
-def test_the_flat_pre_0_0_858_file_is_removed_when_the_tenant_sends_again(rec_dir):
-    legacy = rec_dir / "ta__material_master.jsonl"
-    legacy.write_text("{}\n")
-    records.write_run("ta", "v1", "material_master", [{"a": 1}], ["MATNR=1"])
-    assert not legacy.exists() and (rec_dir / "ta" / "material_master.jsonl").exists()
+DEFAULT_TID = "00000000-0000-0000-0000-000000000001"
+
+
+def _legacy(rec_dir, tid, module, version="v0"):
+    """A record file as releases before 0.0.858 wrote it: flat, at the top of the records directory."""
+    path = rec_dir / f"{tid}__{module}.jsonl"
+    path.write_text(json.dumps({"kind": "manifest", "tenant_id": tid, "module": module, "version_id": version,
+                                "records": 1, "written_at": "2026-12-01T00:00:00+00:00"}) + "\n"
+                    + json.dumps({"record_key": f"{module}:K=1", "module": module, "values": {"a": 1}}) + "\n")
+    return path
+
+
+def test_flat_pre_0_0_858_files_are_still_listed_until_re_sent(rec_dir):
+    _legacy(rec_dir, DEFAULT_TID, "material_master")
+    _legacy(rec_dir, "tb", "hcm")
+    assert [m["module"] for m in records.sent(DEFAULT_TID)] == ["material_master"]
+    assert [m["module"] for m in records.sent("tb")] == ["hcm"]
+
+
+def test_the_first_send_moves_every_flat_file_of_the_tenant_into_its_folder(rec_dir):
+    mm = _legacy(rec_dir, DEFAULT_TID, "material_master")
+    bp = _legacy(rec_dir, DEFAULT_TID, "business_partner")
+    other = _legacy(rec_dir, "tb", "hcm")
+    records.write_run(DEFAULT_TID, "v1", "material_master", [{"a": 2}], ["MATNR=2"])
+    folder = rec_dir / DEFAULT_TID
+    assert not mm.exists() and not bp.exists() and other.exists()  # another tenant's file is left alone
+    # the object not re-sent keeps its records, now in the folder its engine tenant reads
+    kept = (folder / "business_partner.jsonl").read_text().splitlines()
+    assert json.loads(kept[0])["version_id"] == "v0" and json.loads(kept[1])["record_key"] == "business_partner:K=1"
+    assert json.loads((folder / "material_master.jsonl").read_text().splitlines()[0])["version_id"] == "v1"
+    assert sorted(m["module"] for m in records.sent(DEFAULT_TID)) == ["business_partner", "material_master"]
+
+
+def test_registering_moves_flat_files_before_pointing_the_engine_at_the_folder(rec_dir, monkeypatch):
+    _legacy(rec_dir, DEFAULT_TID, "business_partner")
+    seen = []
+
+    def call(path, body=None, **k):
+        seen.append(sorted(p.name for p in (rec_dir / DEFAULT_TID).glob("*.jsonl")))
+        return {}
+
+    monkeypatch.setattr(engine, "_call", call)
+    assert records.register_engine_tenant(DEFAULT_TID)
+    assert seen == [["business_partner.jsonl"]]
 
 
 def test_each_tenant_registers_its_own_engine_tenant_on_its_own_folder(monkeypatch):
@@ -260,8 +299,12 @@ def test_each_tenant_registers_its_own_engine_tenant_on_its_own_folder(monkeypat
     posted = []
     monkeypatch.setattr(engine, "_call", lambda path, body=None, **k: posted.append((path, body)) or {})
     assert records.register_engine_tenant("ta") and records.register_engine_tenant("tb")
+    assert records.register_engine_tenant(DEFAULT_TID)
     assert posted == [("/api/tenants", {"id": "meridian-ta", "name": "Meridian", "data_dir": "/data/records/ta"}),
-                      ("/api/tenants", {"id": "meridian-tb", "name": "Meridian", "data_dir": "/data/records/tb"})]
+                      ("/api/tenants", {"id": "meridian-tb", "name": "Meridian", "data_dir": "/data/records/tb"}),
+                      # the deployment's own tenant keeps the engine tenant every tenant shared before 0.0.858
+                      ("/api/tenants", {"id": "meridian", "name": "Meridian",
+                                        "data_dir": f"/data/records/{DEFAULT_TID}"})]
 
 
 def test_every_fact_graph_route_asks_the_engine_for_the_callers_tenant_only(monkeypatch):

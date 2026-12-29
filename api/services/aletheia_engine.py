@@ -10,9 +10,11 @@ are filtered by the caller's object access in the route before any screen shows 
 Env: ALETHEIA_URL (compose sets http://aletheia:8000), ALETHEIA_TOKEN (the sidecar's CORTEX0_TOKEN, needed for
 writes), ALETHEIA_TENANT (the prefix of the engine tenants Meridian learns into, default "meridian").
 
-Tenant isolation: every Meridian tenant learns into its own engine tenant, ``<ALETHEIA_TENANT>-<tenant id>``, so the
-engine's fact graph, learned ranges, taught words and standing answers of one tenant are never read or written by
-another. Every call that reaches a tenant path takes the Meridian tenant id and refuses (NoTenant) without one; the
+Tenant isolation: every Meridian tenant learns into its own engine tenant, so the engine's fact graph, learned ranges, taught words and standing answers of one tenant are never read or written by
+another. The deployment's own tenant (api.deps.deployment_tenant_id, MERIDIAN_TENANT_ID, the seeded
+00000000-0000-0000-0000-000000000001 by default) keeps the engine tenant every tenant shared before 0.0.858, the bare
+ALETHEIA_TENANT, so a single-tenant install keeps its taught words, learned ranges and standing answers. Every other
+tenant gets ``<ALETHEIA_TENANT>-<tenant id>``, which never equals the bare name. Every call that reaches a tenant path takes the Meridian tenant id and refuses (NoTenant) without one; the
 in-process cache is keyed by the engine tenant.
 """
 from __future__ import annotations
@@ -21,6 +23,7 @@ import json
 import os
 import re
 import time
+import uuid
 from datetime import datetime, timezone
 import urllib.error
 import urllib.parse
@@ -51,12 +54,25 @@ class NoTenant(ValueError):
     """An engine call that names no Meridian tenant. Refused: the engine would not know whose facts these are."""
 
 
+def is_default_tenant(tenant_id: object) -> bool:
+    """Whether ``tenant_id`` is this deployment's own tenant (the one a single-tenant install has)."""
+    from api.deps import deployment_tenant_id
+
+    try:
+        return uuid.UUID(str(tenant_id).strip()) == deployment_tenant_id()
+    except (TypeError, ValueError, AttributeError):
+        return False
+
+
 def _tenant(tenant_id: object) -> str:
-    """The engine tenant of one Meridian tenant. Raises NoTenant when ``tenant_id`` is empty."""
+    """The engine tenant of one Meridian tenant: the bare ALETHEIA_TENANT for the deployment's own tenant (the name
+    every tenant shared before 0.0.858, so its engine state is kept), ``<ALETHEIA_TENANT>-<tenant id>`` for every
+    other. Raises NoTenant when ``tenant_id`` is empty."""
     t = re.sub(r"[^A-Za-z0-9_\-]", "_", str(tenant_id or "").strip())
     if not t.strip("_"):
         raise NoTenant("Aletheia engine call without a tenant")
-    return f"{os.environ.get('ALETHEIA_TENANT') or 'meridian'}-{t}"
+    base = os.environ.get("ALETHEIA_TENANT") or "meridian"
+    return base if is_default_tenant(tenant_id) else f"{base}-{t}"
 
 
 def _call(path: str, body: Optional[dict] = None, timeout: float = _TIMEOUT, error_body: bool = False) -> Optional[dict]:

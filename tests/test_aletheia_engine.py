@@ -31,7 +31,7 @@ class _Stub(BaseHTTPRequestHandler):
             return self._send({"status": "ok", "version": "1.7.0"})
         if self.path == "/api/tenants":
             return self._send({"tenants": ["other"]})
-        if self.path.startswith("/api/meridian-") and self.path.endswith("/license"):
+        if self.path.startswith("/api/meridian") and self.path.endswith("/license"):
             return self._send({"deployment_id": "meridian", "tenant": self.path.split("/")[2], "license": LICENCE,
                                "usage": {"calls": 3}})
         self._send({"error": "nope"}, 404)
@@ -39,7 +39,7 @@ class _Stub(BaseHTTPRequestHandler):
     def do_POST(self):
         body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
         SEEN.append(("POST", self.path, body))
-        if self.path.startswith("/api/meridian-") and self.path.endswith("/learn"):
+        if self.path.startswith("/api/meridian") and self.path.endswith("/learn"):
             return self._send({"benchmarks": {"composite": {"mean": 80.0, "low": 78.0, "high": 82.0, "n": 4}},
                                "causal_edges": [{"source": "failing_rules", "target": "composite", "lag": 1,
                                                  "correlation": -0.9, "note": "x"}]})
@@ -181,3 +181,52 @@ def test_fact_graph_calls_go_to_the_callers_engine_tenant(monkeypatch):
     engine.foresight(TB, 3)
     assert paths == [f"/api/{EA}/standing", f"/api/{EB}/chat?q=who", f"/api/{EA}/memory/search?q=x",
                      f"/api/{EB}/teach", f"/api/{EA}/learn", f"/api/{EB}/foresight?days=3"]
+
+
+# ── the deployment's own tenant keeps the legacy engine tenant ───────────────
+
+DEFAULT_TID = "00000000-0000-0000-0000-000000000001"
+
+
+def test_the_default_tenant_keeps_the_legacy_engine_tenant_name(monkeypatch):
+    from api.config import settings
+
+    monkeypatch.delenv("ALETHEIA_TENANT", raising=False)
+    monkeypatch.setattr(settings, "deployment_tenant_id", DEFAULT_TID)
+    import uuid as _uuid
+
+    assert engine._tenant(DEFAULT_TID) == "meridian"
+    assert engine._tenant(_uuid.UUID(DEFAULT_TID)) == "meridian"  # a UUID object, as tenant.id is
+    assert engine._tenant(DEFAULT_TID.upper()) == "meridian"
+    monkeypatch.setenv("ALETHEIA_TENANT", "site1")
+    assert engine._tenant(DEFAULT_TID) == "site1" and engine._tenant(TA) == f"site1-{TA}"
+
+
+def test_a_configured_deployment_tenant_is_the_one_mapped_to_the_legacy_name(monkeypatch):
+    from api.config import settings
+
+    monkeypatch.delenv("ALETHEIA_TENANT", raising=False)
+    monkeypatch.setattr(settings, "deployment_tenant_id", TA)  # MERIDIAN_TENANT_ID set on the host
+    assert engine._tenant(TA) == "meridian"
+    assert engine._tenant(DEFAULT_TID) == f"meridian-{DEFAULT_TID}"
+
+
+@pytest.mark.parametrize("tid", [TA, TB, "00000000-0000-0000-0000-000000000002", "meridian", "x"])
+def test_other_tenants_get_suffixed_names_that_never_collide_with_the_default(tid, monkeypatch):
+    from api.config import settings
+
+    monkeypatch.delenv("ALETHEIA_TENANT", raising=False)
+    monkeypatch.setattr(settings, "deployment_tenant_id", DEFAULT_TID)
+    name = engine._tenant(tid)
+    assert name == f"meridian-{tid}" and name != engine._tenant(DEFAULT_TID)
+    assert engine._tenant(TA) != engine._tenant(TB)
+
+
+def test_the_default_tenant_learns_into_the_legacy_engine_tenant(sidecar, monkeypatch):
+    from api.config import settings
+
+    monkeypatch.setattr(settings, "deployment_tenant_id", DEFAULT_TID)
+    engine.learn_trend(DEFAULT_TID, RUNS)
+    engine.learn_trend(TA, RUNS)
+    assert [p for m, p, _ in SEEN if m == "POST" and p.endswith("/learn")] == ["/api/meridian/learn",
+                                                                               f"/api/{EA}/learn"]

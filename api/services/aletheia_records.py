@@ -8,6 +8,9 @@ How a run reaches the engine: the worker writes one JSON Lines file per object i
 engine's data directory (ALETHEIA_RECORDS_DIR/<tenant id>, the `aletheia_data` volume the sidecar reads at
 /data/records/<tenant id>). That folder is the data folder of the tenant's own engine tenant
 (api/services/aletheia_engine._tenant), so the engine never reads one tenant's records into another's fact graph.
+Files written before 0.0.858 sat flat at the top of the directory (``<tenant>__<object>.jsonl``). They are listed
+until re-sent, and moved into the tenant's folder (migrate_legacy) before the tenant's next write and before its engine
+tenant is pointed at the folder, so no record file is lost on the upgrade.
 The first line is a manifest (tenant, object, run id, record count, run date); each further line is one record
 keyed as the check engine keys it, prefixed with its object (``material_master:MATNR=000000000000000001``) so the
 object-access filter resolves it. A new run of the same object replaces the file, which changes the engine's data
@@ -75,9 +78,38 @@ def _path(tenant_id: str, module: str) -> str:
     return os.path.join(records_dir(), tenant_folder(tenant_id), f"{_safe(module)}.jsonl")
 
 
-def _legacy_path(tenant_id: str, module: str) -> str:
-    """Where releases before 0.0.858 wrote the file: flat, every tenant in one folder the one engine tenant read."""
-    return os.path.join(records_dir(), f"{_safe(f'{tenant_id}__{module}')}.jsonl")
+def _legacy_files(tenant_id: str) -> list[str]:
+    """This tenant's record files as releases before 0.0.858 wrote them: flat ``<tenant>__<object>.jsonl`` at the top of
+    the records directory, every tenant in one folder that the one engine tenant read."""
+    d = records_dir()
+    prefix = _safe(f"{tenant_id}__")
+    if not d or not os.path.isdir(d):
+        return []
+    out = []
+    for name in sorted(os.listdir(d)):
+        path = os.path.join(d, name)
+        if name.startswith(prefix) and name.endswith(".jsonl") and os.path.isfile(path):
+            m = read_manifest(path)
+            if m and str(m.get("tenant_id")) == str(tenant_id):
+                out.append(path)
+    return out
+
+
+def migrate_legacy(tenant_id: str) -> int:
+    """Move this tenant's pre-0.0.858 flat files into its own folder, so no record file is lost when its engine
+    tenant is pointed at that folder. A file already in the folder was written later and wins; the flat copy is then
+    dropped. Returns how many files were moved."""
+    moved = 0
+    for path in _legacy_files(tenant_id):
+        m = read_manifest(path) or {}
+        dest = _path(tenant_id, str(m.get("module") or ""))
+        if os.path.exists(dest):
+            os.remove(path)
+            continue
+        os.makedirs(os.path.dirname(dest), exist_ok=True)
+        os.replace(path, dest)
+        moved += 1
+    return moved
 
 
 def read_manifest(path: str) -> Optional[dict]:
@@ -102,6 +134,7 @@ def write_run(tenant_id: str, version_id: str, module: str, rows: list[dict], ke
         return {**base, "status": "skipped", "reason": "switched_off"}
     if not rows:
         return {**base, "status": "skipped", "reason": "no_records"}
+    migrate_legacy(tenant_id)  # before this write, and before the engine tenant is pointed at the folder
     path = _path(tenant_id, module)
     prev = read_manifest(path)
     if prev and run_at and prev.get("run_at") and str(prev["run_at"]) > run_at and prev.get("version_id") != version_id:
@@ -117,29 +150,24 @@ def write_run(tenant_id: str, version_id: str, module: str, rows: list[dict], ke
         for key, row in zip(keys, capped):
             f.write(json.dumps({"record_key": f"{module}:{key}", "module": module, "values": row}, default=str) + "\n")
     os.replace(tmp, path)
-    try:  # the pre-0.0.858 flat file of this tenant and object, which the shared engine tenant could read
-        os.remove(_legacy_path(tenant_id, module))
-    except FileNotFoundError:
-        pass
     return {**base, "status": "sent", "records": len(capped), "total": len(rows), "run_at": run_at,
             "written_at": manifest["written_at"]}
 
 
 def sent(tenant_id: str) -> list[dict]:
-    """The manifests of the objects this tenant last sent, newest first (empty when nothing is configured). Only the
-    tenant's own folder is read, and a manifest naming another tenant is left out."""
+    """The manifests of the objects this tenant last sent, newest first (empty when nothing is configured). The
+    tenant's own folder is read, plus its pre-0.0.858 flat files not yet moved there; a manifest naming another
+    tenant is left out."""
     if not records_dir():
         return []
     d = os.path.join(records_dir(), tenant_folder(tenant_id))
-    if not os.path.isdir(d):
-        return []
-    out = []
-    for name in sorted(os.listdir(d)):
-        if name.endswith(".jsonl"):
-            m = read_manifest(os.path.join(d, name))
-            if m and str(m.get("tenant_id")) == str(tenant_id):
-                out.append({k: v for k, v in m.items() if k not in ("kind", "engine_path")})
-    return sorted(out, key=lambda m: str(m.get("written_at") or ""), reverse=True)
+    paths = [os.path.join(d, n) for n in sorted(os.listdir(d)) if n.endswith(".jsonl")] if os.path.isdir(d) else []
+    by_module: dict[str, dict] = {}
+    for path in paths + _legacy_files(tenant_id):  # the folder first: its file is the newer one
+        m = read_manifest(path)
+        if m and str(m.get("tenant_id")) == str(tenant_id):
+            by_module.setdefault(str(m.get("module")), {k: v for k, v in m.items() if k not in ("kind", "engine_path")})
+    return sorted(by_module.values(), key=lambda m: str(m.get("written_at") or ""), reverse=True)
 
 
 def register_engine_tenant(tenant_id: str) -> bool:
@@ -147,6 +175,8 @@ def register_engine_tenant(tenant_id: str) -> bool:
     config), so a new extract changes its data signature. Needs the token; False when the engine did not accept it."""
     from api.services import aletheia_engine as engine
 
+    if records_dir():
+        migrate_legacy(tenant_id)  # the folder must hold every file before the engine tenant reads only it
     res = engine._call("/api/tenants", {"id": engine._tenant(tenant_id), "name": "Meridian",
                                         "data_dir": os.path.join(engine_dir(), tenant_folder(tenant_id))})
     return res is not None
