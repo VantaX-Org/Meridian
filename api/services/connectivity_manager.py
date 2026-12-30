@@ -1150,10 +1150,13 @@ class ConnectivityManager:
         import yaml as _yaml
 
         wanted: set[str] = set()
+        null_rules: dict[str, str] = {}  # TABLE.FIELD: the null_check rule on it, for the locale coverage matrix
         for m in modules:
             try:
                 for r in _yaml.safe_load(_find_module_yaml(m).read_text()).get("rules", []):
                     wanted |= set(tables_of(rule_columns(r) + extract_target_columns(r)))
+                    if r.get("check_class") == "null_check" and r.get("field"):
+                        null_rules.setdefault(str(r["field"]).upper(), r["id"])
             except FileNotFoundError:
                 continue
         # each flagged record's country, currency and active state (checks/record_context.py)
@@ -1179,20 +1182,17 @@ class ConnectivityManager:
         frames, coverage = {}, []
         models: dict[str, tuple[set[str], dict[str, set[str] | None]] | str | None] = {}  # per entity, this extraction
         options: dict[str, dict[str, str]] = {}
-        labels: dict[str, dict[str, str]] = {}  # picklist: {external code: label text}
+        records: list[dict] = []
         if self.session is not None and system_id:
             from sqlalchemy import text as _text
             row = self.session.execute(_text("SELECT config_data FROM config_snapshots WHERE system_id = :s "
                                              "AND config_table = 'PICKLIST_OPTION'"), {"s": str(system_id)}).first()
-            for o in (row[0] if row else None) or []:
+            records = (row[0] if row else None) or []
+            for o in records:
                 if str(o.get("optionId") or ""):
                     options.setdefault(o["picklist"], {})[str(o["optionId"])] = o["externalCode"]
-                if o.get("label"):
-                    labels.setdefault(o["picklist"], {})[str(o["externalCode"])] = o["label"]
         options[""] = unique_option_codes(options)
-        # ponytail: a code two picklists label differently drops out of the fallback; per-field picklist
-        # resolution from the tenant's $metadata (sap:picklist) would label those too
-        labels[""] = unique_option_codes(labels)
+        sources: dict[str, list[tuple[str, str, str, str | None]]] = {}  # table: (column, entity, property, picklist)
         for table in sorted(wanted):
             t = dictionary.table(table)
             if t is None or not t.provenance.startswith("canonical:successfactors"):
@@ -1216,6 +1216,7 @@ class ConnectivityManager:
                 prop, _, note = prop.partition(" ")
                 if not ent[:1].isupper() or not prop or "<" in ent:
                     continue
+                sources.setdefault(table, []).append((f"{table}.{f.name}", ent, prop, f.picklist))
                 # "(related person)": read the entity for the relationship's related person, not the employee
                 key = f"{ent}{RELATED}" if "related person" in note else ent
                 by_entity.setdefault(key, {}).setdefault(prop, []).append(f.name)
@@ -1453,18 +1454,6 @@ class ConnectivityManager:
                 col = f"{table}.{f.name}"
                 if (f.type or "").upper() == "BOOLEAN" and col in merged.columns:
                     merged[col] = merged[col].map(lambda v: str(v).lower() if v is not None and v == v else v)
-            # legacy-picklist fields return the option id; rules and picklists speak external codes
-            for f in t.fields.values():
-                # picklist ids differ per tenant: fall back to option ids that name one code in every picklist
-                col = f"{table}.{f.name}"
-                opts = (options.get(f.picklist) or options.get("")) if f.picklist else None
-                if opts and col in merged.columns:
-                    merged[col] = merged[col].map(lambda v: opts.get(str(v).strip(), v) if v is not None else v)
-                # the code's label text beside it, so a picklist code always shows its description
-                lab = (labels.get(f.picklist) or labels.get("")) if f.picklist else None
-                if lab and col in merged.columns:
-                    merged[f"{col}_LABEL"] = merged[col].map(
-                        lambda v: lab.get(str(v).strip()) if v is not None and v == v else None)
             merged = _mark_current(merged, table, key_cols, hist_keys)
             frames[table] = merged
             coverage.append({"table": table, "status": "live", "rows": len(merged),
@@ -1475,6 +1464,7 @@ class ConnectivityManager:
         # every other entity set, skipping what the canonical tables and the move's raw sets already read
         read = set(models) | {e for c in coverage for e in [c.get("entity"), *(c.get("entities") or ())] if e}
         coverage += self._sf_every_entity_set(connector, read, frames, sink)
+        _sf_label_picklists(self._sf_edmx or "", frames, coverage, sources, options, records, null_rules)
         return frames, coverage
 
     def _sf_raw_sets(self, connector, modules, frames, coverage, put=None, sink=None) -> None:
@@ -1703,10 +1693,13 @@ class ConnectivityManager:
         import yaml as _yaml
 
         wanted: set[str] = set()
+        null_rules: dict[str, str] = {}  # TABLE.FIELD: the null_check rule on it, for the locale coverage matrix
         for m in modules:
             try:
                 for r in _yaml.safe_load(_find_module_yaml(m).read_text()).get("rules", []):
                     wanted |= set(tables_of(rule_columns(r) + extract_target_columns(r)))
+                    if r.get("check_class") == "null_check" and r.get("field"):
+                        null_rules.setdefault(str(r["field"]).upper(), r["id"])
             except FileNotFoundError:
                 continue
         return wanted
@@ -2260,6 +2253,57 @@ class ConnectivityManager:
             }
             for m in modules
         ]
+
+
+def _sf_label_picklists(edmx, frames, coverage, sources, options, records, null_rules) -> None:
+    """Each picklist-coded column of the SF canonical tables, through the picklist the tenant's $metadata
+    declares on its source property (sap:picklist; the dictionary's name when the tenant declares none):
+    option ids decoded to external codes, the code's label beside it (<col>_LABEL) in the tenant's default
+    language, and <col>_LABEL_FALLBACK naming the locale the text came from when that language has none.
+    Adds PICKLIST_LABEL (every option in every tenant locale, with its fallback) and LOCALE_COVERAGE (share of
+    labels filled per locale, per picklist and per label-bearing table)."""
+    from sap.successfactors import (catalogue, default_locale, label_rows, locale_coverage, locales, option_labels,
+                                    pick_label, picklist_of)
+
+    cat = catalogue(edmx)
+    labels = option_labels(records)
+    # no declared picklist: a code whose labels agree in every picklist still gets them
+    seen: dict[str, list[dict]] = {}
+    for codes in labels.values():
+        for code, lab in codes.items():
+            seen.setdefault(code, []).append(lab)
+    common = {c: v[0] for c, v in seen.items() if all(x == v[0] for x in v)}
+    locale = default_locale(labels) or "defaultValue"  # the label asked for; any other source is flagged
+    for table, cols in sources.items():
+        df = frames.get(table)
+        for col, ent, prop, dict_pl in cols:
+            if df is None or col not in df.columns:
+                continue
+            declared = picklist_of(cat, ent, prop)
+            pl = declared or dict_pl
+            if not pl:
+                continue
+            # legacy-picklist fields return the option id; rules and picklists speak external codes
+            opts = options.get(pl) or (None if declared else options.get(""))
+            if opts:
+                df[col] = df[col].map(lambda v: opts.get(str(v).strip(), v) if v is not None else v)
+            lab = labels.get(pl) or (None if declared else common)
+            if not lab:
+                continue
+            got = df[col].map(lambda v: pick_label(lab.get(str(v).strip(), {}), locale)
+                              if v is not None and v == v else (None, None))
+            df[f"{col}_LABEL"] = got.map(lambda x: x[0])
+            df[f"{col}_LABEL_FALLBACK"] = got.map(lambda x: x[1] if x[1] != locale else None)
+    locs = sorted(set(locales(cat)) | {loc for codes in labels.values() for lab in codes.values() for loc in lab
+                                         if loc != "defaultValue"})
+    if labels:
+        frames["PICKLIST_LABEL"] = pd.DataFrame(label_rows(labels, locs)).rename(columns=lambda c: f"PICKLIST_LABEL.{c}")
+        coverage.append({"table": "PICKLIST_LABEL", "status": "live", "rows": len(frames["PICKLIST_LABEL"]),
+                         "picklists": len(labels), "locales": locs, "default_locale": locale})
+    matrix = locale_coverage(labels, frames, locs, null_rules)
+    if matrix:
+        frames["LOCALE_COVERAGE"] = pd.DataFrame(matrix).rename(columns=lambda c: f"LOCALE_COVERAGE.{c}")
+        coverage.append({"table": "LOCALE_COVERAGE", "status": "live", "rows": len(matrix), "locales": locs})
 
 
 def unique_option_codes(options: dict[str, dict[str, str]]) -> dict[str, str]:
