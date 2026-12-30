@@ -1475,3 +1475,94 @@ tables:
       INSEE_CODE: {source: FOJobClassLocal*.inseeCode, type: STRING, verify: true, length: 256, description: INSEE code (France)}
       OCCUPATIONAL_CLASSIFICATION: {source: FOJobClassLocal*.occupationalClassification, type: STRING, verify: true, length: 256, description: Occupational classification}
       INAIL_CODE: {source: FOJobClassLocal*.inailCode, type: STRING, verify: true, length: 256, description: INAIL code (Italy)}
+
+  # Job Profile Builder (MDF). Property names were read back from a live tenant's OData
+  # (FamilyEntity, RoleEntity, JobCodeMappingEntity, JobProfile, JobDescTemplate, PositionEntity), so no
+  # verify flag. Translatable labels are one property per locale (name_en_US, name_en_GB, ...): a tenant
+  # serves only the locales it has switched on, so a locale field the tenant lacks is simply not extracted
+  # and its rules are not evaluated. Only the locales seen live are listed here (defaultValue, en_US,
+  # en_GB, pt_PT); another locale needs its own field.
+  FAMILYENTITY:
+    description: Job Profile Builder job families
+    source: FamilyEntity
+    keys: [EXTERNAL_CODE]
+    fields:
+      EXTERNAL_CODE: {source: FamilyEntity.externalCode, type: STRING, length: 128, description: Family code}
+      STATUS:        {source: FamilyEntity.status, type: STRING, length: 2, description: A active / I inactive}
+      NAME_DEFAULT:  {source: FamilyEntity.name_defaultValue, type: STRING, length: 255, description: Family name (default value)}
+      NAME_EN_US:    {source: FamilyEntity.name_en_US, type: STRING, length: 255, description: Family name (English US)}
+      NAME_EN_GB:    {source: FamilyEntity.name_en_GB, type: STRING, length: 255, description: Family name (English UK)}
+      NAME_PT_PT:    {source: FamilyEntity.name_pt_PT, type: STRING, length: 255, description: Family name (Portuguese)}
+
+  ROLEENTITY:
+    description: Job Profile Builder job roles
+    source: RoleEntity
+    keys: [EXTERNAL_CODE]
+    fields:
+      EXTERNAL_CODE: {source: RoleEntity.externalCode, type: STRING, length: 128, description: Role code}
+      FAMILY:        {source: RoleEntity.family, type: STRING, length: 128, check_table: FamilyEntity, description: Job family of the role}
+      STATUS:        {source: RoleEntity.status, type: STRING, length: 2, description: A active / I inactive}
+      NAME_DEFAULT:  {source: RoleEntity.name_defaultValue, type: STRING, length: 255, description: Role name (default value)}
+      NAME_EN_US:    {source: RoleEntity.name_en_US, type: STRING, length: 255, description: Role name (English US)}
+      NAME_EN_GB:    {source: RoleEntity.name_en_GB, type: STRING, length: 255, description: Role name (English UK)}
+      NAME_PT_PT:    {source: RoleEntity.name_pt_PT, type: STRING, length: 255, description: Role name (Portuguese)}
+
+  JOBCODEMAPPINGENTITY:
+    description: Job Profile Builder role to job classification mapping (one role per job code)
+    source: JobCodeMappingEntity
+    keys: [ROLE, EXTERNAL_CODE]
+    fields:
+      ROLE:          {source: JobCodeMappingEntity.RoleEntity_externalCode, type: STRING, length: 128, check_table: RoleEntity, description: Role the job code maps to}
+      EXTERNAL_CODE: {source: JobCodeMappingEntity.externalCode, type: STRING, length: 128, description: Mapping id}
+      JOB_CODE:      {source: JobCodeMappingEntity.jobCode, type: STRING, length: 128, check_table: FOJobCode, description: Job classification}
+      STATUS:        {source: JobCodeMappingEntity.status, type: STRING, length: 2, description: A active / I inactive}
+      TYPE:          {source: JobCodeMappingEntity.type, type: STRING, length: 32, description: Mapping type (JOBCLASSIFICATION)}
+      USAGE:         {source: JobCodeMappingEntity.usage, type: STRING, length: 8, description: Mapping usage}
+
+  JOBPROFILE:
+    description: Job Profile Builder job profiles (role-based, or position-based when the position is set)
+    source: JobProfile
+    keys: [EXTERNAL_CODE]
+    fields:
+      EXTERNAL_CODE: {source: JobProfile.externalCode, type: STRING, length: 128, description: Profile id}
+      ROLE:          {source: JobProfile.role, type: STRING, length: 128, check_table: RoleEntity, description: Role of the profile}
+      POSITION:      {source: JobProfile.position, type: STRING, length: 128, check_table: PositionEntity, description: Job Profile Builder position the profile belongs to}
+      TEMPLATE:      {source: JobProfile.template, type: STRING, length: 128, check_table: JobDescTemplate, description: Template of the profile}
+      STATUS:        {source: JobProfile.status, type: STRING, length: 2, description: A active / I inactive}
+      SUB_MODULE:    {source: JobProfile.subModule, type: STRING, length: 32, description: Sub-module (empty for core Job Profile Builder)}
+      NAME_DEFAULT:  {source: JobProfile.name_defaultValue, type: STRING, length: 255, description: Profile name (default value)}
+      NAME_EN_US:    {source: JobProfile.name_en_US, type: STRING, length: 255, description: Profile name (English US)}
+      NAME_EN_GB:    {source: JobProfile.name_en_GB, type: STRING, length: 255, description: Profile name (English UK)}
+      NAME_PT_PT:    {source: JobProfile.name_pt_PT, type: STRING, length: 255, description: Profile name (Portuguese)}
+
+  JOBDESCTEMPLATE:
+    description: Job Profile Builder job description templates
+    source: JobDescTemplate
+    keys: [EXTERNAL_CODE]
+    fields:
+      EXTERNAL_CODE: {source: JobDescTemplate.externalCode, type: STRING, length: 128, description: Template id}
+      STATUS:        {source: JobDescTemplate.status, type: STRING, length: 2, description: A active / I inactive}
+      TITLE_DEFAULT: {source: JobDescTemplate.title_defaultValue, type: STRING, length: 255, description: Template title (default value)}
+      TITLE_EN_US:   {source: JobDescTemplate.title_en_US, type: STRING, length: 255, description: Template title (English US)}
+      TITLE_EN_GB:   {source: JobDescTemplate.title_en_GB, type: STRING, length: 255, description: Template title (English UK)}
+      TITLE_PT_PT:   {source: JobDescTemplate.title_pt_PT, type: STRING, length: 255, description: Template title (Portuguese)}
+
+  POSITIONENTITY:
+    description: Job Profile Builder positions, the link from a Position to its position-based job profile
+    source: PositionEntity
+    keys: [EXTERNAL_CODE]
+    fields:
+      EXTERNAL_CODE: {source: PositionEntity.externalCode, type: STRING, length: 128, description: Job Profile Builder position id}
+      POSITION:      {source: PositionEntity.position, type: STRING, length: 128, check_table: Position, description: Position code}
+      JOB_CODE:      {source: PositionEntity.jobCode, type: STRING, length: 128, check_table: FOJobCode, description: Job classification of the position}
+      STATUS:        {source: PositionEntity.status, type: STRING, length: 2, description: A active / I inactive}
+
+  R2H_MAPPING:
+    description: Recruit-to-Hire Data Mapping (Admin Centre), one row per mapped target field
+    source: Recruit-to-Hire Data Mapping, copied from the admin tool (not an OData entity)
+    keys: [TARGET_ELEMENT, TARGET_FIELD]
+    fields:
+      TARGET_ELEMENT: {source: r2h_mapping.target_element, type: STRING, length: 64, description: Employee Central element the hire writes (jobInfo, compInfo, ...)}
+      TARGET_FIELD:   {source: r2h_mapping.target_field, type: STRING, length: 128, description: Field id in that element (position, standardHours, payGrade, ...)}
+      SOURCE_OBJECT:  {source: r2h_mapping.source_object, type: STRING, length: 64, description: Recruiting object the value comes from (jobrequisition, joboffer, ...)}
+      SOURCE_FIELD:   {source: r2h_mapping.source_field, type: STRING, length: 128, description: Recruiting field id the value comes from}
