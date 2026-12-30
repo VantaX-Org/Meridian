@@ -82,7 +82,7 @@ def test_each_sf_answer_has_its_own_status(monkeypatch):
     assert not any("/KeyOnly" in p for p in seen)
     assert summary(list(res.values())) == {
         "sets": 10, "ok": 3, "not_permitted": 2, "feature_off": 1, "key_read_only": 2, "not_in_system": 1,
-        "source_error": 1, "counted": 2, "with_data": 2}
+        "source_error": 1, "excluded": 0, "counted": 2, "with_data": 2}
 
 
 def test_400_with_coe0025_is_feature_off_not_permitted(monkeypatch):

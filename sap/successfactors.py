@@ -198,6 +198,9 @@ class SuccessFactorsConnector(CloudSAPConnector):
     Handles server-driven pagination (__next) and X-RateLimit-Remaining headers.
     """
 
+    page_size: int | None = None  # SF customPageSize (the system's override); None keeps SF's server page
+    metadata_etag: str | None = None  # ETag of the last $metadata answer
+
     def __init__(self) -> None:
         self._client: httpx.Client | None = None
         self._params: CloudConnectionParams | None = None
@@ -442,6 +445,8 @@ class SuccessFactorsConnector(CloudSAPConnector):
             params["toDate"] = to_date
         if top > 0:
             params["$top"] = str(top)
+        elif self.page_size:  # the system's page size override: SF's customPageSize, 1-1000
+            params["customPageSize"] = str(self.page_size)
         # no $top otherwise: SF reads $top as a client limit and then returns no __next,
         # so an unlimited read relies on server-driven pages (1000 rows each)
 
@@ -507,12 +512,21 @@ class SuccessFactorsConnector(CloudSAPConnector):
         text = self._request_with_retry("GET", f"/odata/v2/{entity_set}/$count", params={"$format": "json"}).text.strip()
         return int(text) if text.lstrip("-").isdigit() else -1
 
-    def metadata(self, entity: str | None = None) -> str:
-        """OData $metadata document (whole service, or one entity to keep it small)."""
+    def metadata(self, entity: str | None = None, etag: str | None = None) -> str | None:
+        """OData $metadata document (whole service, or one entity to keep it small). With ``etag``: None when SF
+        answers 304 (the document is unchanged). The answer's ETag is kept as ``metadata_etag``."""
         self._ensure_connected()
         path = f"/odata/v2/{entity}/$metadata" if entity else "/odata/v2/$metadata"
         # the client's default Accept is JSON; $metadata is XML-only and answers 406 to it
-        return self._request_with_retry("GET", path, params={}, headers={"Accept": "application/xml"}).text
+        headers = {"Accept": "application/xml", **({"If-None-Match": etag} if etag else {})}
+        try:
+            resp = self._request_with_retry("GET", path, params={}, headers=headers)
+        except SAPConnectorError as e:
+            if etag and isinstance(e.__cause__, httpx.HTTPStatusError) and e.__cause__.response.status_code == 304:
+                return None
+            raise
+        self.metadata_etag = resp.headers.get("ETag")
+        return resp.text
 
     def upsert(self, entity: str, records: list[dict], purge_type: str | None = None,
                chunk_size: int = UPSERT_CHUNK) -> list[dict]:
