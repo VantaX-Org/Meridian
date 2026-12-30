@@ -45,6 +45,8 @@ def test_read_entity_set_sends_from_and_to_date():
     sent = []
 
     class Resp:
+        headers: dict = {}
+
         def json(self):
             return {"d": {"results": []}}
 
@@ -56,6 +58,7 @@ def test_read_entity_set_sends_from_and_to_date():
     c.read_entity_set("Position", select=["code"])
     assert sent[0]["fromDate"] == "1900-01-01" and sent[0]["toDate"] == "9999-12-31"
     assert "fromDate" not in sent[1] and "toDate" not in sent[1]
+    assert sent[0]["paging"] == "snapshot" and sent[0]["customPageSize"] == "1000"
 
 
 class FakeSF:

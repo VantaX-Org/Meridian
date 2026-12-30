@@ -25,7 +25,10 @@ import base64
 import functools
 import json
 import logging
+import os
+import random
 import re
+import threading
 import time
 import uuid
 import xml.etree.ElementTree as ET
@@ -44,7 +47,14 @@ logger = logging.getLogger(__name__)
 # ---------------------------------------------------------------------------
 
 _RATE_LIMIT_BACKOFF_SECONDS = 2.0
-_MAX_RETRIES = 3
+# Retries of one request on 429, 5xx and transport errors (timeouts, resets): exponential backoff with jitter, or the
+# server's Retry-After, bounded by a count and a time budget. A refused sign-in is never retried (lockout guard).
+_MAX_RETRIES = int(os.getenv("MERIDIAN_SF_MAX_RETRIES", "8"))
+_RETRY_BUDGET_S = float(os.getenv("MERIDIAN_SF_RETRY_BUDGET_S", "600"))
+_BACKOFF_CAP_S = 60.0
+_RETRY_STATUS = (429, 500, 502, 503, 504)
+# Rows per server page (SF's customPageSize, at most 1000). 0 sends neither paging=snapshot nor customPageSize.
+PAGE_SIZE = int(os.getenv("MERIDIAN_SF_PAGE_SIZE", "1000"))
 UPSERT_CHUNK = 200
 # LGN0014 account locked, LGN0015 wrong username or password, LGN0016 password expired, LGN0022 user inactive.
 _LOCKOUT_CODES = re.compile(r"LGN00(?:14|15|16|22)")
@@ -197,6 +207,9 @@ class SuccessFactorsConnector(CloudSAPConnector):
     (username@companyId, being retired by SAP) and OAuth 2.0 client credentials.
     Handles server-driven pagination (__next) and X-RateLimit-Remaining headers.
     """
+
+    # ponytail: one lock for every connector in the process; per-instance if many tenants read at once
+    _token_lock = threading.Lock()
 
     def __init__(self) -> None:
         self._client: httpx.Client | None = None
@@ -443,13 +456,34 @@ class SuccessFactorsConnector(CloudSAPConnector):
         if top > 0:
             params["$top"] = str(top)
         # no $top otherwise: SF reads $top as a client limit and then returns no __next,
-        # so an unlimited read relies on server-driven pages (1000 rows each)
+        # so an unlimited read relies on server-driven pages, never on $skip
+        snapshot = top <= 0 and PAGE_SIZE > 0
+        if snapshot:
+            # SAP's snapshot-based paging: the result is fixed when the first page is read and __next carries a
+            # $skiptoken, so rows that change mid-read are neither skipped nor read twice
+            params.update(paging="snapshot", customPageSize=str(min(PAGE_SIZE, 1000)))
 
         url = f"/odata/v2/{entity_set}"
         remaining = top if top > 0 else float("inf")
+        first = True
 
         while url and remaining > 0:
-            resp = self._request_with_retry("GET", url, params=params)
+            try:
+                resp = self._request_with_retry("GET", url, params=params)
+            except SAPConnectorError as e:
+                cause = e.__cause__
+                if not (first and snapshot and isinstance(cause, httpx.HTTPStatusError)
+                        and cause.response.status_code == 400):
+                    raise
+                # a set without snapshot paging: SF's own server-side (cursor) paging
+                params = {k: v for k, v in (params or {}).items() if k not in ("paging", "customPageSize")}
+                snapshot = False
+                continue
+            if first:
+                # X-SF-Paging: what SF actually did (it falls back from snapshot on some sets)
+                # ``paging``: {entity set: the paging SF used for its last read}
+                vars(self).setdefault("paging", {})[entity_set] = resp.headers.get("X-SF-Paging") or ("snapshot" if snapshot else "server")
+            first = False
             body = resp.json()
 
             # OData V2 wraps results in d.results
@@ -668,117 +702,101 @@ class SuccessFactorsConnector(CloudSAPConnector):
         if self._auth_failed:
             # SF locks the account after a few refused sign-ins: never send another request on refused credentials.
             raise SAPConnectorError(self._auth_failed)
-        last_exc: Exception | None = None
         oauth = bool(self._params and self._params.auth_type in OAUTH_AUTH_TYPES)
         if oauth and self._access_token and time.monotonic() >= self._token_expires_at:
-            logger.info("SuccessFactors: OAuth token about to expire, renewing")
-            self._refresh_token()
+            with self._token_lock:  # reading threads share one token: the first one renews it
+                if time.monotonic() >= self._token_expires_at:
+                    logger.info("SuccessFactors: OAuth token about to expire, renewing")
+                    self._refresh_token()
 
         refreshed = False
         attempt = 0
-        while attempt < retries:
+        deadline = time.monotonic() + _RETRY_BUDGET_S
+
+        def may_wait(wait: float) -> bool:
+            return attempt < retries and time.monotonic() + wait <= deadline
+
+        while True:
             attempt += 1
             try:
                 resp = self._client.request(method, url, params=params, headers=headers, json=json_body)
-
-                # Check rate limit headers
-                remaining = resp.headers.get("X-RateLimit-Remaining")
-                if remaining is not None:
-                    try:
-                        remaining_int = int(remaining)
-                        if remaining_int <= 1:
-                            wait = _RATE_LIMIT_BACKOFF_SECONDS * attempt
-                            logger.warning(
-                                "SuccessFactors: rate limit near zero (%s remaining), "
-                                "backing off %.1fs",
-                                remaining,
-                                wait,
-                            )
-                            time.sleep(wait)
-                    except ValueError:
-                        pass
-
-                if resp.status_code == 429:
-                    wait = retry_after(resp) or _RATE_LIMIT_BACKOFF_SECONDS * attempt
-                    logger.warning(
-                        "SuccessFactors: 429 rate limited, retry %d/%d after %.1fs",
-                        attempt,
-                        retries,
-                        wait,
-                    )
+            except httpx.HTTPError as exc:  # timeout, reset, DNS: no answer at all
+                wait = backoff(attempt)
+                if may_wait(wait):
+                    logger.warning("SuccessFactors: %s on %s, retry %d/%d after %.1fs",
+                                   type(exc).__name__, url, attempt, retries, wait)
                     time.sleep(wait)
                     continue
+                raise SAPConnectorError(f"SuccessFactors request failed after {attempt} attempts: "
+                                        f"{self._mask(str(exc))}") from exc
 
-                # Bearer token expired mid-extraction: fetch a new one once and retry.
-                if resp.status_code == 401 and oauth and not refreshed:
-                    logger.info("SuccessFactors: 401, refreshing OAuth token once")
+            # Check rate limit headers
+            remaining = resp.headers.get("X-RateLimit-Remaining")
+            if remaining is not None and remaining.strip().isdigit() and int(remaining) <= 1:
+                wait = backoff(attempt)
+                logger.warning("SuccessFactors: rate limit near zero (%s remaining), backing off %.1fs", remaining, wait)
+                time.sleep(wait)
+
+            # Bearer token expired mid-extraction: fetch a new one once and retry.
+            if resp.status_code == 401 and oauth and not refreshed:
+                logger.info("SuccessFactors: 401, refreshing OAuth token once")
+                with self._token_lock:
                     self._refresh_token()
-                    refreshed, attempt = True, attempt - 1  # the retry with the new token is not a used attempt
-                    continue
+                refreshed, attempt = True, attempt - 1  # the retry with the new token is not a used attempt
+                continue
 
-                code = _LOCKOUT_CODES.search(resp.text[:2000]) if resp.status_code >= 400 else None
-                if resp.status_code == 401 or code:
-                    self._auth_failed = (
-                        f"SuccessFactors refused the sign-in (HTTP {resp.status_code}"
-                        + (f", {code.group(0)}" if code else "")
-                        + "). No further requests are sent with these credentials, to avoid locking the account; "
-                        "correct the sign-in details and test again."
-                    )
-                    raise SAPConnectorError(self._auth_failed)
+            code = _LOCKOUT_CODES.search(resp.text[:2000]) if resp.status_code >= 400 else None
+            if resp.status_code == 401 or code:
+                self._auth_failed = (
+                    f"SuccessFactors refused the sign-in (HTTP {resp.status_code}"
+                    + (f", {code.group(0)}" if code else "")
+                    + "). No further requests are sent with these credentials, to avoid locking the account; "
+                    "correct the sign-in details and test again."
+                )
+                raise SAPConnectorError(self._auth_failed)
 
-                resp.raise_for_status()
-                return resp
-
-            except httpx.HTTPStatusError as exc:
-                last_exc = exc
-                safe_msg = self._mask(str(exc))
-                if exc.response.status_code in (500, 502, 503, 504) and attempt < retries:
-                    wait = retry_after(exc.response) or _RATE_LIMIT_BACKOFF_SECONDS * attempt
-                    logger.warning(
-                        "SuccessFactors: server error %d on %s, retry %d/%d after %.1fs",
-                        exc.response.status_code,
-                        url,
-                        attempt,
-                        retries,
-                        wait,
-                    )
+            if resp.status_code in _RETRY_STATUS:
+                wait = retry_after(resp) or backoff(attempt)
+                if may_wait(wait):
+                    logger.warning("SuccessFactors: HTTP %d on %s, retry %d/%d after %.1fs",
+                                   resp.status_code, url, attempt, retries, wait)
                     time.sleep(wait)
                     continue
+
+            try:
+                resp.raise_for_status()
+            except httpx.HTTPStatusError as exc:
+                safe_msg = self._mask(str(exc))
                 body = error_body(exc.response, self._mask)
                 if body:
                     safe_msg = f"{self._mask(body)} :: {safe_msg}"
-                raise SAPConnectorError(
-                    f"SuccessFactors request failed: {safe_msg}"
-                ) from exc
+                if resp.status_code in _RETRY_STATUS and attempt > 1:
+                    safe_msg += f" (after {attempt} attempts)"
+                raise SAPConnectorError(f"SuccessFactors request failed: {safe_msg}") from exc
+            return resp
 
-            except httpx.HTTPError as exc:
-                last_exc = exc
-                safe_msg = self._mask(str(exc))
-                if attempt < retries:
-                    wait = _RATE_LIMIT_BACKOFF_SECONDS * attempt
-                    logger.warning(
-                        "SuccessFactors: request error on %s, retry %d/%d after %.1fs",
-                        url,
-                        attempt,
-                        retries,
-                        wait,
-                    )
-                    time.sleep(wait)
-                    continue
-                raise SAPConnectorError(
-                    f"SuccessFactors request failed: {safe_msg}"
-                ) from exc
 
-        raise SAPConnectorError(
-            f"SuccessFactors request failed after {retries} retries"
-        ) from last_exc
+def backoff(attempt: int) -> float:
+    """Seconds before retry ``attempt`` + 1: 2, 4, 8 ... capped at a minute, each with jitter (half to all of it),
+    so parallel readers throttled together do not come back together."""
+    return min(_BACKOFF_CAP_S, _RATE_LIMIT_BACKOFF_SECONDS * 2 ** (attempt - 1)) * random.uniform(0.5, 1.0)
 
 
 def retry_after(resp: httpx.Response) -> float | None:
-    """Seconds a 429/503 asks the client to wait (``Retry-After`` in seconds), capped at two minutes."""
-    # ponytail: the HTTP-date form is ignored (backoff applies); slice 4 owns the full throttling
-    v = resp.headers.get("Retry-After", "")
-    return min(float(v), 120.0) if v.strip().isdigit() else None
+    """Seconds a 429/503 asks the client to wait (``Retry-After`` in seconds or as an HTTP date), capped at two
+    minutes."""
+    from email.utils import parsedate_to_datetime
+
+    v = resp.headers.get("Retry-After", "").strip()
+    if v.isdigit():
+        return min(float(v), 120.0)
+    try:
+        when = parsedate_to_datetime(v)
+    except (TypeError, ValueError):
+        return None
+    if when is None or when.tzinfo is None:
+        return None
+    return min(max((when - datetime.now(timezone.utc)).total_seconds(), 0.0), 120.0)
 
 
 def parse_upsert(body: Any) -> list[dict]:

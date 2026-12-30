@@ -159,6 +159,18 @@ def _sf_pages(connector, ent: str, **kw):
     return rest()
 
 
+def _unspool(path: str):
+    """The page frames a reader pickled to ``path`` (written by this process, never from outside), in order."""
+    import pickle
+
+    with open(path, "rb") as fh:
+        while True:
+            try:
+                yield pickle.load(fh)
+            except EOFError:
+                return
+
+
 def _bad_property(e: Exception, entity: str) -> str | None:
     """The property an SF 400 ('[COE0003]Bad property expression: Ent/prop', '[COE0021]Invalid property
     names: Ent/prop') rejects, as it appears in $select."""
@@ -449,7 +461,7 @@ class ConnectivityManager:
         """Extract everything the rules of ``modules`` need from one system.
 
         ``skip`` maps a data table already staged by an earlier, failed run of the same version to its coverage
-        entry (ABAP only, with a ``sink``). The table is not read again: its entry is recorded with ``resumed``
+        entry (ABAP tables, and SF raw entity sets, with a ``sink``). The table is not read again: its entry is recorded with ``resumed``
         set. A table a later read filters by (needed_raw) is always read again, since its frame must be in memory.
 
         ``history="full"`` reads every record ever held, for loading into a new system: SF effective-dated
@@ -746,7 +758,8 @@ class ConnectivityManager:
             elif set(modules) & set(PROCESS_EVENT_CLOUD_MODULES):
                 frames, coverage = self._extract_process_cloud(connector, modules, system_type, scope)
             elif system_type == "successfactors":
-                frames, coverage = self._extract_successfactors(connector, modules, dictionary, system_id, history, sink)
+                frames, coverage = self._extract_successfactors(connector, modules, dictionary, system_id, history, sink,
+                                                                skip=skip)
             elif system_type == "s4hana_cloud":
                 frames, coverage = self._extract_s4hc(connector, modules, dictionary)
             elif system_type in ("concur", "ariba"):
@@ -1145,7 +1158,7 @@ class ConnectivityManager:
                              "detail": f"no {system_type} entity mapping for {', '.join(modules)}"})
         return frames, coverage
 
-    def _extract_successfactors(self, connector, modules, dictionary, system_id, history=None, sink=None):
+    def _extract_successfactors(self, connector, modules, dictionary, system_id, history=None, sink=None, skip=None):
         """Assemble SF canonical tables from their source entities (see canonical/successfactors.yaml).
         ``history="full"``: see ``extract``."""
         from checks.frames import tables_of
@@ -1467,17 +1480,17 @@ class ConnectivityManager:
             coverage.append({"table": table, "status": "live", "rows": len(merged),
                              "entities": sorted(by_entity), "unavailable_fields": sorted(unavailable), **extra})
         if full:
-            self._sf_raw_sets(connector, modules, frames, coverage, sink=sink)
+            self._sf_raw_sets(connector, modules, frames, coverage, sink=sink, skip=skip)
             self._sf_picklists(connector, dictionary, wanted, frames, coverage,
                                {p["picklist"] for d in generated.values() for p in d["properties"].values()
                                 if p["picklist"]})
         # every other entity set, skipping what the canonical tables and the move's raw sets already read
         read = set(models) | {e for c in coverage for e in [c.get("entity"), *(c.get("entities") or ())] if e}
-        coverage += self._sf_every_entity_set(connector, read, frames, sink)
+        coverage += self._sf_every_entity_set(connector, read, frames, sink, skip=skip)
         _sf_label_picklists(self._sf_edmx or "", frames, coverage, sources, options, records, null_rules)
         return frames, coverage
 
-    def _sf_raw_sets(self, connector, modules, frames, coverage, put=None, sink=None) -> None:
+    def _sf_raw_sets(self, connector, modules, frames, coverage, put=None, sink=None, skip=None) -> None:
         """History mode: every move-sequence entity set (instance_move.SF_MOVE_STAGES) of ``modules`` that no
         canonical table read, copied whole as SFRAW_<set>: every property, every effective-dated record, with its
         $metadata key in ``__raw_key__``. One set failing never stops the others. File content
@@ -1485,7 +1498,7 @@ class ConnectivityManager:
 
         With a ``sink`` each set goes to it as an iterator of page frames, in server order (raw_records sorts
         oldest first at replay), so a set of any size holds one page in memory; without one it lands in
-        ``frames`` whole, oldest first."""
+        ``frames`` whole, oldest first. A table in ``skip`` was staged by an earlier run and is not read again."""
         from api.services.migration import instance_move as im
         from sap.successfactors import FULL_HISTORY, entity_keys, history_props
 
@@ -1501,6 +1514,9 @@ class ConnectivityManager:
         for ent in dict.fromkeys(names):
             table = im.RAW_PREFIX + ent
             if ent in covered:
+                continue
+            if skip and table in skip and sink is not None:  # staged by an earlier run of this version
+                coverage.append({**skip[table], "table": table, "resumed": True})
                 continue
             if known is not None and ent not in known:
                 coverage.append({"table": table, "status": "not_in_system", "entities": [ent], "raw": True})
@@ -1616,65 +1632,84 @@ class ConnectivityManager:
             else:
                 frames[table] = framed
 
-    def _sf_every_entity_set(self, connector, already: set[str], frames: dict, sink=None) -> list[dict]:
+    def _sf_every_entity_set(self, connector, already: set[str], frames: dict, sink=None,
+                             skip: Optional[dict[str, dict]] = None, workers: int | None = None) -> list[dict]:
         """Every entity set of the tenant's $metadata the canonical tables did not read, as its own raw table
         (named after the entity set, columns "Entity.property"): a full export of the live system for
         migration, MDF exports and workbook fills, with all effective-dated history.
 
         A set SF refuses is reported with the status its COE code gives (sap/sf_preflight.py: not_permitted,
         feature_off, key_read_only, not_in_system, source_error) and the code itself, so the gap is listed
-        without failing the extraction. A set the pre-flight found refused or absent is not requested again."""
-        from sap.sf_preflight import refusal
-        from sap.successfactors import binary_properties
+        without failing the extraction. A set the pre-flight found refused or absent is not requested again,
+        nor is one it counted 0 that is not effective dated (its $count would hide past and future records).
+
+        Sets are read ``workers`` at a time (MERIDIAN_SF_READ_WORKERS, default 4: SF throttles per tenant).
+        With a ``sink``, each reader spools its pages to a local file and the calling thread hands the sets to
+        the sink one at a time, as they finish, so storing stays single-threaded and one page per reader is in
+        memory. A set in ``skip`` (staged by an earlier run of the same version) is not read again: its
+        entry comes back with ``resumed``.
+
+        Each read set's entry carries ``source_rows`` (the pre-flight $count) and ``complete``: rows read equal
+        that count, or, where every effective-dated record or every user status was asked for, at least it
+        (the $count holds today's records only). A short read is never complete."""
+        import os
+        from concurrent.futures import ThreadPoolExecutor, as_completed
+
+        from sap.successfactors import binary_properties, catalogue
+
         out: list[dict] = []
         if not hasattr(connector, "read_entity_set"):
             return out
         checked = {r["set"]: r for r in getattr(self, "sf_preflight", None) or []}
-        for ent in self._sf_family(connector, ""):
+        every = self._sf_family(connector, "")  # reads the service $metadata once, if not read yet
+        dated = {n for n, x in catalogue(self._sf_edmx)["sets"].items() if x["effective_dated"]} if self._sf_edmx else set()
+        todo: list[dict] = []
+        for ent in every:
             if ent in already:
                 continue
+            if skip and ent in skip and sink is not None:
+                out.append({**skip[ent], "table": ent, "resumed": True})
+                continue
             entry: dict = {"table": ent, "entity": ent, "raw": True}
-            # a definite refusal is not asked again; a source_error (a 500 on $count) is still read
-            if (pre := checked.get(ent)) and pre["status"] in ("not_permitted", "feature_off", "key_read_only",
-                                                                "not_in_system"):
-                entry.update(status=pre["status"], coe=pre.get("coe"), detail=pre.get("detail") or "pre-flight")
-                out.append(entry)
-                continue
-            try:
-                try:  # all effective-dated history; SF refuses fromDate on a set that is not dated
-                    pages = _sf_pages(connector, ent, from_date="1900-01-01")
-                except Exception as e:
-                    if _status(e) != 400:
-                        raise
-                    pages = _sf_pages(connector, ent)
-            except Exception as e:
-                # a raw set is extra coverage: an SF server error on it is a reported gap, never a failed run
-                why, coe = refusal(e)
-                entry.update(status=why, coe=coe, detail=str(e)[:300])
-                out.append(entry)
-                continue
-            # deferred navigations arrive as {"__deferred": …}: links, not data
-            # binary properties (Attachment.fileContent, Photo.photo) are files, not fields: keep the rows
-            binary = binary_properties(self._sf_edmx).get(ent, set()) if self._sf_edmx else set()
-
-            def framed(pages=pages, ent=ent, binary=binary, entry=entry):
-                for df in pages:  # one server page at a time: a set of any size holds one page in memory
-                    df = df.drop(columns=[c for c in df.columns if c in binary
-                                          or df[c].map(lambda v: isinstance(v, (dict, bytes, bytearray))).any()])
-                    entry["rows"] += len(df)
-                    yield df.rename(columns={c: f"{ent}.{c}" for c in df.columns})
-
-            entry.update(status="live", rows=0)
             out.append(entry)
-            try:
-                if sink is not None:
-                    sink(ent, framed(), entry)
-                else:
-                    parts = list(framed())
-                    frames[ent] = pd.concat(parts, ignore_index=True) if parts else pd.DataFrame()
-            except _SFPageError as e:
-                frames.pop(ent, None)
-                entry.update(status="source_error", detail=str(e))
+            pre = checked.get(ent)
+            # a definite refusal is not asked again; a source_error (a 500 on $count) is still read
+            if pre and pre["status"] in ("not_permitted", "feature_off", "key_read_only", "not_in_system"):
+                entry.update(status=pre["status"], coe=pre.get("coe"), detail=pre.get("detail") or "pre-flight")
+                continue
+            if pre and pre.get("count") is not None:
+                entry["source_rows"] = pre["count"]
+            if entry.get("source_rows") == 0 and ent not in dated:
+                entry.update(status="live", rows=0, complete=True, skipped="empty",
+                             detail="pre-flight $count 0: not requested")
+                continue
+            todo.append(entry)
+        binary = binary_properties(self._sf_edmx) if self._sf_edmx else {}
+        workers = max(1, workers or int(os.getenv("MERIDIAN_SF_READ_WORKERS", "4")))
+        pool = ThreadPoolExecutor(max_workers=workers, thread_name_prefix="sf-read")
+        futures = [pool.submit(self._sf_read_set, connector, e, binary.get(e["entity"], set()), sink is not None)
+                   for e in todo]
+        handed: set = set()
+        try:
+            for fut in as_completed(futures):
+                handed.add(fut)
+                entry, result = fut.result()
+                if result is None:
+                    continue
+                if sink is None:
+                    frames[entry["table"]] = result
+                    continue
+                try:
+                    sink(entry["table"], _unspool(result), entry)
+                finally:
+                    os.unlink(result)
+        finally:
+            # a failed store or a cancelled run: queued sets are not read, the running ones' spools are removed
+            pool.shutdown(wait=True, cancel_futures=True)
+            for fut in futures:
+                if fut not in handed and fut.done() and not fut.cancelled() and fut.exception() is None \
+                        and isinstance(spooled := fut.result()[1], str):
+                    os.unlink(spooled)
         return out
 
     def _sf_generate_tables(self, dictionary, system_id) -> dict[str, dict]:
@@ -1692,6 +1727,70 @@ class ConnectivityManager:
         if self.session is not None and system_id:
             store_generated(self.session, str(self.tenant_id), system_id, defs)
         return defs
+
+    @staticmethod
+    def _sf_read_set(connector, entry: dict, binary: set[str], spool: bool) -> tuple[dict, Any]:
+        """One raw set, read in a worker thread: (its coverage entry, completed in place; the frame, or with
+        ``spool`` the path of a local file of its pickled page frames; None when nothing is to be stored)."""
+        import os
+        import pickle
+        import tempfile
+
+        from sap.sf_preflight import refusal
+        from sap.successfactors import entity_filter
+
+        ent = entry["entity"]
+        started = time.monotonic()
+        history = True
+        try:
+            try:  # all effective-dated history; SF refuses fromDate on a set that is not dated
+                pages = _sf_pages(connector, ent, from_date="1900-01-01")
+            except Exception as e:
+                if _status(e) != 400:
+                    raise
+                history = False
+                pages = _sf_pages(connector, ent)
+        except Exception as e:
+            # a raw set is extra coverage: an SF server error on it is a reported gap, never a failed run
+            why, coe = refusal(e)
+            entry.update(status=why, coe=coe, detail=str(e)[:300])
+            return entry, None
+        entry.update(status="live", rows=0)
+        parts: list[pd.DataFrame] = []
+        fh = tempfile.NamedTemporaryFile(prefix=f"sf-{ent}-", suffix=".pkl", delete=False) if spool else None
+        try:
+            for df in pages:  # one server page at a time: a set of any size holds one page in memory
+                # deferred navigations arrive as {"__deferred": …}: links, not data
+                # binary properties (Attachment.fileContent, Photo.photo) are files, not fields: keep the rows
+                df = df.drop(columns=[c for c in df.columns if c in binary
+                                      or df[c].map(lambda v: isinstance(v, (dict, bytes, bytearray))).any()])
+                entry["rows"] += len(df)
+                df = df.rename(columns={c: f"{ent}.{c}" for c in df.columns})
+                if fh is not None:
+                    pickle.dump(df, fh, protocol=pickle.HIGHEST_PROTOCOL)
+                else:
+                    parts.append(df)
+        except _SFPageError as e:
+            entry.update(status="source_error", detail=str(e))
+            if fh is not None:
+                fh.close()
+                os.unlink(fh.name)
+            return entry, None
+        if fh is not None:
+            fh.close()
+        entry["seconds"] = round(time.monotonic() - started, 1)
+        if (paging := (getattr(connector, "paging", None) or {}).get(ent)) is not None:
+            entry["paging"] = paging
+        expected = entry.get("source_rows")
+        if expected is not None:
+            # $count counts today's records of a dated set and active users only: a wider read may return more
+            wider = history or entity_filter(ent, None) is not None
+            entry["complete"] = entry["rows"] == expected or (wider and entry["rows"] > expected)
+            if entry["rows"] < expected:
+                entry["detail"] = f"read {entry['rows']} of the {expected} rows SF counted"
+        if fh is not None:
+            return entry, fh.name
+        return entry, pd.concat(parts, ignore_index=True) if parts else pd.DataFrame()
 
     def _sf_preflight(self, connector, workers: int | None = None) -> list[dict]:
         """The pre-flight (sap/sf_preflight.py) of every set in the tenant's catalogue: count and SF status per

@@ -156,7 +156,7 @@ def test_attachment_content_is_paged_to_storage_never_kept_in_the_frame():
 
     def get(method, url, params=None, **kw):
         urls.append(url)
-        return SimpleNamespace(json=lambda: pages[url])
+        return SimpleNamespace(json=lambda: pages[url], headers={})
 
     conn = SuccessFactorsConnector()
     conn._client, conn._ensure_connected, conn._request_with_retry = object(), lambda: None, get
