@@ -21,13 +21,15 @@ Usage:
 
 from __future__ import annotations
 
+import base64
 import functools
 import json
 import logging
 import re
 import time
+import uuid
 import xml.etree.ElementTree as ET
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from typing import Any, Callable, Iterator, Optional
 
 import httpx
@@ -48,6 +50,134 @@ UPSERT_CHUNK = 200
 _LOCKOUT_CODES = re.compile(r"LGN00(?:14|15|16|22)")
 
 
+# Sign-in methods. SuccessFactors issues OAuth tokens only for the SAML 2.0 bearer grant: the assertion is signed
+# here with the OAuth client's X.509 private key ("oauth2_saml"), or SF's own /oauth/idp signs it ("oauth2_saml_idp",
+# which sends the private key to SF; SAP recommends it for testing). Basic auth is being retired by SAP on the SF APIs.
+OAUTH_AUTH_TYPES = ("oauth2_client_credentials", "oauth2_saml", "oauth2_saml_idp")
+SAML_AUTH_TYPES = ("oauth2_saml", "oauth2_saml_idp")
+_SAML_GRANT = "urn:ietf:params:oauth:grant-type:saml2-bearer"
+_TOKEN_REFRESH_MARGIN_S = 120  # a token is renewed this long before SF says it expires
+# The API host of a SuccessFactors data centre (SAP's list of API servers): api<n>[preview|sales].successfactors.com|eu
+# or api<n>.sapsf.com|eu|cn, plus the customer-specific hosts SAP gives under the same domains.
+_SF_HOST = re.compile(r"^(?:[a-z0-9-]+\.)+(?:successfactors|sapsf)\.(?:com|eu|cn)$")
+
+
+def sf_host_error(host: str) -> str | None:
+    """Why ``host`` is not a SuccessFactors API host, or None."""
+    if not _SF_HOST.match((host or "").lower()):
+        return (f"{host or 'The host'} is not a SuccessFactors API host: use the data centre's API server, "
+                "for example https://api2.successfactors.eu or https://api17.sapsf.com.")
+    return None
+
+
+def normalise_base_url(url: str) -> str:
+    """The tenant's API root, ``https://<host>``: any path (``/odata/v2``, ``/odata/v2/$metadata``, a trailing slash),
+    query or fragment is dropped, since the connector adds ``/odata/v2`` itself.
+
+    Raises:
+        ValueError: not https, credentials in the URL, or not a SuccessFactors API host.
+    """
+    from urllib.parse import urlsplit
+
+    raw = (url or "").strip()
+    parts = urlsplit(raw if "://" in raw else f"https://{raw}")
+    if parts.scheme.lower() != "https":
+        raise ValueError("The SuccessFactors base URL must use https.")
+    if parts.username or parts.password or "@" in parts.netloc:
+        raise ValueError("Leave the user and password out of the base URL: they go in their own fields.")
+    host = (parts.hostname or "").lower()
+    if msg := sf_host_error(host):
+        raise ValueError(msg)
+    return f"https://{host}" + (f":{parts.port}" if parts.port and parts.port != 443 else "")
+
+
+def default_token_url(base_url: str) -> str:
+    return normalise_base_url(base_url) + "/oauth/token"
+
+
+def _pem_body(key: str) -> str:
+    """The base64 body of the first private key in ``key`` (a PEM file, which may also hold the certificate, or the
+    bare base64 body), without armour or line breaks: the form /oauth/idp wants."""
+    m = re.search(r"-----BEGIN ([A-Z ]*PRIVATE KEY)-----(.*?)-----END \1-----", key or "", re.S)
+    return re.sub(r"\s", "", m.group(2) if m else (key or ""))
+
+
+def _load_private_key(key: str):
+    from cryptography.hazmat.primitives.serialization import load_der_private_key, load_pem_private_key
+
+    m = re.search(r"-----BEGIN ([A-Z ]*PRIVATE KEY)-----.*?-----END \1-----", key or "", re.S)
+    try:
+        if m:
+            return load_pem_private_key(m.group(0).encode(), password=None)
+        return load_der_private_key(base64.b64decode(_pem_body(key)), password=None)
+    except Exception as exc:  # the key text itself is never put in the message
+        raise SAPConnectorError("The private key could not be read: paste the unencrypted PEM key of the OAuth "
+                                "client's X.509 certificate.") from exc
+
+
+def saml_assertion(client_id: str, user_id: str, token_url: str, private_key: str,
+                   now: datetime | None = None, ttl_s: int = 600) -> str:
+    """A SAML 2.0 assertion for SF's OAuth token endpoint, signed with the OAuth client's private key (enveloped
+    RSA-SHA256 XML signature, exclusive c14n), base64-encoded. Same elements as the one SF's /oauth/idp issues:
+    NameID = the API user id, Recipient = the token URL, audience www.successfactors.com, attribute api_key =
+    the OAuth client id."""
+    from xml.sax.saxutils import escape, quoteattr
+
+    from cryptography.hazmat.primitives import hashes
+    from cryptography.hazmat.primitives.asymmetric import padding
+    from lxml import etree
+
+    key = _load_private_key(private_key)
+    now = now or datetime.now(timezone.utc)
+
+    def ts(d: datetime) -> str:
+        return d.strftime("%Y-%m-%dT%H:%M:%SZ")
+
+    aid, issued, nb, until = f"_{uuid.uuid4().hex}", ts(now), ts(now - timedelta(minutes=5)), ts(now + timedelta(seconds=ttl_s))
+    xml = (
+        '<saml2:Assertion xmlns:saml2="urn:oasis:names:tc:SAML:2.0:assertion" '
+        'xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" '
+        f'ID="{aid}" IssueInstant="{issued}" Version="2.0">'
+        '<saml2:Issuer>www.successfactors.com</saml2:Issuer>'
+        '<saml2:Subject><saml2:NameID Format="urn:oasis:names:tc:SAML:1.1:nameid-format:unspecified">'
+        f'{escape(user_id)}</saml2:NameID>'
+        '<saml2:SubjectConfirmation Method="urn:oasis:names:tc:SAML:2.0:cm:bearer">'
+        f'<saml2:SubjectConfirmationData NotOnOrAfter="{until}" Recipient={quoteattr(token_url)}/>'
+        '</saml2:SubjectConfirmation></saml2:Subject>'
+        f'<saml2:Conditions NotBefore="{nb}" NotOnOrAfter="{until}"><saml2:AudienceRestriction>'
+        '<saml2:Audience>www.successfactors.com</saml2:Audience></saml2:AudienceRestriction></saml2:Conditions>'
+        f'<saml2:AuthnStatement AuthnInstant="{issued}" SessionIndex="{aid}"><saml2:AuthnContext>'
+        '<saml2:AuthnContextClassRef>urn:oasis:names:tc:SAML:2.0:ac:classes:PasswordProtectedTransport'
+        '</saml2:AuthnContextClassRef></saml2:AuthnContext></saml2:AuthnStatement>'
+        '<saml2:AttributeStatement><saml2:Attribute Name="api_key">'
+        f'<saml2:AttributeValue xsi:type="xs:string">{escape(client_id)}</saml2:AttributeValue>'
+        '</saml2:Attribute></saml2:AttributeStatement></saml2:Assertion>'
+    )
+    root = etree.fromstring(xml.encode())
+
+    def c14n(el) -> bytes:
+        return etree.tostring(el, method="c14n", exclusive=True, with_comments=False)
+
+    digest = hashes.Hash(hashes.SHA256())
+    digest.update(c14n(root))  # before the signature goes in: the enveloped-signature transform removes it
+    ds = "http://www.w3.org/2000/09/xmldsig#"
+    sig = etree.fromstring(
+        f'<ds:Signature xmlns:ds="{ds}"><ds:SignedInfo>'
+        '<ds:CanonicalizationMethod Algorithm="http://www.w3.org/2001/10/xml-exc-c14n#"/>'
+        '<ds:SignatureMethod Algorithm="http://www.w3.org/2001/04/xmldsig-more#rsa-sha256"/>'
+        f'<ds:Reference URI="#{aid}"><ds:Transforms>'
+        '<ds:Transform Algorithm="http://www.w3.org/2000/09/xmldsig#enveloped-signature"/>'
+        '<ds:Transform Algorithm="http://www.w3.org/2001/10/xml-exc-c14n#"/></ds:Transforms>'
+        '<ds:DigestMethod Algorithm="http://www.w3.org/2001/04/xmlenc#sha256"/>'
+        f'<ds:DigestValue>{base64.b64encode(digest.finalize()).decode()}</ds:DigestValue>'
+        '</ds:Reference></ds:SignedInfo><ds:SignatureValue/></ds:Signature>'.encode()
+    )
+    root.insert(1, sig)  # after Issuer, as the SAML schema orders it
+    signed_info = sig[0]
+    sig[1].text = base64.b64encode(key.sign(c14n(signed_info), padding.PKCS1v15(), hashes.SHA256())).decode()
+    return base64.b64encode(etree.tostring(root)).decode()
+
+
 _ODATA_DATE = re.compile(r"^/Date\((-?\d+)([+-]\d{4})?\)/$")
 
 
@@ -63,7 +193,8 @@ def odata_date(v: str) -> str:
 class SuccessFactorsConnector(CloudSAPConnector):
     """SAP SuccessFactors OData V2 connector.
 
-    Supports basic auth (username@companyId) and OAuth 2.0 client credentials.
+    Supports OAuth 2.0 SAML bearer (assertion signed locally or by SF's /oauth/idp), basic auth
+    (username@companyId, being retired by SAP) and OAuth 2.0 client credentials.
     Handles server-driven pagination (__next) and X-RateLimit-Remaining headers.
     """
 
@@ -72,6 +203,7 @@ class SuccessFactorsConnector(CloudSAPConnector):
         self._params: CloudConnectionParams | None = None
         self._access_token: str | None = None
         self._auth_failed: str | None = None  # set on the first refused sign-in; no request is sent after it
+        self._token_expires_at = 0.0  # time.monotonic() after which the OAuth token is renewed
 
     # ------------------------------------------------------------------
     # Connection
@@ -81,14 +213,18 @@ class SuccessFactorsConnector(CloudSAPConnector):
         """Authenticate and establish an HTTP session.
 
         Args:
-            params: CloudConnectionParams with auth_type 'basic' or
-                    'oauth2_client_credentials'.
+            params: CloudConnectionParams with auth_type 'oauth2_saml' (assertion signed here with
+                    ``private_key`` for ``username``, the API user id), 'oauth2_saml_idp' (SF's /oauth/idp signs
+                    it), 'basic' (being retired by SAP) or 'oauth2_client_credentials'.
 
         Raises:
-            SAPConnectorError: on authentication failure.
+            SAPConnectorError: on a bad base URL or authentication failure.
         """
+        try:
+            base_url = normalise_base_url(params.base_url)
+        except ValueError as exc:
+            raise SAPConnectorError(str(exc)) from exc
         self._params = params
-        base_url = params.base_url.rstrip("/")
 
         headers: dict[str, str] = {
             "Accept": "application/json",
@@ -110,7 +246,7 @@ class SuccessFactorsConnector(CloudSAPConnector):
                     params.company_id,
                 )
 
-            elif params.auth_type in ("oauth2_client_credentials", "oauth2_saml"):
+            elif params.auth_type in OAUTH_AUTH_TYPES:
                 self._access_token = self._get_oauth_token(params)
                 headers["Authorization"] = f"Bearer {self._access_token}"
                 self._client = httpx.Client(
@@ -119,7 +255,8 @@ class SuccessFactorsConnector(CloudSAPConnector):
                     timeout=120.0,
                 )
                 logger.info(
-                    "SuccessFactors: connected via OAuth to %s (company %s)",
+                    "SuccessFactors: connected via OAuth (%s) to %s (company %s)",
+                    params.auth_type,
                     base_url,
                     params.company_id,
                 )
@@ -127,7 +264,7 @@ class SuccessFactorsConnector(CloudSAPConnector):
             else:
                 raise SAPConnectorError(
                     f"Unsupported auth_type '{params.auth_type}'. "
-                    "Use 'basic' or 'oauth2_client_credentials'."
+                    "Use 'oauth2_saml', 'oauth2_saml_idp' or 'basic'."
                 )
 
         except httpx.HTTPError as exc:
@@ -136,39 +273,63 @@ class SuccessFactorsConnector(CloudSAPConnector):
                 f"SuccessFactors connection failed: {safe_msg}"
             ) from exc
 
+    def _token_url(self, params: CloudConnectionParams) -> str:
+        """The OAuth token endpoint: the stored one, or the data centre host's /oauth/token. A SAML token URL must be
+        an https SuccessFactors host, since the assertion (and with /oauth/idp the private key) is sent to it."""
+        if params.auth_type not in SAML_AUTH_TYPES:
+            return params.token_url
+        try:
+            if not params.token_url:
+                return default_token_url(params.base_url)
+            host = normalise_base_url(params.token_url)  # the same host and scheme rules
+        except ValueError as exc:
+            raise SAPConnectorError(f"Token URL: {exc}") from exc
+        return host + "/oauth/token"
+
     def _get_oauth_token(self, params: CloudConnectionParams) -> str:
-        """Exchange client credentials for a bearer token.
+        """Get a bearer token; it is kept until ``_TOKEN_REFRESH_MARGIN_S`` before it expires.
 
-        Args:
-            params: must include token_url, client_id, client_secret, and
-                    optionally company_id / scope.
-
-        Returns:
-            The access_token string.
+        SAML bearer (SAP's SF OAuth flow): POST /oauth/token with client_id, company_id, grant_type
+        urn:ietf:params:oauth:grant-type:saml2-bearer and the base64 assertion, which is signed here with the client's
+        private key, or (oauth2_saml_idp) issued by POST /oauth/idp with client_id, user_id, token_url and
+        private_key. oauth2_client_credentials posts the client id and secret (for gateways in front of SF).
 
         Raises:
-            SAPConnectorError: on token request failure.
+            SAPConnectorError: missing fields or a refused token request (secrets masked).
         """
-        if not params.token_url:
+        token_url = self._token_url(params)
+        if not token_url:
             raise SAPConnectorError(
                 "SuccessFactors OAuth requires token_url in connection params."
             )
 
-        payload = {
-            "grant_type": "client_credentials",
-            "client_id": params.client_id,
-            "client_secret": params.client_secret,
-            "company_id": params.company_id,
-        }
-        if params.scope:
-            payload["scope"] = params.scope
-
         try:
-            resp = httpx.post(
-                params.token_url,
-                data=payload,
-                timeout=30.0,
-            )
+            if params.auth_type in SAML_AUTH_TYPES:
+                missing = [n for n, v in (("company ID", params.company_id), ("client ID (API key)", params.client_id),
+                                          ("API user ID", params.username), ("private key", params.private_key)) if not v]
+                if missing:
+                    raise SAPConnectorError("SuccessFactors SAML sign-in needs the " + ", ".join(missing) + ".")
+                if params.auth_type == "oauth2_saml_idp":
+                    idp = httpx.post(token_url.rsplit("/oauth/token", 1)[0] + "/oauth/idp", timeout=30.0, data={
+                        "client_id": params.client_id, "user_id": params.username, "token_url": token_url,
+                        "private_key": _pem_body(params.private_key)})
+                    idp.raise_for_status()
+                    assertion = idp.text.strip()
+                else:
+                    assertion = saml_assertion(params.client_id, params.username, token_url, params.private_key)
+                payload = {"client_id": params.client_id, "company_id": params.company_id,
+                           "grant_type": _SAML_GRANT, "assertion": assertion}
+            else:
+                payload = {
+                    "grant_type": "client_credentials",
+                    "client_id": params.client_id,
+                    "client_secret": params.client_secret,
+                    "company_id": params.company_id,
+                }
+                if params.scope:
+                    payload["scope"] = params.scope
+
+            resp = httpx.post(token_url, data=payload, timeout=30.0)
             resp.raise_for_status()
             token_data = resp.json()
             access_token = token_data.get("access_token")
@@ -176,15 +337,30 @@ class SuccessFactorsConnector(CloudSAPConnector):
                 raise SAPConnectorError(
                     "SuccessFactors OAuth response missing 'access_token'."
                 )
-            logger.debug("SuccessFactors: OAuth token obtained, expires_in=%s",
-                         token_data.get("expires_in"))
+            try:
+                expires_in = int(token_data.get("expires_in") or 3600)
+            except (TypeError, ValueError):
+                expires_in = 3600
+            self._token_expires_at = time.monotonic() + max(expires_in - _TOKEN_REFRESH_MARGIN_S, 30)
+            logger.debug("SuccessFactors: OAuth token obtained, expires_in=%s", expires_in)
             return access_token
 
+        except httpx.HTTPStatusError as exc:
+            body = error_body(exc.response, self._mask)
+            raise SAPConnectorError(
+                f"SuccessFactors OAuth token request failed (HTTP {exc.response.status_code}): "
+                f"{self._mask(body) if body else self._mask(str(exc))}"
+            ) from exc
         except httpx.HTTPError as exc:
             safe_msg = self._mask(str(exc))
             raise SAPConnectorError(
                 f"SuccessFactors OAuth token request failed: {safe_msg}"
             ) from exc
+
+    def _refresh_token(self) -> None:
+        assert self._client is not None and self._params is not None
+        self._access_token = self._get_oauth_token(self._params)
+        self._client.headers["Authorization"] = f"Bearer {self._access_token}"
 
     # ------------------------------------------------------------------
     # Entity set reading (OData V2)
@@ -449,7 +625,10 @@ class SuccessFactorsConnector(CloudSAPConnector):
     def _mask(self, text: str) -> str:
         """Mask every secret this connector holds (password, client secret, bearer token) in ``text``."""
         prm = self._params
-        for secret in (prm.password if prm else "", prm.client_secret if prm else "", self._access_token or ""):
+        key = prm.private_key if prm else ""
+        key_parts = [key, _pem_body(key)] + [ln.strip() for ln in key.splitlines() if len(ln.strip()) >= 16] if key else []
+        for secret in (prm.password if prm else "", prm.client_secret if prm else "", self._access_token or "",
+                       *key_parts):
             text = self._mask_secret(self._mask_secret(text, secret), json.dumps(secret)[1:-1] if secret else "")
         return re.sub(r"(?i)(bearer\s+)[\w.~+/=-]+", r"\1****", text)
 
@@ -482,8 +661,15 @@ class SuccessFactorsConnector(CloudSAPConnector):
             # SF locks the account after a few refused sign-ins: never send another request on refused credentials.
             raise SAPConnectorError(self._auth_failed)
         last_exc: Exception | None = None
+        oauth = bool(self._params and self._params.auth_type in OAUTH_AUTH_TYPES)
+        if oauth and self._access_token and time.monotonic() >= self._token_expires_at:
+            logger.info("SuccessFactors: OAuth token about to expire, renewing")
+            self._refresh_token()
 
-        for attempt in range(1, retries + 1):
+        refreshed = False
+        attempt = 0
+        while attempt < retries:
+            attempt += 1
             try:
                 resp = self._client.request(method, url, params=params, headers=headers, json=json_body)
 
@@ -516,11 +702,10 @@ class SuccessFactorsConnector(CloudSAPConnector):
                     continue
 
                 # Bearer token expired mid-extraction: fetch a new one once and retry.
-                if (resp.status_code == 401 and attempt == 1 and self._params
-                        and self._params.auth_type in ("oauth2_client_credentials", "oauth2_saml")):
-                    logger.info("SuccessFactors: 401, refreshing OAuth token")
-                    self._access_token = self._get_oauth_token(self._params)
-                    self._client.headers["Authorization"] = f"Bearer {self._access_token}"
+                if resp.status_code == 401 and oauth and not refreshed:
+                    logger.info("SuccessFactors: 401, refreshing OAuth token once")
+                    self._refresh_token()
+                    refreshed, attempt = True, attempt - 1  # the retry with the new token is not a used attempt
                     continue
 
                 code = _LOCKOUT_CODES.search(resp.text[:2000]) if resp.status_code >= 400 else None
@@ -529,7 +714,7 @@ class SuccessFactorsConnector(CloudSAPConnector):
                         f"SuccessFactors refused the sign-in (HTTP {resp.status_code}"
                         + (f", {code.group(0)}" if code else "")
                         + "). No further requests are sent with these credentials, to avoid locking the account; "
-                        "correct the username or password and test again."
+                        "correct the sign-in details and test again."
                     )
                     raise SAPConnectorError(self._auth_failed)
 
