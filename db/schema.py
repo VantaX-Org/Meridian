@@ -712,11 +712,12 @@ class SAPSystem(Base):
     # Cloud-specific connection fields
     base_url = Column(Text, nullable=True)
     company_id = Column(Text, nullable=True)
-    auth_type = Column(Text, nullable=True)  # basic, oauth2_client_credentials, oauth2_saml, api_key
+    auth_type = Column(Text, nullable=True)  # basic, oauth2_client_credentials, oauth2_saml, oauth2_saml_idp, api_key
     client_id_encrypted = Column(Text, nullable=True)
     client_secret_encrypted = Column(Text, nullable=True)
     token_url = Column(Text, nullable=True)
     api_key_encrypted = Column(Text, nullable=True)
+    private_key_encrypted = Column(Text, nullable=True)  # SF SAML bearer: OAuth client's X.509 key (migration 237)
 
     # Health tracking
     last_health_check = Column(DateTime(timezone=True), nullable=True)

@@ -91,7 +91,9 @@ class RegisterSystemRequest(BaseModel):
     # RFC: overrides the global SAP_RFC_USER for this system if set. Cloud
     # basic-auth: the actual username (e.g. SuccessFactors username@company_id).
     username: Optional[str] = None
-    # RFC: {"password": ...}. Cloud: {"client_id", "client_secret", "api_key", "password" (basic auth)}
+    # RFC: {"password": ...}. Cloud: {"client_id", "client_secret", "api_key", "password" (basic auth),
+    # "private_key" (SuccessFactors SAML bearer: the PEM key of the OAuth client's X.509 certificate)}.
+    # SuccessFactors SAML bearer: username is the API user id the assertion is issued for.
     credentials: dict[str, str] = Field(default_factory=dict)
     role: str = Field(default="source", pattern="^(source|target)$")
     # ABAP systems: how tables are read (sap/extraction_plan.py EXTRACTION_PATHS) and which table reader
@@ -247,7 +249,8 @@ async def register_system(
     else:
         if not body.base_url:
             raise HTTPException(status_code=400, detail="base_url is required for this system_type")
-        auth_type = body.auth_type or "oauth2_client_credentials"
+        auth_type = body.auth_type or ("oauth2_saml" if body.system_type == "successfactors" else "oauth2_client_credentials")
+        body = body.model_copy(update=_sf_urls(body.system_type, body.base_url, body.token_url))
     if msg := extraction_path_error(body.system_type, body.extraction_path, body.base_url):
         raise HTTPException(status_code=400, detail=msg)
     if msg := rfc_route_error(body.system_type, body.saprouter, body.snc_mode, body.snc_partnername):
@@ -312,6 +315,7 @@ async def register_system(
         "client_id": "client_id_encrypted",
         "client_secret": "client_secret_encrypted",
         "api_key": "api_key_encrypted",
+        "private_key": "private_key_encrypted",  # SuccessFactors SAML bearer (migration 237)
     }
     cloud_updates = {
         column: encrypt_password(str(tenant.id), body.credentials[cred_key])
@@ -444,6 +448,7 @@ async def update_system(
     stored = await _stored_connection(db, system_id, str(tenant.id))
     if stored is None:
         raise HTTPException(status_code=404, detail="System not found")
+    body = body.model_copy(update=_sf_urls(stored["system_type"], body.base_url, body.token_url))
     changed = _endpoint_changes(stored, body)
     if changed:
         missing = _missing_secrets(stored, stored["system_type"], body.auth_type or stored["auth_type"], body.credentials)
@@ -574,6 +579,7 @@ async def update_system(
         "client_id": "client_id_encrypted",
         "client_secret": "client_secret_encrypted",
         "api_key": "api_key_encrypted",
+        "private_key": "private_key_encrypted",  # SuccessFactors SAML bearer (migration 237)
     }
     cloud_secret_updates = {}
     for cred_key, column in cloud_secret_columns.items():
@@ -812,7 +818,27 @@ def _require_endpoint_fields(system_type: str, params: dict) -> None:
             raise HTTPException(status_code=400, detail="base_url is required for this system_type")
 
 
-_SECRET_KEYS = ("password", "client_id", "client_secret", "api_key")
+_SECRET_KEYS = ("password", "client_id", "client_secret", "api_key", "private_key")
+
+
+def _sf_urls(system_type: str, base_url: Optional[str], token_url: Optional[str]) -> dict:
+    """A SuccessFactors base URL as ``https://<API host>`` (any /odata/v2 path dropped) and a token URL checked against
+    the same host rules; 400 when either is not https, carries credentials or is not a SuccessFactors API host.
+    Other system types, and fields not sent (None) or cleared (""), are returned unchanged."""
+    if system_type != "successfactors":
+        return {}
+    from sap.successfactors import normalise_base_url
+
+    out: dict = {}
+    try:
+        if base_url and base_url.strip():
+            out["base_url"] = normalise_base_url(base_url)
+        if token_url and token_url.strip():
+            normalise_base_url(token_url)
+            out["token_url"] = token_url.strip()
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    return out
 
 # The fields that decide where a stored secret is sent. Changing any of them needs the secrets retyped.
 # The router string is one too: a new route is a new endpoint.
@@ -826,7 +852,7 @@ async def _stored_connection(db: AsyncSession, system_id: str, tenant_id: str) -
             SELECT s.system_type, s.auth_type, s.client_id_encrypted, s.client_secret_encrypted,
                    s.api_key_encrypted, sc.encrypted_password,
                    s.host, s.client, s.sysnr, s.base_url, s.token_url,
-                   s.saprouter, s.snc_mode, s.snc_partnername, s.snc_qop, s.snc_myname
+                   s.saprouter, s.snc_mode, s.snc_partnername, s.snc_qop, s.snc_myname, s.private_key_encrypted
             FROM sap_systems s
             LEFT JOIN system_credentials sc ON sc.system_id = s.id
             WHERE s.id = :sid AND s.tenant_id = :tid
@@ -837,7 +863,7 @@ async def _stored_connection(db: AsyncSession, system_id: str, tenant_id: str) -
         return None
     keys = ("system_type", "auth_type", "client_id", "client_secret", "api_key", "password",
             "host", "client", "sysnr", "base_url", "token_url",
-            "saprouter", "snc_mode", "snc_partnername", "snc_qop", "snc_myname")
+            "saprouter", "snc_mode", "snc_partnername", "snc_qop", "snc_myname", "private_key")
     return dict(zip(keys, row))
 
 
@@ -859,6 +885,8 @@ def _needed_secrets(system_type: str, auth_type: Optional[str]) -> tuple[str, ..
     """The secrets a connection of this type and auth sends."""
     if system_type in RFC_SYSTEM_TYPES or auth_type == "basic":
         return ("password",)
+    if system_type == "successfactors" and auth_type in ("oauth2_saml", "oauth2_saml_idp"):
+        return ("client_id", "private_key")
     return ("client_id", "client_secret", "api_key") if system_type == "ariba" else ("client_id", "client_secret")
 
 
@@ -868,7 +896,8 @@ def _missing_secrets(stored: dict, system_type: str, auth_type: Optional[str], c
 
 
 def _reenter_message(changed: list[str], missing: list[str]) -> str:
-    label = {"password": "password", "client_id": "client ID", "client_secret": "client secret", "api_key": "API key"}
+    label = {"password": "password", "client_id": "client ID", "client_secret": "client secret", "api_key": "API key",
+             "private_key": "private key"}
     return (f"Re-enter the {', '.join(label[k] for k in missing)} when you change the "
             f"{', '.join(f.replace('_', ' ') for f in changed)}: stored secrets are never sent to a changed endpoint.")
 
@@ -890,6 +919,7 @@ def _draft_params(body: RegisterSystemRequest, system_type: str, secrets: dict[s
         "client_id": secrets.get("client_id", ""),
         "client_secret": secrets.get("client_secret", ""),
         "api_key": secrets.get("api_key", ""),
+        "private_key": secrets.get("private_key", ""),
         "token_url": body.token_url or "",
         **rfc_route_params(body.model_dump()),
     }
@@ -908,10 +938,11 @@ async def test_draft_connection(
     if body.system_type not in RFC_SYSTEM_TYPES and body.system_type not in CLOUD_SYSTEM_TYPES:
         raise HTTPException(status_code=400, detail=f"Unsupported system_type: {body.system_type}")
 
+    body = body.model_copy(update=_sf_urls(body.system_type, body.base_url, body.token_url))
     secrets = {k: body.credentials.get(k, "") for k in _SECRET_KEYS}
     params = _draft_params(body, body.system_type, secrets)
     _require_endpoint_fields(body.system_type, params)
-    return await _run_connection_test(body.system_type, params, [secrets["password"], secrets["client_secret"], secrets["api_key"]])
+    return await _run_connection_test(body.system_type, params, [secrets[k] for k in _SECRET_KEYS if k != "client_id"])
 
 
 @router.post("/systems/{system_id}/test-connection", response_model=TestConnectionResponse)
@@ -955,7 +986,7 @@ async def test_edited_connection(
             secrets[key] = typed
             continue
         try:
-            secrets[key] = decrypt_password(str(tenant.id), stored[key]) if stored[key] else ""
+            secrets[key] = decrypt_password(str(tenant.id), stored[key]) if stored.get(key) else ""
         except Exception:
             return TestConnectionResponse(connected=False, message="Failed to decrypt the stored credentials")
 
@@ -966,7 +997,7 @@ async def test_edited_connection(
     draft = body.model_copy(update={"auth_type": auth_type, **route})
     params = _draft_params(draft, system_type, secrets)
     _require_endpoint_fields(system_type, params)
-    return await _run_connection_test(system_type, params, [secrets["password"], secrets["client_secret"], secrets["api_key"]])
+    return await _run_connection_test(system_type, params, [secrets[k] for k in _SECRET_KEYS if k != "client_id"])
 
 
 @router.post("/systems/{system_id}/test", response_model=TestConnectionResponse)
@@ -986,7 +1017,7 @@ async def test_connection(
             SELECT s.system_type, s.host, s.client, s.sysnr, s.username, s.base_url, s.company_id,
                    s.auth_type, s.client_id_encrypted, s.client_secret_encrypted,
                    s.api_key_encrypted, sc.encrypted_password, s.token_url, s.discovery_status,
-                   s.saprouter, s.snc_mode, s.snc_partnername, s.snc_qop, s.snc_myname
+                   s.saprouter, s.snc_mode, s.snc_partnername, s.snc_qop, s.snc_myname, s.private_key_encrypted
             FROM sap_systems s
             LEFT JOIN system_credentials sc ON sc.system_id = s.id
             WHERE s.id = :sid AND s.tenant_id = :tid
@@ -1012,6 +1043,7 @@ async def test_connection(
         client_id = safe_decrypt(client_id_encrypted)
         client_secret = safe_decrypt(client_secret_encrypted)
         api_key = safe_decrypt(api_key_encrypted)
+        private_key = safe_decrypt(getattr(row, "private_key_encrypted", None))
     except Exception:
         return TestConnectionResponse(connected=False, message="Failed to decrypt credentials")
 
@@ -1029,10 +1061,11 @@ async def test_connection(
         "client_id": client_id,
         "client_secret": client_secret,
         "api_key": api_key,
+        "private_key": private_key,
         "token_url": token_url or "",
         **rfc_route_params(row),
     }
-    result = await _run_connection_test(system_type, params, [password, client_secret, api_key])
+    result = await _run_connection_test(system_type, params, [password, client_secret, api_key, private_key])
     if result.connected and not discovery_status:
         enqueue_discovery(str(tenant.id), system_id)  # first successful connect → learn the design
     if result.connected:

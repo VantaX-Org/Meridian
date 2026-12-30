@@ -172,7 +172,7 @@ with get_connector() as conn:
 from sap.base import CloudConnectionParams
 from sap.successfactors import SuccessFactorsConnector
 conn = SuccessFactorsConnector()
-conn.connect(CloudConnectionParams(base_url=..., company_id=..., auth_type="oauth2_client_credentials", ...))
+conn.connect(CloudConnectionParams(base_url=..., company_id=..., auth_type="oauth2_saml", username=api_user_id, client_id=..., private_key=pem))
 df = conn.read_entity_set("EmpEmployment", select=["userId", "startDate"])
 ```
 
@@ -181,7 +181,7 @@ df = conn.read_entity_set("EmpEmployment", select=["userId", "startDate"])
 | ECC/S4 On-Prem | `sap/rfc.py` | RFC | User/Password |
 | S/4HANA Cloud | `sap/s4hana_cloud.py` | OData V4 | OAuth 2.0 |
 | SAP BTP | `sap/btp.py` | OData V2/V4 | OAuth 2.0 (XSUAA) |
-| SuccessFactors | `sap/successfactors.py` | OData V2 | Basic/OAuth 2.0 |
+| SuccessFactors | `sap/successfactors.py` | OData V2 | OAuth 2.0 SAML bearer (X.509 key, or SF /oauth/idp); Basic (being retired by SAP) |
 | Concur | `sap/concur.py` | REST v4 | OAuth 2.0 |
 | Ariba | `sap/ariba.py` | REST | OAuth 2.0 + API Key |
 

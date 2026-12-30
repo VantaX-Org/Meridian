@@ -21314,4 +21314,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "Showing {n} of {total} runs. Search or show more.": "{n} von {total} Läufen angezeigt. Suchen oder mehr anzeigen.",
   "Show more runs": "Mehr Läufe anzeigen",
   "A different user from the one who placed the hold must release it.": "Die Aufbewahrungspflicht muss von einer anderen Person aufgehoben werden als der, die sie gesetzt hat.",
+  "API user ID": "API-Benutzer-ID",
+  "Private key": "Privater Schlüssel",
 };

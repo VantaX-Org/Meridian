@@ -5,14 +5,14 @@ import { useQueryClient } from "@tanstack/react-query";
 import { testEditedConnection, updateSystem, type ConnectionBody, type SystemPatch } from "@/lib/api/v2/sys";
 import { testSystemConnection } from "@/lib/api/v2/runs";
 import { validate } from "@/lib/forms";
-import { authFor, authOptions, EMPTY, HINT, NEEDS_TOKEN_URL, RFC_TYPES, schemaFor, TOKEN_HINT, type ConnectionValues, type Key } from "@/lib/connection-form";
+import { authFor, authOptions, EMPTY, HINT, NEEDS_TOKEN_URL, RFC_TYPES, SAML_AUTHS, schemaFor, TOKEN_HINT, type ConnectionValues, type Key } from "@/lib/connection-form";
 import { t, tx } from "@/lib/v2/i18n";
 import type { SAPSystemExtended } from "@/types/api";
-import { Button, Card, Field, Input, Select, useToast } from "@/ui/kit";
+import { Button, Card, Field, Input, Select, Textarea, useToast } from "@/ui/kit";
 import { useCan } from "../admin/common";
 import { errMsg } from "./shared";
 
-const SECRETS = ["password", "client_id", "client_secret", "api_key"] as const;
+const SECRETS = ["password", "client_id", "client_secret", "api_key", "private_key"] as const;
 const fieldsOf = (rfc: boolean): Key[] => (rfc ? ["host", "client", "sysnr", "username"] : ["base_url", "token_url", "company_id", "username", "auth_type"]);
 
 /** Start values: what the system stores. The server never returns secrets, so they start empty. */
@@ -55,6 +55,7 @@ export function ConnectionTab({ s }: { s: SAPSystemExtended }) {
   const [result, setResult] = useState<{ ok: boolean; message: string } | null>(null);
   const auth = authFor(type, v.auth_type);
   const basic = auth === "basic";
+  const saml = type === "successfactors" && SAML_AUTHS.includes(auth);
   const errors = useMemo(() => validate(schemaFor(type, auth, { secretsOptional: true }), v).errors, [type, auth, v]);
   const err = (k: Key): string | undefined => (touched && errors[k] ? tx(errors[k] as string) : undefined);
   const set = (k: Key, value: string) => { setV((p) => ({ ...p, [k]: value })); setResult(null); };
@@ -69,7 +70,7 @@ export function ConnectionTab({ s }: { s: SAPSystemExtended }) {
   const save = () => run("save", async () => {
     const patch = patchOf(s, v);
     if (Object.keys(patch).length) await updateSystem(s.id, patch);
-    setV((p) => ({ ...p, password: "", client_id: "", client_secret: "", api_key: "" }));
+    setV((p) => ({ ...p, password: "", client_id: "", client_secret: "", api_key: "", private_key: "" }));
     await qc.invalidateQueries({ queryKey: ["v2"] });
     const r = await testSystemConnection(s.id);
     setResult({ ok: r.connected, message: r.message });
@@ -94,7 +95,7 @@ export function ConnectionTab({ s }: { s: SAPSystemExtended }) {
       ) : (
         <>
           {authOptions(type).length > 1 ? <Field label={t("Sign-in method")}><Select value={auth} options={authOptions(type).map((o) => ({ value: o.value, label: tx(o.label) }))} onChange={(e) => set("auth_type", e.target.value)} /></Field> : null}
-          <Field label={t("Base URL")} hint={tx(HINT.base_url)} error={err("base_url")}><Input value={v.base_url} onChange={(e) => set("base_url", e.target.value)} /></Field>
+          <Field label={t("Base URL")} hint={tx(type === "successfactors" ? HINT.sf_base_url : HINT.base_url)} error={err("base_url")}><Input value={v.base_url} onChange={(e) => set("base_url", e.target.value)} /></Field>
           {!basic && (NEEDS_TOKEN_URL.includes(type) || type === "successfactors" || type === "concur") ? (
             <Field label={t("Token URL")} hint={tx(TOKEN_HINT[type] ?? HINT.token_url)} error={err("token_url")}><Input value={v.token_url} onChange={(e) => set("token_url", e.target.value)} /></Field>
           ) : null}
@@ -105,6 +106,12 @@ export function ConnectionTab({ s }: { s: SAPSystemExtended }) {
             <>
               <Field label={t("User")} hint={tx(HINT.basic_username)} error={err("username")}><Input value={v.username} autoComplete="off" onChange={(e) => set("username", e.target.value)} /></Field>
               {secret("password", t("Password"))}
+            </>
+          ) : saml ? (
+            <>
+              <Field label={t("API user ID")} hint={tx(HINT.saml_user)} error={err("username")}><Input value={v.username} autoComplete="off" onChange={(e) => set("username", e.target.value)} /></Field>
+              {secret("client_id", t("Client ID"))}
+              <Field label={t("Private key")} hint={kept} error={err("private_key")}><Textarea mono rows={4} value={v.private_key} autoComplete="off" spellCheck={false} onChange={(e) => set("private_key", e.target.value)} /></Field>
             </>
           ) : (
             <>{secret("client_id", t("Client ID"))}{secret("client_secret", t("Client secret"))}</>

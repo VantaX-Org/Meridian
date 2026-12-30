@@ -181,14 +181,15 @@ class CloudConnectionParams:
     """Connection parameters for cloud SAP systems (SF, Concur, Ariba, S/4HC)."""
     base_url: str
     company_id: str
-    auth_type: str  # basic, oauth2_client_credentials, oauth2_saml
-    username: str = ""
+    auth_type: str  # basic, oauth2_client_credentials, oauth2_saml, oauth2_saml_idp
+    username: str = ""  # basic auth user; SF SAML bearer: the API user id the assertion is issued for
     password: str = ""
     client_id: str = ""
     client_secret: str = ""
     token_url: str = ""
     api_key: str = ""
     scope: str = ""
+    private_key: str = ""  # SF SAML bearer: PEM private key of the OAuth client's X.509 certificate
 
 
 class CloudSAPConnector(ABC):

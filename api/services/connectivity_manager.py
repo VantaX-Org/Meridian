@@ -214,6 +214,7 @@ def connect_sap_system(system_type: str, params: dict):
             client_id=params.get("client_id", ""),
             client_secret=params.get("client_secret", ""),
             token_url=params.get("token_url", ""),
+            private_key=params.get("private_key", ""),
         ))
         return connector
 
@@ -407,6 +408,9 @@ class ConnectivityManager:
                 params["client_secret"] = decrypt_password(self.tenant_id, system_row.client_secret_encrypted)
             if system_row.api_key_encrypted:
                 params["api_key"] = decrypt_password(self.tenant_id, system_row.api_key_encrypted)
+            if getattr(system_row, "private_key_encrypted", None):  # SuccessFactors SAML bearer
+                params["private_key"] = decrypt_password(self.tenant_id, system_row.private_key_encrypted)
+            params["username"] = system_row.username or ""  # basic auth user, or the SAML API user id
 
             encrypted = self._get_encrypted_password(str(system_row.id))
             if encrypted:
@@ -496,7 +500,7 @@ class ConnectivityManager:
         try:
             connector = self._get_onprem_odata_connector(params) if odata else self._get_connector(system_type, params)
         finally:
-            for key in ("password", "client_secret", "api_key"):
+            for key in ("password", "client_secret", "api_key", "private_key"):
                 params.pop(key, None)
         try:
             if odata:
@@ -1028,7 +1032,7 @@ class ConnectivityManager:
         try:
             connector = self._get_connector(row.system_type, params)
         finally:
-            for key in ("password", "client_secret", "api_key"):
+            for key in ("password", "client_secret", "api_key", "private_key"):
                 params.pop(key, None)
         try:
             parts = [connector.read_table_full(table, fields, list(t.keys), where=w) for w in wheres]
@@ -1047,7 +1051,7 @@ class ConnectivityManager:
             try:
                 return self._get_connector(row.system_type, params)
             finally:
-                for key in ("password", "client_secret", "api_key"):
+                for key in ("password", "client_secret", "api_key", "private_key"):
                     params.pop(key, None)
 
         return known_fields(system_id, tables, fields, connect)
@@ -1066,7 +1070,7 @@ class ConnectivityManager:
         try:
             conn = self._get_connector(row.system_type, params)
         finally:
-            for key in ("password", "client_secret", "api_key"):
+            for key in ("password", "client_secret", "api_key", "private_key"):
                 params.pop(key, None)
         try:
             out, _ = read_tables(conn, sorted(tables))
@@ -1839,7 +1843,7 @@ class ConnectivityManager:
             finally:
                 connector.close()
         finally:
-            for key in ("password", "client_secret", "api_key"):
+            for key in ("password", "client_secret", "api_key", "private_key"):
                 if key in params:
                     params[key] = ""
 
@@ -2184,7 +2188,7 @@ class ConnectivityManager:
             self._update_health(system_id, status, str(e)[:200], reset_failures=False)
             return {"connected": False, "status": status, "message": str(e)[:200]}
         finally:
-            for key in ("password", "client_secret", "api_key"):
+            for key in ("password", "client_secret", "api_key", "private_key"):
                 if key in params:
                     params[key] = ""
 

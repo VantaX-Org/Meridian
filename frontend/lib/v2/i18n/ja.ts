@@ -21314,4 +21314,6 @@ export const ja: Readonly<Record<MessageKey, string>> = {
   "Showing {n} of {total} runs. Search or show more.": "{total} 件中 {n} 件の実行を表示中。検索するか、さらに表示してください。",
   "Show more runs": "さらに実行を表示",
   "A different user from the one who placed the hold must release it.": "ホールドの解除は、設定したユーザーとは別のユーザーが行う必要があります。",
+  "API user ID": "API ユーザー ID",
+  "Private key": "秘密鍵",
 };
