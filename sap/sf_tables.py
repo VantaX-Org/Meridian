@@ -1,0 +1,233 @@
+"""A generated table definition, and generic rules, for every SuccessFactors set that holds data and that the
+hand-written dictionary (sap/dictionaries/canonical/successfactors.yaml) does not map, cust_ MDF objects included.
+
+Everything comes from the tenant's own $metadata (sap/successfactors.catalogue) and its pre-flight counts
+(sap/sf_preflight.py): keys, typed properties, labels, effective dating, picklists, module tags and the parents a
+navigation names. Nothing here is a tenant's set or field name. The definitions are stored per system
+(sf_generated_tables, migration 238), never in the repository, so one customer's cust_ objects never reach another.
+
+Merge rule: the dictionary always wins. A set any canonical table reads from (its field sources, family bases such as
+``PerGlobalInfo*`` included) or whose name is already a dictionary table gets no generated table; the extract builds
+its canonical table and carries its other properties under their own names as before.
+
+The generic rules reuse existing check types, at low or medium severity, and are counted apart from the hand-authored
+YAML packs: they live in no rule file, so the README and claim-hygiene counts do not include them."""
+
+from __future__ import annotations
+
+from sap.ddic import Dictionary, Field, Table
+from sap.successfactors import HISTORY_DATES
+
+PROVENANCE = "generated:successfactors"  # never "canonical:": the extract does not treat these as canonical tables
+SOURCE = "generated from tenant $metadata"
+
+# SF Edm type -> the dictionary type the canonical SF schema uses (sap/dictionaries/canonical/successfactors.yaml)
+_TYPES = {"Edm.String": "STRING", "Edm.DateTime": "DATE", "Edm.DateTimeOffset": "DATETIME", "Edm.Time": "STRING",
+          "Edm.Boolean": "BOOLEAN", "Edm.Decimal": "DECIMAL", "Edm.Double": "DECIMAL", "Edm.Single": "DECIMAL",
+          "Edm.Int16": "INTEGER", "Edm.Int32": "INTEGER", "Edm.Int64": "INTEGER", "Edm.Byte": "INTEGER"}
+_ENDS = {"effectiveStartDate": "effectiveEndDate", "startDate": "endDate"}
+
+# sap:tagcollection module tags -> Meridian SF modules (sap/extraction_plan._SF); first prefix that matches wins.
+# ponytail: prefix table over SAP's tag wording; slice 9 (modules from the catalogue) may replace it.
+_MODULE_TAGS = (("EC - Time", "time_attendance"), ("EC - Payroll Time", "time_attendance"),
+                ("EC - Compensation", "compensation"), ("EC - Payment", "payroll_integration"),
+                ("Benefits", "benefits"), ("EC - Benefits", "benefits"),
+                ("Recruiting", "recruiting_onboarding"), ("RCM", "recruiting_onboarding"),
+                ("Onboarding", "recruiting_onboarding"), ("ONB", "recruiting_onboarding"),
+                ("Performance", "performance_goals"), ("PM", "performance_goals"),
+                ("Succession", "succession_planning"), ("SD", "succession_planning"),
+                ("Learning", "learning_management"), ("LMS", "learning_management"))
+DEFAULT_MODULE = "employee_central"
+
+# rule families: (id part, severity, dimension)
+FAMILIES = {"key_not_null": ("KEY", "medium", "completeness"), "key_unique": ("UNIQ", "medium", "uniqueness"),
+            "required": ("REQ", "medium", "completeness"), "picklist": ("PICK", "low", "validity"),
+            "date_range": ("DATE", "low", "consistency"), "no_overlap": ("OVLP", "medium", "consistency"),
+            "parent_exists": ("FK", "low", "consistency")}
+
+
+def module_for(tags: list[str]) -> str:
+    """The Meridian SF module of a set from its sap:tagcollection module tags; employee_central when no tag says."""
+    for tag in tags:
+        for prefix, module in _MODULE_TAGS:
+            if tag.startswith(prefix):
+                return module
+    return DEFAULT_MODULE
+
+
+def curated_sets(dictionary: Dictionary, cat: dict) -> set[str]:
+    """The tenant's sets the hand-written SF dictionary maps: an entity its field sources name, every member of a
+    family it names as ``Base*``, and any set whose name is already a dictionary table."""
+    named: set[str] = set()
+    for t in dictionary.tables.values():
+        if t.provenance.startswith("canonical:successfactors"):
+            named |= {(f.source or "").partition(".")[0] for f in t.fields.values()}
+    out = {n for n in cat["sets"] if n in named or dictionary.table(n) is not None}
+    for base in (n[:-1] for n in named if n.endswith("*")):
+        out |= {n for n in cat["sets"] if n.startswith(base)}
+    return out
+
+
+def _target_set(cat: dict, typ: str | None) -> str | None:
+    """The one entity set of entity type ``typ``: the set named as the type, else the only set of that type."""
+    if not typ:
+        return None
+    if cat["sets"].get(typ, {}).get("type") == typ:
+        return typ
+    hits = [n for n, s in cat["sets"].items() if s["type"] == typ]
+    return hits[0] if len(hits) == 1 else None
+
+
+def _business_key(keys: list[str]) -> list[str]:
+    return [k for k in keys if k not in HISTORY_DATES and k != "seqNumber"]
+
+
+def generate(cat: dict, with_data: set[str], dictionary: Dictionary) -> dict[str, dict]:
+    """{set: definition} for every set in ``with_data`` the dictionary does not map, sorted by set name.
+
+    A definition is JSON: set, label, tags, module, keys, effective_dated (with its start and end property), properties
+    ({name: {type, label, picklist, required}}, files and passwords left out) and parents: a navigation ``<prop>Nav``
+    whose ``<prop>`` is a property and whose target is one set with data and a single business key, given as the
+    column that set's records land under (``TABLE.FIELD`` of the canonical table for a dictionary set)."""
+    curated = curated_sets(dictionary, cat)
+    canon: dict[str, str] = {}  # "Entity.property" -> "TABLE.FIELD" the canonical table lands it under
+    for t in dictionary.tables.values():
+        if t.provenance.startswith("canonical:successfactors"):
+            for f in t.fields.values():
+                if f.source and "." in f.source:
+                    canon.setdefault(f.source.split(" ")[0], f.qualified)
+    out: dict[str, dict] = {}
+    for name in sorted(with_data):
+        s = cat["sets"].get(name)
+        if s is None or name in curated:
+            continue
+        t = cat["types"].get(s["type"], {"properties": {}, "navigations": {}, "keys": []})
+        props = {p: {"type": v["type"], "label": v["label"], "picklist": v["picklist"], "required": v["required"]}
+                 for p, v in t["properties"].items() if v["type"] != "Edm.Binary" and "password" not in p.lower()}
+        start = next((k for k in s["keys"] if k in _ENDS), None) or (
+            "effectiveStartDate" if s["effective_dated"] and "effectiveStartDate" in props else None)
+        end = _ENDS.get(start or "")
+        parents = []
+        for nav, typ in sorted(t["navigations"].items()):
+            prop = nav[:-3] if nav.endswith("Nav") else None
+            target = _target_set(cat, typ)
+            if not prop or prop not in props or not target or target not in with_data:
+                continue
+            key = _business_key(cat["sets"][target]["keys"])
+            if len(key) != 1:
+                continue
+            column = canon.get(f"{target}.{key[0]}") if target in curated else f"{target}.{key[0]}"
+            if column:
+                parents.append({"property": prop, "navigation": nav, "set": target, "key": key[0], "column": column})
+        out[name] = {"set": name, "label": s["label"], "tags": list(s["tags"]), "module": module_for(s["tags"]),
+                     "keys": list(s["keys"]), "effective_dated": bool(s["effective_dated"]), "start": start,
+                     "end": end if end in props else None, "properties": props, "parents": parents,
+                     "generated": True, "source": SOURCE}
+    return out
+
+
+def tables(definitions: dict[str, dict]) -> list[Table]:
+    """Dictionary tables of the definitions. A table keeps the set's own spelling (``cust_ERCase``) and its fields the
+    property names, because the extract lands a raw set as ``<set>.<property>``; lookups are by upper case as for
+    every dictionary table."""
+    out = []
+    for d in definitions.values():
+        name = d["set"]
+        fields: dict[str, Field] = {}
+        fk = {p["property"]: p["column"] for p in d.get("parents") or []}
+        for p, v in d["properties"].items():
+            ct, _, cf = (fk.get(p) or "").partition(".")
+            fields.setdefault(p.upper(), Field(
+                table=name, name=p, key=p in d["keys"], type=_TYPES.get(v["type"] or "", "STRING"), length=0,
+                description=v["label"] or "", check_table=ct or None, check_field=cf or None,
+                picklist=v["picklist"], lowercase=True, source=f"{name}.{p}", provenance=PROVENANCE))
+        out.append(Table(name=name, description=d["label"] or "", fields=fields, keys=tuple(d["keys"]),
+                         category="VIEW", note=SOURCE, provenance=PROVENANCE))
+    return out
+
+
+def with_tables(dictionary: Dictionary, definitions: dict[str, dict]) -> Dictionary:
+    """``dictionary`` plus the generated tables; a table the dictionary already has is never replaced."""
+    if not definitions:
+        return dictionary
+    added = {t.name.upper(): t for t in tables(definitions) if dictionary.table(t.name) is None}
+    return Dictionary(release=dictionary.release, tables={**dictionary.tables, **added})
+
+
+def _rule(family: str, d: dict, prop: str, message: str, **body) -> dict:
+    part, severity, dimension = FAMILIES[family]
+    name = d["set"]
+    return {"id": f"SFG-{part}-{name}-{prop}", "module": d["module"], "field": f"{name}.{prop}",
+            "severity": severity, "dimension": dimension, "message": message,
+            "why_it_matters": f"Generic check on {d['label'] or name}, a table generated from the tenant's $metadata.",
+            "rule_authority": "tenant_metadata", "generated": True, "family": family, **body}
+
+
+def rules(definitions: dict[str, dict]) -> list[dict]:
+    """The generic rules of the generated tables, in a stable order: key not null and unique, required properties
+    not null, picklist value valid for its declared picklist, start not after end and no overlapping periods per
+    business key on effective-dated sets, and every parent a navigation names existing."""
+    out: list[dict] = []
+    for d in definitions.values():
+        name, keys, props = d["set"], d["keys"], d["properties"]
+        col = f"{name}.{{}}".format
+        for k in keys:
+            out.append(_rule("key_not_null", d, k, f"{name} key {k} is blank", check_class="null_check"))
+        if keys:
+            out.append(_rule("key_unique", d, keys[0], f"Two {name} records share the key {', '.join(keys)}",
+                             check_class="uniqueness_check", fields=[col(k) for k in keys]))
+        for p, v in props.items():
+            if v["required"] and p not in keys:
+                out.append(_rule("required", d, p, f"{name}.{p} is required in SuccessFactors and blank",
+                                 check_class="null_check"))
+        for p, v in props.items():
+            if v["picklist"]:
+                out.append(_rule("picklist", d, p, f"{name}.{p} holds a value that is not in picklist {v['picklist']}",
+                                 check_class="domain_value_check", reference_table="PICKLIST",
+                                 reference_field=v["picklist"]))
+        start, end = d.get("start"), d.get("end")
+        if start and end:
+            out.append(_rule("date_range", d, start, f"{name} record ends before it starts",
+                             check_class="cross_field_check", require_populated=True,
+                             fail_when=f"`{col(start)}`.str.slice(0, 10) > `{col(end)}`.str.slice(0, 10)"))
+            group = _business_key(keys)
+            if group and "seqNumber" not in keys:
+                out.append(_rule("no_overlap", d, start, f"{name} periods of one {', '.join(group)} overlap",
+                                 check_class="interval_check", group_by=[col(k) for k in group],
+                                 start=col(start), end=col(end)))
+        for p in d.get("parents") or []:
+            table, _, field = p["column"].partition(".")
+            out.append(_rule("parent_exists", d, p["property"],
+                             f"{name}.{p['property']} names a {p['set']} that is not in the extract",
+                             check_class="exists_check", target_table=table, target_fields=[field]))
+    return out
+
+
+def picklist_values(rows) -> dict[str, set[str]]:
+    """{"PICKLIST.<id>": every externalCode and optionId of its options} from PickListValueV2 rows (or the extract's
+    PICKLIST_OPTION frame records), the reference the generated picklist rules read. An MDF picklist property holds
+    the option's externalCode, a legacy one its optionId: both are valid values."""
+    out: dict[str, set[str]] = {}
+    for r in rows:
+        pl = r.get("PickListV2_id") or r.get("picklist")
+        if not pl:
+            continue
+        vals = out.setdefault(f"PICKLIST.{pl}", set())
+        for k in ("externalCode", "optionId"):
+            v = r.get(k)
+            if v is not None and v == v and str(v).strip():
+                vals.add(str(int(v)) if isinstance(v, float) else str(v).strip())
+    return out
+
+
+def summary(definitions: dict[str, dict], with_data: set[str], cat: dict, dictionary: Dictionary) -> dict:
+    """Counts for a report: sets with data, new (generated) vs in the dictionary, cust_ among them, rules by family."""
+    fam: dict[str, int] = {}
+    for r in rules(definitions):
+        fam[r["family"]] = fam.get(r["family"], 0) + 1
+    curated = curated_sets(dictionary, cat) & with_data
+    return {"with_data": len(with_data), "generated": len(definitions), "in_dictionary": len(curated),
+            "not_in_catalogue": len(with_data - set(cat["sets"])),
+            "custom_generated": sum(1 for n in definitions if n.startswith("cust_")),
+            "without_keys": sorted(n for n, d in definitions.items() if not d["keys"]),
+            "rules": sum(fam.values()), "rules_by_family": fam}
