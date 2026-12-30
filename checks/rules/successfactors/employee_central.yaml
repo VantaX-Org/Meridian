@@ -263,6 +263,14 @@ rules:
     __blank__: Add the job title via Admin Center > Employment Information. Should align with the job catalogue
       entry for the assigned JOB_CODE.
   record_fix_template: 'Employee {EMPEMPLOYMENT.USERID}: JOB_TITLE is blank. Add via Admin Center > Employment Information.'
+  auto_fix:
+    steps:
+    - op: lookup
+      table: FOJOBCODE
+      match:
+        EXTERNAL_CODE: EMPEMPLOYMENT.JOB_CODE
+      value: NAME
+    confidence: high
 - id: EC017
   field: PEREMAIL.EMAIL_ADDRESS
   check_class: null_check
@@ -20722,3 +20730,538 @@ rules:
   fix_map:
     __other__: Align the termination job record start date with the employment end date (Take Action > Terminate, or correct the termination record in Employment Details).
   record_fix_template: 'Employee {EMPJOBHIST.USERID}: termination job record starts {EMPJOBHIST.START_DATE}, employment ended {EMPEMPLOYMENT.END_DATE}.'
+- id: EC1315
+  field: FOJOBCODE.EXTERNAL_CODE
+  grain: FOJOBCODE
+  check_class: exists_check
+  target_table: JOBCODEMAPPINGENTITY
+  target_fields:
+  - JOB_CODE
+  target_when:
+    STATUS:
+    - A
+  applies_when:
+    FOJOBCODE.STATUS:
+    - A
+  severity: high
+  dimension: completeness
+  message: Active job classification is not mapped to a Job Profile Builder role
+  why_it_matters: Job Profile Builder reaches a job's role, profile and competencies only through the role to job code mapping.
+    A job code with no mapping carries no role into a requisition, a position or a performance form.
+  rule_authority: best_practice
+  sap_impact: Requisitions created from positions on this job code get no job code or job profile; the profile cannot be shown
+    for the job; role-based competencies do not reach forms.
+  fix_map:
+    __other__: Map the job code to its role in Manage Job Profile Content > Families and Roles (Role > Job Code Mapping),
+      or load JobCodeMappingEntity. One role per job code.
+  record_fix_template: Job classification {FOJOBCODE.EXTERNAL_CODE} has no active Job Profile Builder role mapping.
+- id: EC1316
+  field: JOBCODEMAPPINGENTITY.JOB_CODE
+  grain: JOBCODEMAPPINGENTITY
+  check_class: exists_check
+  target_table: FOJOBCODE
+  target_fields:
+  - EXTERNAL_CODE
+  target_when:
+    STATUS:
+    - A
+  applies_when:
+    JOBCODEMAPPINGENTITY.STATUS:
+    - A
+  severity: high
+  dimension: consistency
+  message: Role mapping names an inactive or unknown job classification
+  why_it_matters: SuccessFactors accepts a role to job code mapping only for an active job classification. An inactive code,
+    or a job title written where the code belongs, is refused.
+  rule_authority: sap_hard_constraint
+  sap_impact: The mapping save or import fails with Invalid job code; the job code carries no role.
+  fix_map:
+    __other__: Use the active job classification's external code, not its title; reactivate the job code or drop the mapping.
+  record_fix_template: 'Role {JOBCODEMAPPINGENTITY.ROLE}: mapped job code {JOBCODEMAPPINGENTITY.JOB_CODE} is not an active
+    job classification.'
+- id: EC1317
+  field: JOBCODEMAPPINGENTITY.JOB_CODE
+  grain: JOBCODEMAPPINGENTITY
+  check_class: uniqueness_check
+  fields:
+  - JOBCODEMAPPINGENTITY.JOB_CODE
+  unique_across: JOBCODEMAPPINGENTITY.ROLE
+  applies_when:
+    JOBCODEMAPPINGENTITY.STATUS:
+    - A
+  severity: high
+  dimension: uniqueness
+  message: Job classification is mapped to more than one role
+  why_it_matters: Job Profile Builder allows one role per job code. A second role for the same code is refused, so only the
+    first mapping loaded wins.
+  rule_authority: sap_hard_constraint
+  sap_impact: The second mapping is refused as a duplicate; the job code shows whichever role loaded first.
+  fix_map:
+    __other__: Keep the one role that describes the job and remove the job code from the other roles.
+  record_fix_template: Job code {JOBCODEMAPPINGENTITY.JOB_CODE} is mapped to role {JOBCODEMAPPINGENTITY.ROLE} and to another
+    role.
+- id: EC1318
+  field: JOBCODEMAPPINGENTITY.ROLE
+  grain: JOBCODEMAPPINGENTITY
+  check_class: exists_check
+  target_table: ROLEENTITY
+  target_fields:
+  - EXTERNAL_CODE
+  target_when:
+    STATUS:
+    - A
+  applies_when:
+    JOBCODEMAPPINGENTITY.STATUS:
+    - A
+  severity: high
+  dimension: consistency
+  message: Job code mapping points at an inactive or unknown role
+  why_it_matters: The mapping hangs off its role. A role that is inactive or not loaded leaves the job code with no profile.
+  rule_authority: sap_hard_constraint
+  sap_impact: The mapping cannot be saved or is invisible; requisitions and positions on the job code get no role or profile.
+  fix_map:
+    __other__: Load or reactivate the role first, then the mapping.
+  record_fix_template: 'Job code {JOBCODEMAPPINGENTITY.JOB_CODE}: role {JOBCODEMAPPINGENTITY.ROLE} is not an active role.'
+- id: EC1319
+  field: JOBPROFILE.NAME_EN_US
+  grain: JOBPROFILE
+  check_class: uniqueness_check
+  fields:
+  - JOBPROFILE.NAME_EN_US
+  applies_when:
+    JOBPROFILE.STATUS:
+    - A
+  severity: high
+  dimension: uniqueness
+  message: Two active job profiles share one name in English (United States)
+  why_it_matters: SuccessFactors needs a unique job profile name per language. Identical profiles are what a load repeated
+    per position or per run leaves behind; the role then has many copies and nobody knows which one is maintained.
+  rule_authority: sap_hard_constraint
+  sap_impact: A new profile with the name is refused; duplicates crowd Manage Job Profiles and the role shows an arbitrary
+    copy.
+  fix_map:
+    __other__: Keep one profile per role and set the copies to inactive; give a position-based profile its own name (role
+      name and position code).
+  record_fix_template: 'Job profile {JOBPROFILE.EXTERNAL_CODE} (role {JOBPROFILE.ROLE}): name ''{JOBPROFILE.NAME_EN_US}''
+    is used by another active profile.'
+- id: EC1320
+  field: JOBPROFILE.NAME_EN_GB
+  grain: JOBPROFILE
+  check_class: uniqueness_check
+  fields:
+  - JOBPROFILE.NAME_EN_GB
+  applies_when:
+    JOBPROFILE.STATUS:
+    - A
+  severity: high
+  dimension: uniqueness
+  message: Two active job profiles share one name in English (United Kingdom)
+  why_it_matters: SuccessFactors needs a unique job profile name per language. Identical profiles are what a load repeated
+    per position or per run leaves behind; the role then has many copies and nobody knows which one is maintained.
+  rule_authority: sap_hard_constraint
+  sap_impact: A new profile with the name is refused; duplicates crowd Manage Job Profiles and the role shows an arbitrary
+    copy.
+  fix_map:
+    __other__: Keep one profile per role and set the copies to inactive; give a position-based profile its own name (role
+      name and position code).
+  record_fix_template: 'Job profile {JOBPROFILE.EXTERNAL_CODE} (role {JOBPROFILE.ROLE}): name ''{JOBPROFILE.NAME_EN_GB}''
+    is used by another active profile.'
+- id: EC1321
+  field: JOBPROFILE.NAME_PT_PT
+  grain: JOBPROFILE
+  check_class: uniqueness_check
+  fields:
+  - JOBPROFILE.NAME_PT_PT
+  applies_when:
+    JOBPROFILE.STATUS:
+    - A
+  severity: high
+  dimension: uniqueness
+  message: Two active job profiles share one name in Portuguese
+  why_it_matters: SuccessFactors needs a unique job profile name per language. Identical profiles are what a load repeated
+    per position or per run leaves behind; the role then has many copies and nobody knows which one is maintained.
+  rule_authority: sap_hard_constraint
+  sap_impact: A new profile with the name is refused; duplicates crowd Manage Job Profiles and the role shows an arbitrary
+    copy.
+  fix_map:
+    __other__: Keep one profile per role and set the copies to inactive; give a position-based profile its own name (role
+      name and position code).
+  record_fix_template: 'Job profile {JOBPROFILE.EXTERNAL_CODE} (role {JOBPROFILE.ROLE}): name ''{JOBPROFILE.NAME_PT_PT}''
+    is used by another active profile.'
+- id: EC1322
+  field: FAMILYENTITY.NAME_EN_US
+  grain: FAMILYENTITY
+  check_class: null_check
+  applies_when:
+    FAMILYENTITY.STATUS:
+    - A
+  severity: high
+  dimension: completeness
+  message: Job family has no name in English (United States), a language switched on in the tenant
+  why_it_matters: Every label needs a value in every language the tenant has switched on. Saving a job code mapping syncs
+    the family and role in the user's language; with the name empty the sync fails and the family is hidden in that language's
+    screens.
+  rule_authority: sap_hard_constraint
+  sap_impact: Users working in English (United States) do not see the job family; for families and roles the Job Profile Builder
+    sync fails with SYSTEM_ERROR_WHILE_SYNCING.
+  fix_map:
+    __blank__: Enter the name in English (United States), or load the name_en_US column with it.
+  record_fix_template: Job family {FAMILYENTITY.EXTERNAL_CODE} has no name in English (United States).
+  auto_fix:
+    steps:
+    - op: copy
+      from: FAMILYENTITY.NAME_DEFAULT
+    confidence: medium
+- id: EC1323
+  field: FAMILYENTITY.NAME_EN_GB
+  grain: FAMILYENTITY
+  check_class: null_check
+  applies_when:
+    FAMILYENTITY.STATUS:
+    - A
+  severity: high
+  dimension: completeness
+  message: Job family has no name in English (United Kingdom), a language switched on in the tenant
+  why_it_matters: Every label needs a value in every language the tenant has switched on. Saving a job code mapping syncs
+    the family and role in the user's language; with the name empty the sync fails and the family is hidden in that language's
+    screens.
+  rule_authority: sap_hard_constraint
+  sap_impact: Users working in English (United Kingdom) do not see the job family; for families and roles the Job Profile
+    Builder sync fails with SYSTEM_ERROR_WHILE_SYNCING.
+  fix_map:
+    __blank__: Enter the name in English (United Kingdom), or load the name_en_GB column with it.
+  record_fix_template: Job family {FAMILYENTITY.EXTERNAL_CODE} has no name in English (United Kingdom).
+  auto_fix:
+    steps:
+    - op: copy
+      from: FAMILYENTITY.NAME_EN_US
+    confidence: medium
+- id: EC1324
+  field: FAMILYENTITY.NAME_PT_PT
+  grain: FAMILYENTITY
+  check_class: null_check
+  applies_when:
+    FAMILYENTITY.STATUS:
+    - A
+  severity: high
+  dimension: completeness
+  message: Job family has no name in Portuguese, a language switched on in the tenant
+  why_it_matters: Every label needs a value in every language the tenant has switched on. Saving a job code mapping syncs
+    the family and role in the user's language; with the name empty the sync fails and the family is hidden in that language's
+    screens.
+  rule_authority: sap_hard_constraint
+  sap_impact: Users working in Portuguese do not see the job family; for families and roles the Job Profile Builder sync fails
+    with SYSTEM_ERROR_WHILE_SYNCING.
+  fix_map:
+    __blank__: Enter the name in Portuguese, or load the name_pt_PT column with it.
+  record_fix_template: Job family {FAMILYENTITY.EXTERNAL_CODE} has no name in Portuguese.
+- id: EC1325
+  field: ROLEENTITY.NAME_EN_US
+  grain: ROLEENTITY
+  check_class: null_check
+  applies_when:
+    ROLEENTITY.STATUS:
+    - A
+  severity: high
+  dimension: completeness
+  message: Job role has no name in English (United States), a language switched on in the tenant
+  why_it_matters: Every label needs a value in every language the tenant has switched on. Saving a job code mapping syncs
+    the family and role in the user's language; with the name empty the sync fails and the role is hidden in that language's
+    screens.
+  rule_authority: sap_hard_constraint
+  sap_impact: Users working in English (United States) do not see the job role; for families and roles the Job Profile Builder
+    sync fails with SYSTEM_ERROR_WHILE_SYNCING.
+  fix_map:
+    __blank__: Enter the name in English (United States), or load the name_en_US column with it.
+  record_fix_template: Job role {ROLEENTITY.EXTERNAL_CODE} has no name in English (United States).
+  auto_fix:
+    steps:
+    - op: copy
+      from: ROLEENTITY.NAME_DEFAULT
+    confidence: medium
+- id: EC1326
+  field: ROLEENTITY.NAME_EN_GB
+  grain: ROLEENTITY
+  check_class: null_check
+  applies_when:
+    ROLEENTITY.STATUS:
+    - A
+  severity: high
+  dimension: completeness
+  message: Job role has no name in English (United Kingdom), a language switched on in the tenant
+  why_it_matters: Every label needs a value in every language the tenant has switched on. Saving a job code mapping syncs
+    the family and role in the user's language; with the name empty the sync fails and the role is hidden in that language's
+    screens.
+  rule_authority: sap_hard_constraint
+  sap_impact: Users working in English (United Kingdom) do not see the job role; for families and roles the Job Profile Builder
+    sync fails with SYSTEM_ERROR_WHILE_SYNCING.
+  fix_map:
+    __blank__: Enter the name in English (United Kingdom), or load the name_en_GB column with it.
+  record_fix_template: Job role {ROLEENTITY.EXTERNAL_CODE} has no name in English (United Kingdom).
+  auto_fix:
+    steps:
+    - op: copy
+      from: ROLEENTITY.NAME_EN_US
+    confidence: medium
+- id: EC1327
+  field: ROLEENTITY.NAME_PT_PT
+  grain: ROLEENTITY
+  check_class: null_check
+  applies_when:
+    ROLEENTITY.STATUS:
+    - A
+  severity: high
+  dimension: completeness
+  message: Job role has no name in Portuguese, a language switched on in the tenant
+  why_it_matters: Every label needs a value in every language the tenant has switched on. Saving a job code mapping syncs
+    the family and role in the user's language; with the name empty the sync fails and the role is hidden in that language's
+    screens.
+  rule_authority: sap_hard_constraint
+  sap_impact: Users working in Portuguese do not see the job role; for families and roles the Job Profile Builder sync fails
+    with SYSTEM_ERROR_WHILE_SYNCING.
+  fix_map:
+    __blank__: Enter the name in Portuguese, or load the name_pt_PT column with it.
+  record_fix_template: Job role {ROLEENTITY.EXTERNAL_CODE} has no name in Portuguese.
+- id: EC1328
+  field: JOBPROFILE.NAME_EN_US
+  grain: JOBPROFILE
+  check_class: null_check
+  applies_when:
+    JOBPROFILE.STATUS:
+    - A
+  severity: medium
+  dimension: completeness
+  message: Job profile has no name in English (United States), a language switched on in the tenant
+  why_it_matters: Every label needs a value in every language the tenant has switched on. Manage Job Profiles lists a profile
+    by its name in the user's language; with it empty the profile is not counted or shown.
+  rule_authority: best_practice
+  sap_impact: Users working in English (United States) do not see the job profile; for families and roles the Job Profile
+    Builder sync fails with SYSTEM_ERROR_WHILE_SYNCING.
+  fix_map:
+    __blank__: Enter the name in English (United States), or load the name_en_US column with it.
+  record_fix_template: Job profile {JOBPROFILE.EXTERNAL_CODE} has no name in English (United States).
+  auto_fix:
+    steps:
+    - op: copy
+      from: JOBPROFILE.NAME_DEFAULT
+    confidence: medium
+- id: EC1329
+  field: JOBPROFILE.NAME_EN_GB
+  grain: JOBPROFILE
+  check_class: null_check
+  applies_when:
+    JOBPROFILE.STATUS:
+    - A
+  severity: medium
+  dimension: completeness
+  message: Job profile has no name in English (United Kingdom), a language switched on in the tenant
+  why_it_matters: Every label needs a value in every language the tenant has switched on. Manage Job Profiles lists a profile
+    by its name in the user's language; with it empty the profile is not counted or shown.
+  rule_authority: best_practice
+  sap_impact: Users working in English (United Kingdom) do not see the job profile; for families and roles the Job Profile
+    Builder sync fails with SYSTEM_ERROR_WHILE_SYNCING.
+  fix_map:
+    __blank__: Enter the name in English (United Kingdom), or load the name_en_GB column with it.
+  record_fix_template: Job profile {JOBPROFILE.EXTERNAL_CODE} has no name in English (United Kingdom).
+  auto_fix:
+    steps:
+    - op: copy
+      from: JOBPROFILE.NAME_EN_US
+    confidence: medium
+- id: EC1330
+  field: JOBPROFILE.NAME_PT_PT
+  grain: JOBPROFILE
+  check_class: null_check
+  applies_when:
+    JOBPROFILE.STATUS:
+    - A
+  severity: medium
+  dimension: completeness
+  message: Job profile has no name in Portuguese, a language switched on in the tenant
+  why_it_matters: Every label needs a value in every language the tenant has switched on. Manage Job Profiles lists a profile
+    by its name in the user's language; with it empty the profile is not counted or shown.
+  rule_authority: best_practice
+  sap_impact: Users working in Portuguese do not see the job profile; for families and roles the Job Profile Builder sync
+    fails with SYSTEM_ERROR_WHILE_SYNCING.
+  fix_map:
+    __blank__: Enter the name in Portuguese, or load the name_pt_PT column with it.
+  record_fix_template: Job profile {JOBPROFILE.EXTERNAL_CODE} has no name in Portuguese.
+- id: EC1331
+  field: JOBDESCTEMPLATE.TITLE_EN_US
+  grain: JOBDESCTEMPLATE
+  check_class: null_check
+  applies_when:
+    JOBDESCTEMPLATE.STATUS:
+    - A
+  severity: medium
+  dimension: completeness
+  message: Job profile template has no title in English (United States), a language switched on in the tenant
+  why_it_matters: Every label needs a value in every language the tenant has switched on. Manage Job Profile Templates lists
+    a template by its title in the user's language; with it empty the template does not show.
+  rule_authority: best_practice
+  sap_impact: Users working in English (United States) do not see the job profile template; for families and roles the Job
+    Profile Builder sync fails with SYSTEM_ERROR_WHILE_SYNCING.
+  fix_map:
+    __blank__: Enter the title in English (United States), or load the title_en_US column with it.
+  record_fix_template: Job profile template {JOBDESCTEMPLATE.EXTERNAL_CODE} has no title in English (United States).
+  auto_fix:
+    steps:
+    - op: copy
+      from: JOBDESCTEMPLATE.TITLE_DEFAULT
+    confidence: medium
+- id: EC1332
+  field: JOBDESCTEMPLATE.TITLE_EN_GB
+  grain: JOBDESCTEMPLATE
+  check_class: null_check
+  applies_when:
+    JOBDESCTEMPLATE.STATUS:
+    - A
+  severity: medium
+  dimension: completeness
+  message: Job profile template has no title in English (United Kingdom), a language switched on in the tenant
+  why_it_matters: Every label needs a value in every language the tenant has switched on. Manage Job Profile Templates lists
+    a template by its title in the user's language; with it empty the template does not show.
+  rule_authority: best_practice
+  sap_impact: Users working in English (United Kingdom) do not see the job profile template; for families and roles the Job
+    Profile Builder sync fails with SYSTEM_ERROR_WHILE_SYNCING.
+  fix_map:
+    __blank__: Enter the title in English (United Kingdom), or load the title_en_GB column with it.
+  record_fix_template: Job profile template {JOBDESCTEMPLATE.EXTERNAL_CODE} has no title in English (United Kingdom).
+  auto_fix:
+    steps:
+    - op: copy
+      from: JOBDESCTEMPLATE.TITLE_EN_US
+    confidence: medium
+- id: EC1333
+  field: JOBDESCTEMPLATE.TITLE_PT_PT
+  grain: JOBDESCTEMPLATE
+  check_class: null_check
+  applies_when:
+    JOBDESCTEMPLATE.STATUS:
+    - A
+  severity: medium
+  dimension: completeness
+  message: Job profile template has no title in Portuguese, a language switched on in the tenant
+  why_it_matters: Every label needs a value in every language the tenant has switched on. Manage Job Profile Templates lists
+    a template by its title in the user's language; with it empty the template does not show.
+  rule_authority: best_practice
+  sap_impact: Users working in Portuguese do not see the job profile template; for families and roles the Job Profile Builder
+    sync fails with SYSTEM_ERROR_WHILE_SYNCING.
+  fix_map:
+    __blank__: Enter the title in Portuguese, or load the title_pt_PT column with it.
+  record_fix_template: Job profile template {JOBDESCTEMPLATE.EXTERNAL_CODE} has no title in Portuguese.
+- id: EC1334
+  field: POSITION.CODE
+  grain: POSITION
+  check_class: exists_check
+  target_table: POSITIONENTITY
+  target_fields:
+  - POSITION
+  target_when:
+    STATUS:
+    - A
+  applies_when:
+    POSITION.EFFECTIVE_STATUS:
+    - A
+  severity: low
+  dimension: completeness
+  message: Active position has no Job Profile Builder position record (readiness)
+  why_it_matters: A position-based job profile hangs off the position's PositionEntity record (JobProfile.position). Without
+    it the position cannot show its own profile. Position-based job profiles must also be switched on in Provisioning, which
+    no API reports.
+  rule_authority: best_practice
+  sap_impact: The position shows no job profile; the profile can be reached only through the job code's role.
+  fix_map:
+    __other__: Create the PositionEntity record (position code, job code) and link the position's profile to it. Where the
+      tenant uses role-based profiles only, switch this rule off.
+  record_fix_template: Position {POSITION.CODE} has no Job Profile Builder position record.
+- id: EC1335
+  field: JOBPROFILE.POSITION
+  grain: JOBPROFILE
+  check_class: exists_check
+  target_table: POSITIONENTITY
+  target_fields:
+  - EXTERNAL_CODE
+  target_when:
+    STATUS:
+    - A
+  applies_when:
+    JOBPROFILE.STATUS:
+    - A
+  severity: medium
+  dimension: consistency
+  message: Job profile is linked to an inactive or unknown Job Profile Builder position
+  why_it_matters: A position-based profile reaches its position through the PositionEntity record it names. A missing or inactive
+    record leaves the profile attached to nothing.
+  rule_authority: sap_hard_constraint
+  sap_impact: The profile shows on no position; filtering Manage Job Profiles by position finds nothing.
+  fix_map:
+    __other__: Load the PositionEntity record before the profile, or clear the position on a role-based profile.
+  record_fix_template: 'Job profile {JOBPROFILE.EXTERNAL_CODE}: position {JOBPROFILE.POSITION} is not an active Job Profile
+    Builder position.'
+- id: EC1336
+  field: POSITIONENTITY.JOB_CODE
+  grain: POSITIONENTITY
+  check_class: cross_field_check
+  fail_when: '`POSITIONENTITY.JOB_CODE`.notna() & `POSITION.JOB_CODE`.notna() & (`POSITIONENTITY.JOB_CODE` != `POSITION.JOB_CODE`)'
+  applies_when:
+    POSITIONENTITY.STATUS:
+    - A
+  severity: medium
+  dimension: consistency
+  message: Job Profile Builder position carries another job code than its position
+  why_it_matters: The PositionEntity record copies the position's job code. When the position's job code changes and the copy
+    does not, the position-based profile belongs to the old job.
+  rule_authority: best_practice
+  sap_impact: The position shows the profile of its previous job.
+  fix_map:
+    __other__: Update the PositionEntity job code to the position's job code, and review its profile.
+  record_fix_template: 'Position {POSITIONENTITY.POSITION}: Job Profile Builder position {POSITIONENTITY.EXTERNAL_CODE} has
+    job code {POSITIONENTITY.JOB_CODE}, the position has {POSITION.JOB_CODE}.'
+- id: EC1337
+  field: POSITION.JOB_TITLE
+  grain: POSITION
+  check_class: null_check
+  applies_when:
+    POSITION.EFFECTIVE_STATUS:
+    - A
+    POSITION.JOB_CODE:
+      populated: true
+  severity: medium
+  dimension: completeness
+  message: Active position with a job code has no job title
+  why_it_matters: 'The job title follows the job code: the screen fills it when the job code changes, but an import or API
+    save does not, so loaded positions keep a blank title.'
+  rule_authority: best_practice
+  sap_impact: Org chart, requisitions created from the position and the incumbent's job title show blank.
+  fix_map:
+    __blank__: Fill the job title from the job classification's name (only where it is blank).
+  record_fix_template: 'Position {POSITION.CODE}: job code {POSITION.JOB_CODE} but no job title.'
+  auto_fix:
+    steps:
+    - op: lookup
+      table: FOJOBCODE
+      match:
+        EXTERNAL_CODE: POSITION.JOB_CODE
+      value: NAME
+    confidence: high
+- id: EC1338
+  field: FOJOBCODE.NAME
+  grain: JOBCODEMAPPINGENTITY
+  check_class: similarity_check
+  compare_to: ROLEENTITY.NAME_EN_US
+  threshold: 0.5
+  applies_when:
+    JOBCODEMAPPINGENTITY.STATUS:
+    - A
+  severity: low
+  dimension: accuracy
+  message: Job code title and the title of its mapped role share almost no words
+  why_it_matters: A job code mapped to the wrong role gives the job the wrong profile, responsibilities and competencies.
+    Titles that share no words are worth a look; the check only flags, a person decides.
+  rule_authority: best_practice
+  sap_impact: Requisitions, positions and forms on the job code show another job's profile and competencies.
+  fix_map:
+    __other__: Confirm the mapping with the job owner; map the job code to the role that describes it.
+  record_fix_template: Job code {JOBCODEMAPPINGENTITY.JOB_CODE} '{FOJOBCODE.NAME}' is mapped to role {JOBCODEMAPPINGENTITY.ROLE}
+    '{ROLEENTITY.NAME_EN_US}'.
