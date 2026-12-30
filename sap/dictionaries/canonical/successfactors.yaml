@@ -1577,3 +1577,32 @@ tables:
       LEFT_OPERAND:  {source: sf_rule_condition.left_operand, type: STRING, length: 512, description: Left side as the editor shows it (Job Information Model.Job Title.Value)}
       OPERATOR:      {source: sf_rule_condition.operator, type: STRING, length: 64, description: Comparison (is equal to, is not equal to, ...)}
       RIGHT_OPERAND: {source: sf_rule_condition.right_operand, type: STRING, length: 512, description: Right side, a field path or a literal such as Null}
+
+  SF_RULE:
+    description: Business rule header and body (Admin Centre > Configure Business Rules), one row per rule
+    source: Configure Business Rules, copied from the rule editor (no Rule entity is wired; column names are Meridian's own)
+    keys: [RULE_ID]
+    fields:
+      RULE_ID:     {source: sf_rule.rule_id, type: STRING, length: 128, description: Business rule id}
+      BASE_OBJECT: {source: sf_rule.base_object, type: STRING, length: 128, description: Base object the rule's scenario gives it (Job Information Model, ...)}
+      SCENARIO:    {source: sf_rule.scenario, type: STRING, length: 256, description: Rule scenario as the editor names it}
+      BODY:        {source: sf_rule.body, type: STRING, length: 0, description: The rule's If and Then lines as the editor shows them}
+
+  SF_EVENT_TRIGGER:
+    description: Rule triggers of an HRIS element (Admin Centre > Manage Business Configuration > Trigger Rules), one row per trigger
+    source: Manage Business Configuration, copied from the element's Trigger Rules (not an OData entity; column names are Meridian's own)
+    keys: [HRIS_ELEMENT, SEQ]
+    fields:
+      HRIS_ELEMENT: {source: sf_event_trigger.hris_element, type: STRING, length: 64, description: HRIS element the trigger sits on (jobInfo, compInfo, ...)}
+      SEQ:          {source: sf_event_trigger.seq, type: STRING, length: 8, description: Row number of the trigger in the element's list}
+      BASE_OBJECT:  {source: sf_event_trigger.base_object, type: STRING, length: 128, description: Base object chosen for the trigger}
+      EVENT_TYPE:   {source: sf_event_trigger.event_type, type: STRING, length: 32, description: Event type (onSave, onChange, onInit, ...)}
+      RULE_ID:      {source: sf_event_trigger.rule_id, type: STRING, length: 128, description: Business rule the trigger runs}
+
+  POS_REQ_MAPPING:
+    description: Position to Job Requisition field mapping, one row per position field
+    source: Position Management Settings mapping, copied from the admin tool (not an OData entity; column names are Meridian's own)
+    keys: [POSITION_FIELD, REQUISITION_FIELD]
+    fields:
+      POSITION_FIELD:    {source: pos_req_mapping.position_field, type: STRING, length: 128, description: Position field id the value comes from}
+      REQUISITION_FIELD: {source: pos_req_mapping.requisition_field, type: STRING, length: 128, description: Job requisition field id it is copied to; blank when unmapped}

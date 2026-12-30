@@ -21284,3 +21284,83 @@ rules:
     __other__: Compare <Field>.Value, not <Field>.
   record_fix_template: 'Rule {SF_RULE_CONDITION.RULE_ID} line {SF_RULE_CONDITION.LINE}: {SF_RULE_CONDITION.LEFT_OPERAND} {SF_RULE_CONDITION.OPERATOR}
     {SF_RULE_CONDITION.RIGHT_OPERAND}; compare {SF_RULE_CONDITION.LEFT_OPERAND}.Value.'
+- id: EC1340
+  field: SF_EVENT_TRIGGER.EVENT_TYPE
+  grain: SF_EVENT_TRIGGER
+  check_class: cross_field_check
+  fail_when: (`SF_EVENT_TRIGGER.EVENT_TYPE` == 'onChange') & `SF_RULE.BODY`.str.contains('is equal to Null', regex=False,
+    na=False)
+  severity: high
+  dimension: accuracy
+  message: A derive-if-empty rule is attached onChange; it needs onSave
+  why_it_matters: A rule that fills a field only when it is Null belongs on save. onChange runs only when a user changes
+    a field on screen, so records saved by import, API or a hire never get the value. The Business Configuration screen
+    also refuses an onSave attachment while the rule's scenario is onChange.
+  rule_authority: best_practice
+  sap_impact: The field stays blank on every record that is not edited field by field on screen.
+  fix_map:
+    __other__: Give the rule the onSave scenario of its base object and attach it onSave.
+  record_fix_template: 'Trigger {SF_EVENT_TRIGGER.HRIS_ELEMENT} row {SF_EVENT_TRIGGER.SEQ}: rule {SF_EVENT_TRIGGER.RULE_ID}
+    is attached onChange.'
+- id: EC1341
+  field: SF_EVENT_TRIGGER.BASE_OBJECT
+  grain: SF_EVENT_TRIGGER
+  check_class: cross_field_check
+  fail_when: '`SF_RULE.BASE_OBJECT`.notna() & `SF_EVENT_TRIGGER.BASE_OBJECT`.notna() & (`SF_EVENT_TRIGGER.BASE_OBJECT` != `SF_RULE.BASE_OBJECT`)'
+  severity: high
+  dimension: consistency
+  message: A rule is triggered on a base object its scenario does not give it
+  why_it_matters: A rule's scenario fixes its base object. Triggered on another base object, the rule either cannot be
+    saved in Business Configuration or reads fields that are not there, so it never does what it was written for.
+  rule_authority: best_practice
+  sap_impact: The trigger does nothing, or the save of the element fails with a rule error.
+  fix_map:
+    __other__: Attach the rule on the base object of its scenario, or change the scenario to the one for this base object.
+  record_fix_template: 'Trigger {SF_EVENT_TRIGGER.HRIS_ELEMENT} row {SF_EVENT_TRIGGER.SEQ}: base object {SF_EVENT_TRIGGER.BASE_OBJECT},
+    rule {SF_EVENT_TRIGGER.RULE_ID} is written for {SF_RULE.BASE_OBJECT}.'
+- id: EC1342
+  field: SF_EVENT_TRIGGER.RULE_ID
+  grain: SF_EVENT_TRIGGER
+  check_class: uniqueness_check
+  fields:
+  - SF_EVENT_TRIGGER.HRIS_ELEMENT
+  - SF_EVENT_TRIGGER.EVENT_TYPE
+  - SF_EVENT_TRIGGER.RULE_ID
+  severity: medium
+  dimension: uniqueness
+  message: The same rule is triggered twice on one event
+  why_it_matters: Each trigger runs the rule again on the same save. A derive rule then runs twice, a rule that raises a
+    message raises it twice, and a rule that starts a workflow or sends a notification does so twice.
+  rule_authority: best_practice
+  sap_impact: Duplicate messages, double workflows or notifications, and slower saves.
+  fix_map:
+    __other__: Delete the extra trigger row in Manage Business Configuration.
+  record_fix_template: 'Trigger {SF_EVENT_TRIGGER.HRIS_ELEMENT} row {SF_EVENT_TRIGGER.SEQ}: rule {SF_EVENT_TRIGGER.RULE_ID}
+    {SF_EVENT_TRIGGER.EVENT_TYPE} is attached more than once.'
+- id: EC1343
+  field: SF_RULE.BODY
+  grain: SF_RULE
+  check_class: exists_check
+  target_table: SF_RULE
+  target_fields:
+  - BODY
+  target_when:
+    RULE_ID:
+      startswith:
+      - SFCC_
+  negate: true
+  applies_when:
+    SF_RULE.RULE_ID:
+      not_contains:
+      - SFCC_
+  severity: low
+  dimension: uniqueness
+  message: A custom rule is an unchanged copy of an SAP-delivered rule
+  why_it_matters: A copy of an SFCC_ rule with the same If and Then lines does nothing the SAP rule does not. Attached
+    beside it, the logic runs twice; attached instead of it, the tenant misses SAP's later fixes to the original. A copy
+    left unedited is often a rule someone meant to change and never did.
+  rule_authority: best_practice
+  sap_impact: Duplicate rule runs, or a rule that does something other than its name says.
+  fix_map:
+    __other__: Finish the copy's logic, or delete it and attach the SAP rule.
+  record_fix_template: 'Rule {SF_RULE.RULE_ID} has the same body as an SFCC_ rule.'

@@ -215,6 +215,30 @@ async def upload_file(
             f"Detected {len(custom_fields)} custom/customer fields: {sorted(custom_fields)}"
         )
 
+    metadata = {
+        # how the run started: a file, whether or not it is attached to a system (Runs reads "trigger")
+        "source": "upload",
+        "trigger": "upload",
+        "file_name": filename,
+        "row_count": len(df),
+        "columns": list(df.columns),
+        "modules": [module],
+        # the raw file, so a purge of this version can remove it too (api/services/purge.py)
+        "upload_path": object_name,
+        "standard_fields_present": sorted(present_standard),
+        "standard_fields_missing": sorted(missing_standard),
+        "custom_fields": sorted(custom_fields),
+    }
+    # the filename stem names the run, so Reports and Versions do not show "Unlabelled run"
+    label = (filename.rsplit(".", 1)[0] if "." in filename else filename).strip()[:120] or None
+    return await _stage(db, tenant, df, metadata, label, filename, system_id, file_id)
+
+
+async def _stage(db: AsyncSession, tenant: Tenant, df: pd.DataFrame, metadata: dict, label: Optional[str],
+                 display_name: str, system_id: Optional[str], file_id: Optional[str] = None) -> UploadResponse:
+    """Store the frame as parquet, create its version and queue the checks (upload steps 7-10). The parquet
+    takes the raw file's id when there is one."""
+    file_id = file_id or str(uuid.uuid4())
     # Step 7: Store cleaned parquet to MinIO
     try:
         parquet_buffer = io.BytesIO()
@@ -255,27 +279,9 @@ async def upload_file(
     from db.queries import versions
     create_version = versions.create_version
 
-    metadata = {
-        # how the run started: a file, whether or not it is attached to a system (Runs reads "trigger")
-        "source": "upload",
-        "trigger": "upload",
-        "file_name": filename,
-        "row_count": len(df),
-        "columns": list(df.columns),
-        "modules": [module],
-        "parquet_path": parquet_path,
-        # the raw file, so a purge of this version can remove it too (api/services/purge.py)
-        "upload_path": object_name,
-        "standard_fields_present": sorted(present_standard),
-        "standard_fields_missing": sorted(missing_standard),
-        "custom_fields": sorted(custom_fields),
-    }
+    metadata["parquet_path"] = parquet_path
     if system_id:
         metadata["system_id"] = system_id
-    # Default label from the filename stem (e.g. "business-partner-clean.csv"
-    # -> "business-partner-clean") so the Reports / Versions pages don't show
-    # "Unlabelled run" for every upload. Capped at 120 chars for safety.
-    label = (filename.rsplit(".", 1)[0] if "." in filename else filename).strip()[:120] or None
     from api.services.semantic_types import safe_profile
     metadata["semantic_profile"] = safe_profile(df)  # shares per column only, no values
     version = await create_version(db, tenant.id, metadata, label=label)
@@ -287,7 +293,7 @@ async def upload_file(
     # mapping), so we report step 2 as finished and mark the task as queued
     # for the worker.
     parse_step_num, parse_step_name = STEP_PARSE
-    jobs.start_job(str(tenant.id), str(version.id), "upload", file.filename or "Upload", status="queued",
+    jobs.start_job(str(tenant.id), str(version.id), "upload", display_name or "Upload", status="queued",
                    progress_key=str(version.id), version_id=str(version.id))
     update_task_progress(
         str(version.id),
@@ -310,6 +316,81 @@ async def upload_file(
         job_id=job_id,
         status="pending",
     )
+
+
+class SfConfigKind(BaseModel):
+    kind: str
+    table: str
+    module: str
+    label: str
+    columns: list[str]
+
+
+@router.get("/upload/sf-config/kinds", response_model=list[SfConfigKind], dependencies=[Depends(require_permission("upload"))])
+async def sf_config_kinds() -> list[SfConfigKind]:
+    """The SuccessFactors configuration exports no OData set serves, each with the columns its file must carry."""
+    from api.services.sf_config_upload import kinds
+    return [SfConfigKind(**k) for k in kinds()]
+
+
+@router.post(
+    "/upload/sf-config",
+    response_model=UploadResponse,
+    dependencies=[Depends(_upload_rate_limit), Depends(require_permission("upload"))],
+)
+async def upload_sf_config(
+    request: Request,
+    files: list[UploadFile] = File(...),
+    kinds: list[str] = Form(...),
+    system_id: str = Form(None),
+    db: AsyncSession = Depends(get_db),
+    tenant: Tenant = Depends(get_tenant),
+):
+    """SuccessFactors configuration files (one per kind) checked against their column layouts and analysed as one
+    run, so a rule trigger meets the rule it runs. Nothing is stored when any file's columns are wrong: the 422 names,
+    per file, the columns missing and the columns not in the layout."""
+    from api.middleware.licence import enforce_licensed_modules
+    from api.services.sf_config_upload import KINDS, check
+
+    if len(files) != len(kinds) or len(set(kinds)) != len(kinds) or any(k not in KINDS for k in kinds):
+        raise HTTPException(422, {"error": "invalid_kinds", "detail": "Give each file one kind, each kind once.",
+                                  "kinds": sorted(KINDS)})
+    modules = sorted({KINDS[k][1] for k in kinds})
+    enforce_licensed_modules(request, modules)
+    if system_id:
+        system_id = await _tenant_system(db, tenant.id, system_id)
+        await _require_attach_right(request, db, tenant, system_id)
+    parts, problems, added = [], [], {}
+    for f, kind in zip(files, kinds):
+        content = await f.read(MAX_FILE_SIZE + 1)
+        if len(content) > MAX_FILE_SIZE:
+            raise HTTPException(422, {"error": "file_too_large", "detail": "Max file size is 100 MB"})
+        name = f.filename or kind
+        ext = name.rsplit(".", 1)[-1].lower() if "." in name else ""
+        if ext not in ("csv", "xlsx", "xls"):
+            raise HTTPException(422, {"error": "invalid_file_type", "detail": "Only .csv, .xlsx and .xls files are supported"})
+        _validate_magic_bytes(content, ext)
+        try:
+            df = _read_frame(content, ext)
+        except HTTPException:
+            raise
+        except Exception:
+            raise HTTPException(422, {"error": "unparseable_file", "detail": f"{name} could not be read as CSV or Excel."})
+        out, info = check(kind, df)
+        if out is None:
+            problems.append({"kind": kind, "file": name, **info})
+        else:
+            parts.append(out)
+            added[kind] = info["added"]
+    if problems:
+        raise HTTPException(422, {"error": "layout", "detail": "The columns of some files do not match their kind.",
+                                  "files": problems})
+    df = _sanitise_formula_injection(pd.concat(parts, ignore_index=True), set())
+    metadata = {"source": "upload", "trigger": "upload", "file_name": ", ".join(f.filename or "" for f in files),
+                "row_count": len(df), "columns": list(df.columns), "modules": modules,
+                "sf_config": {"kinds": kinds, "rows_added_unmapped": added}}
+    return await _stage(db, tenant, df, metadata, "SuccessFactors configuration", "SuccessFactors configuration",
+                        system_id)
 
 
 class RoundTripResponse(UploadResponse):

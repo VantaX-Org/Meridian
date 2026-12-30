@@ -7,9 +7,9 @@
    "rules": 376
   },
   "employee_central": {
-   "benchmarked": 733,
-   "perfect": 733,
-   "rules": 1230
+   "benchmarked": 734,
+   "perfect": 734,
+   "rules": 1234
   },
   "material_master": {
    "benchmarked": 564,
@@ -26994,6 +26994,41 @@
    "module": "employee_central",
    "reason": "condition not modelled: `SF_RULE_CONDITION.LEFT_OPERAND`.str.contains('Model.', rege",
    "rule_id": "EC1339"
+  },
+  {
+   "benchmarkable": false,
+   "check_class": "cross_field_check",
+   "module": "employee_central",
+   "reason": "condition not modelled: `SF_RULE.BODY`.str.contains('is equal to Null', regex=False,",
+   "rule_id": "EC1340"
+  },
+  {
+   "benchmarkable": false,
+   "check_class": "cross_field_check",
+   "module": "employee_central",
+   "reason": "character comparison SF_EVENT_TRIGGER.BASE_OBJECT/SF_RULE.BASE_OBJECT not modelled",
+   "rule_id": "EC1341"
+  },
+  {
+   "benchmarkable": true,
+   "check_class": "uniqueness_check",
+   "f1": 1.0,
+   "false_negatives": 0,
+   "false_positives": 0,
+   "injected": 20,
+   "module": "employee_central",
+   "precision": 1.0,
+   "recall": 1.0,
+   "records": 40,
+   "rule_id": "EC1342",
+   "true_positives": 20
+  },
+  {
+   "benchmarkable": false,
+   "check_class": "exists_check",
+   "module": "employee_central",
+   "reason": "exists_check needs reference data or a second dataset",
+   "rule_id": "EC1343"
   },
   {
    "benchmarkable": true,
