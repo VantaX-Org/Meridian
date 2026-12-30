@@ -93,6 +93,7 @@ def test_400_with_coe0025_is_feature_off_not_permitted(monkeypatch):
     assert coe_code("SuccessFactors request failed: [COE0025]Unsupported feature :: Client error") == "COE0025"
     # the raw body: SF's generic JSON code comes first, the numbered one in the message decides
     assert coe_code(_err(400, "COE0025").text) == "COE0025"
+    assert coe_code('{"error": {"code": "COE_UNSUPPORTED_FEATURE",\n "message": {"value": "[COE0025]x"\n}}}') == "COE0025"
 
 
 def test_checklist_groups_refused_sets_by_module_tag(monkeypatch):

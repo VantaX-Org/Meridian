@@ -27,7 +27,7 @@ STATUSES = ("ok", "not_permitted", "feature_off", "key_read_only", "not_in_syste
 _BY_CODE = {"COE0020": "not_permitted", "COE0025": "feature_off", "COE0018": "key_read_only"}
 _COE = re.compile(r"\b(COE[_A-Z0-9]+)")  # [COE0020], COE_PROPERTY_NOT_FOUND
 # the numbered code in the message is the specific one: SF's JSON "code" (COE_GENERAL_FORBIDDEN) is generic
-_COE_MESSAGE = re.compile(r"\[(COE[_A-Z0-9]+)\]\s*([^\n]*?)\s*(?: :: |$)")
+_COE_MESSAGE = re.compile(r"\[(COE[_A-Z0-9]+)\]\s*([^\n\"]*?)\s*(?: :: |\"|$)", re.M)
 UNTAGGED = "(no module tag)"
 
 
