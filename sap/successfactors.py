@@ -832,11 +832,146 @@ def org_context_tables(dictionary, wanted: set[str]) -> set[str]:
     return out
 
 
+# ── picklists and locales ────────────────────────────────────────────────────
+
+_LOCALE = re.compile(r"_([a-z]{2,3}_[A-Z]{2})$")  # label_en_GB, name_pt_PT: the tenant's locales
+DEFAULT = "defaultValue"  # label_defaultValue / name_defaultValue: the text in the tenant's default language
+FALLBACK = (DEFAULT, "en_US")  # after the requested locale, in this order
+
+
+def picklist_of(cat: dict, entity: str, prop: str) -> str | None:
+    """The picklist the tenant's $metadata declares (sap:picklist) on ``entity.prop``; "nav.prop" follows the
+    navigation to its target type. None when the tenant declares none."""
+    typ = _entity_type(cat, entity)
+    nav, _, leaf = prop.rpartition(".")
+    if nav and typ:
+        typ = cat["types"].get(typ["navigations"].get(nav) or "")
+    return ((typ or {}).get("properties", {}).get(leaf) or {}).get("picklist")
+
+
+def locales(cat: dict) -> list[str]:
+    """Every locale the tenant's $metadata names in a localised property (label_<locale>, name_<locale>)."""
+    return sorted({m[1] for t in cat["types"].values() for p in t["properties"] if (m := _LOCALE.search(p))})
+
+
+def _option_id(oid) -> str:
+    """An option id as text: "" when absent (MDF picklists); pandas may have made it a float."""
+    return "" if oid is None or oid != oid or oid == "" else str(int(oid)) if isinstance(oid, float) else str(oid)
+
+
+def pick_label(labels: dict[str, str], locale: str | None = None) -> tuple[str | None, str | None]:
+    """(label, the locale it came from): the requested locale, then defaultValue, then en_US, then any."""
+    for loc in (locale, *FALLBACK, *sorted(labels)):
+        if loc and labels.get(loc):
+            return labels[loc], loc
+    return None, None
+
+
 def picklist_option(rec: dict) -> dict:
-    """A PickListValueV2 record as stored in PICKLIST_OPTION: its optionId ("" on MDF picklists; pandas may
-    have made it a float) and its label text, en_US first, else the first non-blank label_* property."""
-    oid = rec.get("optionId")
-    oid = "" if oid is None or oid != oid or oid == "" else str(int(oid)) if isinstance(oid, float) else str(oid)
-    label = next((str(rec[k]).strip() for k in ("label_en_US", *rec) if k.startswith("label_")
-                  and isinstance(rec.get(k), str) and rec[k].strip()), None)
-    return {"picklist": rec["PickListV2_id"], "optionId": oid, "externalCode": rec["externalCode"], "label": label}
+    """A PickListValueV2 record as stored in PICKLIST_OPTION: its optionId, every locale's label_<locale> text
+    (label_defaultValue as "defaultValue"; label_localized is the API user's view, not a locale) and one label
+    picked by ``pick_label``."""
+    labels = {(DEFAULT if k == f"label_{DEFAULT}" else k[6:]): v.strip() for k, v in rec.items()
+              if k.startswith("label_") and k != "label_localized" and isinstance(v, str) and v.strip()}
+    return {"picklist": rec["PickListV2_id"], "optionId": _option_id(rec.get("optionId")),
+            "externalCode": rec["externalCode"], "label": pick_label(labels)[0], "labels": labels, "source": "mdf"}
+
+
+def legacy_picklist_options(options: list[dict], labels: list[dict]) -> list[dict]:
+    """Legacy picklists as PICKLIST_OPTION records: PicklistOption rows (id, externalCode and the picklist's
+    picklistId through its ``picklist`` navigation) with the PicklistLabel rows (optionId, locale, label) of
+    each option."""
+    by: dict[str, dict[str, str]] = {}
+    for r in labels:
+        if isinstance(r.get("label"), str) and r["label"].strip() and r.get("locale"):
+            by.setdefault(_option_id(r.get("optionId")), {})[r["locale"]] = r["label"].strip()
+    out = []
+    for o in options:
+        oid, pl = _option_id(o.get("id")), o.get("picklist/picklistId")
+        if pl and o.get("externalCode") is not None:
+            lab = by.get(oid, {})
+            out.append({"picklist": pl, "optionId": oid, "externalCode": o["externalCode"],
+                        "label": pick_label(lab)[0], "labels": lab, "source": "legacy"})
+    return out
+
+
+def merge_options(mdf: list[dict], legacy: list[dict]) -> list[dict]:
+    """One record per (picklist, external code): the MDF record, its missing locales filled from the legacy
+    picklist's labels; a legacy option MDF does not mirror is kept as it is."""
+    out = {(o["picklist"], str(o["externalCode"])): o for o in mdf}
+    for o in legacy:
+        mine = out.setdefault((o["picklist"], str(o["externalCode"])), o)
+        if mine is not o:
+            mine["labels"] = {**o["labels"], **mine["labels"]}
+            mine["optionId"] = mine["optionId"] or o["optionId"]
+    return list(out.values())
+
+
+def option_labels(records: list[dict]) -> dict[str, dict[str, dict[str, str]]]:
+    """{picklist: {external code: {locale: label}}} from PICKLIST_OPTION records, keyed by picklist so a code
+    two picklists share keeps both labels. A record stored before locales were kept counts its one label as
+    the default language's."""
+    out: dict[str, dict[str, dict[str, str]]] = {}
+    for o in records:
+        lab = o.get("labels") or ({DEFAULT: o["label"]} if o.get("label") else {})
+        if lab:
+            out.setdefault(o["picklist"], {})[str(o["externalCode"])] = lab
+    return out
+
+
+def default_locale(labels: dict[str, dict[str, dict[str, str]]]) -> str | None:
+    """The tenant's default language: the locale whose label most often equals label_defaultValue."""
+    hits: dict[str, int] = {}
+    for codes in labels.values():
+        for lab in codes.values():
+            for loc, text in lab.items():
+                if loc != DEFAULT and text == lab.get(DEFAULT):
+                    hits[loc] = hits.get(loc, 0) + 1
+    return max(sorted(hits), key=hits.get) if hits else None
+
+
+def label_rows(labels: dict[str, dict[str, dict[str, str]]], locs: list[str]) -> list[dict]:
+    """One row per picklist option and tenant locale: the label shown in that locale and, when the locale has
+    none of its own, the locale the text came from (``fallback``), so a gap is visible, not filled silently."""
+    rows = []
+    for pl in sorted(labels):
+        for code, lab in sorted(labels[pl].items()):
+            for loc in locs:
+                text, used = pick_label(lab, loc)
+                rows.append({"picklist": pl, "externalCode": code, "locale": loc, "label": text,
+                             "fallback": used if used != loc else None})
+    return rows
+
+
+def locale_coverage(labels: dict[str, dict[str, dict[str, str]]], frames: dict[str, pd.DataFrame],
+                    locs: list[str], rules: dict[str, str] | None = None) -> list[dict]:
+    """The share of labels filled per locale: per picklist (options with a label of their own in the locale)
+    and per label-bearing table (each <field>_<locale> column of an extracted frame, the Job Profile Builder
+    names among them). ``rules``: {TABLE.FIELD in upper case: rule id}; a cell a row-level rule checks names
+    that rule."""
+    rules, rows = rules or {}, []
+    for pl in sorted(labels):
+        total = len(labels[pl])
+        for loc in [*locs, DEFAULT]:
+            filled = sum(1 for lab in labels[pl].values() if lab.get(loc))
+            rows.append({"kind": "picklist", "object": pl, "field": "label", "locale": loc,
+                         "filled": filled, "total": total, "pct": round(100 * filled / total, 1) if total else None,
+                         "rule": None})
+    suffix = {s.upper(): s for s in [*locs, DEFAULT, "DEFAULT"]}
+    for name in sorted(frames):
+        df, cells = frames[name], {}
+        for col in df.columns:
+            table, _, field = str(col).rpartition(".")
+            hit = next(((field[: -len(k) - 1], v) for k, v in suffix.items()
+                        if field.upper().endswith("_" + k) and len(field) > len(k) + 1), None)
+            if hit and not name.startswith("PICKLIST"):
+                cells.setdefault((table or name, hit[0]), []).append((col, DEFAULT if hit[1] == "DEFAULT" else hit[1]))
+        for (table, base), cols in cells.items():
+            if all(loc == DEFAULT for _, loc in cols):  # IS_DEFAULT and the like: no locale beside it
+                continue
+            for col, loc in cols:
+                filled = int(df[col].map(lambda v: isinstance(v, str) and bool(v.strip())).sum())
+                rows.append({"kind": "table", "object": table, "field": base, "locale": loc, "filled": filled,
+                             "total": len(df), "pct": round(100 * filled / len(df), 1) if len(df) else None,
+                             "rule": rules.get(str(col).upper())})
+    return rows
