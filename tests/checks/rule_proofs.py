@@ -867,6 +867,8 @@ def _prove_exists(rule, dictionary, cand, live) -> tuple[str, str]:
             target[f"{t}.{f}"] = [TODAY]
         elif isinstance(cond, dict) and "gt" in cond:
             target[f"{t}.{f}"] = [str(float(cond["gt"]) + 1)]
+        elif isinstance(cond, dict) and cond.get("startswith"):
+            target[f"{t}.{f}"] = [f"{cond['startswith'][0]}1"]
         else:
             target[f"{t}.{f}"] = ["" if cond.get("blank") else "X"] if isinstance(cond, dict) else [str((cond or [""])[0])]
     extra = pd.DataFrame(target)

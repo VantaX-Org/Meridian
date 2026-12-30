@@ -1240,8 +1240,12 @@ class ConnectivityManager:
                 key = f"{ent}{RELATED}" if "related person" in note else ent
                 by_entity.setdefault(key, {}).setdefault(prop, []).append(f.name)
             if not by_entity:
-                coverage.append({"table": table, "status": "upload_required",
-                                 "detail": "source is not an SF OData entity (e.g. payroll export)"})
+                from api.services.sf_config_upload import KINDS as _CONFIG_KINDS
+                kind = next((k for k, v in _CONFIG_KINDS.items() if v[0] == table), None)
+                coverage.append({"table": table, "status": "upload_required", **(
+                    {"detail": "configuration no OData set serves: upload it under SuccessFactors configuration",
+                     "upload_kind": kind} if kind else
+                    {"detail": "source is not an SF OData entity (e.g. payroll export)"})})
                 continue
             # effective-dated entities return only today's record unless fromDate is given
             # A table keyed on a start or effective date is a history table: the entity feeding that date

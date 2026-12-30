@@ -71,7 +71,7 @@ export function System({ id }: { id: string }) {
         {tab === "extractions" ? <ExtractionsTab id={id} source={sys.role !== "target"} /> : null}
         {tab === "connection" ? <ConnectionTab s={sys} /> : null}
         {tab === "design" ? <DesignTab id={id} /> : null}
-        {tab === "config" ? <ConfigTab id={id} /> : null}
+        {tab === "config" ? <ConfigTab id={id} sf={sys.system_type === "successfactors"} /> : null}
         {tab === "pilot" ? <PilotTab id={id} /> : null}
         {tab === "reference" ? <ReferenceTab id={id} /> : null}
         {tab === "custom" ? <CustomTab id={id} /> : null}
