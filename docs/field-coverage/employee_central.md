@@ -682,13 +682,13 @@ Read: `y` when the current extraction plan pulls the field. Rules: all / enabled
 | Table | Field | Description | Read | Rules | Rule IDs | Gap note |
 |---|---|---|---|---|---|---|
 | POSITION | IS_CURRENT | true on the record in force today (end date 9999-12-31, else the latest start on or before today); history rows are false | y | 1 / 1 | EC1024 |  |
-| POSITION | CODE | Position code | y | 9 / 9 | EC101, EC114, EC257, EC298, EC299, EC306 +3 more |  |
+| POSITION | CODE | Position code | y | 10 / 10 | EC101, EC114, EC1334, EC257, EC298, EC299 +4 more |  |
 | POSITION | COMPANY | Legal entity of the position | y | 4 / 4 | EC096, EC211, EC400, EC412 |  |
 | POSITION | DEPARTMENT | Department of the position | y | 4 / 4 | EC097, EC310, EC401, EC413 |  |
-| POSITION | JOB_CODE | Job classification of the position | y | 4 / 4 | EC098, EC107, EC212, EC402 |  |
+| POSITION | JOB_CODE | Job classification of the position | y | 6 / 6 | EC098, EC107, EC1336, EC1337, EC212, EC402 |  |
 | POSITION | COST_CENTER | Cost centre of the position | y | 4 / 4 | EC099, EC311, EC403, EC414 |  |
 | POSITION | VACANT | Position flagged as vacant (to be hired) | y | 4 / 4 | EC100, EC313, EC439, EC781 |  |
-| POSITION | EFFECTIVE_STATUS | A active / I inactive | y | 25 / 25 | EC101, EC209, EC211, EC212, EC300, EC301 +19 more |  |
+| POSITION | EFFECTIVE_STATUS | A active / I inactive | y | 27 / 27 | EC101, EC1334, EC1337, EC209, EC211, EC212 +21 more |  |
 | POSITION | CRITICALITY | Position criticality (key position indicator) | y | 1 / 1 | EC301 |  |
 | POSITION | TARGET_FTE | Target FTE of the position | y | 4 / 4 | EC209, EC210, EC302, EC303 |  |
 | POSITION | MULTIPLE_INCUMBENTS | More than one incumbent allowed | y | 4 / 4 | EC210, EC303, EC314, EC440 |  |
@@ -705,7 +705,7 @@ Read: `y` when the current extraction plan pulls the field. Rules: all / enabled
 | POSITION | COMMENT | Comment | y | 1 / 1 | EC1258 |  |
 | POSITION | INCUMBENT | Incumbent | y | 1 / 1 | EC781 |  |
 | POSITION | DESCRIPTION | Description | y | 1 / 1 | EC1259 |  |
-| POSITION | JOB_TITLE | Job title | y | 1 / 1 | EC1260 |  |
+| POSITION | JOB_TITLE | Job title | y | 2 / 2 | EC1260, EC1337 |  |
 | POSITION | CREATED_BY | Created by | y | 1 / 1 | EC1048 |  |
 | POSITION | LAST_MODIFIED_BY | Last modified by | y | 1 / 1 | EC1049 |  |
 | POSITION | PARENT_POSITION | Parent position | y | 1 / 1 | EC715 |  |
@@ -804,13 +804,13 @@ Read: `y` when the current extraction plan pulls the field. Rules: all / enabled
 | Table | Field | Description | Read | Rules | Rule IDs | Gap note |
 |---|---|---|---|---|---|---|
 | FOJOBCODE | IS_CURRENT | true on the record in force today (end date 9999-12-31, else the latest start on or before today); history rows are false | y | 1 / 1 | EC1016 |  |
-| FOJOBCODE | EXTERNAL_CODE |  | y | 9 / 9 | EC1041, EC1042, EC175, EC212, EC255, EC338 +3 more |  |
-| FOJOBCODE | STATUS |  | y | 9 / 9 | EC175, EC212, EC255, EC339, EC421, EC422 +3 more |  |
+| FOJOBCODE | EXTERNAL_CODE |  | y | 11 / 11 | EC1041, EC1042, EC1315, EC1316, EC175, EC212 +5 more |  |
+| FOJOBCODE | STATUS |  | y | 11 / 11 | EC1315, EC1316, EC175, EC212, EC255, EC339 +5 more |  |
 | FOJOBCODE | IS_FULLTIME |  | y | 3 / 3 | EC421, EC437, EC494 |  |
 | FOJOBCODE | EMPLOYEE_CLASS |  | y | 3 / 3 | EC201, EC422, EC436 |  |
 | FOJOBCODE | REGULAR_TEMP |  | y | 3 / 3 | EC423, EC495, EC911 |  |
 | FOJOBCODE | EFFECTIVE_START_DATE | Effective start date | y | 2 / 2 | EC255, EC679 |  |
-| FOJOBCODE | NAME | Name | y | 1 / 1 | EC1277 |  |
+| FOJOBCODE | NAME | Name | y | 2 / 2 | EC1277, EC1338 |  |
 | FOJOBCODE | DESCRIPTION | Description | y | 1 / 1 | EC1278 |  |
 | FOJOBCODE | WORKER_COMP_CODE | Worker comp code | y | 1 / 1 | EC1052 |  |
 | FOJOBCODE | PARENT_JOB_CLASSIFICATION | Parent job classification | y | 2 / 2 | EC1041, EC1042 |  |
