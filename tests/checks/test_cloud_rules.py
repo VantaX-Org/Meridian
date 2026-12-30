@@ -651,7 +651,7 @@ def test_sf_every_entity_set_is_read_raw_and_permission_gaps_do_not_fail(monkeyp
                   "cust_exit": [{"externalCode": "E1"}],
                   "Photo": [{"userId": "U1", "photo": "aGVsbG8="}]})
     cm = object.__new__(ConnectivityManager)
-    cm._sf_edmx = None
+    cm._sf_edmx, cm.tenant_id = None, "t1"
     frames: dict = {}
     stored: dict = {}
     cov = {c["table"]: c for c in cm._sf_every_entity_set(
@@ -661,5 +661,7 @@ def test_sf_every_entity_set_is_read_raw_and_permission_gaps_do_not_fail(monkeyp
     assert cov["cust_exit"]["rows"] == 1 and ("cust_exit", {"from_date": "1900-01-01"}) in conn.kwargs
     assert cov["Successor"]["status"] == "not_permitted"
     assert cov["GoalWeight"]["status"] == "source_error"  # a gap, not "failed": the run stays complete
-    assert list(stored["Photo"].columns) == ["Photo.userId"] and cov["Photo"]["rows"] == 1  # binary dropped
+    # file content never reaches a frame, even from a reader that ignores the file hook (sf_file_content off)
+    assert list(stored["Photo"].columns) == ["Photo.userId"] and cov["Photo"]["rows"] == 1
+    assert cov["Photo"]["files"] == {"photo": "metadata_only"}
     assert not frames

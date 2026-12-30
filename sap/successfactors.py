@@ -436,9 +436,12 @@ class SuccessFactorsConnector(CloudSAPConnector):
         expand: list[str] | None = None,
         to_date: str | None = None,
         on_page: Callable[[list[dict[str, Any]]], None] | None = None,
+        nested: bool = False,
     ) -> Iterator[list[dict[str, Any]]]:
         """``read_entity_set`` one server page at a time (same arguments): each page's records are
-        yielded as they arrive, so a caller writing them out holds one page, not the whole set."""
+        yielded as they arrive, so a caller writing them out holds one page, not the whole set.
+        ``nested``: each expanded navigation stays on its record as SF returned it ({"results": [...]} for a
+        to-many one), for a caller that keeps every related record rather than one value per row."""
         self._ensure_connected()
         assert self._client is not None  # for type checker
 
@@ -505,7 +508,7 @@ class SuccessFactorsConnector(CloudSAPConnector):
             # Strip OData metadata; OData V2 dates arrive as /Date(ms)/ — make them ISO
             for rec in results:
                 rec.pop("__metadata", None)
-                for nav in expand or ():
+                for nav in () if nested else expand or ():
                     rel = rec.pop(nav, None) or {}
                     rel = rel.get("results", [rel]) if isinstance(rel, dict) else []
                     # ponytail: a to-many navigation (one locale per language) gives one value per row: the
@@ -989,7 +992,7 @@ def catalogue(edmx: str) -> dict:
     types and annotations only, never data.
 
     ``types``: {entity type: {keys, properties: {name: {type, label, picklist, required}}, navigations:
-    {name: target type}, upsertable, creatable, updatable}}.
+    {name: target type}, many (its one-to-many navigations), upsertable, creatable, updatable}}.
     ``sets``: {entity set: {type, label, tags (sap:tagcollection module tags), keys, binary (Edm.Binary
     properties), picklists ({property: sap:picklist}), effective_dated, results_list, upsertable, creatable,
     updatable, deletable}}.
@@ -1008,8 +1011,12 @@ def catalogue(edmx: str) -> dict:
     def qual(name: str) -> str:
         return name.rsplit(".", 1)[-1]
 
-    ends = {el.get("Name", ""): {e.get("Role"): qual(e.get("Type", "")) for e in el if _local(e.tag) == "End"}
+    ends = {el.get("Name", ""): {e.get("Role"): (qual(e.get("Type", "")), e.get("Multiplicity"))
+                                 for e in el if _local(e.tag) == "End"}
             for el in root.iter() if _local(el.tag) == "Association"}
+
+    def end(nav: ET.Element, role: str) -> tuple[str | None, str | None]:
+        return ends.get(qual(nav.get("Relationship", "")), {}).get(nav.get(role), (None, None))
     for el in root.iter():
         tag = _local(el.tag)
         if tag == "EntityType":
@@ -1023,8 +1030,12 @@ def catalogue(edmx: str) -> dict:
                 "keys": [r.get("Name", "") for k in el if _local(k.tag) == "Key" for r in k
                          if _local(r.tag) == "PropertyRef"],
                 "properties": props,
-                "navigations": {c.get("Name", ""): ends.get(qual(c.get("Relationship", "")), {}).get(c.get("ToRole"))
+                "navigations": {c.get("Name", ""): end(c, "ToRole")[0]
                                 for c in el if _local(c.tag) == "NavigationProperty"},
+                # one-to-many: the target end is "*" and this end is not (a composite MDF child, a requisition's
+                # position list); many-to-many reference lists (codeNav) are lookups, not children
+                "many": sorted(c.get("Name", "") for c in el if _local(c.tag) == "NavigationProperty"
+                               and end(c, "ToRole")[1] == "*" and end(c, "FromRole")[1] != "*"),
                 **{a: _flag(el, a) for a in ("upsertable", "creatable", "updatable")}}
     for el in root.iter():
         if _local(el.tag) != "EntitySet":

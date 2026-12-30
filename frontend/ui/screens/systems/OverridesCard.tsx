@@ -109,7 +109,7 @@ function Editor({ id, d }: { id: string; d: SystemOverrides }) {
           <Field label={t("Label locale")} hint={t("For example de_DE; empty uses the system's default language")}>
             <Input value={v.locale} onChange={set("locale")} />
           </Field>
-          <Field label={t("Page size")} hint={t("1 to 1000 records per request; empty keeps the system's own")}>
+          <Field label={t("Page size")} hint={t("1 to 1000 records per request; empty uses Meridian's default of 1000")}>
             <Input value={v.pageSize} inputMode="numeric" onChange={set("pageSize")} />
           </Field>
           <Button variant="primary" disabled={busy} title={wait} onClick={save}>{busy ? t("Saving") : t("Save corrections")}</Button>

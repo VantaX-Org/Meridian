@@ -21360,7 +21360,7 @@ export const en = {
   "Label locale": "Label locale",
   "For example de_DE; empty uses the system's default language": "For example de_DE; empty uses the system's default language",
   "Page size": "Page size",
-  "1 to 1000 records per request; empty keeps the system's own": "1 to 1000 records per request; empty keeps the system's own",
+  "1 to 1000 records per request; empty uses Meridian's default of 1000": "1 to 1000 records per request; empty uses Meridian's default of 1000",
   "Save corrections": "Save corrections",
   "The catalogue is read again on the next run.": "The catalogue is read again on the next run.",
   "Read the catalogue again": "Read the catalogue again",

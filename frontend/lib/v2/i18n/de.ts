@@ -21361,7 +21361,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "Label locale": "Sprache der Bezeichnungen",
   "For example de_DE; empty uses the system's default language": "Zum Beispiel de_DE; leer verwendet die Standardsprache des Systems",
   "Page size": "Seitengröße",
-  "1 to 1000 records per request; empty keeps the system's own": "1 bis 1000 Datensätze je Anfrage; leer lässt die Vorgabe des Systems",
+  "1 to 1000 records per request; empty uses Meridian's default of 1000": "1 bis 1000 Datensätze je Anfrage; leer gilt die Meridian-Vorgabe von 1000",
   "Save corrections": "Korrekturen speichern",
   "The catalogue is read again on the next run.": "Der Katalog wird beim nächsten Lauf erneut gelesen.",
   "Read the catalogue again": "Katalog erneut lesen",

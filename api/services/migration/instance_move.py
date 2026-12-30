@@ -440,6 +440,32 @@ def spool_blobs(prefix: str, prop: str, put: Callable[[str, bytes], None]) -> Ca
     return hook
 
 
+FILE_BYTES = "@bytes"
+FILE_SETTING = "sf_file_content"  # tenant_settings key "sf_file_content.<system id>": true reads file content
+
+
+def file_hook(prefix: str, props: set[str] | list[str],
+              put: Callable[[str, bytes], None] | None) -> Callable[[list[dict]], None]:
+    """An ``on_page`` hook for every Edm.Binary property of a set: the value never stays on the record. Each
+    keeps ``prop@bytes`` (the file's decoded size, its metadata with the record's own name, mime type and owner
+    properties); with ``put`` (the system's file setting on) the content also goes to storage as ``spool_blobs``
+    does and the record keeps ``prop@ref``. File content therefore never reaches a frame, a profile or the LLM."""
+    spools = [spool_blobs(prefix, p, put) for p in props] if put is not None else []
+
+    def hook(page: list[dict]) -> None:
+        for rec in page:
+            for p in props:
+                v = rec.get(p)
+                rec[p + FILE_BYTES] = (len(v) * 3 // 4 - v[-2:].count("=") if isinstance(v, str) else len(v)) \
+                    if v else None
+        for s in spools:
+            s(page)
+        for rec in page:
+            for p in props:
+                rec.pop(p, None)
+    return hook
+
+
 def with_blobs(records: list[dict], fetch: Callable[[str], bytes]) -> list[dict]:
     """``records`` with every ``prop@ref`` read back into ``prop`` (base64 text, as the source returned it)."""
     return [{(p[:-len(BLOB_REF)] if p.endswith(BLOB_REF) else p): (fetch(v).decode() if p.endswith(BLOB_REF) else v)

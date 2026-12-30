@@ -21361,7 +21361,7 @@ export const ja: Readonly<Record<MessageKey, string>> = {
   "Label locale": "ラベルのロケール",
   "For example de_DE; empty uses the system's default language": "例: de_DE。空欄の場合はシステムの既定言語を使用します",
   "Page size": "ページサイズ",
-  "1 to 1000 records per request; empty keeps the system's own": "1 回のリクエストあたり 1～1000 件。空欄の場合はシステムの既定値を使用します",
+  "1 to 1000 records per request; empty uses Meridian's default of 1000": "1 回のリクエストあたり 1～1000 件。空欄の場合は Meridian の既定値 1000 を使用します",
   "Save corrections": "補正を保存",
   "The catalogue is read again on the next run.": "次回の実行でカタログを再読込します。",
   "Read the catalogue again": "カタログを再読込",
