@@ -15,8 +15,9 @@ import { ProcessCard, RediscoverCard } from "./ConfigProcess";
 import { ConfigFindingsCard } from "./ConfigFindings";
 import { ConfigHealthCard } from "./ConfigHealth";
 import { DiscoverRecordsCard, ModuleAlignmentCard } from "./LandscapeConfig";
+import { SfConfigUpload } from "./SfConfigUpload";
 
-export function ConfigTab({ id }: { id: string }) {
+export function ConfigTab({ id, sf = false }: { id: string; sf?: boolean }) {
   const qc = useQueryClient();
   const toast = useToast();
   const me = useV2Session();
@@ -70,6 +71,7 @@ export function ConfigTab({ id }: { id: string }) {
           </Gate>
         </Card>
       ) : null}
+      {sf ? <SfConfigUpload system={id} /> : null}
       <ConfigFindingsCard kind="alignment" system={id} />
       <ModuleAlignmentCard />
       <ConfigFindingsCard kind="ghost" system={id} />

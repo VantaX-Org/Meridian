@@ -18,6 +18,7 @@ import {
   getZRegistry,
   getZReport,
   getZRules,
+  getSystemOverrides,
 } from "@/lib/api/v2/sys";
 import { getConfigAlignment, getConfigGhost, getConfigShadow } from "@/lib/api/v2/config";
 import { getAllDrafts, getMigrationScenarios, getModuleRules, getRuleList, getSuppressions, type MigrationScenarioId } from "@/lib/api/v2/rulelib";
@@ -35,6 +36,7 @@ export const sysKeys = {
   compare: (f: boolean, system: string, object: string | null) => ["v2", "config-compare", f, system, object] as const,
   findings: (f: boolean, kind: string, system: string) => ["v2", "config-findings", f, kind, system] as const,
   z: (f: boolean, what: string, id?: string) => ["v2", "z", f, what, id ?? null] as const,
+  overrides: (f: boolean, system: string) => ["v2", "system-overrides", f, system] as const,
   rules: (f: boolean) => ["v2", "rule-list", f] as const,
   coverage: (f: boolean, module: string) => ["v2", "rule-coverage", f, module] as const,
   suppressions: (f: boolean) => ["v2", "rule-suppressions", f] as const,
@@ -79,6 +81,11 @@ export function useConfigCompare(system: string, object: string | null) {
   return useQuery({ queryKey: sysKeys.compare(f, system, object), queryFn: () => getConfigCompare(system, object ?? undefined), retry: false });
 }
 
+/** The extract corrections of one system with what its catalogue says of each. */
+export function useSystemOverrides(id: string) {
+  const f = useFixture();
+  return useQuery({ queryKey: sysKeys.overrides(f, id), queryFn: () => getSystemOverrides(id), enabled: Boolean(id), retry: false });
+}
 export function useZRegistry() {
   const f = useFixture();
   return useQuery({ queryKey: sysKeys.z(f, "registry"), queryFn: getZRegistry, retry: false });

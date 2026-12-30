@@ -562,6 +562,10 @@ app.include_router(me_router)
 app.include_router(preferences_router)
 app.include_router(me_notifications_router)
 app.include_router(systems_router)
+from api.routes.sf_preflight import router as sf_preflight_router
+app.include_router(sf_preflight_router)
+from api.routes.system_overrides import router as system_overrides_router
+app.include_router(system_overrides_router)
 app.include_router(master_records_router)
 app.include_router(merge_explain_router)
 app.include_router(match_depth_router)

@@ -787,6 +787,12 @@ def _run_checks(self: Task, engine: Engine, version_id: str, tenant_id: str, par
 
         all_results = []
         live_refs = _live_reference_values(engine, tenant_id, metadata)
+        if "PICKLIST_OPTION" in frames.frames:  # the generated picklist rules' value lists
+            from checks.frames import _decoded, unprefix
+            from sap.sf_tables import picklist_values
+            options = unprefix("PICKLIST_OPTION", _decoded(frames.frames["PICKLIST_OPTION"]))
+            for k, v in picklist_values(options.to_dict("records")).items():
+                live_refs.setdefault(k, set()).update(v)
         from checks.population import lookup_tables
         frames.config = _live_config_frames(engine, tenant_id, metadata, lookup_tables() - set(frames.frames))
         frames.as_of = as_of  # population gates judge "after the run date" against the snapshot date
@@ -843,6 +849,12 @@ def _run_checks(self: Task, engine: Engine, version_id: str, tenant_id: str, par
             n_blocked = len(gate_blocked)
             passing = _gate_passing(session)  # None unless the precision gate enforces; then a custom rule needs a passing review
             mined_rules, held = mined_and_custom_rules(session, modules, passing)
+            # SF: generic rules of the tables generated from this system's $metadata (sap/sf_tables.py), counted
+            # apart from the YAML packs; only those of the run's modules
+            from api.services.source_design import generated_definitions
+            from sap.sf_tables import rules as generated_rules
+            mined_rules += [r for r in generated_rules(generated_definitions(session, metadata.get("system_id")))
+                            if r["module"] in modules]
             gate_blocked.extend(held)
             if len(gate_blocked) > n_blocked:  # the backstop held back a custom rule too
                 session.execute(text("UPDATE analysis_versions SET metadata = metadata || jsonb_build_object("

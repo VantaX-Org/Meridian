@@ -1,4 +1,4 @@
-"""Every picklist-coded SF field comes with its label text (en_US first, else the first non-blank locale),
+"""Every picklist-coded SF field comes with its label text (defaultValue, then en_US, then any locale),
 and a position's org codes bring their FO objects. Synthetic values only; no system is contacted."""
 import math
 
@@ -6,14 +6,16 @@ from sap.ddic import dictionary_for_system
 from sap.successfactors import org_context_tables, picklist_option
 
 
-def test_picklist_option_label_en_us_first_then_first_non_blank():
+def test_picklist_option_keeps_every_locale_and_picks_en_us_before_others():
     rec = {"PickListV2_id": "ecEmplStatus", "externalCode": "A", "optionId": 101.0,
-           "label_de_DE": "Aktiv", "label_en_US": "Active"}
+           "label_de_DE": "Aktiv", "label_en_US": "Active", "label_localized": "Active"}
     assert picklist_option(rec) == {"picklist": "ecEmplStatus", "optionId": "101", "externalCode": "A",
-                                    "label": "Active"}
+                                    "label": "Active", "labels": {"de_DE": "Aktiv", "en_US": "Active"},
+                                    "source": "mdf"}
     rec = {"PickListV2_id": "x", "externalCode": "T", "optionId": math.nan,
            "label_en_US": " ", "label_defaultValue": None, "label_pt_BR": "Terminado"}
-    assert picklist_option(rec) == {"picklist": "x", "optionId": "", "externalCode": "T", "label": "Terminado"}
+    got = picklist_option(rec)
+    assert (got["optionId"], got["label"], got["labels"]) == ("", "Terminado", {"pt_BR": "Terminado"})
     assert picklist_option({"PickListV2_id": "x", "externalCode": "Z"})["label"] is None
 
 
@@ -43,7 +45,7 @@ def test_discovery_stores_labels_of_every_option():
         run_discovery._store_config, sd.store_snapshot = orig_store, orig_snap
     assert selects == [None]  # every property, so the label_* texts arrive
     assert stored["PICKLIST_OPTION"] == [{"picklist": "contractType", "optionId": "", "externalCode": "P",
-                                          "label": "Permanent"}]
+                                          "label": "Permanent", "labels": {"en_US": "Permanent"}, "source": "mdf"}]
 
 
 class _Fake:

@@ -495,6 +495,10 @@ def _extraction_issues(coverage: list[dict]) -> list[dict]:
         elif st == "not_permitted":
             out.append({"level": "Warning", "table": t,
                         "text": f"The API user may not read it: {redact(c.get('detail')) or 'no detail'}"})
+        elif st == "feature_off":
+            out.append({"level": "Warning", "table": t, "text": "The feature is switched off on this tenant (COE0025)."})
+        elif st == "key_read_only":
+            out.append({"level": "Warning", "table": t, "text": "The source serves it by key only, not as a list."})
         elif st == "no_rule_mapping":
             out.append({"level": "Warning", "table": t, "text": redact(c.get("detail"))})
         elif st == "preview":

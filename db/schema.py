@@ -712,11 +712,12 @@ class SAPSystem(Base):
     # Cloud-specific connection fields
     base_url = Column(Text, nullable=True)
     company_id = Column(Text, nullable=True)
-    auth_type = Column(Text, nullable=True)  # basic, oauth2_client_credentials, oauth2_saml, api_key
+    auth_type = Column(Text, nullable=True)  # basic, oauth2_client_credentials, oauth2_saml, oauth2_saml_idp, api_key
     client_id_encrypted = Column(Text, nullable=True)
     client_secret_encrypted = Column(Text, nullable=True)
     token_url = Column(Text, nullable=True)
     api_key_encrypted = Column(Text, nullable=True)
+    private_key_encrypted = Column(Text, nullable=True)  # SF SAML bearer: OAuth client's X.509 key (migration 237)
 
     # Health tracking
     last_health_check = Column(DateTime(timezone=True), nullable=True)
@@ -2662,6 +2663,21 @@ class DdicTable(Base):
     definition = Column(JSONB, nullable=False)
 
     __table_args__ = (UniqueConstraint("snapshot_id", "table_name", name="uq_ddic_tables_snapshot_table"),)
+
+
+class SfGeneratedTable(Base):
+    """A table definition generated from a SuccessFactors tenant's $metadata, per system (migration 238)."""
+
+    __tablename__ = "sf_generated_tables"
+
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    tenant_id = Column(UUID(as_uuid=True), ForeignKey("tenants.id"), nullable=False)
+    system_id = Column(UUID(as_uuid=True), ForeignKey("sap_systems.id", ondelete="CASCADE"), nullable=False)
+    set_name = Column(Text, nullable=False)
+    definition = Column(JSONB, nullable=False)
+    generated_at = Column(DateTime(timezone=True), server_default=text("now()"))
+
+    __table_args__ = (UniqueConstraint("system_id", "set_name", name="sf_generated_tables_system_id_set_name_key"),)
 
 
 class DdicDomain(Base):

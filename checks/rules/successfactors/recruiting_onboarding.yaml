@@ -1771,7 +1771,7 @@ rules:
   field: R2H_MAPPING.SOURCE_FIELD
   grain: R2H_MAPPING
   check_class: cross_field_check
-  fail_when: (`R2H_MAPPING.TARGET_FIELD` == 'standardHours') & `R2H_MAPPING.SOURCE_FIELD`.notna() & ~`R2H_MAPPING.SOURCE_FIELD`.str.contains('hour',
+  fail_when: (`R2H_MAPPING.TARGET_FIELD`.isin(['standardHours', 'standard-hours'])) & `R2H_MAPPING.SOURCE_FIELD`.notna() & ~`R2H_MAPPING.SOURCE_FIELD`.str.contains('hour',
     case=False)
   severity: high
   dimension: accuracy
@@ -1787,7 +1787,7 @@ rules:
   field: R2H_MAPPING.SOURCE_FIELD
   grain: R2H_MAPPING
   check_class: cross_field_check
-  fail_when: (`R2H_MAPPING.TARGET_FIELD` == 'payGrade') & `R2H_MAPPING.SOURCE_FIELD`.notna() & ~`R2H_MAPPING.SOURCE_FIELD`.str.contains('grade',
+  fail_when: (`R2H_MAPPING.TARGET_FIELD`.isin(['payGrade', 'pay-grade'])) & `R2H_MAPPING.SOURCE_FIELD`.notna() & ~`R2H_MAPPING.SOURCE_FIELD`.str.contains('grade',
     case=False)
   severity: high
   dimension: accuracy
@@ -1813,3 +1813,39 @@ rules:
   fix_map:
     __other__: Run one internal hire end to end on this mapping before go-live; raise it with SAP if it stalls.
   record_fix_template: 'Recruit-to-Hire mapping jobInfo.position: source field {R2H_MAPPING.SOURCE_FIELD}.'
+- id: REC106
+  field: R2H_MAPPING.SOURCE_FIELD
+  grain: R2H_MAPPING
+  check_class: cross_field_check
+  fail_when: (`R2H_MAPPING.TARGET_FIELD`.isin(['department', 'division', 'jobTitle', 'job-title'])) & (`R2H_MAPPING.SOURCE_FIELD`.fillna('').str.strip()
+    == '')
+  severity: high
+  dimension: completeness
+  message: Recruit-to-Hire leaves a mandatory Job Information field unmapped
+  why_it_matters: Department, division and job title must reach the new hire's job record. Left unmapped, the hire arrives
+    without them and Onboarding or the first job save stops on the mandatory field, or a derive rule has to fill it later.
+  rule_authority: best_practice
+  sap_impact: New hires start with a blank department, division or job title; reporting lines, permissions and org charts
+    built on them are wrong until HR edits each hire by hand.
+  fix_map:
+    __other__: Map the field from the requisition (or the position it names) in Recruit-to-Hire Data Mapping.
+  record_fix_template: 'Recruit-to-Hire mapping jobInfo.{R2H_MAPPING.TARGET_FIELD}: no source field.'
+- id: REC107
+  field: POS_REQ_MAPPING.REQUISITION_FIELD
+  grain: POS_REQ_MAPPING
+  check_class: cross_field_check
+  fail_when: (`POS_REQ_MAPPING.POSITION_FIELD` == 'employeeClass') & (`POS_REQ_MAPPING.REQUISITION_FIELD`.fillna('').str.strip()
+    == '')
+  severity: medium
+  dimension: completeness
+  message: Position to Requisition mapping does not carry the employee class
+  why_it_matters: A requisition opened from a position should take the position's employee class, so the hire gets the
+    class the position was budgeted for. Without a mapping row the recruiter picks one by hand, from a picklist that may
+    differ from the position's.
+  rule_authority: best_practice
+  sap_impact: Requisitions open with no employee class or a different one than the position; Recruit-to-Hire then writes
+    that value to the new hire.
+  fix_map:
+    __other__: Add a mapping row from the position's employee class to the requisition's employee class field; agree a
+      value map first if the two picklists differ.
+  record_fix_template: 'Position to Requisition mapping: {POS_REQ_MAPPING.POSITION_FIELD} is not mapped.'

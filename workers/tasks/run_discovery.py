@@ -151,7 +151,7 @@ def _discover_successfactors(session, tenant_id, system_id, snapshot_id, conn) -
     from api.services.source_design import store_snapshot
     from sap.ddic import get_dictionary
     from sap.ddic_reader import parse_odata_metadata
-    from sap.successfactors import picklist_option
+    from sap.successfactors import catalogue, legacy_picklist_options, merge_options, picklist_option
 
     d = get_dictionary("s4hana")
     canon = {n: t for n, t in d.tables.items() if t.provenance == "canonical:successfactors"}
@@ -204,6 +204,10 @@ def _discover_successfactors(session, tenant_id, system_id, snapshot_id, conn) -
                          "picklists": len({r["PickListV2_id"] for r in recs})})
     except Exception as e:
         coverage.append({"table": "PICKLIST", "status": "failed", "detail": str(e)[:200]})
+    # legacy picklists keep one label per locale in PicklistLabel; read when the tenant serves them to this user
+    legacy = _legacy_picklists(conn, catalogue, coverage)
+    if legacy:
+        options = merge_options(options, legacy_picklist_options(*legacy))
     if rows:
         _store_config(session, tenant_id, system_id, "*", "PICKLIST", rows)
     if options:
@@ -212,6 +216,30 @@ def _discover_successfactors(session, tenant_id, system_id, snapshot_id, conn) -
     failed = [c for c in coverage if c["status"] == "failed"]
     return {"status": "partial" if failed else "complete", "system_info": {"product": "successfactors"},
             "coverage": {"metadata": coverage}, "counts": counts}
+
+
+def _legacy_picklists(conn, catalogue, coverage) -> tuple[list[dict], list[dict]] | None:
+    """PicklistOption (with its picklist's picklistId) and PicklistLabel rows, using only the properties the
+    tenant's $metadata names; a refusal is recorded as such (legacy picklists need picklist admin rights)."""
+    want = {"PicklistOption": ["id", "externalCode", "status", "picklist/picklistId"],
+            "PicklistLabel": ["optionId", "locale", "label"]}
+    out = []
+    for ent, props in want.items():
+        try:
+            cat = catalogue(conn.metadata(ent))
+            typ = cat["types"].get(ent)
+            if typ is None:
+                coverage.append({"table": ent, "status": "not_in_system"})
+                return None
+            sel = [p for p in props if p.split("/")[0] in typ["properties"] or p.split("/")[0] in typ["navigations"]]
+            df = conn.read_entity_set(ent, select=sel, **({"expand": ["picklist"]} if "picklist/picklistId" in sel else {}))
+        except Exception as e:
+            refused = any(c in str(e) for c in ("401", "403", "COE0020"))
+            coverage.append({"table": ent, "status": "not_permitted" if refused else "failed", "detail": str(e)[:200]})
+            return None
+        out.append(df.to_dict(orient="records") if df is not None else [])
+        coverage.append({"table": ent, "status": "live", "rows": len(out[-1])})
+    return out[0], out[1]
 
 
 def _store_config(session, tenant_id, system_id, module, table, records) -> None:

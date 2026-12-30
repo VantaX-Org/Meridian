@@ -176,3 +176,19 @@ def test_error_body_empty_snippet_gives_nothing():
     from sap.successfactors import error_body
 
     assert error_body(httpx.Response(502, text="  ", headers={"content-type": "text/html"})) == ""
+
+
+def test_system_page_size_wins_over_env_default_and_survives_snapshot_fallback():
+    seen: list[httpx.URL] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append(request.url)
+        if request.url.params.get("paging") == "snapshot":
+            return httpx.Response(400, json={"error": {"message": "snapshot not supported"}})
+        return httpx.Response(200, json={"d": {"results": [{"userId": "1"}]}})
+
+    c = _connector(handler)
+    c.page_size = 200
+    c.read_entity_set("User")
+    assert seen[0].params["paging"] == "snapshot" and seen[0].params["customPageSize"] == "200"
+    assert "paging" not in seen[-1].params and seen[-1].params["customPageSize"] == "200"

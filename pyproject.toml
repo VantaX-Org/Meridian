@@ -21,3 +21,9 @@ files = ["api", "checks", "workers", "sap", "agents", "db", "llm"]
 explicit_package_bases = true
 exclude = ["workers/ewm_flash/tools"]
 ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+# mypy knows yaml has a stub package (types-PyYAML) and reports its absence even with ignore_missing_imports
+# above; the stubs are not installed in the CI job either, so yaml resolves to Any like every other package.
+module = ["yaml", "yaml.*"]
+ignore_missing_imports = true

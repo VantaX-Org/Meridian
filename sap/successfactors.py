@@ -21,13 +21,18 @@ Usage:
 
 from __future__ import annotations
 
+import base64
 import functools
 import json
 import logging
+import os
+import random
 import re
+import threading
 import time
+import uuid
 import xml.etree.ElementTree as ET
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from typing import Any, Callable, Iterator, Optional
 
 import httpx
@@ -42,10 +47,145 @@ logger = logging.getLogger(__name__)
 # ---------------------------------------------------------------------------
 
 _RATE_LIMIT_BACKOFF_SECONDS = 2.0
-_MAX_RETRIES = 3
+# Retries of one request on 429, 5xx and transport errors (timeouts, resets): exponential backoff with jitter, or the
+# server's Retry-After, bounded by a count and a time budget. A refused sign-in is never retried (lockout guard).
+_MAX_RETRIES = int(os.getenv("MERIDIAN_SF_MAX_RETRIES", "8"))
+_RETRY_BUDGET_S = float(os.getenv("MERIDIAN_SF_RETRY_BUDGET_S", "600"))
+_BACKOFF_CAP_S = 60.0
+_RETRY_STATUS = (429, 500, 502, 503, 504)
+# Rows per server page (SF's customPageSize, at most 1000). 0 sends neither paging=snapshot nor customPageSize.
+PAGE_SIZE = int(os.getenv("MERIDIAN_SF_PAGE_SIZE", "1000"))
 UPSERT_CHUNK = 200
 # LGN0014 account locked, LGN0015 wrong username or password, LGN0016 password expired, LGN0022 user inactive.
 _LOCKOUT_CODES = re.compile(r"LGN00(?:14|15|16|22)")
+
+
+# Sign-in methods. SuccessFactors issues OAuth tokens only for the SAML 2.0 bearer grant: the assertion is signed
+# here with the OAuth client's X.509 private key ("oauth2_saml"), or SF's own /oauth/idp signs it ("oauth2_saml_idp",
+# which sends the private key to SF; SAP recommends it for testing). Basic auth is being retired by SAP on the SF APIs.
+OAUTH_AUTH_TYPES = ("oauth2_client_credentials", "oauth2_saml", "oauth2_saml_idp")
+SAML_AUTH_TYPES = ("oauth2_saml", "oauth2_saml_idp")
+_SAML_GRANT = "urn:ietf:params:oauth:grant-type:saml2-bearer"
+_TOKEN_REFRESH_MARGIN_S = 120  # a token is renewed this long before SF says it expires
+# The API host of a SuccessFactors data centre (SAP's list of API servers): api<n>[preview|sales].successfactors.com|eu
+# or api<n>.sapsf.com|eu|cn, plus the customer-specific hosts SAP gives under the same domains.
+_SF_HOST = re.compile(r"^(?:[a-z0-9-]+\.)+(?:successfactors|sapsf)\.(?:com|eu|cn)$")
+
+
+def sf_host_error(host: str) -> str | None:
+    """Why ``host`` is not a SuccessFactors API host, or None."""
+    if not _SF_HOST.match((host or "").lower()):
+        return (f"{host or 'The host'} is not a SuccessFactors API host: use the data centre's API server, "
+                "for example https://api2.successfactors.eu or https://api17.sapsf.com.")
+    return None
+
+
+def normalise_base_url(url: str) -> str:
+    """The tenant's API root, ``https://<host>``: any path (``/odata/v2``, ``/odata/v2/$metadata``, a trailing slash),
+    query or fragment is dropped, since the connector adds ``/odata/v2`` itself.
+
+    Raises:
+        ValueError: not https, credentials in the URL, or not a SuccessFactors API host.
+    """
+    from urllib.parse import urlsplit
+
+    raw = (url or "").strip()
+    parts = urlsplit(raw if "://" in raw else f"https://{raw}")
+    if parts.scheme.lower() != "https":
+        raise ValueError("The SuccessFactors base URL must use https.")
+    if parts.username or parts.password or "@" in parts.netloc:
+        raise ValueError("Leave the user and password out of the base URL: they go in their own fields.")
+    host = (parts.hostname or "").lower()
+    if msg := sf_host_error(host):
+        raise ValueError(msg)
+    return f"https://{host}" + (f":{parts.port}" if parts.port and parts.port != 443 else "")
+
+
+def default_token_url(base_url: str) -> str:
+    return normalise_base_url(base_url) + "/oauth/token"
+
+
+def _pem_body(key: str) -> str:
+    """The base64 body of the first private key in ``key`` (a PEM file, which may also hold the certificate, or the
+    bare base64 body), without armour or line breaks: the form /oauth/idp wants."""
+    m = re.search(r"-----BEGIN ([A-Z ]*PRIVATE KEY)-----(.*?)-----END \1-----", key or "", re.S)
+    return re.sub(r"\s", "", m.group(2) if m else (key or ""))
+
+
+def _load_private_key(key: str):
+    from cryptography.hazmat.primitives.serialization import load_der_private_key, load_pem_private_key
+
+    m = re.search(r"-----BEGIN ([A-Z ]*PRIVATE KEY)-----.*?-----END \1-----", key or "", re.S)
+    try:
+        if m:
+            return load_pem_private_key(m.group(0).encode(), password=None)
+        return load_der_private_key(base64.b64decode(_pem_body(key)), password=None)
+    except Exception as exc:  # the key text itself is never put in the message
+        raise SAPConnectorError("The private key could not be read: paste the unencrypted PEM key of the OAuth "
+                                "client's X.509 certificate.") from exc
+
+
+def saml_assertion(client_id: str, user_id: str, token_url: str, private_key: str,
+                   now: datetime | None = None, ttl_s: int = 600) -> str:
+    """A SAML 2.0 assertion for SF's OAuth token endpoint, signed with the OAuth client's private key (enveloped
+    RSA-SHA256 XML signature, exclusive c14n), base64-encoded. Same elements as the one SF's /oauth/idp issues:
+    NameID = the API user id, Recipient = the token URL, audience www.successfactors.com, attribute api_key =
+    the OAuth client id."""
+    from xml.sax.saxutils import escape, quoteattr
+
+    from cryptography.hazmat.primitives import hashes
+    from cryptography.hazmat.primitives.asymmetric import padding
+    from lxml import etree
+
+    key = _load_private_key(private_key)
+    now = now or datetime.now(timezone.utc)
+
+    def ts(d: datetime) -> str:
+        return d.strftime("%Y-%m-%dT%H:%M:%SZ")
+
+    aid, issued, nb, until = f"_{uuid.uuid4().hex}", ts(now), ts(now - timedelta(minutes=5)), ts(now + timedelta(seconds=ttl_s))
+    xml = (
+        '<saml2:Assertion xmlns:saml2="urn:oasis:names:tc:SAML:2.0:assertion" '
+        'xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" '
+        f'ID="{aid}" IssueInstant="{issued}" Version="2.0">'
+        '<saml2:Issuer>www.successfactors.com</saml2:Issuer>'
+        '<saml2:Subject><saml2:NameID Format="urn:oasis:names:tc:SAML:1.1:nameid-format:unspecified">'
+        f'{escape(user_id)}</saml2:NameID>'
+        '<saml2:SubjectConfirmation Method="urn:oasis:names:tc:SAML:2.0:cm:bearer">'
+        f'<saml2:SubjectConfirmationData NotOnOrAfter="{until}" Recipient={quoteattr(token_url)}/>'
+        '</saml2:SubjectConfirmation></saml2:Subject>'
+        f'<saml2:Conditions NotBefore="{nb}" NotOnOrAfter="{until}"><saml2:AudienceRestriction>'
+        '<saml2:Audience>www.successfactors.com</saml2:Audience></saml2:AudienceRestriction></saml2:Conditions>'
+        f'<saml2:AuthnStatement AuthnInstant="{issued}" SessionIndex="{aid}"><saml2:AuthnContext>'
+        '<saml2:AuthnContextClassRef>urn:oasis:names:tc:SAML:2.0:ac:classes:PasswordProtectedTransport'
+        '</saml2:AuthnContextClassRef></saml2:AuthnContext></saml2:AuthnStatement>'
+        '<saml2:AttributeStatement><saml2:Attribute Name="api_key">'
+        f'<saml2:AttributeValue xsi:type="xs:string">{escape(client_id)}</saml2:AttributeValue>'
+        '</saml2:Attribute></saml2:AttributeStatement></saml2:Assertion>'
+    )
+    root = etree.fromstring(xml.encode())
+
+    def c14n(el) -> bytes:
+        return etree.tostring(el, method="c14n", exclusive=True, with_comments=False)
+
+    digest = hashes.Hash(hashes.SHA256())
+    digest.update(c14n(root))  # before the signature goes in: the enveloped-signature transform removes it
+    ds = "http://www.w3.org/2000/09/xmldsig#"
+    sig = etree.fromstring(
+        f'<ds:Signature xmlns:ds="{ds}"><ds:SignedInfo>'
+        '<ds:CanonicalizationMethod Algorithm="http://www.w3.org/2001/10/xml-exc-c14n#"/>'
+        '<ds:SignatureMethod Algorithm="http://www.w3.org/2001/04/xmldsig-more#rsa-sha256"/>'
+        f'<ds:Reference URI="#{aid}"><ds:Transforms>'
+        '<ds:Transform Algorithm="http://www.w3.org/2000/09/xmldsig#enveloped-signature"/>'
+        '<ds:Transform Algorithm="http://www.w3.org/2001/10/xml-exc-c14n#"/></ds:Transforms>'
+        '<ds:DigestMethod Algorithm="http://www.w3.org/2001/04/xmlenc#sha256"/>'
+        f'<ds:DigestValue>{base64.b64encode(digest.finalize()).decode()}</ds:DigestValue>'
+        '</ds:Reference></ds:SignedInfo><ds:SignatureValue/></ds:Signature>'.encode()
+    )
+    root.insert(1, sig)  # after Issuer, as the SAML schema orders it
+    signed_info = sig[0]
+    sig[1].text = base64.b64encode(key.sign(c14n(signed_info), padding.PKCS1v15(), hashes.SHA256())).decode()
+    return base64.b64encode(etree.tostring(root)).decode()
 
 
 _ODATA_DATE = re.compile(r"^/Date\((-?\d+)([+-]\d{4})?\)/$")
@@ -63,15 +203,23 @@ def odata_date(v: str) -> str:
 class SuccessFactorsConnector(CloudSAPConnector):
     """SAP SuccessFactors OData V2 connector.
 
-    Supports basic auth (username@companyId) and OAuth 2.0 client credentials.
+    Supports OAuth 2.0 SAML bearer (assertion signed locally or by SF's /oauth/idp), basic auth
+    (username@companyId, being retired by SAP) and OAuth 2.0 client credentials.
     Handles server-driven pagination (__next) and X-RateLimit-Remaining headers.
     """
+
+    # ponytail: one lock for every connector in the process; per-instance if many tenants read at once
+    _token_lock = threading.Lock()
+
+    page_size: int | None = None  # SF customPageSize (the system's override); None keeps the MERIDIAN_SF_PAGE_SIZE default
+    metadata_etag: str | None = None  # ETag of the last $metadata answer
 
     def __init__(self) -> None:
         self._client: httpx.Client | None = None
         self._params: CloudConnectionParams | None = None
         self._access_token: str | None = None
         self._auth_failed: str | None = None  # set on the first refused sign-in; no request is sent after it
+        self._token_expires_at = 0.0  # time.monotonic() after which the OAuth token is renewed
 
     # ------------------------------------------------------------------
     # Connection
@@ -81,14 +229,18 @@ class SuccessFactorsConnector(CloudSAPConnector):
         """Authenticate and establish an HTTP session.
 
         Args:
-            params: CloudConnectionParams with auth_type 'basic' or
-                    'oauth2_client_credentials'.
+            params: CloudConnectionParams with auth_type 'oauth2_saml' (assertion signed here with
+                    ``private_key`` for ``username``, the API user id), 'oauth2_saml_idp' (SF's /oauth/idp signs
+                    it), 'basic' (being retired by SAP) or 'oauth2_client_credentials'.
 
         Raises:
-            SAPConnectorError: on authentication failure.
+            SAPConnectorError: on a bad base URL or authentication failure.
         """
+        try:
+            base_url = normalise_base_url(params.base_url)
+        except ValueError as exc:
+            raise SAPConnectorError(str(exc)) from exc
         self._params = params
-        base_url = params.base_url.rstrip("/")
 
         headers: dict[str, str] = {
             "Accept": "application/json",
@@ -110,7 +262,7 @@ class SuccessFactorsConnector(CloudSAPConnector):
                     params.company_id,
                 )
 
-            elif params.auth_type in ("oauth2_client_credentials", "oauth2_saml"):
+            elif params.auth_type in OAUTH_AUTH_TYPES:
                 self._access_token = self._get_oauth_token(params)
                 headers["Authorization"] = f"Bearer {self._access_token}"
                 self._client = httpx.Client(
@@ -119,7 +271,8 @@ class SuccessFactorsConnector(CloudSAPConnector):
                     timeout=120.0,
                 )
                 logger.info(
-                    "SuccessFactors: connected via OAuth to %s (company %s)",
+                    "SuccessFactors: connected via OAuth (%s) to %s (company %s)",
+                    params.auth_type,
                     base_url,
                     params.company_id,
                 )
@@ -127,7 +280,7 @@ class SuccessFactorsConnector(CloudSAPConnector):
             else:
                 raise SAPConnectorError(
                     f"Unsupported auth_type '{params.auth_type}'. "
-                    "Use 'basic' or 'oauth2_client_credentials'."
+                    "Use 'oauth2_saml', 'oauth2_saml_idp' or 'basic'."
                 )
 
         except httpx.HTTPError as exc:
@@ -136,39 +289,63 @@ class SuccessFactorsConnector(CloudSAPConnector):
                 f"SuccessFactors connection failed: {safe_msg}"
             ) from exc
 
+    def _token_url(self, params: CloudConnectionParams) -> str:
+        """The OAuth token endpoint: the stored one, or the data centre host's /oauth/token. A SAML token URL must be
+        an https SuccessFactors host, since the assertion (and with /oauth/idp the private key) is sent to it."""
+        if params.auth_type not in SAML_AUTH_TYPES:
+            return params.token_url
+        try:
+            if not params.token_url:
+                return default_token_url(params.base_url)
+            host = normalise_base_url(params.token_url)  # the same host and scheme rules
+        except ValueError as exc:
+            raise SAPConnectorError(f"Token URL: {exc}") from exc
+        return host + "/oauth/token"
+
     def _get_oauth_token(self, params: CloudConnectionParams) -> str:
-        """Exchange client credentials for a bearer token.
+        """Get a bearer token; it is kept until ``_TOKEN_REFRESH_MARGIN_S`` before it expires.
 
-        Args:
-            params: must include token_url, client_id, client_secret, and
-                    optionally company_id / scope.
-
-        Returns:
-            The access_token string.
+        SAML bearer (SAP's SF OAuth flow): POST /oauth/token with client_id, company_id, grant_type
+        urn:ietf:params:oauth:grant-type:saml2-bearer and the base64 assertion, which is signed here with the client's
+        private key, or (oauth2_saml_idp) issued by POST /oauth/idp with client_id, user_id, token_url and
+        private_key. oauth2_client_credentials posts the client id and secret (for gateways in front of SF).
 
         Raises:
-            SAPConnectorError: on token request failure.
+            SAPConnectorError: missing fields or a refused token request (secrets masked).
         """
-        if not params.token_url:
+        token_url = self._token_url(params)
+        if not token_url:
             raise SAPConnectorError(
                 "SuccessFactors OAuth requires token_url in connection params."
             )
 
-        payload = {
-            "grant_type": "client_credentials",
-            "client_id": params.client_id,
-            "client_secret": params.client_secret,
-            "company_id": params.company_id,
-        }
-        if params.scope:
-            payload["scope"] = params.scope
-
         try:
-            resp = httpx.post(
-                params.token_url,
-                data=payload,
-                timeout=30.0,
-            )
+            if params.auth_type in SAML_AUTH_TYPES:
+                missing = [n for n, v in (("company ID", params.company_id), ("client ID (API key)", params.client_id),
+                                          ("API user ID", params.username), ("private key", params.private_key)) if not v]
+                if missing:
+                    raise SAPConnectorError("SuccessFactors SAML sign-in needs the " + ", ".join(missing) + ".")
+                if params.auth_type == "oauth2_saml_idp":
+                    idp = httpx.post(token_url.rsplit("/oauth/token", 1)[0] + "/oauth/idp", timeout=30.0, data={
+                        "client_id": params.client_id, "user_id": params.username, "token_url": token_url,
+                        "private_key": _pem_body(params.private_key)})
+                    idp.raise_for_status()
+                    assertion = idp.text.strip()
+                else:
+                    assertion = saml_assertion(params.client_id, params.username, token_url, params.private_key)
+                payload = {"client_id": params.client_id, "company_id": params.company_id,
+                           "grant_type": _SAML_GRANT, "assertion": assertion}
+            else:
+                payload = {
+                    "grant_type": "client_credentials",
+                    "client_id": params.client_id,
+                    "client_secret": params.client_secret,
+                    "company_id": params.company_id,
+                }
+                if params.scope:
+                    payload["scope"] = params.scope
+
+            resp = httpx.post(token_url, data=payload, timeout=30.0)
             resp.raise_for_status()
             token_data = resp.json()
             access_token = token_data.get("access_token")
@@ -176,15 +353,30 @@ class SuccessFactorsConnector(CloudSAPConnector):
                 raise SAPConnectorError(
                     "SuccessFactors OAuth response missing 'access_token'."
                 )
-            logger.debug("SuccessFactors: OAuth token obtained, expires_in=%s",
-                         token_data.get("expires_in"))
+            try:
+                expires_in = int(token_data.get("expires_in") or 3600)
+            except (TypeError, ValueError):
+                expires_in = 3600
+            self._token_expires_at = time.monotonic() + max(expires_in - _TOKEN_REFRESH_MARGIN_S, 30)
+            logger.debug("SuccessFactors: OAuth token obtained, expires_in=%s", expires_in)
             return access_token
 
+        except httpx.HTTPStatusError as exc:
+            body = error_body(exc.response, self._mask)
+            raise SAPConnectorError(
+                f"SuccessFactors OAuth token request failed (HTTP {exc.response.status_code}): "
+                f"{self._mask(body) if body else self._mask(str(exc))}"
+            ) from exc
         except httpx.HTTPError as exc:
             safe_msg = self._mask(str(exc))
             raise SAPConnectorError(
                 f"SuccessFactors OAuth token request failed: {safe_msg}"
             ) from exc
+
+    def _refresh_token(self) -> None:
+        assert self._client is not None and self._params is not None
+        self._access_token = self._get_oauth_token(self._params)
+        self._client.headers["Authorization"] = f"Bearer {self._access_token}"
 
     # ------------------------------------------------------------------
     # Entity set reading (OData V2)
@@ -244,9 +436,12 @@ class SuccessFactorsConnector(CloudSAPConnector):
         expand: list[str] | None = None,
         to_date: str | None = None,
         on_page: Callable[[list[dict[str, Any]]], None] | None = None,
+        nested: bool = False,
     ) -> Iterator[list[dict[str, Any]]]:
         """``read_entity_set`` one server page at a time (same arguments): each page's records are
-        yielded as they arrive, so a caller writing them out holds one page, not the whole set."""
+        yielded as they arrive, so a caller writing them out holds one page, not the whole set.
+        ``nested``: each expanded navigation stays on its record as SF returned it ({"results": [...]} for a
+        to-many one), for a caller that keeps every related record rather than one value per row."""
         self._ensure_connected()
         assert self._client is not None  # for type checker
 
@@ -266,14 +461,42 @@ class SuccessFactorsConnector(CloudSAPConnector):
             params["toDate"] = to_date
         if top > 0:
             params["$top"] = str(top)
+        elif self.page_size:  # the system's page size override: SF's customPageSize, 1-1000
+            params["customPageSize"] = str(self.page_size)
         # no $top otherwise: SF reads $top as a client limit and then returns no __next,
-        # so an unlimited read relies on server-driven pages (1000 rows each)
+        # so an unlimited read relies on server-driven pages, never on $skip
+        snapshot = top <= 0 and PAGE_SIZE > 0
+        if snapshot:
+            # SAP's snapshot-based paging: the result is fixed when the first page is read and __next carries a
+            # $skiptoken, so rows that change mid-read are neither skipped nor read twice
+            # the system's page size override wins over the MERIDIAN_SF_PAGE_SIZE default
+            params["paging"] = "snapshot"
+            params.setdefault("customPageSize", str(min(PAGE_SIZE, 1000)))
 
         url = f"/odata/v2/{entity_set}"
         remaining = top if top > 0 else float("inf")
+        first = True
 
         while url and remaining > 0:
-            resp = self._request_with_retry("GET", url, params=params)
+            try:
+                resp = self._request_with_retry("GET", url, params=params)
+            except SAPConnectorError as e:
+                cause = e.__cause__
+                if not (first and snapshot and isinstance(cause, httpx.HTTPStatusError)
+                        and cause.response.status_code == 400):
+                    raise
+                # a set without snapshot paging: SF's own server-side (cursor) paging
+                # (the system's page size override still applies there; the env default does not)
+                params = {k: v for k, v in (params or {}).items() if k not in ("paging", "customPageSize")}
+                if self.page_size:
+                    params["customPageSize"] = str(self.page_size)
+                snapshot = False
+                continue
+            if first:
+                # X-SF-Paging: what SF actually did (it falls back from snapshot on some sets)
+                # ``paging``: {entity set: the paging SF used for its last read}
+                vars(self).setdefault("paging", {})[entity_set] = resp.headers.get("X-SF-Paging") or ("snapshot" if snapshot else "server")
+            first = False
             body = resp.json()
 
             # OData V2 wraps results in d.results
@@ -285,7 +508,7 @@ class SuccessFactorsConnector(CloudSAPConnector):
             # Strip OData metadata; OData V2 dates arrive as /Date(ms)/ — make them ISO
             for rec in results:
                 rec.pop("__metadata", None)
-                for nav in expand or ():
+                for nav in () if nested else expand or ():
                     rel = rec.pop(nav, None) or {}
                     rel = rel.get("results", [rel]) if isinstance(rel, dict) else []
                     # ponytail: a to-many navigation (one locale per language) gives one value per row: the
@@ -323,12 +546,29 @@ class SuccessFactorsConnector(CloudSAPConnector):
     # Module-level reading
     # ------------------------------------------------------------------
 
-    def metadata(self, entity: str | None = None) -> str:
-        """OData $metadata document (whole service, or one entity to keep it small)."""
+    def count(self, entity_set: str) -> int:
+        """``$count`` of an entity set (the records in force today on an effective-dated set); -1 when SF
+        cannot count it. A refusal raises SAPConnectorError carrying SF's COE code in its message."""
+        self._ensure_connected()
+        # the same request T2 answered with a plain number ("42"): JSON format, the client's JSON Accept
+        text = self._request_with_retry("GET", f"/odata/v2/{entity_set}/$count", params={"$format": "json"}).text.strip()
+        return int(text) if text.lstrip("-").isdigit() else -1
+
+    def metadata(self, entity: str | None = None, etag: str | None = None) -> str | None:
+        """OData $metadata document (whole service, or one entity to keep it small). With ``etag``: None when SF
+        answers 304 (the document is unchanged). The answer's ETag is kept as ``metadata_etag``."""
         self._ensure_connected()
         path = f"/odata/v2/{entity}/$metadata" if entity else "/odata/v2/$metadata"
         # the client's default Accept is JSON; $metadata is XML-only and answers 406 to it
-        return self._request_with_retry("GET", path, params={}, headers={"Accept": "application/xml"}).text
+        headers = {"Accept": "application/xml", **({"If-None-Match": etag} if etag else {})}
+        try:
+            resp = self._request_with_retry("GET", path, params={}, headers=headers)
+        except SAPConnectorError as e:
+            if etag and isinstance(e.__cause__, httpx.HTTPStatusError) and e.__cause__.response.status_code == 304:
+                return None
+            raise
+        self.metadata_etag = resp.headers.get("ETag")
+        return resp.text
 
     def upsert(self, entity: str, records: list[dict], purge_type: str | None = None,
                chunk_size: int = UPSERT_CHUNK) -> list[dict]:
@@ -449,7 +689,10 @@ class SuccessFactorsConnector(CloudSAPConnector):
     def _mask(self, text: str) -> str:
         """Mask every secret this connector holds (password, client secret, bearer token) in ``text``."""
         prm = self._params
-        for secret in (prm.password if prm else "", prm.client_secret if prm else "", self._access_token or ""):
+        key = prm.private_key if prm else ""
+        key_parts = [key, _pem_body(key)] + [ln.strip() for ln in key.splitlines() if len(ln.strip()) >= 16] if key else []
+        for secret in (prm.password if prm else "", prm.client_secret if prm else "", self._access_token or "",
+                       *key_parts):
             text = self._mask_secret(self._mask_secret(text, secret), json.dumps(secret)[1:-1] if secret else "")
         return re.sub(r"(?i)(bearer\s+)[\w.~+/=-]+", r"\1****", text)
 
@@ -481,104 +724,101 @@ class SuccessFactorsConnector(CloudSAPConnector):
         if self._auth_failed:
             # SF locks the account after a few refused sign-ins: never send another request on refused credentials.
             raise SAPConnectorError(self._auth_failed)
-        last_exc: Exception | None = None
+        oauth = bool(self._params and self._params.auth_type in OAUTH_AUTH_TYPES)
+        if oauth and self._access_token and time.monotonic() >= self._token_expires_at:
+            with self._token_lock:  # reading threads share one token: the first one renews it
+                if time.monotonic() >= self._token_expires_at:
+                    logger.info("SuccessFactors: OAuth token about to expire, renewing")
+                    self._refresh_token()
 
-        for attempt in range(1, retries + 1):
+        refreshed = False
+        attempt = 0
+        deadline = time.monotonic() + _RETRY_BUDGET_S
+
+        def may_wait(wait: float) -> bool:
+            return attempt < retries and time.monotonic() + wait <= deadline
+
+        while True:
+            attempt += 1
             try:
                 resp = self._client.request(method, url, params=params, headers=headers, json=json_body)
+            except httpx.HTTPError as exc:  # timeout, reset, DNS: no answer at all
+                wait = backoff(attempt)
+                if may_wait(wait):
+                    logger.warning("SuccessFactors: %s on %s, retry %d/%d after %.1fs",
+                                   type(exc).__name__, url, attempt, retries, wait)
+                    time.sleep(wait)
+                    continue
+                raise SAPConnectorError(f"SuccessFactors request failed after {attempt} attempts: "
+                                        f"{self._mask(str(exc))}") from exc
 
-                # Check rate limit headers
-                remaining = resp.headers.get("X-RateLimit-Remaining")
-                if remaining is not None:
-                    try:
-                        remaining_int = int(remaining)
-                        if remaining_int <= 1:
-                            wait = _RATE_LIMIT_BACKOFF_SECONDS * attempt
-                            logger.warning(
-                                "SuccessFactors: rate limit near zero (%s remaining), "
-                                "backing off %.1fs",
-                                remaining,
-                                wait,
-                            )
-                            time.sleep(wait)
-                    except ValueError:
-                        pass
+            # Check rate limit headers
+            remaining = resp.headers.get("X-RateLimit-Remaining")
+            if remaining is not None and remaining.strip().isdigit() and int(remaining) <= 1:
+                wait = backoff(attempt)
+                logger.warning("SuccessFactors: rate limit near zero (%s remaining), backing off %.1fs", remaining, wait)
+                time.sleep(wait)
 
-                if resp.status_code == 429:
-                    wait = _RATE_LIMIT_BACKOFF_SECONDS * attempt
-                    logger.warning(
-                        "SuccessFactors: 429 rate limited, retry %d/%d after %.1fs",
-                        attempt,
-                        retries,
-                        wait,
-                    )
+            # Bearer token expired mid-extraction: fetch a new one once and retry.
+            if resp.status_code == 401 and oauth and not refreshed:
+                logger.info("SuccessFactors: 401, refreshing OAuth token once")
+                with self._token_lock:
+                    self._refresh_token()
+                refreshed, attempt = True, attempt - 1  # the retry with the new token is not a used attempt
+                continue
+
+            code = _LOCKOUT_CODES.search(resp.text[:2000]) if resp.status_code >= 400 else None
+            if resp.status_code == 401 or code:
+                self._auth_failed = (
+                    f"SuccessFactors refused the sign-in (HTTP {resp.status_code}"
+                    + (f", {code.group(0)}" if code else "")
+                    + "). No further requests are sent with these credentials, to avoid locking the account; "
+                    "correct the sign-in details and test again."
+                )
+                raise SAPConnectorError(self._auth_failed)
+
+            if resp.status_code in _RETRY_STATUS:
+                wait = retry_after(resp) or backoff(attempt)
+                if may_wait(wait):
+                    logger.warning("SuccessFactors: HTTP %d on %s, retry %d/%d after %.1fs",
+                                   resp.status_code, url, attempt, retries, wait)
                     time.sleep(wait)
                     continue
 
-                # Bearer token expired mid-extraction: fetch a new one once and retry.
-                if (resp.status_code == 401 and attempt == 1 and self._params
-                        and self._params.auth_type in ("oauth2_client_credentials", "oauth2_saml")):
-                    logger.info("SuccessFactors: 401, refreshing OAuth token")
-                    self._access_token = self._get_oauth_token(self._params)
-                    self._client.headers["Authorization"] = f"Bearer {self._access_token}"
-                    continue
-
-                code = _LOCKOUT_CODES.search(resp.text[:2000]) if resp.status_code >= 400 else None
-                if resp.status_code == 401 or code:
-                    self._auth_failed = (
-                        f"SuccessFactors refused the sign-in (HTTP {resp.status_code}"
-                        + (f", {code.group(0)}" if code else "")
-                        + "). No further requests are sent with these credentials, to avoid locking the account; "
-                        "correct the username or password and test again."
-                    )
-                    raise SAPConnectorError(self._auth_failed)
-
+            try:
                 resp.raise_for_status()
-                return resp
-
             except httpx.HTTPStatusError as exc:
-                last_exc = exc
                 safe_msg = self._mask(str(exc))
-                if exc.response.status_code in (500, 502, 503, 504) and attempt < retries:
-                    wait = _RATE_LIMIT_BACKOFF_SECONDS * attempt
-                    logger.warning(
-                        "SuccessFactors: server error %d on %s, retry %d/%d after %.1fs",
-                        exc.response.status_code,
-                        url,
-                        attempt,
-                        retries,
-                        wait,
-                    )
-                    time.sleep(wait)
-                    continue
                 body = error_body(exc.response, self._mask)
                 if body:
                     safe_msg = f"{self._mask(body)} :: {safe_msg}"
-                raise SAPConnectorError(
-                    f"SuccessFactors request failed: {safe_msg}"
-                ) from exc
+                if resp.status_code in _RETRY_STATUS and attempt > 1:
+                    safe_msg += f" (after {attempt} attempts)"
+                raise SAPConnectorError(f"SuccessFactors request failed: {safe_msg}") from exc
+            return resp
 
-            except httpx.HTTPError as exc:
-                last_exc = exc
-                safe_msg = self._mask(str(exc))
-                if attempt < retries:
-                    wait = _RATE_LIMIT_BACKOFF_SECONDS * attempt
-                    logger.warning(
-                        "SuccessFactors: request error on %s, retry %d/%d after %.1fs",
-                        url,
-                        attempt,
-                        retries,
-                        wait,
-                    )
-                    time.sleep(wait)
-                    continue
-                raise SAPConnectorError(
-                    f"SuccessFactors request failed: {safe_msg}"
-                ) from exc
 
-        raise SAPConnectorError(
-            f"SuccessFactors request failed after {retries} retries"
-        ) from last_exc
+def backoff(attempt: int) -> float:
+    """Seconds before retry ``attempt`` + 1: 2, 4, 8 ... capped at a minute, each with jitter (half to all of it),
+    so parallel readers throttled together do not come back together."""
+    return min(_BACKOFF_CAP_S, _RATE_LIMIT_BACKOFF_SECONDS * 2 ** (attempt - 1)) * random.uniform(0.5, 1.0)
+
+
+def retry_after(resp: httpx.Response) -> float | None:
+    """Seconds a 429/503 asks the client to wait (``Retry-After`` in seconds or as an HTTP date), capped at two
+    minutes."""
+    from email.utils import parsedate_to_datetime
+
+    v = resp.headers.get("Retry-After", "").strip()
+    if v.isdigit():
+        return min(float(v), 120.0)
+    try:
+        when = parsedate_to_datetime(v)
+    except (TypeError, ValueError):
+        return None
+    if when is None or when.tzinfo is None:
+        return None
+    return min(max((when - datetime.now(timezone.utc)).total_seconds(), 0.0), 120.0)
 
 
 def parse_upsert(body: Any) -> list[dict]:
@@ -617,30 +857,13 @@ def entity_model(edmx: str, entity: str) -> tuple[set[str], dict[str, set[str] |
     """(property names, {navigation property: its target type's property names}) of ``entity``
     in an OData V2 $metadata document; a target is None when the document does not describe it.
     None if the document does not describe ``entity``."""
-    def local(el: ET.Element) -> str:
-        return el.tag.rsplit("}", 1)[-1]
-
-    def name(qualified: str) -> str:
-        return qualified.rsplit(".", 1)[-1]
-
-    root = ET.fromstring(edmx)
-    types = {el.get("Name", ""): el for el in root.iter() if local(el) == "EntityType"}
-    ends = {el.get("Name", ""): {e.get("Role"): name(e.get("Type", "")) for e in el if local(e) == "End"}
-            for el in root.iter() if local(el) == "Association"}
-
-    def props(t: ET.Element) -> set[str]:
-        return {c.get("Name", "") for c in t if local(c) == "Property"}
-
-    t = types.get(next((name(el.get("EntityType", "")) for el in root.iter()
-                        if local(el) == "EntitySet" and el.get("Name") == entity), entity))
+    cat = catalogue(edmx)
+    t = _entity_type(cat, entity)
     if t is None:
         return None
-    navs: dict[str, set[str] | None] = {}
-    for c in t:
-        if local(c) == "NavigationProperty":
-            target = types.get(ends.get(name(c.get("Relationship", "")), {}).get(c.get("ToRole"), ""))
-            navs[c.get("Name", "")] = props(target) if target is not None else None
-    return props(t), navs
+    types = cat["types"]
+    return set(t["properties"]), {n: set(types[tt]["properties"]) if tt in types else None
+                                  for n, tt in t["navigations"].items()}
 
 
 # Key properties that make an entity effective dated: one record per key per validity start.
@@ -662,16 +885,8 @@ def entity_filter(entity_set: str, filter_expr: str | None) -> str | None:
 def entity_keys(edmx: str, entity: str) -> list[str] | None:
     """The key property names of ``entity`` (entity set or type) in an OData V2 $metadata
     document, in document order; None if the document does not describe it."""
-    def local(el: ET.Element) -> str:
-        return el.tag.rsplit("}", 1)[-1]
-
-    root = ET.fromstring(edmx)
-    typ = next((el.get("EntityType", "").rsplit(".", 1)[-1] for el in root.iter()
-                if local(el) == "EntitySet" and el.get("Name") == entity), entity)
-    t = next((el for el in root.iter() if local(el) == "EntityType" and el.get("Name") == typ), None)
-    if t is None:
-        return None
-    return [r.get("Name", "") for k in t if local(k) == "Key" for r in k if local(r) == "PropertyRef"]
+    t = _entity_type(catalogue(edmx), entity)
+    return None if t is None else list(t["keys"])
 
 
 def history_props(keys: list[str] | None, props: set[str]) -> list[str]:
@@ -729,26 +944,130 @@ def resolve_property(wanted: str, props: set[str], navs: dict[str, set[str] | No
 
 
 def entity_sets(edmx: str, prefix: str) -> list[str]:
-    """Entity set names in a $metadata document that start with ``prefix`` (a per-country family)."""
-    return sorted(n for n in re.findall(r'<EntitySet\b[^>]*\bName="([^"]+)"', edmx) if n.startswith(prefix))
+    """Entity set names in a $metadata document that start with ``prefix``."""
+    return sorted(n for n in catalogue(edmx)["sets"] if n.startswith(prefix))
 
 
-@functools.lru_cache(maxsize=2)
+def family(edmx: str, base: str) -> list[str]:
+    """The entity sets of one family named by its ``base`` (``PerGlobalInfo`` for one set per country,
+    ``Goal_`` for one set per goal plan), from the catalogue; a base that is no family in this tenant
+    falls back to every set starting with it."""
+    members = catalogue(edmx)["families"].get(base)
+    return list(members.values()) if members else entity_sets(edmx, base)
+
+
 def binary_properties(edmx: str) -> dict[str, set[str]]:
-    """{entity set: its Edm.Binary property names} from a $metadata document, parsed once per document.
+    """{entity set: its Edm.Binary property names} from a $metadata document.
     Binary properties (Attachment.fileContent, Photo.photo) are files, not migration fields."""
-    def local(el: ET.Element) -> str:
-        return el.tag.rsplit("}", 1)[-1]
+    return {n: set(s["binary"]) for n, s in catalogue(edmx)["sets"].items()}
 
+
+# ── tenant catalogue ─────────────────────────────────────────────────────────
+
+RESULTS_LIST_NOT_SUPPORTED = "Results List Not Supported"  # an sap:tag: the set answers by key only
+# the last-change stamp a delta filters by, in order of preference, as SF's $metadata names it (slice 8)
+LAST_MODIFIED = ("lastModifiedDateTime", "lastModifiedOn", "lastModifiedDate", "lastModified")
+_STAMP_TYPES = ("Edm.DateTimeOffset", "Edm.DateTime")
+_COUNTRY_MEMBER = re.compile(r"^(.*[a-z0-9])([A-Z]{3})$")  # PerGlobalInfo + three-letter country
+_PLAN_MEMBER = re.compile(r"^(.*_)(\d+)$")  # Goal_ + goal plan id
+
+
+def _local(name: str) -> str:
+    return name.rsplit("}", 1)[-1]
+
+
+def _flag(el: ET.Element, attr: str) -> bool:
+    """An sap: boolean annotation, true when absent (SF states only the false ones it means)."""
+    return next((v for k, v in el.attrib.items() if _local(k) == attr), "true").lower() != "false"
+
+
+def _annotation(el: ET.Element, attr: str) -> str | None:
+    return next((v for k, v in el.attrib.items() if _local(k) == attr and k != attr), None)
+
+
+def _entity_type(cat: dict, entity: str) -> dict | None:
+    return cat["types"].get(cat["sets"].get(entity, {}).get("type", entity))
+
+
+@functools.lru_cache(maxsize=8)
+def catalogue(edmx: str) -> dict:
+    """The tenant's API surface from one parse of a $metadata document, cached per document: names,
+    types and annotations only, never data.
+
+    ``types``: {entity type: {keys, properties: {name: {type, label, picklist, required}}, navigations:
+    {name: target type}, many (its one-to-many navigations), upsertable, creatable, updatable}}.
+    ``sets``: {entity set: {type, label, tags (sap:tagcollection module tags), keys, binary (Edm.Binary
+    properties), picklists ({property: sap:picklist}), effective_dated, results_list, upsertable, creatable,
+    updatable, deletable, last_modified: [property, Edm type] of the filterable last-change stamp, or None}}.
+    ``families``: {base: {member suffix: entity set}}: a base with at least two three-letter country members
+    (``PaymentInformationDetailV3`` → ZAF, USA, ...) or any number of numbered plan members (``Goal_`` → 1, 2).
+    A document that does not parse keeps its entity set names only (``<EntitySet Name=...>``), nothing more."""
+    out: dict = {"types": {}, "sets": {}, "families": {}}
     try:
-        root = ET.fromstring(edmx)
+        root = ET.fromstring(edmx) if edmx else None
     except ET.ParseError:
-        return {}
-    types = {el.get("Name", ""): {c.get("Name", "") for c in el
-                                  if local(c) == "Property" and c.get("Type") == "Edm.Binary"}
-             for el in root.iter() if local(el) == "EntityType"}
-    return {el.get("Name", ""): types.get(el.get("EntityType", "").rsplit(".", 1)[-1], set())
-            for el in root.iter() if local(el) == "EntitySet"}
+        root = ET.fromstring("<x>" + "".join(f'<EntitySet Name="{n}"/>' for n in
+                                             re.findall(r'<EntitySet\b[^>]*\bName="([^"]+)"', edmx)) + "</x>")
+    if root is None:
+        return out
+
+    def qual(name: str) -> str:
+        return name.rsplit(".", 1)[-1]
+
+    ends = {el.get("Name", ""): {e.get("Role"): (qual(e.get("Type", "")), e.get("Multiplicity"))
+                                 for e in el if _local(e.tag) == "End"}
+            for el in root.iter() if _local(el.tag) == "Association"}
+
+    def end(nav: ET.Element, role: str) -> tuple[str | None, str | None]:
+        return ends.get(qual(nav.get("Relationship", "")), {}).get(nav.get(role), (None, None))
+    for el in root.iter():
+        tag = _local(el.tag)
+        if tag == "EntityType":
+            props = {}
+            for c in el:
+                if _local(c.tag) == "Property":
+                    props[c.get("Name", "")] = {
+                        "type": c.get("Type"), "label": _annotation(c, "label"), "picklist": _annotation(c, "picklist"),
+                        "required": (_annotation(c, "required") or "").lower() == "true" or c.get("Nullable") == "false"}
+            out["types"][el.get("Name", "")] = {
+                "keys": [r.get("Name", "") for k in el if _local(k.tag) == "Key" for r in k
+                         if _local(r.tag) == "PropertyRef"],
+                "properties": props,
+                "navigations": {c.get("Name", ""): end(c, "ToRole")[0]
+                                for c in el if _local(c.tag) == "NavigationProperty"},
+                # one-to-many: the target end is "*" and this end is not (a composite MDF child, a requisition's
+                # position list); many-to-many reference lists (codeNav) are lookups, not children
+                "many": sorted(c.get("Name", "") for c in el if _local(c.tag) == "NavigationProperty"
+                               and end(c, "ToRole")[1] == "*" and end(c, "FromRole")[1] != "*"),
+                "last_modified": next(([c.get("Name"), c.get("Type")] for n in LAST_MODIFIED for c in el
+                                       if _local(c.tag) == "Property" and c.get("Name") == n
+                                       and c.get("Type") in _STAMP_TYPES and _flag(c, "filterable")), None),
+                **{a: _flag(el, a) for a in ("upsertable", "creatable", "updatable")}}
+    for el in root.iter():
+        if _local(el.tag) != "EntitySet":
+            continue
+        typ = qual(el.get("EntityType", ""))
+        t = out["types"].get(typ, {"keys": [], "properties": {}})
+        props, keys = t["properties"], t["keys"]
+        tags = [x.text or "" for x in el.iter() if _local(x.tag) == "tag"]
+        out["sets"][el.get("Name", "")] = {
+            "type": typ, "label": _annotation(el, "label"), "tags": tags, "keys": keys,
+            "binary": sorted(n for n, p in props.items() if p["type"] == "Edm.Binary"),
+            "picklists": {n: p["picklist"] for n, p in props.items() if p["picklist"]},
+            "effective_dated": any(k in HISTORY_DATES for k in keys)
+            or {"effectiveStartDate", "effectiveEndDate"} <= set(props),
+            "results_list": RESULTS_LIST_NOT_SUPPORTED not in tags, "last_modified": t.get("last_modified"),
+            **{a: _flag(el, a) for a in ("upsertable", "creatable", "updatable", "deletable")}}
+    countries: dict[str, dict[str, str]] = {}
+    for name in sorted(out["sets"]):
+        if m := _PLAN_MEMBER.match(name):
+            out["families"].setdefault(m[1], {})[m[2]] = name
+        elif m := _COUNTRY_MEMBER.match(name):
+            countries.setdefault(m[1], {})[m[2]] = name
+    for base in out["families"]:
+        out["families"][base] = dict(sorted(out["families"][base].items(), key=lambda kv: int(kv[0])))
+    out["families"].update({b: m for b, m in countries.items() if len(m) > 1})
+    return out
 
 
 def org_context_tables(dictionary, wanted: set[str]) -> set[str]:
@@ -767,11 +1086,147 @@ def org_context_tables(dictionary, wanted: set[str]) -> set[str]:
     return out
 
 
+# ── picklists and locales ────────────────────────────────────────────────────
+
+_LOCALE = re.compile(r"_([a-z]{2,3}_[A-Z]{2})$")  # label_en_GB, name_pt_PT: the tenant's locales
+DEFAULT = "defaultValue"  # label_defaultValue / name_defaultValue: the text in the tenant's default language
+FALLBACK = (DEFAULT, "en_US")  # after the requested locale, in this order
+
+
+def picklist_of(cat: dict, entity: str, prop: str) -> str | None:
+    """The picklist the tenant's $metadata declares (sap:picklist) on ``entity.prop``; "nav.prop" follows the
+    navigation to its target type. None when the tenant declares none."""
+    typ = _entity_type(cat, entity)
+    nav, _, leaf = prop.rpartition(".")
+    if nav and typ:
+        typ = cat["types"].get(typ["navigations"].get(nav) or "")
+    return ((typ or {}).get("properties", {}).get(leaf) or {}).get("picklist")
+
+
+def locales(cat: dict) -> list[str]:
+    """Every locale the tenant's $metadata names in a localised property (label_<locale>, name_<locale>)."""
+    return sorted({m[1] for t in cat["types"].values() for p in t["properties"] if (m := _LOCALE.search(p))})
+
+
+def _option_id(oid) -> str:
+    """An option id as text: "" when absent (MDF picklists); pandas may have made it a float."""
+    return "" if oid is None or oid != oid or oid == "" else str(int(oid)) if isinstance(oid, float) else str(oid)
+
+
+def pick_label(labels: dict[str, str], locale: str | None = None) -> tuple[str | None, str | None]:
+    """(label, the locale it came from): the requested locale, then defaultValue, then en_US, then any."""
+    for loc in (locale, *FALLBACK, *sorted(labels)):
+        if loc and labels.get(loc):
+            return labels[loc], loc
+    return None, None
+
+
 def picklist_option(rec: dict) -> dict:
-    """A PickListValueV2 record as stored in PICKLIST_OPTION: its optionId ("" on MDF picklists; pandas may
-    have made it a float) and its label text, en_US first, else the first non-blank label_* property."""
-    oid = rec.get("optionId")
-    oid = "" if oid is None or oid != oid or oid == "" else str(int(oid)) if isinstance(oid, float) else str(oid)
-    label = next((str(rec[k]).strip() for k in ("label_en_US", *rec) if k.startswith("label_")
-                  and isinstance(rec.get(k), str) and rec[k].strip()), None)
-    return {"picklist": rec["PickListV2_id"], "optionId": oid, "externalCode": rec["externalCode"], "label": label}
+    """A PickListValueV2 record as stored in PICKLIST_OPTION: its optionId, every locale's label_<locale> text
+    (label_defaultValue as "defaultValue"; label_localized is the API user's view, not a locale) and one label
+    picked by ``pick_label``."""
+    labels = {(DEFAULT if k == f"label_{DEFAULT}" else k[6:]): v.strip() for k, v in rec.items()
+              if k.startswith("label_") and k != "label_localized" and isinstance(v, str) and v.strip()}
+    return {"picklist": rec["PickListV2_id"], "optionId": _option_id(rec.get("optionId")),
+            "externalCode": rec["externalCode"], "label": pick_label(labels)[0], "labels": labels, "source": "mdf"}
+
+
+def legacy_picklist_options(options: list[dict], labels: list[dict]) -> list[dict]:
+    """Legacy picklists as PICKLIST_OPTION records: PicklistOption rows (id, externalCode and the picklist's
+    picklistId through its ``picklist`` navigation) with the PicklistLabel rows (optionId, locale, label) of
+    each option."""
+    by: dict[str, dict[str, str]] = {}
+    for r in labels:
+        if isinstance(r.get("label"), str) and r["label"].strip() and r.get("locale"):
+            by.setdefault(_option_id(r.get("optionId")), {})[r["locale"]] = r["label"].strip()
+    out = []
+    for o in options:
+        oid, pl = _option_id(o.get("id")), o.get("picklist/picklistId")
+        if pl and o.get("externalCode") is not None:
+            lab = by.get(oid, {})
+            out.append({"picklist": pl, "optionId": oid, "externalCode": o["externalCode"],
+                        "label": pick_label(lab)[0], "labels": lab, "source": "legacy"})
+    return out
+
+
+def merge_options(mdf: list[dict], legacy: list[dict]) -> list[dict]:
+    """One record per (picklist, external code): the MDF record, its missing locales filled from the legacy
+    picklist's labels; a legacy option MDF does not mirror is kept as it is."""
+    out = {(o["picklist"], str(o["externalCode"])): o for o in mdf}
+    for o in legacy:
+        mine = out.setdefault((o["picklist"], str(o["externalCode"])), o)
+        if mine is not o:
+            mine["labels"] = {**o["labels"], **mine["labels"]}
+            mine["optionId"] = mine["optionId"] or o["optionId"]
+    return list(out.values())
+
+
+def option_labels(records: list[dict]) -> dict[str, dict[str, dict[str, str]]]:
+    """{picklist: {external code: {locale: label}}} from PICKLIST_OPTION records, keyed by picklist so a code
+    two picklists share keeps both labels. A record stored before locales were kept counts its one label as
+    the default language's."""
+    out: dict[str, dict[str, dict[str, str]]] = {}
+    for o in records:
+        lab = o.get("labels") or ({DEFAULT: o["label"]} if o.get("label") else {})
+        if lab:
+            out.setdefault(o["picklist"], {})[str(o["externalCode"])] = lab
+    return out
+
+
+def default_locale(labels: dict[str, dict[str, dict[str, str]]]) -> str | None:
+    """The tenant's default language: the locale whose label most often equals label_defaultValue."""
+    hits: dict[str, int] = {}
+    for codes in labels.values():
+        for lab in codes.values():
+            for loc, text in lab.items():
+                if loc != DEFAULT and text == lab.get(DEFAULT):
+                    hits[loc] = hits.get(loc, 0) + 1
+    return max(sorted(hits), key=hits.__getitem__) if hits else None
+
+
+def label_rows(labels: dict[str, dict[str, dict[str, str]]], locs: list[str]) -> list[dict]:
+    """One row per picklist option and tenant locale: the label shown in that locale and, when the locale has
+    none of its own, the locale the text came from (``fallback``), so a gap is visible, not filled silently."""
+    rows = []
+    for pl in sorted(labels):
+        for code, lab in sorted(labels[pl].items()):
+            for loc in locs:
+                text, used = pick_label(lab, loc)
+                rows.append({"picklist": pl, "externalCode": code, "locale": loc, "label": text,
+                             "fallback": used if used != loc else None})
+    return rows
+
+
+def locale_coverage(labels: dict[str, dict[str, dict[str, str]]], frames: dict[str, pd.DataFrame],
+                    locs: list[str], rules: dict[str, str] | None = None) -> list[dict]:
+    """The share of labels filled per locale: per picklist (options with a label of their own in the locale)
+    and per label-bearing table (each <field>_<locale> column of an extracted frame, the Job Profile Builder
+    names among them). ``rules``: {TABLE.FIELD in upper case: rule id}; a cell a row-level rule checks names
+    that rule."""
+    rules, rows = rules or {}, []
+    for pl in sorted(labels):
+        total = len(labels[pl])
+        for loc in [*locs, DEFAULT]:
+            filled = sum(1 for lab in labels[pl].values() if lab.get(loc))
+            rows.append({"kind": "picklist", "object": pl, "field": "label", "locale": loc,
+                         "filled": filled, "total": total, "pct": round(100 * filled / total, 1) if total else None,
+                         "rule": None})
+    suffix = {s.upper(): s for s in [*locs, DEFAULT, "DEFAULT"]}
+    for name in sorted(frames):
+        df = frames[name]
+        cells: dict[tuple[str, str], list[tuple[str, str]]] = {}
+        for col in df.columns:
+            table, _, field = str(col).rpartition(".")
+            hit = next(((field[: -len(k) - 1], v) for k, v in suffix.items()
+                        if field.upper().endswith("_" + k) and len(field) > len(k) + 1), None)
+            if hit and not name.startswith("PICKLIST"):
+                cells.setdefault((table or name, hit[0]), []).append((col, DEFAULT if hit[1] == "DEFAULT" else hit[1]))
+        for (table, base), cols in cells.items():
+            if all(loc == DEFAULT for _, loc in cols):  # IS_DEFAULT and the like: no locale beside it
+                continue
+            for col, loc in cols:
+                filled = int(df[col].map(lambda v: isinstance(v, str) and bool(v.strip())).sum())
+                rows.append({"kind": "table", "object": table, "field": base, "locale": loc, "filled": filled,
+                             "total": len(df), "pct": round(100 * filled / len(df), 1) if len(df) else None,
+                             "rule": rules.get(str(col).upper())})
+    return rows

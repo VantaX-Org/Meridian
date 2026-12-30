@@ -6,7 +6,7 @@ You are building **Meridian**, a customer-deployed SAP Data Quality and Master D
 
 ## What you are building
 
-Meridian analyses SAP data quality across **45 modules** and **19,046 YAML validation rules** (17,557 hand-authored, 1,489 DDIC-derived; counts held by `tests/checks/test_claim_hygiene.py`) on data from **7 SAP system types** (ECC, S/4HANA Cloud, SuccessFactors, Concur, Ariba, eWMS, BTP). It ships as a customer-hosted Docker Compose stack — SAP data, findings, and reports never leave the customer's own environment.
+Meridian analyses SAP data quality across **45 modules** and **19,052 YAML validation rules** (17,563 hand-authored, 1,489 DDIC-derived; counts held by `tests/checks/test_claim_hygiene.py`) on data from **7 SAP system types** (ECC, S/4HANA Cloud, SuccessFactors, Concur, Ariba, eWMS, BTP). It ships as a customer-hosted Docker Compose stack — SAP data, findings, and reports never leave the customer's own environment.
 
 The product includes:
 - **Data Quality Engine** — deterministic checks with DAMA DMBOK scoring (6 dimensions, record-level pass rates)
@@ -96,6 +96,9 @@ meridian/
 │   ├── runner.py                    ← loads YAML rules, evaluates each at its record grain
 │   ├── frames.py                    ← per-table frames + grain resolution over sap/dictionaries/joins.yaml
 │   └── types/                       ← null, regex, domain, cross_field, freshness checks
+│                                       (SF sets the dictionary does not map get generated tables and generic rules
+│                                        per system from the tenant's $metadata, sap/sf_tables.py, table
+│                                        sf_generated_tables; those rules are in no YAML and in none of the counts above)
 │
 ├── sap/                             ← multi-system SAP connector layer
 │   ├── base.py                      ← SAPConnector + CloudSAPConnector abstractions
@@ -172,7 +175,7 @@ with get_connector() as conn:
 from sap.base import CloudConnectionParams
 from sap.successfactors import SuccessFactorsConnector
 conn = SuccessFactorsConnector()
-conn.connect(CloudConnectionParams(base_url=..., company_id=..., auth_type="oauth2_client_credentials", ...))
+conn.connect(CloudConnectionParams(base_url=..., company_id=..., auth_type="oauth2_saml", username=api_user_id, client_id=..., private_key=pem))
 df = conn.read_entity_set("EmpEmployment", select=["userId", "startDate"])
 ```
 
@@ -181,7 +184,7 @@ df = conn.read_entity_set("EmpEmployment", select=["userId", "startDate"])
 | ECC/S4 On-Prem | `sap/rfc.py` | RFC | User/Password |
 | S/4HANA Cloud | `sap/s4hana_cloud.py` | OData V4 | OAuth 2.0 |
 | SAP BTP | `sap/btp.py` | OData V2/V4 | OAuth 2.0 (XSUAA) |
-| SuccessFactors | `sap/successfactors.py` | OData V2 | Basic/OAuth 2.0 |
+| SuccessFactors | `sap/successfactors.py` | OData V2 | OAuth 2.0 SAML bearer (X.509 key, or SF /oauth/idp); Basic (being retired by SAP) |
 | Concur | `sap/concur.py` | REST v4 | OAuth 2.0 |
 | Ariba | `sap/ariba.py` | REST | OAuth 2.0 + API Key |
 

@@ -93,7 +93,29 @@ def dictionary_for(session, system_id: Optional[str], system_type: Optional[str]
         tables, domains = load_overlay(session, snap)
         if tables:
             base = base.overlay(tables, domains)
+    from sap.sf_tables import with_tables
+    base = with_tables(base, generated_definitions(session, system_id))  # SF: tables the dictionary does not map
     return with_learned(base, learned_fields(session, system_id))
+
+
+def store_generated(session, tenant_id: str, system_id: str, definitions: dict[str, dict]) -> int:
+    """Replace this system's generated SuccessFactors table definitions (sap/sf_tables.generate); returns the count."""
+    session.execute(text("DELETE FROM sf_generated_tables WHERE system_id = :sid"), {"sid": str(system_id)})
+    for name, d in definitions.items():
+        session.execute(text(
+            "INSERT INTO sf_generated_tables (tenant_id, system_id, set_name, definition) "
+            "VALUES (:tid, :sid, :n, CAST(:d AS jsonb))"),
+            {"tid": str(tenant_id), "sid": str(system_id), "n": name, "d": json.dumps(d)})
+    return len(definitions)
+
+
+def generated_definitions(session, system_id: Optional[str]) -> dict[str, dict]:
+    """{set: definition} generated for this system; empty for a system that is not SF or not yet extracted."""
+    if not system_id or session is None:
+        return {}
+    rows = session.execute(text("SELECT set_name, definition FROM sf_generated_tables WHERE system_id = :sid "
+                                "ORDER BY set_name"), {"sid": str(system_id)}).fetchall()
+    return {r[0]: r[1] for r in rows if isinstance(r[1], dict)}
 
 
 LEARNED_KEY = "workbook_fields"  # tenant_settings: {system_id: {TABLE: {FIELD: "Entity.property"}}}

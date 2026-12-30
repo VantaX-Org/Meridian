@@ -314,6 +314,8 @@ edges:
   - {parent: JOBCODEMAPPINGENTITY, child: FOJOBCODE, join: {EXTERNAL_CODE: JOB_CODE}, cardinality: one, prefer: {IS_CURRENT: "true"}}
   - {parent: JOBCODEMAPPINGENTITY, child: ROLEENTITY, join: {EXTERNAL_CODE: ROLE}, cardinality: one}
   - {parent: POSITIONENTITY, child: POSITION, join: {CODE: POSITION}, cardinality: one, prefer: {IS_CURRENT: "true"}}
+  # a Business Configuration trigger and the rule it runs (both uploaded: no OData set serves them)
+  - {parent: SF_EVENT_TRIGGER, child: SF_RULE, join: {RULE_ID: RULE_ID}, cardinality: one}
 
   # Concur Expense and SAP Ariba (canonical views, sap/dictionaries/canonical)
   - {parent: CONCUR_USER, child: CONCUR_REPORT, join: {OWNER_LOGIN_ID: LOGIN_ID}, cardinality: many}

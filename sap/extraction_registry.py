@@ -1486,12 +1486,12 @@ SF_EXTRACTIONS: dict[str, list[ExtractionTarget]] = {
             is_config=True,
         ),
         ExtractionTarget(
-            source="Goal_1",
+            source="Goal_*",  # one entity set per goal plan (Goal_<planId>), read from the tenant's catalogue
             fields=[
                 "userId", "goalId", "name", "metric", "start",
                 "due", "status", "weight",
             ],
-            description="Individual goals",
+            description="Individual goals, every goal plan",
         ),
     ],
 

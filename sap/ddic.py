@@ -100,6 +100,7 @@ class Table:
     note: Optional[str] = None
     provenance: str = "sap_standard"
     includes: tuple[dict, ...] = ()  # live DDIC only: [{"name", "row", "tabclass"}]
+    module: Optional[str] = None  # generated SF tables only: the module its sap:tagcollection tags name
 
 
 @dataclass

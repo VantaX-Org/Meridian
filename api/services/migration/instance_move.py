@@ -16,7 +16,6 @@ from __future__ import annotations
 import hashlib
 import json
 import re
-import xml.etree.ElementTree as ET
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
@@ -24,10 +23,12 @@ from typing import Any, Callable, Iterable, Optional, Protocol
 
 import pandas as pd
 
-from api.services.migration.load_plan import EC_LOAD_ORDER, OWNED_TABLES, build_plan
+from api.services.migration.load_plan import OWNED_TABLES, build_plan, load_orders
 
 _EC = ("employee_central",)
-# (label, modules whose move extracts the stage's raw sets, entity sets in load order). A trailing * is a family.
+# (label, modules whose move extracts the stage's raw sets, entity sets in load order). A trailing * is a family the
+# tenant's catalogue expands (sap.successfactors.family: one set per country, per goal plan, every cust_ object), so
+# no one tenant's set names live here. What a tenant refuses to serve comes from its own extract, never from code.
 SF_MOVE_STAGES: tuple[tuple[str, tuple[str, ...], tuple[str, ...]], ...] = (
     ("Picklists and MDF config", _EC, ("PickListV2", "PickListValueV2")),
     ("Foundation", _EC, (
@@ -35,7 +36,7 @@ SF_MOVE_STAGES: tuple[tuple[str, tuple[str, ...], tuple[str, ...]], ...] = (
         "FOCorporateAddressDEFLT", "FOCostCenter", "FOJobFunction", "FOPayGrade", "FOJobCode", "FOPayRange",
         "FOPayGroup", "FOFrequency", "FOPayComponent", "FOPayComponentGroup",
         "FOEventReason", "FOWfConfig", "FODynamicRole", "FoTranslation", "PayScaleType", "PayScaleArea",
-        "PayScaleGroup", "PayScaleLevel", "PayScalePayComponent", "JobClassificationCountry", "JobClassificationZAF",
+        "PayScaleGroup", "PayScaleLevel", "PayScalePayComponent", "JobClassificationCountry", "JobClassification*",
         "Bank")),
     ("Job architecture", _EC, (
         "FamilyEntity", "RoleEntity", "JobCodeMappingEntity", "CompetencyEntity", "RcmCompetency",
@@ -51,21 +52,17 @@ SF_MOVE_STAGES: tuple[tuple[str, tuple[str, ...], tuple[str, ...]], ...] = (
         "EmpJob", "EmpJobRelationships", "SecondaryAssignments", "EmpEmploymentTermination", "HireDateChange")),
     ("Compensation, pay and deductions", ("employee_central", "compensation", "benefits", "payroll_integration"), (
         "EmpCompensation", "EmpPayCompRecurring", "EmpPayCompNonRecurring", "PaymentInformationV3",
-        "PaymentInformationDetailV3", "PaymentInformationDetailV3ZAF", "RecurringDeduction",
+        "PaymentInformationDetailV3", "PaymentInformationDetailV3*", "RecurringDeduction",
         "RecurringDeductionItem")),
-    ("cust_ MDF", _EC, (
-        "cust_birthday", "cust_customRetirement_Date", "cust_employeeRelationCase",
-        "cust_employeeRelationsCollection", "cust_COVID_19_VACCINE_TRACKING", "cust_HEALTH_STATUS_TRACKING",
-        "cust_JobClassificationBWA", "cust_JobClassificationNAM", "cust_JobClassificationMOZ", "cust_MedicalAid",
-        "cust_uniform", "cust_Pension", "cust_Union")),
+    ("cust_ MDF", _EC, ("cust_*",)),
     ("Time config", ("time_attendance",), (
         "TimeType", "TimeAccountType", "TimeTypeProfile", "HolidayCalendar", "Holiday", "HolidayAssignment",
         "WorkSchedule", "WorkScheduleDayModelAssignment", "AvailableTimeType")),
     ("Time data", ("time_attendance",), (
         "TimeAccount", "TimeAccountDetail", "EmployeeTime", "EmployeeTimeCalendar", "EmployeeTimeSheetEntry")),
     ("PMGM and development", ("performance_goals", "succession_planning"), (
-        "FormTemplate", "FormFolder", "FormHeader", "FormContent", "FormAuditTrail", "CompetencyContent", "Goal_1",
-        "Goal_2", "Goal_9", "Goal_10", "Goal_11", "SimpleGoal", "TalentRatings", "CalibrationSession",
+        "FormTemplate", "FormFolder", "FormHeader", "FormContent", "FormAuditTrail", "CompetencyContent", "Goal_*",
+        "SimpleGoal", "TalentRatings", "CalibrationSession",
         "CalibrationSessionSubject", "TrendData_SysOverallPerformance", "TrendData_SysOverallObjective",
         "TrendData_SysOverallPotential", "DevGoal_*", "SimpleDevGoal", "Background_*", "TalentPool",
         "NominationTarget", "Successor")),
@@ -90,15 +87,6 @@ SF_HISTORY_IMPORT = ("FormAuditTrail", "JobApplicationAudit", "JobApplicationSta
                      "JobApplicationSnapshot_*", "TrendData_*", "WfRequest*", "EMEvent*", "EMMonitoredProcess",
                      "TodoEntryV2")
 SF_FILE_LOAD = ("FormHeader", "FormContent")  # forms are created by the form engine, not by OData upsert
-# Sets the BizX OData API does not serve on this tenant: stated in every plan, never assumed empty.
-SF_NOT_REACHABLE: dict[str, str] = {
-    "ExternalLearner*": "Learning (LMS) data is on the LMS odatav4 API, not BizX OData; not extracted",
-    "Achievement": "COE0025 Unsupported feature on this tenant",
-    "Activity": "COE0025 Unsupported feature on this tenant",
-    "ContinuousFeedback*": "COE0025 Unsupported feature on this tenant",
-    "CPM*": "COE0025 Unsupported feature on this tenant (Continuous Performance Management)",
-    "Background_VarPayEmpHistData": "COE0020 permission error for the API user",
-}
 WAVE_LABELS = {i: label for i, (label, _, _) in enumerate(SF_MOVE_STAGES)}
 SAP_WAVE_BASE = len(SF_MOVE_STAGES)
 _OTHER_WAVE = 12  # an SF entity no stage names loads with PMGM and development
@@ -193,8 +181,9 @@ def method_of(entity: str) -> str:
     return "file_load" if _match(entity, SF_FILE_LOAD) else "upsert"
 
 
-def not_reachable(entity: str) -> Optional[str]:
-    return next((why for p, why in SF_NOT_REACHABLE.items() if _match(entity, (p,))), None)
+def _unread(frames) -> dict[str, str]:
+    """{entity set: why} for every set the source extract could not read (``frames.unread``, from its coverage)."""
+    return getattr(frames, "unread", None) or {}
 
 
 def _effective(table, entity: str) -> Optional[str]:
@@ -205,13 +194,18 @@ def _effective(table, entity: str) -> Optional[str]:
     return next((f.name for p, f in entity_fields(table, entity).items() if p in _EFFECTIVE_PROPS), None)
 
 
-def _order(steps: list[dict]) -> list[dict]:
-    """Topological order on check_table within one wave (Kahn), EC_LOAD_ORDER breaking ties. A cycle is cut
-    at the first table by EC_LOAD_ORDER: its references to tables not yet loaded go to a second pass."""
-    rank = {t: i for i, t in enumerate(EC_LOAD_ORDER)}
+def _order(steps: list[dict], rank: dict[str, int]) -> list[dict]:
+    """Topological order on check_table within one wave (Kahn), the load order (``rank``, load_plan.load_orders:
+    EC_LOAD_ORDER with the generated tables placed) breaking ties. A cycle is cut at the first table by that order:
+    its references to tables not yet loaded go to a second pass."""
     tie = {id(s): (rank.get(s["table"], len(rank)), s["table"]) for s in steps}
     ents = {s["entity"] for s in steps}
-    need = {id(s): {r for r in s.pop("_refs").values() if r in ents and r != s["entity"]} for s in steps}
+    # a check table is the entity (FOCompany) or, on a generated table, the parent's table (FOCOMPANY, cust_box)
+    ent_of = {**{s["table"].upper(): s["entity"] for s in steps}, **{e.upper(): e for e in ents}}
+    for s in steps:
+        s["_ref_props"] = {p: ent_of.get(str(r).upper(), r) for p, r in s["_ref_props"].items()}
+    need = {id(s): {ent_of.get(str(r).upper(), r) for r in s.pop("_refs").values()} & ents - {s["entity"]}
+            for s in steps}
     done: set[str] = set()
     left, out = list(steps), []
     while left:
@@ -228,14 +222,15 @@ def _order(steps: list[dict]) -> list[dict]:
 NOT_IN_SOURCE = {"FOPayScaleType", "FOPayScaleArea", "PerSocialAccount", "BenefitEnrollment"}
 
 
-def _sf_steps(module: str, dictionary, frames, unplaced: list) -> list[dict]:
+def _sf_steps(module: str, dictionary, frames, unplaced: list, tables: Iterable[str] = ()) -> list[dict]:
     out = []
-    for t in OWNED_TABLES.get(module, []):
+    for t in tables:
         tb = dictionary.table(t)
         if tb is None:
             unplaced.append({"module": module, "table": t, "reason": "not in the data dictionary"})
             continue
-        ent, why = table_entity(tb)
+        # a table generated from the tenant's $metadata (sap/sf_tables.py) is named after its entity set
+        ent, why = (tb.name, "") if tb.provenance == "generated:successfactors" else table_entity(tb)
         if ent in NOT_IN_SOURCE:
             ent, why = None, f"{ent} is not an entity set on the source tenant (D7)"
         if ent is None:
@@ -281,7 +276,9 @@ def _key_props(table, entity: str) -> list[str]:
 def _raw_steps(modules: list[str], covered: set[str], frames, unplaced: list) -> list[dict]:
     """A step for every SF_MOVE_STAGES set of ``modules`` that no dictionary table loads: the whole entity
     set as extracted (SFRAW_<set>, every property, every effective-dated record). A family (``X*``) expands
-    to the sets the extract found; the not-reachable sets are listed in the plan, never loaded."""
+    to the sets the extract found; a set the source extract could not read (``unread``) is listed in the plan,
+    never loaded."""
+    unread = _unread(frames)
     have = sorted(k[len(RAW_PREFIX):] for k in (frames.frames if frames is not None else {})
                   if k.startswith(RAW_PREFIX))
     out = []
@@ -295,7 +292,7 @@ def _raw_steps(modules: list[str], covered: set[str], frames, unplaced: list) ->
                 unplaced.append({"module": mod, "entity": pattern,
                                  "reason": "the entity family expands from the move extract; none extracted yet"})
             for ent in names:
-                if ent in covered or not_reachable(ent):
+                if ent in covered or ent in unread:
                     continue
                 df = frames.frames.get(RAW_PREFIX + ent) if frames is not None else None
                 out.append({"module": mod, "table": RAW_PREFIX + ent, "entity": ent, "wave": wave,
@@ -315,18 +312,20 @@ def build_move_plan(modules: Iterable[str], dictionary, frames=None, columns_of=
     sap_modules = []
     sf: list[dict] = []
     sf_modules = []
+    orders = load_orders(dictionary)  # the system's generated SF tables join their module, after what they reference
+    rank = {t: i for i, t in enumerate(t for ts in orders.values() for t in ts)}
     for m in modules:
         first = dictionary.table(OWNED_TABLES[m][0]) if OWNED_TABLES.get(m) else None
         if _is_sf(first):
             sf_modules.append(m)
-            sf.extend(_sf_steps(m, dictionary, frames, unplaced))
+            sf.extend(_sf_steps(m, dictionary, frames, unplaced, orders.get(m, ())))
         else:
             sap_modules.append(m)
     by_wave: dict[int, list[dict]] = {}
     for s in sf:
         by_wave.setdefault(s["wave"], []).append(s)
     for w in sorted(by_wave):
-        ordered = _order(by_wave[w])
+        ordered = _order(by_wave[w], rank)
         steps += ordered + _second_passes(ordered, dictionary)  # pass 2 runs once the whole wave is in
     steps += _raw_steps(sf_modules, {s["entity"] for s in sf}, frames, unplaced)
     if sap_modules:
@@ -358,8 +357,8 @@ def build_move_plan(modules: Iterable[str], dictionary, frames=None, columns_of=
         prev = sorted({s["entity"] for s in waves[w]})
         out.append({"wave": w, "label": WAVE_LABELS.get(w, f"SAP load step {w - SAP_WAVE_BASE}"), "steps": waves[w]})
     return {"modules": modules, "mode": mode, "waves": out, "unplaced": unplaced,
-            "not_reachable": [{"entity": p, "reason": why} for p, why in SF_NOT_REACHABLE.items()]
-            if sf_modules else [],
+            "not_reachable": [{"entity": e, "reason": why} for e, why in sorted(_unread(frames).items())
+                              if any(_match(e, sets) for _, _, sets in SF_MOVE_STAGES)] if sf_modules else [],
             "config": {k: {n: v[n] for n in ("present", "create", "conflict")} for k, v in (config_lists or {}).items()}}
 
 
@@ -446,6 +445,32 @@ def spool_blobs(prefix: str, prop: str, put: Callable[[str, bytes], None]) -> Ca
                 name = prefix + hashlib.sha256(data).hexdigest()
                 put(name, data)
                 rec[prop + BLOB_REF] = name
+    return hook
+
+
+FILE_BYTES = "@bytes"
+FILE_SETTING = "sf_file_content"  # tenant_settings key "sf_file_content.<system id>": true reads file content
+
+
+def file_hook(prefix: str, props: set[str] | list[str],
+              put: Callable[[str, bytes], None] | None) -> Callable[[list[dict]], None]:
+    """An ``on_page`` hook for every Edm.Binary property of a set: the value never stays on the record. Each
+    keeps ``prop@bytes`` (the file's decoded size, its metadata with the record's own name, mime type and owner
+    properties); with ``put`` (the system's file setting on) the content also goes to storage as ``spool_blobs``
+    does and the record keeps ``prop@ref``. File content therefore never reaches a frame, a profile or the LLM."""
+    spools = [spool_blobs(prefix, p, put) for p in props] if put is not None else []
+
+    def hook(page: list[dict]) -> None:
+        for rec in page:
+            for p in props:
+                v = rec.get(p)
+                rec[p + FILE_BYTES] = (len(v) * 3 // 4 - v[-2:].count("=") if isinstance(v, str) else len(v)) \
+                    if v else None
+        for s in spools:
+            s(page)
+        for rec in page:
+            for p in props:
+                rec.pop(p, None)
     return hook
 
 
@@ -1051,32 +1076,18 @@ def reference_issues(step: dict, records: list[tuple[str, dict]], dictionary, co
 # ── metadata pre-flight ──────────────────────────────────────────────────────
 
 
-def _attr(el, suffix: str) -> Optional[str]:
-    return next((v for k, v in el.attrib.items() if k.split("}")[-1] == suffix), None)
-
-
 def parse_metadata(xml: str) -> dict[str, dict]:
-    """entity -> {properties: {name: {required}}, upsertable, creatable, updatable} from a $metadata document."""
-    root = ET.fromstring(xml)
-    types: dict[str, dict] = {}
-    sets: dict[str, dict] = {}
-    for el in root.iter():
-        tag = el.tag.split("}")[-1]
-        if tag == "EntityType":
-            props = {}
-            for p in el:
-                if p.tag.split("}")[-1] == "Property":
-                    req = (_attr(p, "required") or "").lower() == "true" or (_attr(p, "Nullable") or "") == "false"
-                    props[p.get("Name", "")] = {"required": req}
-            types[el.get("Name", "")] = {"properties": props,
-                                     **{a: (_attr(el, a) or "true").lower() != "false"
-                                        for a in ("upsertable", "creatable", "updatable")}}
-        elif tag == "EntitySet":
-            sets[el.get("Name", "")] = {a: (_attr(el, a) or "true").lower() != "false"
-                                    for a in ("upsertable", "creatable", "updatable")}
-    for name, flags in sets.items():
+    """entity -> {properties: {name: {required}}, upsertable, creatable, updatable} from a $metadata document
+    (its catalogue, sap.successfactors.catalogue: parsed once per document)."""
+    from sap.successfactors import catalogue
+
+    cat = catalogue(xml)
+    flags = ("upsertable", "creatable", "updatable")
+    types = {n: {"properties": {p: {"required": d["required"]} for p, d in t["properties"].items()},
+                 **{a: t[a] for a in flags}} for n, t in cat["types"].items()}
+    for name, st in cat["sets"].items():
         if name in types:
-            types[name].update({a: types[name][a] and flags[a] for a in flags})
+            types[name].update({a: types[name][a] and st[a] for a in flags})
     return types
 
 
