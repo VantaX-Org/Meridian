@@ -96,6 +96,9 @@ meridian/
 │   ├── runner.py                    ← loads YAML rules, evaluates each at its record grain
 │   ├── frames.py                    ← per-table frames + grain resolution over sap/dictionaries/joins.yaml
 │   └── types/                       ← null, regex, domain, cross_field, freshness checks
+│                                       (SF sets the dictionary does not map get generated tables and generic rules
+│                                        per system from the tenant's $metadata, sap/sf_tables.py, table
+│                                        sf_generated_tables; those rules are in no YAML and in none of the counts above)
 │
 ├── sap/                             ← multi-system SAP connector layer
 │   ├── base.py                      ← SAPConnector + CloudSAPConnector abstractions

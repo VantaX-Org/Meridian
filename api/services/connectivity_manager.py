@@ -1178,6 +1178,7 @@ class ConnectivityManager:
                        if t.provenance.startswith("canonical:successfactors")}
             self._sf_family(connector, "")  # the service $metadata: every entity's key properties
         self._sf_preflight(connector)  # first step: what the tenant serves, refuses and has switched off
+        generated = self._sf_generate_tables(dictionary, system_id)
         # an org code (company, division, department, location, cost centre, pay group, ...) comes with its FO
         # object, so its name, description and parent links are extracted with it (SAP: ORG_CONTEXT)
         from sap.successfactors import org_context_tables
@@ -1467,7 +1468,9 @@ class ConnectivityManager:
                              "entities": sorted(by_entity), "unavailable_fields": sorted(unavailable), **extra})
         if full:
             self._sf_raw_sets(connector, modules, frames, coverage, sink=sink)
-            self._sf_picklists(connector, dictionary, wanted, frames, coverage)
+            self._sf_picklists(connector, dictionary, wanted, frames, coverage,
+                               {p["picklist"] for d in generated.values() for p in d["properties"].values()
+                                if p["picklist"]})
         # every other entity set, skipping what the canonical tables and the move's raw sets already read
         read = set(models) | {e for c in coverage for e in [c.get("entity"), *(c.get("entities") or ())] if e}
         coverage += self._sf_every_entity_set(connector, read, frames, sink)
@@ -1551,12 +1554,13 @@ class ConnectivityManager:
                 entry.update(status="failed", detail=str(e))
 
     @staticmethod
-    def _sf_picklists(connector, dictionary, tables, frames, coverage) -> None:
-        """History mode: every option, active or not, of each picklist the read tables reference, as table
-        PICKLIST_OPTION (the PickListValueV2 properties discovery reads)."""
+    def _sf_picklists(connector, dictionary, tables, frames, coverage, extra: set[str] = frozenset()) -> None:
+        """History mode: every option, active or not, of each picklist the read tables reference, and the ``extra``
+        ones (the generated tables' picklists), as table PICKLIST_OPTION (the PickListValueV2 properties discovery
+        reads)."""
         names = sorted({f.picklist for n in tables if (t := dictionary.table(n)) is not None
                         and t.provenance.startswith("canonical:successfactors")
-                        for f in t.fields.values() if f.picklist})
+                        for f in t.fields.values() if f.picklist} | set(extra))
         reads = []
         for pl in names:
             for select in (["PickListV2_id", "externalCode", "status", "optionId"],
@@ -1672,6 +1676,22 @@ class ConnectivityManager:
                 frames.pop(ent, None)
                 entry.update(status="source_error", detail=str(e))
         return out
+
+    def _sf_generate_tables(self, dictionary, system_id) -> dict[str, dict]:
+        """A generated table definition for every set the pre-flight found holding data that the dictionary does not
+        map (sap/sf_tables.py), stored for this system so the dictionary and the check run know them. Empty when
+        the pre-flight or the $metadata is not available; a stored set is then kept as it was."""
+        from api.services.source_design import store_generated
+        from sap.sf_tables import generate
+        from sap.successfactors import catalogue
+
+        with_data = {r["set"] for r in getattr(self, "sf_preflight", None) or [] if r.get("has_data")}
+        if not with_data or not getattr(self, "_sf_edmx", None):
+            return {}
+        defs = generate(catalogue(self._sf_edmx), with_data, dictionary)
+        if self.session is not None and system_id:
+            store_generated(self.session, str(self.tenant_id), system_id, defs)
+        return defs
 
     def _sf_preflight(self, connector, workers: int | None = None) -> list[dict]:
         """The pre-flight (sap/sf_preflight.py) of every set in the tenant's catalogue: count and SF status per

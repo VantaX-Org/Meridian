@@ -2665,6 +2665,21 @@ class DdicTable(Base):
     __table_args__ = (UniqueConstraint("snapshot_id", "table_name", name="uq_ddic_tables_snapshot_table"),)
 
 
+class SfGeneratedTable(Base):
+    """A table definition generated from a SuccessFactors tenant's $metadata, per system (migration 238)."""
+
+    __tablename__ = "sf_generated_tables"
+
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    tenant_id = Column(UUID(as_uuid=True), ForeignKey("tenants.id"), nullable=False)
+    system_id = Column(UUID(as_uuid=True), ForeignKey("sap_systems.id", ondelete="CASCADE"), nullable=False)
+    set_name = Column(Text, nullable=False)
+    definition = Column(JSONB, nullable=False)
+    generated_at = Column(DateTime(timezone=True), server_default=text("now()"))
+
+    __table_args__ = (UniqueConstraint("system_id", "set_name", name="sf_generated_tables_system_id_set_name_key"),)
+
+
 class DdicDomain(Base):
     __tablename__ = "ddic_domains"
 
