@@ -21265,3 +21265,22 @@ rules:
     __other__: Confirm the mapping with the job owner; map the job code to the role that describes it.
   record_fix_template: Job code {JOBCODEMAPPINGENTITY.JOB_CODE} '{FOJOBCODE.NAME}' is mapped to role {JOBCODEMAPPINGENTITY.ROLE}
     '{ROLEENTITY.NAME_EN_US}'.
+- id: EC1339
+  field: SF_RULE_CONDITION.LEFT_OPERAND
+  grain: SF_RULE_CONDITION
+  check_class: cross_field_check
+  fail_when: '`SF_RULE_CONDITION.LEFT_OPERAND`.str.contains(''Model.'', regex=False, na=False) & (`SF_RULE_CONDITION.LEFT_OPERAND`.str.split(''.'').str.len()
+    == 2) & ~`SF_RULE_CONDITION.RIGHT_OPERAND`.fillna('''').str.contains(''Model.'', regex=False)'
+  severity: high
+  dimension: accuracy
+  message: Business rule condition compares a field, not its value, to Null or a literal
+  why_it_matters: On an HRIS model (Job Information Model and the like) the field node is never Null and never equals a literal;
+    only its .Value does. A condition such as Job Title is equal to Null is always false, so a derive-if-empty rule never fires
+    and blank fields stay blank on screen, API and import saves.
+  rule_authority: best_practice
+  sap_impact: The rule saves and attaches without error but never runs its Then, so the fields it should fill or check are
+    left as they are.
+  fix_map:
+    __other__: Compare <Field>.Value, not <Field>.
+  record_fix_template: 'Rule {SF_RULE_CONDITION.RULE_ID} line {SF_RULE_CONDITION.LINE}: {SF_RULE_CONDITION.LEFT_OPERAND} {SF_RULE_CONDITION.OPERATOR}
+    {SF_RULE_CONDITION.RIGHT_OPERAND}; compare {SF_RULE_CONDITION.LEFT_OPERAND}.Value.'

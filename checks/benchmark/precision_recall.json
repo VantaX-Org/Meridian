@@ -9,7 +9,7 @@
   "employee_central": {
    "benchmarked": 733,
    "perfect": 733,
-   "rules": 1229
+   "rules": 1230
   },
   "material_master": {
    "benchmarked": 564,
@@ -26987,6 +26987,13 @@
    "module": "employee_central",
    "reason": "similarity_check needs reference data or a second dataset",
    "rule_id": "EC1338"
+  },
+  {
+   "benchmarkable": false,
+   "check_class": "cross_field_check",
+   "module": "employee_central",
+   "reason": "condition not modelled: `SF_RULE_CONDITION.LEFT_OPERAND`.str.contains('Model.', rege",
+   "rule_id": "EC1339"
   },
   {
    "benchmarkable": true,

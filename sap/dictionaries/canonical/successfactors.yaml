@@ -1566,3 +1566,14 @@ tables:
       TARGET_FIELD:   {source: r2h_mapping.target_field, type: STRING, length: 128, description: Field id in that element (position, standardHours, payGrade, ...)}
       SOURCE_OBJECT:  {source: r2h_mapping.source_object, type: STRING, length: 64, description: Recruiting object the value comes from (jobrequisition, joboffer, ...)}
       SOURCE_FIELD:   {source: r2h_mapping.source_field, type: STRING, length: 128, description: Recruiting field id the value comes from}
+
+  SF_RULE_CONDITION:
+    description: Business rule If conditions (Admin Centre > Configure Business Rules), one row per condition line
+    source: Configure Business Rules, copied from the rule editor (no Rule entity is wired; column names are Meridian's own)
+    keys: [RULE_ID, LINE]
+    fields:
+      RULE_ID:       {source: sf_rule_condition.rule_id, type: STRING, length: 128, description: Business rule id}
+      LINE:          {source: sf_rule_condition.line, type: STRING, length: 8, description: Condition line number within the rule's If}
+      LEFT_OPERAND:  {source: sf_rule_condition.left_operand, type: STRING, length: 512, description: Left side as the editor shows it (Job Information Model.Job Title.Value)}
+      OPERATOR:      {source: sf_rule_condition.operator, type: STRING, length: 64, description: Comparison (is equal to, is not equal to, ...)}
+      RIGHT_OPERAND: {source: sf_rule_condition.right_operand, type: STRING, length: 512, description: Right side, a field path or a literal such as Null}
