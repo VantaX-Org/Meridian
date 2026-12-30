@@ -962,6 +962,9 @@ def binary_properties(edmx: str) -> dict[str, set[str]]:
 # ── tenant catalogue ─────────────────────────────────────────────────────────
 
 RESULTS_LIST_NOT_SUPPORTED = "Results List Not Supported"  # an sap:tag: the set answers by key only
+# the last-change stamp a delta filters by, in order of preference, as SF's $metadata names it (slice 8)
+LAST_MODIFIED = ("lastModifiedDateTime", "lastModifiedOn", "lastModifiedDate", "lastModified")
+_STAMP_TYPES = ("Edm.DateTimeOffset", "Edm.DateTime")
 _COUNTRY_MEMBER = re.compile(r"^(.*[a-z0-9])([A-Z]{3})$")  # PerGlobalInfo + three-letter country
 _PLAN_MEMBER = re.compile(r"^(.*_)(\d+)$")  # Goal_ + goal plan id
 
@@ -992,7 +995,7 @@ def catalogue(edmx: str) -> dict:
     {name: target type}, upsertable, creatable, updatable}}.
     ``sets``: {entity set: {type, label, tags (sap:tagcollection module tags), keys, binary (Edm.Binary
     properties), picklists ({property: sap:picklist}), effective_dated, results_list, upsertable, creatable,
-    updatable, deletable}}.
+    updatable, deletable, last_modified: [property, Edm type] of the filterable last-change stamp, or None}}.
     ``families``: {base: {member suffix: entity set}}: a base with at least two three-letter country members
     (``PaymentInformationDetailV3`` → ZAF, USA, ...) or any number of numbered plan members (``Goal_`` → 1, 2).
     A document that does not parse keeps its entity set names only (``<EntitySet Name=...>``), nothing more."""
@@ -1025,6 +1028,9 @@ def catalogue(edmx: str) -> dict:
                 "properties": props,
                 "navigations": {c.get("Name", ""): ends.get(qual(c.get("Relationship", "")), {}).get(c.get("ToRole"))
                                 for c in el if _local(c.tag) == "NavigationProperty"},
+                "last_modified": next(([c.get("Name"), c.get("Type")] for n in LAST_MODIFIED for c in el
+                                       if _local(c.tag) == "Property" and c.get("Name") == n
+                                       and c.get("Type") in _STAMP_TYPES and _flag(c, "filterable")), None),
                 **{a: _flag(el, a) for a in ("upsertable", "creatable", "updatable")}}
     for el in root.iter():
         if _local(el.tag) != "EntitySet":
@@ -1039,7 +1045,7 @@ def catalogue(edmx: str) -> dict:
             "picklists": {n: p["picklist"] for n, p in props.items() if p["picklist"]},
             "effective_dated": any(k in HISTORY_DATES for k in keys)
             or {"effectiveStartDate", "effectiveEndDate"} <= set(props),
-            "results_list": RESULTS_LIST_NOT_SUPPORTED not in tags,
+            "results_list": RESULTS_LIST_NOT_SUPPORTED not in tags, "last_modified": t.get("last_modified"),
             **{a: _flag(el, a) for a in ("upsertable", "creatable", "updatable", "deletable")}}
     countries: dict[str, dict[str, str]] = {}
     for name in sorted(out["sets"]):
