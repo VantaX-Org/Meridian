@@ -617,30 +617,13 @@ def entity_model(edmx: str, entity: str) -> tuple[set[str], dict[str, set[str] |
     """(property names, {navigation property: its target type's property names}) of ``entity``
     in an OData V2 $metadata document; a target is None when the document does not describe it.
     None if the document does not describe ``entity``."""
-    def local(el: ET.Element) -> str:
-        return el.tag.rsplit("}", 1)[-1]
-
-    def name(qualified: str) -> str:
-        return qualified.rsplit(".", 1)[-1]
-
-    root = ET.fromstring(edmx)
-    types = {el.get("Name", ""): el for el in root.iter() if local(el) == "EntityType"}
-    ends = {el.get("Name", ""): {e.get("Role"): name(e.get("Type", "")) for e in el if local(e) == "End"}
-            for el in root.iter() if local(el) == "Association"}
-
-    def props(t: ET.Element) -> set[str]:
-        return {c.get("Name", "") for c in t if local(c) == "Property"}
-
-    t = types.get(next((name(el.get("EntityType", "")) for el in root.iter()
-                        if local(el) == "EntitySet" and el.get("Name") == entity), entity))
+    cat = catalogue(edmx)
+    t = _entity_type(cat, entity)
     if t is None:
         return None
-    navs: dict[str, set[str] | None] = {}
-    for c in t:
-        if local(c) == "NavigationProperty":
-            target = types.get(ends.get(name(c.get("Relationship", "")), {}).get(c.get("ToRole"), ""))
-            navs[c.get("Name", "")] = props(target) if target is not None else None
-    return props(t), navs
+    types = cat["types"]
+    return set(t["properties"]), {n: set(types[tt]["properties"]) if tt in types else None
+                                  for n, tt in t["navigations"].items()}
 
 
 # Key properties that make an entity effective dated: one record per key per validity start.
@@ -662,16 +645,8 @@ def entity_filter(entity_set: str, filter_expr: str | None) -> str | None:
 def entity_keys(edmx: str, entity: str) -> list[str] | None:
     """The key property names of ``entity`` (entity set or type) in an OData V2 $metadata
     document, in document order; None if the document does not describe it."""
-    def local(el: ET.Element) -> str:
-        return el.tag.rsplit("}", 1)[-1]
-
-    root = ET.fromstring(edmx)
-    typ = next((el.get("EntityType", "").rsplit(".", 1)[-1] for el in root.iter()
-                if local(el) == "EntitySet" and el.get("Name") == entity), entity)
-    t = next((el for el in root.iter() if local(el) == "EntityType" and el.get("Name") == typ), None)
-    if t is None:
-        return None
-    return [r.get("Name", "") for k in t if local(k) == "Key" for r in k if local(r) == "PropertyRef"]
+    t = _entity_type(catalogue(edmx), entity)
+    return None if t is None else list(t["keys"])
 
 
 def history_props(keys: list[str] | None, props: set[str]) -> list[str]:
@@ -729,26 +704,116 @@ def resolve_property(wanted: str, props: set[str], navs: dict[str, set[str] | No
 
 
 def entity_sets(edmx: str, prefix: str) -> list[str]:
-    """Entity set names in a $metadata document that start with ``prefix`` (a per-country family)."""
-    return sorted(n for n in re.findall(r'<EntitySet\b[^>]*\bName="([^"]+)"', edmx) if n.startswith(prefix))
+    """Entity set names in a $metadata document that start with ``prefix``."""
+    return sorted(n for n in catalogue(edmx)["sets"] if n.startswith(prefix))
 
 
-@functools.lru_cache(maxsize=2)
+def family(edmx: str, base: str) -> list[str]:
+    """The entity sets of one family named by its ``base`` (``PerGlobalInfo`` for one set per country,
+    ``Goal_`` for one set per goal plan), from the catalogue; a base that is no family in this tenant
+    falls back to every set starting with it."""
+    members = catalogue(edmx)["families"].get(base)
+    return list(members.values()) if members else entity_sets(edmx, base)
+
+
 def binary_properties(edmx: str) -> dict[str, set[str]]:
-    """{entity set: its Edm.Binary property names} from a $metadata document, parsed once per document.
+    """{entity set: its Edm.Binary property names} from a $metadata document.
     Binary properties (Attachment.fileContent, Photo.photo) are files, not migration fields."""
-    def local(el: ET.Element) -> str:
-        return el.tag.rsplit("}", 1)[-1]
+    return {n: set(s["binary"]) for n, s in catalogue(edmx)["sets"].items()}
 
+
+# ── tenant catalogue ─────────────────────────────────────────────────────────
+
+RESULTS_LIST_NOT_SUPPORTED = "Results List Not Supported"  # an sap:tag: the set answers by key only
+_COUNTRY_MEMBER = re.compile(r"^(.*[a-z0-9])([A-Z]{3})$")  # PerGlobalInfo + three-letter country
+_PLAN_MEMBER = re.compile(r"^(.*_)(\d+)$")  # Goal_ + goal plan id
+
+
+def _local(name: str) -> str:
+    return name.rsplit("}", 1)[-1]
+
+
+def _flag(el: ET.Element, attr: str) -> bool:
+    """An sap: boolean annotation, true when absent (SF states only the false ones it means)."""
+    return next((v for k, v in el.attrib.items() if _local(k) == attr), "true").lower() != "false"
+
+
+def _annotation(el: ET.Element, attr: str) -> str | None:
+    return next((v for k, v in el.attrib.items() if _local(k) == attr and k != attr), None)
+
+
+def _entity_type(cat: dict, entity: str) -> dict | None:
+    return cat["types"].get(cat["sets"].get(entity, {}).get("type", entity))
+
+
+@functools.lru_cache(maxsize=8)
+def catalogue(edmx: str) -> dict:
+    """The tenant's API surface from one parse of a $metadata document, cached per document: names,
+    types and annotations only, never data.
+
+    ``types``: {entity type: {keys, properties: {name: {type, label, picklist, required}}, navigations:
+    {name: target type}, upsertable, creatable, updatable}}.
+    ``sets``: {entity set: {type, label, tags (sap:tagcollection module tags), keys, binary (Edm.Binary
+    properties), picklists ({property: sap:picklist}), effective_dated, results_list, upsertable, creatable,
+    updatable, deletable}}.
+    ``families``: {base: {member suffix: entity set}}: a base with at least two three-letter country members
+    (``PaymentInformationDetailV3`` → ZAF, USA, ...) or any number of numbered plan members (``Goal_`` → 1, 2).
+    A document that does not parse keeps its entity set names only (``<EntitySet Name=...>``), nothing more."""
+    out: dict = {"types": {}, "sets": {}, "families": {}}
     try:
-        root = ET.fromstring(edmx)
+        root = ET.fromstring(edmx) if edmx else None
     except ET.ParseError:
-        return {}
-    types = {el.get("Name", ""): {c.get("Name", "") for c in el
-                                  if local(c) == "Property" and c.get("Type") == "Edm.Binary"}
-             for el in root.iter() if local(el) == "EntityType"}
-    return {el.get("Name", ""): types.get(el.get("EntityType", "").rsplit(".", 1)[-1], set())
-            for el in root.iter() if local(el) == "EntitySet"}
+        root = ET.fromstring("<x>" + "".join(f'<EntitySet Name="{n}"/>' for n in
+                                             re.findall(r'<EntitySet\b[^>]*\bName="([^"]+)"', edmx)) + "</x>")
+    if root is None:
+        return out
+
+    def qual(name: str) -> str:
+        return name.rsplit(".", 1)[-1]
+
+    ends = {el.get("Name", ""): {e.get("Role"): qual(e.get("Type", "")) for e in el if _local(e.tag) == "End"}
+            for el in root.iter() if _local(el.tag) == "Association"}
+    for el in root.iter():
+        tag = _local(el.tag)
+        if tag == "EntityType":
+            props = {}
+            for c in el:
+                if _local(c.tag) == "Property":
+                    props[c.get("Name", "")] = {
+                        "type": c.get("Type"), "label": _annotation(c, "label"), "picklist": _annotation(c, "picklist"),
+                        "required": (_annotation(c, "required") or "").lower() == "true" or c.get("Nullable") == "false"}
+            out["types"][el.get("Name", "")] = {
+                "keys": [r.get("Name", "") for k in el if _local(k.tag) == "Key" for r in k
+                         if _local(r.tag) == "PropertyRef"],
+                "properties": props,
+                "navigations": {c.get("Name", ""): ends.get(qual(c.get("Relationship", "")), {}).get(c.get("ToRole"))
+                                for c in el if _local(c.tag) == "NavigationProperty"},
+                **{a: _flag(el, a) for a in ("upsertable", "creatable", "updatable")}}
+    for el in root.iter():
+        if _local(el.tag) != "EntitySet":
+            continue
+        typ = qual(el.get("EntityType", ""))
+        t = out["types"].get(typ, {"keys": [], "properties": {}})
+        props, keys = t["properties"], t["keys"]
+        tags = [x.text or "" for x in el.iter() if _local(x.tag) == "tag"]
+        out["sets"][el.get("Name", "")] = {
+            "type": typ, "label": _annotation(el, "label"), "tags": tags, "keys": keys,
+            "binary": sorted(n for n, p in props.items() if p["type"] == "Edm.Binary"),
+            "picklists": {n: p["picklist"] for n, p in props.items() if p["picklist"]},
+            "effective_dated": any(k in HISTORY_DATES for k in keys)
+            or {"effectiveStartDate", "effectiveEndDate"} <= set(props),
+            "results_list": RESULTS_LIST_NOT_SUPPORTED not in tags,
+            **{a: _flag(el, a) for a in ("upsertable", "creatable", "updatable", "deletable")}}
+    countries: dict[str, dict[str, str]] = {}
+    for name in sorted(out["sets"]):
+        if m := _PLAN_MEMBER.match(name):
+            out["families"].setdefault(m[1], {})[m[2]] = name
+        elif m := _COUNTRY_MEMBER.match(name):
+            countries.setdefault(m[1], {})[m[2]] = name
+    for base in out["families"]:
+        out["families"][base] = dict(sorted(out["families"][base].items(), key=lambda kv: int(kv[0])))
+    out["families"].update({b: m for b, m in countries.items() if len(m) > 1})
+    return out
 
 
 def org_context_tables(dictionary, wanted: set[str]) -> set[str]:
