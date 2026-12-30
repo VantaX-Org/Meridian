@@ -21313,6 +21313,8 @@ export const en = {
   "Showing {n} of {total} runs. Search or show more.": "Showing {n} of {total} runs. Search or show more.",
   "Show more runs": "Show more runs",
   "A different user from the one who placed the hold must release it.": "A different user from the one who placed the hold must release it.",
+  "API user ID": "API user ID",
+  "Private key": "Private key",
 } as const satisfies Record<string, string>;
 
 export type MessageKey = keyof typeof en;

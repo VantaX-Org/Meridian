@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { validate } from "@/lib/forms";
-import { connectionKey, connectionOf, EMPTY, schemaFor, type ConnectionValues } from "./connection-form";
+import { authOptions, connectionKey, connectionOf, defaultAuth, EMPTY, schemaFor, type ConnectionValues } from "./connection-form";
 
 const rfc = (patch: Partial<ConnectionValues> = {}): ConnectionValues => ({
   ...EMPTY, name: "ECC", host: "sap-ecc.internal", client: "100", sysnr: "00", password: "pw", ...patch,
@@ -43,5 +43,28 @@ describe("SAProuter and SNC on an RFC connection", () => {
   it("makes an earlier test stale when the router or SNC changes", () => {
     expect(connectionKey(rfc())).not.toBe(connectionKey(rfc({ saprouter: "/H/r" })));
     expect(connectionKey(rfc())).not.toBe(connectionKey(rfc({ snc_mode: "1" })));
+  });
+});
+
+describe("SuccessFactors SAML bearer", () => {
+  const sf = { ...EMPTY, name: "SF", system_type: "successfactors", auth_type: "oauth2_saml", base_url: "https://api2.successfactors.eu/odata/v2", company_id: "acme", username: "sfapi", client_id: "K", private_key: "PEM" };
+
+  it("offers SAML first and marks basic auth as being retired", () => {
+    expect(authOptions("successfactors").map((o) => o.value)).toEqual(["oauth2_saml", "oauth2_saml_idp", "basic"]);
+    expect(authOptions("successfactors")[2]!.label).toMatch(/retired/);
+    expect(defaultAuth("successfactors")).toBe("oauth2_saml");
+  });
+
+  it("sends the API user and only the client ID and private key", () => {
+    const c = connectionOf(sf);
+    expect(c.connection).toMatchObject({ auth_type: "oauth2_saml", username: "sfapi", company_id: "acme" });
+    expect(c.credentials).toEqual({ client_id: "K", private_key: "PEM" });
+  });
+
+  it("needs user, client ID, key and an SF API host; the token URL may stay empty", () => {
+    expect(validate(schemaFor("successfactors", "oauth2_saml"), sf).errors).toEqual({});
+    const e = validate(schemaFor("successfactors", "oauth2_saml"), { ...sf, username: "", private_key: "", base_url: "https://evil.example.com" }).errors;
+    expect(Object.keys(e).sort()).toEqual(["base_url", "private_key", "username"]);
+    expect(validate(schemaFor("successfactors", "oauth2_saml", { secretsOptional: true }), { ...sf, client_id: "", private_key: "" }).errors).toEqual({});
   });
 });

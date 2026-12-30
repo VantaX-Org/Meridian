@@ -6,11 +6,11 @@ import { t, tx } from "@/lib/v2/i18n";
 import { validate } from "@/lib/forms";
 import { registerSystem, testDraftConnection, type ConnectionBody } from "@/lib/api/v2/sys";
 import {
-  authFor, authOptions, connectionOf, EMPTY, ENVIRONMENTS, HINT, NEEDS_TOKEN_URL, RFC_TYPES, schemaFor, TOKEN_HINT, TYPES,
+  authFor, authOptions, connectionOf, EMPTY, ENVIRONMENTS, HINT, NEEDS_TOKEN_URL, RFC_TYPES, SAML_AUTHS, schemaFor, TOKEN_HINT, TYPES,
   type ConnectionValues, type Key,
 } from "@/lib/connection-form";
 import type { SystemType } from "@/types/api";
-import { Button, Card, ErrorState, Field, Input, Select, useToast } from "@/ui/kit";
+import { Button, Card, ErrorState, Field, Input, Select, Textarea, useToast } from "@/ui/kit";
 import "./systems.css";
 import { errMsg } from "./shared";
 import { useCan } from "@/lib/permissions";
@@ -33,6 +33,7 @@ export function ConnectForm({ onConnected }: { onConnected: (s: { id: string; na
   const rfc = RFC_TYPES.includes(type);
   const auth = authFor(type, v.auth_type);
   const basic = auth === "basic";
+  const saml = type === "successfactors" && SAML_AUTHS.includes(auth);
   const errors = useMemo(
     () => validate(schemaFor(type, auth, { odataPath: type === "s4hana_onprem" && v.extraction_path === "odata", snc: v.snc_mode === "1" }), v).errors,
     [type, auth, v],
@@ -60,7 +61,7 @@ export function ConnectForm({ onConnected }: { onConnected: (s: { id: string; na
     if (!valid) return;
     void run("register", async () => {
       const s = await registerSystem(body());
-      setV((p) => ({ ...p, password: "", client_secret: "", api_key: "" }));
+      setV((p) => ({ ...p, password: "", client_secret: "", api_key: "", private_key: "" }));
       await qc.invalidateQueries({ queryKey: ["v2"] });
       toast(t("System connected."), "good");
       onConnected({ id: s.id, name: s.name });
@@ -90,7 +91,7 @@ export function ConnectForm({ onConnected }: { onConnected: (s: { id: string; na
             ) : (
               <>
                 {authOptions(type).length > 1 ? <Field label={t("Sign-in method")}><Select value={auth} options={authOptions(type).map((o) => ({ value: o.value, label: tx(o.label) }))} onChange={(e) => set("auth_type", e.target.value)} /></Field> : null}
-                <Field label={t("Base URL")} hint={tx(HINT.base_url)} error={err("base_url")}><Input value={v.base_url} placeholder="https://tenant.example.invalid" onChange={(e) => set("base_url", e.target.value)} /></Field>
+                <Field label={t("Base URL")} hint={tx(type === "successfactors" ? HINT.sf_base_url : HINT.base_url)} error={err("base_url")}><Input value={v.base_url} placeholder={type === "successfactors" ? "https://api2.successfactors.eu" : "https://tenant.example.invalid"} onChange={(e) => set("base_url", e.target.value)} /></Field>
                 {!basic && (NEEDS_TOKEN_URL.includes(type) || type === "successfactors" || type === "concur" || type === "ariba") ? (
                   <Field label={t("Token URL")} hint={tx(TOKEN_HINT[type] ?? HINT.token_url)} error={err("token_url")}><Input value={v.token_url} placeholder="https://auth.example.invalid/oauth/token" onChange={(e) => set("token_url", e.target.value)} /></Field>
                 ) : null}
@@ -101,6 +102,12 @@ export function ConnectForm({ onConnected }: { onConnected: (s: { id: string; na
                   <>
                     <Field label={t("User")} hint={tx(HINT.basic_username)} error={err("username")}><Input value={v.username} autoComplete="off" onChange={(e) => set("username", e.target.value)} /></Field>
                     <Field label={t("Password")} error={err("password")}><Input type="password" value={v.password} autoComplete="new-password" placeholder="********" onChange={(e) => set("password", e.target.value)} /></Field>
+                  </>
+                ) : saml ? (
+                  <>
+                    <Field label={t("API user ID")} hint={tx(HINT.saml_user)} error={err("username")}><Input value={v.username} autoComplete="off" onChange={(e) => set("username", e.target.value)} /></Field>
+                    <Field label={t("Client ID")} hint={tx(HINT.sf_client_id)} error={err("client_id")}><Input value={v.client_id} autoComplete="off" onChange={(e) => set("client_id", e.target.value)} /></Field>
+                    <Field label={t("Private key")} hint={tx(HINT.private_key)} error={err("private_key")}><Textarea mono rows={4} value={v.private_key} autoComplete="off" spellCheck={false} onChange={(e) => set("private_key", e.target.value)} /></Field>
                   </>
                 ) : (
                   <>

@@ -30,16 +30,23 @@ export const SAPROUTER_RE = /^(\/H\/[^/\s]+(\/S\/[^/\s]+)?)+(\/H\/)?\/?$/i;
 export const NEEDS_TOKEN_URL: readonly SystemType[] = ["s4hana_cloud", "btp", "ariba"];
 
 /**
- * The auth types each cloud connector accepts (sap/*.py `connect`): SuccessFactors takes Basic
- * (user@company ID and password) or OAuth client credentials; every other cloud type is OAuth only,
- * Ariba with an API key beside it. RFC systems are always "rfc".
+ * The auth types each cloud connector accepts (sap/*.py `connect`). SuccessFactors issues OAuth tokens only for the SAML
+ * bearer grant (sap/successfactors.py): the assertion is signed by Meridian with the OAuth client's X.509 key, or by SF's
+ * /oauth/idp; Basic (user@company ID and password) still works but SAP is retiring it on the SF APIs. Every other cloud
+ * type is OAuth client credentials, Ariba with an API key beside it. RFC systems are always "rfc".
  */
 const OAUTH = { value: "oauth2_client_credentials", label: "OAuth client credentials" };
-const BASIC = { value: "basic", label: "User and password" };
+const SAML = { value: "oauth2_saml", label: "OAuth SAML bearer (X.509 key)" };
+const SAML_IDP = { value: "oauth2_saml_idp", label: "OAuth SAML bearer, signed by SuccessFactors /oauth/idp" };
+const BASIC = { value: "basic", label: "User and password (being retired by SAP)" };
+export const SAML_AUTHS: readonly string[] = [SAML.value, SAML_IDP.value];
 export function authOptions(type: SystemType): { value: string; label: string }[] {
   if (RFC_TYPES.includes(type)) return [{ value: "rfc", label: "RFC user and password" }];
-  return type === "successfactors" ? [OAUTH, BASIC] : [OAUTH];
+  return type === "successfactors" ? [SAML, SAML_IDP, BASIC] : [OAUTH];
 }
+/** A SuccessFactors data centre API host on https, as sap/successfactors.py normalise_base_url accepts it (any path is
+ * dropped on the server). SAP lists the hosts under "List of SAP SuccessFactors API Servers" (KBA 2215682). */
+export const SF_HOST_RE = /^(https:\/\/)?([a-z0-9-]+\.)+(successfactors|sapsf)\.(com|eu|cn)(:\d+)?(\/.*)?$/i;
 export const defaultAuth = (type: SystemType): string => authOptions(type)[0]!.value;
 /** The stored auth type when this type accepts it, else the type's default. */
 export const authFor = (type: SystemType, stored: string | null | undefined): string =>
@@ -57,10 +64,14 @@ export const HINT = {
   company_id: "The SuccessFactors company ID",
   realm: "The Ariba realm, for example mycompany-T",
   client_id: "OAuth client ID from the service key",
+  sf_base_url: "The data centre's API server, for example https://api2.successfactors.eu",
+  sf_client_id: "The API key of the OAuth client registered in SuccessFactors",
+  saml_user: "The SuccessFactors user ID the API reads as",
+  private_key: "The PEM private key of the X.509 certificate registered for the OAuth client",
   api_key: "The application key from the Ariba developer portal",
 };
 export const TOKEN_HINT: Partial<Record<SystemType, string>> = {
-  successfactors: "The SuccessFactors /oauth/token endpoint",
+  successfactors: "Leave empty to use the data centre's /oauth/token",
   concur: "Leave empty to use Concur's default token endpoint",
   ariba: "The Ariba OAuth endpoint, for example https://api.ariba.com/v2/oauth/token",
 };
@@ -68,7 +79,7 @@ export const TOKEN_HINT: Partial<Record<SystemType, string>> = {
 export const EMPTY = {
   name: "", system_type: "ecc", environment: "DEV", auth_type: "rfc",
   host: "", client: "", sysnr: "", username: "", password: "",
-  base_url: "", token_url: "", company_id: "", client_id: "", client_secret: "", api_key: "",
+  base_url: "", token_url: "", company_id: "", client_id: "", client_secret: "", api_key: "", private_key: "",
   extraction_path: "table_reader", read_function: "",
   /** RFC only. snc_mode is "1" when Secure Network Communications is on, else "". */
   saprouter: "", snc_mode: "", snc_partnername: "", snc_qop: "", snc_myname: "",
@@ -79,7 +90,7 @@ export type Key = keyof ConnectionValues;
 /** The fields a connection test reads; a change to any of them makes an earlier test result stale. */
 export const CONNECTION_KEYS: readonly Key[] = [
   "system_type", "auth_type", "host", "client", "sysnr", "username", "password",
-  "base_url", "token_url", "company_id", "client_id", "client_secret", "api_key",
+  "base_url", "token_url", "company_id", "client_id", "client_secret", "api_key", "private_key",
   "saprouter", "snc_mode", "snc_partnername", "snc_qop", "snc_myname",
 ];
 export const connectionKey = (v: ConnectionValues): string => JSON.stringify(CONNECTION_KEYS.map((k) => v[k].trim()));
@@ -87,7 +98,7 @@ export const connectionKey = (v: ConnectionValues): string => JSON.stringify(CON
 /** How each field is named in the "to test, complete ..." hint. */
 const FIELD_NAMES: Partial<Record<Key, string>> = {
   host: "the host", client: "the client", sysnr: "the instance number", username: "the user", password: "the password",
-  saprouter: "the router string", snc_partnername: "the SNC partner name", snc_qop: "the protection level", base_url: "the base URL", token_url: "the token URL", company_id: "the company ID", client_id: "the client ID", client_secret: "the client secret", api_key: "the API key",
+  saprouter: "the router string", snc_partnername: "the SNC partner name", snc_qop: "the protection level", base_url: "the base URL", token_url: "the token URL", company_id: "the company ID", client_id: "the client ID", client_secret: "the client secret", api_key: "the API key", private_key: "the private key",
 };
 
 /**
@@ -124,11 +135,25 @@ export function schemaFor(type: SystemType, auth: string, { secretsOptional = fa
     };
   }
   const basic = auth === "basic";
+  const sf = type === "successfactors";
+  const sfHost: Rule = (value) => (!value.trim() || SF_HOST_RE.test(value.trim()) ? undefined : "Enter a SuccessFactors API host on https, for example https://api2.successfactors.eu");
+  if (sf && SAML_AUTHS.includes(auth)) {
+    return {
+      ...common,
+      auth_type: oneOf(authOptions(type).map((o) => o.value)),
+      base_url: [required("Enter the base URL"), sfHost],
+      token_url: sfHost,
+      company_id: required("Enter the company ID"),
+      username: required("Enter the API user ID"),
+      client_id: secret("Enter the client ID"),
+      private_key: secret("Enter the private key"),
+    };
+  }
   return {
     ...common,
     auth_type: oneOf(authOptions(type).map((o) => o.value)),
-    base_url: [required("Enter the base URL"), url()],
-    token_url: !basic && (NEEDS_TOKEN_URL.includes(type) || type === "successfactors") ? [required("Enter the token URL"), url()] : url(),
+    base_url: [required("Enter the base URL"), sf ? sfHost : url()],
+    token_url: !basic && NEEDS_TOKEN_URL.includes(type) ? [required("Enter the token URL"), url()] : url(),
     company_id: type === "successfactors" ? required("Enter the company ID") : type === "ariba" ? required("Enter the realm") : undefined,
     ...(basic
       ? { username: required("Enter the user"), password: secret("Enter the password") }
@@ -172,14 +197,15 @@ export function connectionOf(v: ConnectionValues): {
   }
   const auth = authFor(type, v.auth_type);
   const basic = auth === "basic";
+  const saml = SAML_AUTHS.includes(auth);
   return {
     connection: {
       base_url: v.base_url.trim(), auth_type: auth,
-      ...(v.token_url.trim() ? { token_url: v.token_url.trim() } : {}),
+      ...(!basic && v.token_url.trim() ? { token_url: v.token_url.trim() } : {}),
       ...(v.company_id.trim() ? { company_id: v.company_id.trim() } : {}),
-      ...(basic && username ? { username } : {}),
+      ...((basic || saml) && username ? { username } : {}),
     },
-    credentials: typed(basic ? ["password"] : type === "ariba" ? ["client_id", "client_secret", "api_key"] : ["client_id", "client_secret"]),
+    credentials: typed(basic ? ["password"] : saml ? ["client_id", "private_key"] : type === "ariba" ? ["client_id", "client_secret", "api_key"] : ["client_id", "client_secret"]),
   };
 }
 
