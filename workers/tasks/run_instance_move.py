@@ -254,11 +254,15 @@ def preflight_move(self, tenant_id: str, plan_id: str) -> str:
                 meta = im.parse_metadata(conn.metadata())
                 steps = [s for s in _steps({**plan, "plan": built}, ctx, config)
                          if s["method"] in ("upsert", "config_create")]
+                job_codes: set[str] | None = None  # FOJobCode loads in an earlier wave than the job code mappings
                 for i, s in enumerate(steps, 1):
                     recs = [kr for b in s["batches"] for kr in b]
                     _preflight_progress(session, tenant_id, plan_id, i, len(steps), s, len(recs), issues)
                     issues += im.metadata_issues(s, recs, meta)
                     issues += im.reference_issues(s, recs, ctx["dictionary"], config)
+                    if s["entity"] == "FOJobCode":
+                        job_codes = (job_codes or set()) | im.active_codes(recs)
+                    issues += im.jpb_issues(s, recs, meta, job_codes)
                     keys = im._key_props(ctx["dictionary"].table(s["table"]), s["entity"]) if s.get("table") and not s.get("raw") else []
                     if keys and s.get("pass", 1) == 1:
                         trows = conn.read_entity_set(s["entity"]).to_dict("records")
