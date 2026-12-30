@@ -52,15 +52,16 @@ def test_methods_per_set():
     assert im.method_of("EmpJob") == im.method_of("Attachment") == "upsert"
 
 
-def test_not_reachable_sets_are_listed_never_loaded():
-    plan = im.build_move_plan(SF, D)
-    listed = {n["entity"] for n in plan["not_reachable"]}
-    assert listed == {"ExternalLearner*", "Achievement", "Activity", "ContinuousFeedback*", "CPM*",
-                      "Background_VarPayEmpHistData"}
-    assert im.not_reachable("ExternalLearnerDetail") and im.not_reachable("CPMAchievement")
-    assert im.not_reachable("EmpJob") is None
-    assert not any(im.not_reachable(s["entity"]) for s in _steps(plan))
-    assert im.build_move_plan(["material_master"], D)["not_reachable"] == []
+def test_not_reachable_sets_come_from_the_extract_and_are_never_loaded():
+    """What the source tenant refused is its own extract's answer (frames.unread), not a list in code."""
+    assert im.build_move_plan(SF, D)["not_reachable"] == []  # nothing assumed about a tenant not yet read
+    frames = SimpleNamespace(frames={}, unread={"UserAccount": "not_permitted: COE0020", "Goal_2": "not_permitted",
+                                                 "NotAMoveSet": "not_in_system"})
+    plan = im.build_move_plan(SF, D, frames=frames)
+    assert {n["entity"]: n["reason"] for n in plan["not_reachable"]} == {
+        "UserAccount": "not_permitted: COE0020", "Goal_2": "not_permitted"}
+    assert not any(s.get("raw") and s["entity"] in frames.unread for s in _steps(plan))
+    assert im.build_move_plan(["material_master"], D, frames=frames)["not_reachable"] == []
 
 
 def test_raw_steps_from_extracted_frames_and_records_oldest_first():

@@ -76,6 +76,10 @@ def _load(session: Session, engine, tenant_id: str, version_id: str, modules: li
     frames.incomplete = {c["table"] for c in metadata.get("coverage") or []
                          if c.get("complete") is False or c.get("truncated")}
     frames.partial = {c["table"] for c in metadata.get("coverage") or [] if c.get("partial")}
+    # what the tenant refused or does not serve, as the extract saw it: the move lists these, never loads them
+    frames.unread = {e: f'{c["status"]}: {c.get("detail") or ""}'.strip(": ") for c in metadata.get("coverage") or []
+                     if c.get("status") in ("not_permitted", "not_in_system", "source_error", "failed")
+                     for e in ([c["entity"]] if c.get("entity") else c.get("entities") or [])}
     generated = generate(fs_res, modules) + generate_material(fs_mat, modules)
     rules: dict[str, dict] = {}
     all_static: list[dict] = []

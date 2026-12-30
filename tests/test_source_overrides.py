@@ -19,7 +19,7 @@ from api.services import source_overrides as so
 def test_a_builtin_default_applies_for_any_system():
     """SuccessFactors' own quirks ship as defaults so a deployment need not rediscover them."""
     got = so.resolve_source("successfactors", "any-system-id", "GOALPLAN", "GOAL_ID", "Goal.id")
-    assert got == "Goal_1.id"
+    assert got == "Goal_*.id"
 
 
 def test_a_file_override_wins_over_the_builtin():
@@ -31,7 +31,7 @@ def test_a_file_override_wins_over_the_builtin():
         so._file_overrides = lambda st: {"sys-1": {"GOALPLAN.GOAL_ID": "Goal_9.id"}}
         assert so.resolve_source("successfactors", "sys-1", "GOALPLAN", "GOAL_ID", "Goal.id") == "Goal_9.id"
         # a different system is unaffected
-        assert so.resolve_source("successfactors", "sys-2", "GOALPLAN", "GOAL_ID", "Goal.id") == "Goal_1.id"
+        assert so.resolve_source("successfactors", "sys-2", "GOALPLAN", "GOAL_ID", "Goal.id") == "Goal_*.id"
     finally:
         so._file_overrides = real
         so.clear_cache()
@@ -49,7 +49,7 @@ def test_a_malformed_override_file_does_not_break_extraction(tmp_path, monkeypat
     so.clear_cache()
     try:
         assert so._file_overrides("successfactors") == {}
-        assert so.resolve_source("successfactors", "s", "GOALPLAN", "GOAL_ID", "Goal.id") == "Goal_1.id"
+        assert so.resolve_source("successfactors", "s", "GOALPLAN", "GOAL_ID", "Goal.id") == "Goal_*.id"
     finally:
         so.clear_cache()
 

@@ -13,7 +13,7 @@ import logging
 import re
 import time
 import uuid
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import TYPE_CHECKING, Any, Callable, Iterator, Optional
 
 import httpx
@@ -1500,7 +1500,7 @@ class ConnectivityManager:
         known = set(every) if self._sf_edmx else None
         for ent in dict.fromkeys(names):
             table = im.RAW_PREFIX + ent
-            if ent in covered or im.not_reachable(ent):
+            if ent in covered:
                 continue
             if known is not None and ent not in known:
                 coverage.append({"table": table, "status": "not_in_system", "entities": [ent], "raw": True})
@@ -1512,8 +1512,9 @@ class ConnectivityManager:
                                                put or _put_blob)
             try:
                 pages = _sf_pages(connector, ent, **kw)
-            except Exception as e:
-                coverage.append({"table": table, "status": "not_in_system" if _not_found(e) else "failed",
+            except Exception as e:  # the tenant's own answer is the record of what it does not serve
+                coverage.append({"table": table, "status": "not_in_system" if _not_found(e) else
+                                 "not_permitted" if _status(e) in (400, 401, 403) else "failed",
                                  "entities": [ent], "detail": str(e)[:300], "raw": True})
                 continue
             entry = {"table": table, "status": "live", "rows": 0, "entities": [ent], "raw": True,
@@ -1666,9 +1667,9 @@ class ConnectivityManager:
         return out
 
     def _sf_family(self, connector, prefix: str) -> list[str]:
-        """The tenant's entity sets of a per-country family (PerGlobalInfo → PerGlobalInfoBRA, …), from one
-        whole-service $metadata read per extraction."""
-        from sap.successfactors import entity_sets
+        """The tenant's entity sets of a family (PerGlobalInfo → PerGlobalInfoBRA, …; Goal_ → each goal plan),
+        from the catalogue of one whole-service $metadata read per extraction; "" is every set."""
+        from sap.successfactors import family
 
         if getattr(self, "_sf_edmx", None) is None:
             try:
@@ -1676,7 +1677,7 @@ class ConnectivityManager:
             except Exception as e:
                 logger.warning(f"SuccessFactors service $metadata unreadable, entity families skipped: {e}")
                 self._sf_edmx = ""
-        return entity_sets(self._sf_edmx, prefix)
+        return family(self._sf_edmx, prefix)
 
     @staticmethod
     def _sf_entity_model(connector, entity: str) -> tuple[set[str], dict[str, set[str] | None]] | str | None:
@@ -1895,6 +1896,10 @@ class ConnectivityManager:
                 max_rows=effective_max,
             )
         elif system_type == "successfactors":
+            if target.source.endswith("*"):  # a family (Goal_* is every goal plan): each member read, rows stacked
+                parts = [self._extract_target(connector, system_type, replace(target, source=m), max_rows)
+                         for m in self._sf_family(connector, target.source[:-1])]
+                return pd.concat(parts, ignore_index=True) if parts else pd.DataFrame()
             # "nav/prop" fields read through $expand; a property the tenant or API user does not
             # have (SF 400 naming it) is dropped and the read retried, so one field never fails
             # the whole entity.

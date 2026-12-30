@@ -46,22 +46,23 @@ OVERRIDE_DIR = ROOT / "sap" / "dictionaries" / "overrides"
 BUILTIN: dict[str, dict[str, dict[str, str]]] = {
     "successfactors": {
         "*": {
-            # `Goal` is not an entity set in the OData catalogue; goals are served from Goal_1,
-            # which carries id/name/state/userId/metric/due/start/weight/flag/lastModified/
-            # modifier/currentOwner/category.
-            "GOALPLAN.GOAL_ID": "Goal_1.id",
-            "GOALPLAN.USERID": "Goal_1.userId",
-            "GOALPLAN.GOAL_NAME": "Goal_1.name",
-            "GOALPLAN.GOAL_METRIC": "Goal_1.metric",
-            "GOALPLAN.GOAL_STATUS": "Goal_1.state",
-            "GOALPLAN.GOAL_WEIGHT": "Goal_1.weight",
-            "GOALPLAN.VISIBILITY_FLAG": "Goal_1.flag",
-            "GOALPLAN.LAST_MODIFIED": "Goal_1.lastModified",
-            "GOALPLAN.MODIFIER": "Goal_1.modifier",
-            "GOALPLAN.CURRENT_OWNER": "Goal_1.currentOwner",
-            "GOALPLAN.GOAL_CATEGORY": "Goal_1.category",
-            "GOALPLAN.TARGET_DATE": "Goal_1.due",
-            "GOALPLAN.GOAL_START_DATE": "Goal_1.start",
+            # `Goal` is not an entity set in the OData catalogue; goals are served from one set per
+            # goal plan (Goal_<planId>), which carries id/name/state/userId/metric/due/start/weight/
+            # flag/lastModified/modifier/currentOwner/category. The plan ids belong to the tenant, so
+            # this is a family: every goal plan set in the tenant's catalogue is read, rows stacked.
+            "GOALPLAN.GOAL_ID": "Goal_*.id",
+            "GOALPLAN.USERID": "Goal_*.userId",
+            "GOALPLAN.GOAL_NAME": "Goal_*.name",
+            "GOALPLAN.GOAL_METRIC": "Goal_*.metric",
+            "GOALPLAN.GOAL_STATUS": "Goal_*.state",
+            "GOALPLAN.GOAL_WEIGHT": "Goal_*.weight",
+            "GOALPLAN.VISIBILITY_FLAG": "Goal_*.flag",
+            "GOALPLAN.LAST_MODIFIED": "Goal_*.lastModified",
+            "GOALPLAN.MODIFIER": "Goal_*.modifier",
+            "GOALPLAN.CURRENT_OWNER": "Goal_*.currentOwner",
+            "GOALPLAN.GOAL_CATEGORY": "Goal_*.category",
+            "GOALPLAN.TARGET_DATE": "Goal_*.due",
+            "GOALPLAN.GOAL_START_DATE": "Goal_*.start",
             # EmpJob spells the work-schedule property in lower case.
             "EMPEMPLOYMENT.WORK_SCHEDULE": "EmpJob.workscheduleCode",
             "EMPJOBHIST.WORK_SCHEDULE": "EmpJob.workscheduleCode",
