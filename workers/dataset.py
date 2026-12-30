@@ -90,6 +90,7 @@ def load_dataset(path: str, dictionary: Dictionary, modules: Optional[list[str]]
     name, flat columns by their ``TABLE.`` prefix — loading everything eagerly has
     OOM'd workers that only need a handful (e.g. proven-cost metrics).
     """
+    from sap.sf_tables import raw_aliases, raw_set
     client = _client()
     bucket = os.getenv("MINIO_BUCKET_UPLOADS", "meridian-uploads")
     if path.endswith("/"):
@@ -98,10 +99,15 @@ def load_dataset(path: str, dictionary: Dictionary, modules: Optional[list[str]]
             name = obj.object_name.rsplit("/", 1)[-1]
             if name.endswith(".parquet"):
                 table_name = unquote(name[: -len(".parquet")])
-                if tables is not None and table_name not in tables:
+                if tables is not None and table_name not in tables and raw_set(table_name) not in tables:
                     continue
                 data = _read(client, bucket, obj.object_name)
                 loaded[table_name] = ParquetTable(data) if lazy else pd.read_parquet(io.BytesIO(data))
+        # a set the history-mode raw read landed as SFRAW_<set> is also its generated table <set>, so the generic
+        # rules (sap/sf_tables.py) evaluate on it
+        loaded.update(raw_aliases(loaded, dictionary))
+        if tables is not None:
+            loaded = {k: v for k, v in loaded.items() if k in tables}
         if not loaded:
             raise ValueError(f"No table parquet files under {path}")
         return (TableFrames(loaded, dictionary), None, sum(len(t) for t in loaded.values()),

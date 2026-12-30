@@ -8,6 +8,7 @@ Coordinates:
 5. Connection health monitoring
 """
 
+import contextlib
 import json
 import logging
 import re
@@ -157,6 +158,36 @@ def _sf_pages(connector, ent: str, **kw):
                 raise _SFPageError(str(e)[:300]) from e
             yield df
     return rest()
+
+
+def _sf_structures(df: pd.DataFrame, entry: dict, parents: list[dict] | None = None) -> pd.DataFrame:
+    """One raw SF page without its structure columns. A deferred navigation ({"__deferred": ...}) is a link, read
+    by the child pass (sap/sf_children.py); any other dict or list column is listed in ``entry["dropped_columns"]``,
+    never dropped silently. A composite MDF child (``parents``, sap/sf_children.by_child) gets ``__parent_key__``,
+    its parent's $metadata key as ``k=v|k=v``, from its own ``<Parent>_<key>`` columns."""
+    from sap.sf_children import PARENT_KEY
+
+    drop, listed = [], []
+    for c in df.columns:
+        if c.startswith("__"):
+            drop.append(c)
+            continue
+        kinds = {type(v) for v in df[c] if isinstance(v, (dict, list, bytes, bytearray))}
+        if not kinds:
+            continue
+        drop.append(c)
+        if any(not (isinstance(v, dict) and "__deferred" in v) for v in df[c] if isinstance(v, (dict, list, bytes,
+                                                                                               bytearray))):
+            listed.append(c)
+    if listed:
+        entry["dropped_columns"] = sorted(set(entry.get("dropped_columns") or ()) | set(listed))
+    df = df.drop(columns=drop)
+    comp = next((lk for lk in parents or () if lk["link"] == "composite"
+                 and all(col in df.columns for col in lk["columns"])), None)
+    if comp is not None:
+        df[PARENT_KEY] = ["|".join(f"{p}={v}" for p, v in zip(comp["columns"].values(), row))
+                          for row in df[list(comp["columns"])].itertuples(index=False)]
+    return df
 
 
 def _bad_property(e: Exception, entity: str) -> str | None:
@@ -1179,6 +1210,7 @@ class ConnectivityManager:
             self._sf_family(connector, "")  # the service $metadata: every entity's key properties
         self._sf_preflight(connector)  # first step: what the tenant serves, refuses and has switched off
         generated = self._sf_generate_tables(dictionary, system_id)
+        self.sf_file_content = self._sf_file_setting(system_id)
         # an org code (company, division, department, location, cost centre, pay group, ...) comes with its FO
         # object, so its name, description and parent links are extracted with it (SAP: ORG_CONTEXT)
         from sap.successfactors import org_context_tables
@@ -1466,6 +1498,13 @@ class ConnectivityManager:
             frames[table] = merged
             coverage.append({"table": table, "status": "live", "rows": len(merged),
                              "entities": sorted(by_entity), "unavailable_fields": sorted(unavailable), **extra})
+        # an entity's Edm.Binary properties are files: the canonical tables never select them, so say so
+        from sap.successfactors import binary_properties as _binary
+        for c in coverage:
+            if c.get("status") == "live" and self._sf_edmx and (files := {
+                    f"{e}.{p}": "not_selected" for e in c.get("entities") or ()
+                    for p in _binary(self._sf_edmx).get(e, ())}):
+                c["files"] = files
         if full:
             self._sf_raw_sets(connector, modules, frames, coverage, sink=sink)
             self._sf_picklists(connector, dictionary, wanted, frames, coverage,
@@ -1474,6 +1513,7 @@ class ConnectivityManager:
         # every other entity set, skipping what the canonical tables and the move's raw sets already read
         read = set(models) | {e for c in coverage for e in [c.get("entity"), *(c.get("entities") or ())] if e}
         coverage += self._sf_every_entity_set(connector, read, frames, sink)
+        coverage += self._sf_children(connector, coverage, frames, sink)
         _sf_label_picklists(self._sf_edmx or "", frames, coverage, sources, options, records, null_rules)
         return frames, coverage
 
@@ -1507,28 +1547,27 @@ class ConnectivityManager:
                 continue
             keys = entity_keys(self._sf_edmx, ent) if self._sf_edmx else None
             kw: dict[str, Any] = dict(FULL_HISTORY) if history_props(keys, set()) else {}
-            if ent in im.SF_BLOB_PROPS:  # file content goes to storage page by page; the frame keeps refs only
-                kw["on_page"] = im.spool_blobs(f"move-blobs/{self.tenant_id}/{ent}/", im.SF_BLOB_PROPS[ent],
-                                               put or _put_blob)
+            files = self._sf_files(ent, put)
+            if files:  # file content goes to storage page by page (setting on), the frame keeps size and refs only
+                kw["on_page"] = im.file_hook(f"move-blobs/{self.tenant_id}/{ent}/", sorted(files[0]), files[1])
             try:
                 pages = _sf_pages(connector, ent, **kw)
             except Exception as e:  # the tenant's own answer is the record of what it does not serve
                 from sap.sf_preflight import refusal
                 why, coe = refusal(e)
-                coverage.append({"table": table, "status": "not_in_system" if _not_found(e) else
-                                 "failed" if why == "source_error" else why,
-                                 "entities": [ent], "detail": str(e)[:300], "coe": coe, "raw": True})
+                status = "not_in_system" if _not_found(e) else "failed" if why == "source_error" else why
+                coverage.append({"table": table, "status": status, "entities": [ent], "detail": str(e)[:300],
+                                 "coe": coe, "raw": True, **({"files": {p: status for p in files[0]}} if files else {})})
                 continue
             entry = {"table": table, "status": "live", "rows": 0, "entities": [ent], "raw": True,
-                     "history": "full", "keys": [], "duplicate_keys": 0}
+                     "history": "full", "keys": [], "duplicate_keys": 0, **self._sf_link_info(ent, files)}
             seen: set[str] = set()  # ponytail: every key string of the set held for the duplicate count
 
-            def framed(pages=pages, table=table, keys=keys, entry=entry, seen=seen):
+            def framed(pages=pages, table=table, keys=keys, entry=entry, seen=seen, ent=ent):
                 for df in pages:
-                    df = df.drop(columns=[c for c in df.columns if c.startswith("__")
-                                          or df[c].map(lambda v: isinstance(v, (dict, list))).any()])
+                    df = _sf_structures(df, entry, self._sf_parents.get(ent))
                     kcols = [k for k in keys or () if k in df.columns]
-                    df = df.rename(columns=lambda c: f"{table}.{c}")
+                    df = df.rename(columns=lambda c: c if c.startswith("__") else f"{table}.{c}")
                     if kcols:
                         df["__raw_key__"] = ["|".join(f"{k}={v}" for k, v in zip(kcols, row))
                                              for row in df[[f"{table}.{k}" for k in kcols]].itertuples(index=False)]
@@ -1624,8 +1663,8 @@ class ConnectivityManager:
         A set SF refuses is reported with the status its COE code gives (sap/sf_preflight.py: not_permitted,
         feature_off, key_read_only, not_in_system, source_error) and the code itself, so the gap is listed
         without failing the extraction. A set the pre-flight found refused or absent is not requested again."""
+        from api.services.migration import instance_move as im
         from sap.sf_preflight import refusal
-        from sap.successfactors import binary_properties
         out: list[dict] = []
         if not hasattr(connector, "read_entity_set"):
             return out
@@ -1635,34 +1674,40 @@ class ConnectivityManager:
                 continue
             entry: dict = {"table": ent, "entity": ent, "raw": True}
             # a definite refusal is not asked again; a source_error (a 500 on $count) is still read
+            # binary properties (Attachment.fileContent, Photo.photo) are files, not fields: each keeps its size,
+            # and its content (in storage) only when the system's file setting is on
+            files = self._sf_files(ent)
+            kw: dict[str, Any] = {"on_page": im.file_hook(f"sf-files/{self.tenant_id}/{ent}/", sorted(files[0]),
+                                                          files[1])} if files else {}
+            entry.update(self._sf_link_info(ent, files))
             if (pre := checked.get(ent)) and pre["status"] in ("not_permitted", "feature_off", "key_read_only",
                                                                 "not_in_system"):
                 entry.update(status=pre["status"], coe=pre.get("coe"), detail=pre.get("detail") or "pre-flight")
+                if files:
+                    entry["files"] = {p: pre["status"] for p in files[0]}
                 out.append(entry)
                 continue
             try:
                 try:  # all effective-dated history; SF refuses fromDate on a set that is not dated
-                    pages = _sf_pages(connector, ent, from_date="1900-01-01")
+                    pages = _sf_pages(connector, ent, from_date="1900-01-01", **kw)
                 except Exception as e:
                     if _status(e) != 400:
                         raise
-                    pages = _sf_pages(connector, ent)
+                    pages = _sf_pages(connector, ent, **kw)
             except Exception as e:
                 # a raw set is extra coverage: an SF server error on it is a reported gap, never a failed run
                 why, coe = refusal(e)
                 entry.update(status=why, coe=coe, detail=str(e)[:300])
+                if files:
+                    entry["files"] = {p: why for p in files[0]}
                 out.append(entry)
                 continue
-            # deferred navigations arrive as {"__deferred": …}: links, not data
-            # binary properties (Attachment.fileContent, Photo.photo) are files, not fields: keep the rows
-            binary = binary_properties(self._sf_edmx).get(ent, set()) if self._sf_edmx else set()
 
-            def framed(pages=pages, ent=ent, binary=binary, entry=entry):
+            def framed(pages=pages, ent=ent, entry=entry):
                 for df in pages:  # one server page at a time: a set of any size holds one page in memory
-                    df = df.drop(columns=[c for c in df.columns if c in binary
-                                          or df[c].map(lambda v: isinstance(v, (dict, bytes, bytearray))).any()])
+                    df = _sf_structures(df, entry, self._sf_parents.get(ent))
                     entry["rows"] += len(df)
-                    yield df.rename(columns={c: f"{ent}.{c}" for c in df.columns})
+                    yield df.rename(columns={c: c if c.startswith("__") else f"{ent}.{c}" for c in df.columns})
 
             entry.update(status="live", rows=0)
             out.append(entry)
@@ -1676,6 +1721,134 @@ class ConnectivityManager:
                 frames.pop(ent, None)
                 entry.update(status="source_error", detail=str(e))
         return out
+
+    @property
+    def _sf_parents(self) -> dict[str, list[dict]]:
+        """{child set: its composite and shared parent links} of this extraction's $metadata (sap/sf_children)."""
+        from sap.sf_children import tenant_links
+        edmx = getattr(self, "_sf_edmx", None)
+        return tenant_links(edmx)[1] if edmx else {}
+
+    def _sf_files(self, ent: str, put=None):
+        """(file properties of ``ent``, the storage writer when its content is read, else None); None when the set
+        holds no file. Content is read only with ``put`` given or the system's file setting on (sf_file_content)."""
+        from api.services.migration import instance_move as im
+        from sap.successfactors import binary_properties
+        edmx = getattr(self, "_sf_edmx", None)
+        props = set(binary_properties(edmx).get(ent, ())) if edmx else set()
+        if not props and ent in im.SF_BLOB_PROPS:
+            props = {im.SF_BLOB_PROPS[ent]}
+        if not props:
+            return None
+        return props, put if put is not None else (_put_blob if getattr(self, "sf_file_content", False) else None)
+
+    def _sf_link_info(self, ent: str, files) -> dict:
+        """Coverage additions of a raw set: its files (spooled or metadata_only) and its parent links."""
+        info: dict = {}
+        if files:
+            info["files"] = {p: "spooled" if files[1] else "metadata_only" for p in sorted(files[0])}
+        if parents := self._sf_parents.get(ent):
+            info["parents"] = [{"set": lk["parent"], "navigation": lk["navigation"], "link": lk["link"],
+                                "columns": lk["columns"]} for lk in parents]
+        return info
+
+    def _sf_file_setting(self, system_id) -> bool:
+        """The system's file setting: tenant_settings ``sf_file_content.<system id>`` true reads file content into
+        storage. Off by default: only each file's size and its record's own metadata are read."""
+        from api.services.migration.instance_move import FILE_SETTING
+        if getattr(self, "session", None) is None or not system_id:
+            return False
+        from sqlalchemy import text as _text
+        nested = getattr(self.session, "begin_nested", None)
+        try:  # in a savepoint: a failed read never rolls back what the extraction already wrote in this session
+            with nested() if callable(nested) else contextlib.nullcontext():
+                v = self.session.execute(_text("SELECT value FROM tenant_settings WHERE tenant_id = :t AND key = :k"),
+                                         {"t": str(getattr(self, "tenant_id", "")),
+                                          "k": f"{FILE_SETTING}.{system_id}"}).scalar()
+        except Exception as e:  # noqa: BLE001 - a missing setting is the default, never a failed extraction
+            logger.warning("file setting of %s not read: %s", system_id, e)
+            return False
+        return v is True or (isinstance(v, dict) and v.get("enabled") is True) or str(v).lower() == "true"
+
+    def _sf_children(self, connector, coverage: list[dict], frames: dict, sink=None, chunk: int = 8) -> list[dict]:
+        """Every one-to-many navigation whose child does not carry its parent's key (sap/sf_children ``expand``
+        links), read through ``$expand`` on each parent set that returned rows, as table ``<Parent>__<nav>``: the
+        parent key, ``__parent_key__`` and the child's properties (only its key when the child set is read on its
+        own with data). Navigations go ``chunk`` to a request; a refused request is retried one navigation at a
+        time, and a navigation SF still refuses gets a coverage line with its status and COE code."""
+        from sap.sf_children import child_rows, link_table, tenant_links
+        from sap.sf_preflight import refusal
+        from sap.successfactors import catalogue
+        edmx = getattr(self, "_sf_edmx", None)
+        if not edmx or not callable(getattr(type(connector), "iter_entity_set", None)):
+            return []
+        cat = catalogue(edmx)
+        read = {e for c in coverage if c.get("rows") for e in [c.get("entity"), *(c.get("entities") or ())] if e}
+        groups: dict[str, list[dict]] = {}
+        for lk in tenant_links(edmx)[0]:
+            if lk["link"] == "expand" and lk["parent"] in read and lk["parent_keys"]:
+                groups.setdefault(lk["parent"], []).append(lk)
+        out: list[dict] = []
+
+        def select(lk: dict) -> list[str]:
+            ck = (cat["types"].get(lk["child_type"] or "") or {}).get("keys") or []
+            return [f"{lk['navigation']}/{k}" for k in ck] if lk["child"] in read and ck else [lk["navigation"]]
+
+        def one(parent: str, lks: list[dict]) -> None:
+            kw: dict[str, Any] = {"from_date": "1900-01-01"} if cat["sets"][parent]["effective_dated"] else {}
+            rows: dict[str, list[dict]] = {lk["navigation"]: [] for lk in lks}
+            dropped: dict[str, set[str]] = {lk["navigation"]: set() for lk in lks}
+            binary = {lk["navigation"]: {p for p, v in ((cat["types"].get(lk["child_type"] or "") or {})
+                                                     .get("properties") or {}).items() if v["type"] == "Edm.Binary"}
+                      for lk in lks}
+            for page in connector.iter_entity_set(parent, select=lks[0]["parent_keys"] + [s for lk in lks
+                                                                                          for s in select(lk)],
+                                                  expand=[lk["navigation"] for lk in lks], nested=True, **kw):
+                for lk in lks:
+                    r, d = child_rows(page, lk, binary[lk["navigation"]])
+                    rows[lk["navigation"]] += r
+                    dropped[lk["navigation"]] |= d
+            for lk in lks:
+                table = link_table(parent, lk["navigation"])
+                df = pd.DataFrame(rows[lk["navigation"]])
+                df = df.rename(columns={c: c if c.startswith("__") else f"{table}.{c}" for c in df.columns})
+                entry = {"table": table, "status": "live", "rows": len(df), "raw": True, "parent": parent,
+                         "navigation": lk["navigation"], "child": lk["child"], "link": "expand",
+                         "parent_keys": lk["parent_keys"]}
+                if dropped[lk["navigation"]]:
+                    entry["dropped_columns"] = sorted(dropped[lk["navigation"]])
+                if binary[lk["navigation"]]:
+                    entry["files"] = {p: "metadata_only" for p in sorted(binary[lk["navigation"]])}
+                out.append(entry)
+                if len(df):
+                    if sink is not None:
+                        sink(table, iter([df]), entry)
+                    else:
+                        frames[table] = df
+
+        for parent, lks in sorted(groups.items()):
+            for i in range(0, len(lks), chunk):
+                part = lks[i:i + chunk]
+                try:
+                    one(parent, part)
+                except Exception as e:  # noqa: BLE001 - a navigation SF refuses is a reported gap, never a failed run
+                    if len(part) > 1:
+                        for lk in part:
+                            try:
+                                one(parent, [lk])
+                            except Exception as e1:  # noqa: BLE001
+                                out.append(self._sf_child_refused(parent, lk, e1, refusal))
+                    else:
+                        out.append(self._sf_child_refused(parent, part[0], e, refusal))
+        return out
+
+    @staticmethod
+    def _sf_child_refused(parent: str, lk: dict, e: Exception, refusal) -> dict:
+        from sap.sf_children import link_table
+        why, coe = refusal(e)
+        return {"table": link_table(parent, lk["navigation"]), "status": why, "coe": coe, "raw": True,
+                "parent": parent, "navigation": lk["navigation"], "child": lk["child"], "link": "expand",
+                "detail": str(e)[:300]}
 
     def _sf_generate_tables(self, dictionary, system_id) -> dict[str, dict]:
         """A generated table definition for every set the pre-flight found holding data that the dictionary does not

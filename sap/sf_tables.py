@@ -15,6 +15,8 @@ YAML packs: they live in no rule file, so the README and claim-hygiene counts do
 
 from __future__ import annotations
 
+import pandas as pd
+
 from sap.ddic import Dictionary, Field, Table
 from sap.successfactors import HISTORY_DATES
 
@@ -88,8 +90,11 @@ def generate(cat: dict, with_data: set[str], dictionary: Dictionary) -> dict[str
     A definition is JSON: set, label, tags, module, keys, effective_dated (with its start and end property), properties
     ({name: {type, label, picklist, required}}, files and passwords left out) and parents: a navigation ``<prop>Nav``
     whose ``<prop>`` is a property and whose target is one set with data and a single business key, given as the
-    column that set's records land under (``TABLE.FIELD`` of the canonical table for a dictionary set)."""
+    column that set's records land under (``TABLE.FIELD`` of the canonical table for a dictionary set), and the
+    parent of a composite MDF child or of a child holding its parent's key names (sap/sf_children.py)."""
+    from sap.sf_children import by_child, links
     curated = curated_sets(dictionary, cat)
+    children = by_child(links(cat))
     canon: dict[str, str] = {}  # "Entity.property" -> "TABLE.FIELD" the canonical table lands it under
     for t in dictionary.tables.values():
         if t.provenance.startswith("canonical:successfactors"):
@@ -108,10 +113,24 @@ def generate(cat: dict, with_data: set[str], dictionary: Dictionary) -> dict[str
             "effectiveStartDate" if s["effective_dated"] and "effectiveStartDate" in props else None)
         end = _ENDS.get(start or "")
         parents = []
+        # a composite MDF child or a child sharing its parent's key names (sap/sf_children.py) names its parent
+        # through its own <Parent>_<key> or <key> property, not through a <prop>Nav navigation
+        for lk in children.get(name, ()):
+            if lk["parent"] not in with_data:
+                continue
+            key = _business_key(cat["sets"][lk["parent"]]["keys"])
+            prop = next((c for c, k in lk["columns"].items() if k == key[0]), None) if len(key) == 1 else None
+            if not prop or prop not in props or any(p["property"] == prop for p in parents):
+                continue
+            column = canon.get(f"{lk['parent']}.{key[0]}") if lk["parent"] in curated else f"{lk['parent']}.{key[0]}"
+            if column:
+                parents.append({"property": prop, "navigation": lk["navigation"], "set": lk["parent"], "key": key[0],
+                                "column": column, "link": lk["link"]})
         for nav, typ in sorted(t["navigations"].items()):
             prop = nav[:-3] if nav.endswith("Nav") else None
             target = _target_set(cat, typ)
-            if not prop or prop not in props or not target or target not in with_data:
+            if not prop or prop not in props or not target or target not in with_data \
+                    or any(p["property"] == prop for p in parents):
                 continue
             key = _business_key(cat["sets"][target]["keys"])
             if len(key) != 1:
@@ -231,3 +250,36 @@ def summary(definitions: dict[str, dict], with_data: set[str], cat: dict, dictio
             "custom_generated": sum(1 for n in definitions if n.startswith("cust_")),
             "without_keys": sorted(n for n, d in definitions.items() if not d["keys"]),
             "rules": sum(fam.values()), "rules_by_family": fam}
+
+
+RAW_PREFIX = "SFRAW_"  # api/services/migration/instance_move.RAW_PREFIX: the history-mode raw read's tables
+
+
+def raw_set(table: str) -> str | None:
+    """The entity set of a raw table ``SFRAW_<set>``, else None."""
+    return table[len(RAW_PREFIX):] if table.startswith(RAW_PREFIX) else None
+
+
+def raw_aliases(frames: dict, dictionary: Dictionary) -> dict:
+    """{<set>: the SFRAW_<set> frame under the generated table's name and columns} for every raw table whose set
+    has a generated table and no frame of its own. A lazy ParquetTable is renamed in its parquet schema, so its
+    columns still decode on access; ``__`` columns (``__raw_key__``, ``__parent_key__``) keep their names."""
+    out = {}
+    for name, f in frames.items():
+        ent = raw_set(name)
+        t = dictionary.table(ent) if ent else None
+        if not ent or ent in frames or t is None or t.provenance != PROVENANCE:
+            continue
+        def new(c: str, name=name, ent=ent) -> str:
+            return ent + c[len(name):] if c.startswith(name + ".") else c
+        if isinstance(f, pd.DataFrame):
+            out[ent] = f.rename(columns=new)
+            continue
+        import io
+        import pyarrow.parquet as pq
+        from checks.frames import ParquetTable
+        tbl = pq.read_table(io.BytesIO(f._data))
+        buf = io.BytesIO()
+        pq.write_table(tbl.rename_columns([new(c) for c in tbl.column_names]).replace_schema_metadata(None), buf)
+        out[ent] = ParquetTable(buf.getvalue())
+    return out
