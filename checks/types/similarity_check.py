@@ -13,7 +13,14 @@ rules); otherwise they are reported here too. Records in a block larger than
 passing) and are reported as skipped.
 
 ``blocks()`` and ``near_pairs()`` are shared with the match pipeline
-(workers/tasks/run_match.py), so a candidate pair there is found exactly as here."""
+(workers/tasks/run_match.py), so a candidate pair there is found exactly as here.
+
+With ``compare_to`` the check works on one record instead: ``field`` and the
+``compare_to`` column of the same row should name the same thing (a job code's
+title and the title of the role it is mapped to). The record fails when fewer
+than ``threshold`` (default 0.5) of the shorter name's words appear in the
+other name; a word matches another that equals it or starts with it ('rep' and
+'representative'). It flags for a person to judge and never proposes a fix."""
 
 from collections.abc import Hashable
 from difflib import SequenceMatcher
@@ -94,11 +101,14 @@ class SimilarityCheck(BaseCheck):
     default_dimension = "uniqueness"
 
     def columns(self) -> list[str]:
-        ev = self.rule.get("evidence_key")
-        return [self.rule["field"]] + list(self.rule.get("block_by") or []) + ([ev] if ev else [])
+        ev, other = self.rule.get("evidence_key"), self.rule.get("compare_to")
+        return ([self.rule["field"]] + list(self.rule.get("block_by") or []) + ([ev] if ev else [])
+                + ([other] if other else []))
 
     def evaluate(self, df: pd.DataFrame) -> Evaluation:
         r = self.rule
+        if r.get("compare_to"):
+            return self._compare(df)
         threshold, max_block = float(r.get("threshold", 0.9)), int(r.get("max_block", 300))
         kept, oversized = blocks(df, r["field"], list(r.get("block_by") or []), max_block)
         # Records in an oversized block are not compared: unknown, not clean, so out of scope.
@@ -124,3 +134,24 @@ class SimilarityCheck(BaseCheck):
                                            "blocks_skipped_too_large": len(oversized),
                                            "records_not_compared": sum(len(g) for g in oversized),
                                            "threshold": threshold})
+
+    def _compare(self, df: pd.DataFrame) -> Evaluation:
+        """Each record's ``field`` against its own ``compare_to``: too few shared words fails."""
+        from checks.value_placement import fold
+        a, b, threshold = self.rule["field"], self.rule["compare_to"], float(self.rule.get("threshold", 0.5))
+        scope = ~is_blank(df[a]) & ~is_blank(df[b])
+        words = [fold(df[c]).fillna("").map(lambda v: {w for w in v.split() if len(w) > 1}) for c in (a, b)]
+        score = pd.Series([_shared(x, y) for x, y in zip(*words)], index=df.index)
+        failing = scope & (score < threshold)
+        pairs = [[str(df.at[i, a]), str(df.at[i, b])] for i in df.index[failing][:20]]
+        return Evaluation(scope, failing, {"differing_names": pairs, "threshold": threshold})
+
+
+def _shared(x: set[str], y: set[str]) -> float:
+    """Share of the shorter word set found in the other, a word matching one it equals or prefixes."""
+    small, big = sorted((x, y), key=len)
+    if not small:
+        return 1.0
+    hit = sum(any(w == v or (min(len(w), len(v)) >= 3 and (w.startswith(v) or v.startswith(w))) for v in big)
+              for w in small)
+    return hit / len(small)
