@@ -323,6 +323,14 @@ class SuccessFactorsConnector(CloudSAPConnector):
     # Module-level reading
     # ------------------------------------------------------------------
 
+    def count(self, entity_set: str) -> int:
+        """``$count`` of an entity set (the records in force today on an effective-dated set); -1 when SF
+        cannot count it. A refusal raises SAPConnectorError carrying SF's COE code in its message."""
+        self._ensure_connected()
+        # the same request T2 answered with a plain number ("42"): JSON format, the client's JSON Accept
+        text = self._request_with_retry("GET", f"/odata/v2/{entity_set}/$count", params={"$format": "json"}).text.strip()
+        return int(text) if text.lstrip("-").isdigit() else -1
+
     def metadata(self, entity: str | None = None) -> str:
         """OData $metadata document (whole service, or one entity to keep it small)."""
         self._ensure_connected()
@@ -505,7 +513,7 @@ class SuccessFactorsConnector(CloudSAPConnector):
                         pass
 
                 if resp.status_code == 429:
-                    wait = _RATE_LIMIT_BACKOFF_SECONDS * attempt
+                    wait = retry_after(resp) or _RATE_LIMIT_BACKOFF_SECONDS * attempt
                     logger.warning(
                         "SuccessFactors: 429 rate limited, retry %d/%d after %.1fs",
                         attempt,
@@ -540,7 +548,7 @@ class SuccessFactorsConnector(CloudSAPConnector):
                 last_exc = exc
                 safe_msg = self._mask(str(exc))
                 if exc.response.status_code in (500, 502, 503, 504) and attempt < retries:
-                    wait = _RATE_LIMIT_BACKOFF_SECONDS * attempt
+                    wait = retry_after(exc.response) or _RATE_LIMIT_BACKOFF_SECONDS * attempt
                     logger.warning(
                         "SuccessFactors: server error %d on %s, retry %d/%d after %.1fs",
                         exc.response.status_code,
@@ -579,6 +587,13 @@ class SuccessFactorsConnector(CloudSAPConnector):
         raise SAPConnectorError(
             f"SuccessFactors request failed after {retries} retries"
         ) from last_exc
+
+
+def retry_after(resp: httpx.Response) -> float | None:
+    """Seconds a 429/503 asks the client to wait (``Retry-After`` in seconds), capped at two minutes."""
+    # ponytail: the HTTP-date form is ignored (backoff applies); slice 4 owns the full throttling
+    v = resp.headers.get("Retry-After", "")
+    return min(float(v), 120.0) if v.strip().isdigit() else None
 
 
 def parse_upsert(body: Any) -> list[dict]:
