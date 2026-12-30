@@ -17,6 +17,7 @@ import type { SurvivorshipRule } from "@/lib/api/survivorship";
 import type { ModelRecord } from "@/lib/api/process-designer";
 import type { ModelSummary, ModelVersionRow, ProcessModelDocument, ProcessVariant, L4, L5 } from "@/types/process-model";
 import type { RuleDraft } from "../object";
+import type { OverrideEntry, SystemOverrides, SystemOverridesBody } from "../sys";
 import { systemsExtended, profilesOf, objectsOf } from "./runs";
 import { SURVIVORSHIP } from "./mdm";
 import { DRAFTS } from "./object";
@@ -61,6 +62,7 @@ interface State {
   suppressions: RuleSuppression[];
   survivorship: Map<string, SurvivorshipRule[]>;
   models: Map<string, { rec: ModelRecord; versions: { note: string; doc: ProcessModelDocument }[] }>;
+  overrides: Map<string, SystemOverrides>;
 }
 
 function fresh(): State {
@@ -81,6 +83,7 @@ function fresh(): State {
     suppressions: [],
     survivorship: new Map([[MM, SURVIVORSHIP.map((r) => ({ ...r, weight: 50 }))]]),
     models: new Map(),
+    overrides: new Map(),
   };
 }
 let st = fresh();
@@ -93,6 +96,24 @@ const nextId = (p: string): string => `${p}-${++st.seq}`;
 const iso = (): string => new Date().toISOString();
 
 /* ---- systems and schedules ---- */
+
+/* ---- extract corrections ---- */
+
+function overridesFor(id: string): SystemOverrides {
+  if (!allSystems().some((s) => s.id === id)) throw detail(404, "System not found");
+  return st.overrides.get(id) ?? {
+    system_id: id, sources: [{ key: "EMPEMPLOYMENT.WORK_SCHEDULE", value: "EmpJob.workScheduleCode", found: false }], set_aliases: [],
+    excluded_sets: [{ key: "Photo", value: "Photo", found: true }], locale: null, page_size: null, updated_by: "lead@example.test",
+    updated_at: "2026-12-29T08:00:00Z",
+    builtin: { "GOALPLAN.GOAL_ID": "Goal_*.id", "EMPJOBHIST.WORK_SCHEDULE": "EmpJob.workscheduleCode" },
+    catalogue: { metadata_hash: "5f2c0a9e1d7b", etag: true, fetched_at: "2026-12-29T07:58:00Z", checked_at: "2026-12-30T06:00:00Z", preflight_at: "2026-12-30T06:02:00Z" },
+    history: [],
+  };
+}
+const bodyOf = (o: SystemOverrides): Record<string, unknown> => ({
+  sources: Object.fromEntries(o.sources.map((e) => [e.key, e.value])), set_aliases: Object.fromEntries(o.set_aliases.map((e) => [e.key, e.value])),
+  excluded_sets: o.excluded_sets.map((e) => e.key), locale: o.locale, page_size: o.page_size,
+});
 
 function allSystems(): SAPSystemExtended[] {
   return [...systemsExtended().filter((s) => !st.deleted.has(s.id)).map((s) => ({ ...s, ...(st.patched.get(s.id) ?? {}) })), ...st.created.filter((s) => !st.deleted.has(s.id)).map((s) => ({ ...s, ...(st.patched.get(s.id) ?? {}) }))];
@@ -444,6 +465,8 @@ export function sys6bRead(path: string, params: Params): unknown {
   const cmp = /^\/config-pairing\/compare\/([^/]+)$/.exec(path);
   if (cmp) return compare(decodeURIComponent(cmp[1]), params.object ? String(params.object) : undefined);
 
+  const sov = /^\/systems\/([^/]+)\/overrides$/.exec(path);
+  if (sov) return overridesFor(decodeURIComponent(sov[1]));
   if (path === "/z-objects/registry") return { total: Z_ENTRIES.length, entries: zEntries() };
   const zr = /^\/z-objects\/registry\/([^/]+)$/.exec(path);
   if (zr) {
@@ -596,6 +619,27 @@ export function sys6bWrite(method: string, path: string, body: unknown): unknown
       st.deleted.add(id);
       return null;
     }
+  }
+  const ow = /^\/systems\/([^/]+)\/overrides$/.exec(path);
+  if (method === "PUT" && ow) {
+    const id = decodeURIComponent(ow[1]);
+    const before = overridesFor(id);
+    const o = b as unknown as SystemOverridesBody;
+    const entries = (m: Record<string, string>): OverrideEntry[] => Object.keys(m).sort().map((k) => ({ key: k, value: m[k], found: null }));
+    const next: SystemOverrides = {
+      ...before, sources: entries(o.sources ?? {}), set_aliases: entries(o.set_aliases ?? {}),
+      excluded_sets: [...(o.excluded_sets ?? [])].sort().map((x) => ({ key: x, value: x, found: null })),
+      locale: o.locale ?? null, page_size: o.page_size ?? null, updated_by: "lead@example.test", updated_at: iso(),
+    };
+    next.history = [{ actor: "lead@example.test", at: iso(), before: bodyOf(before), after: { ...o } as unknown as Record<string, unknown> }, ...before.history];
+    st.overrides.set(id, next);
+    return next;
+  }
+  const cc = /^\/systems\/([^/]+)\/catalogue-cache$/.exec(path);
+  if (method === "DELETE" && cc) {
+    const id = decodeURIComponent(cc[1]);
+    st.overrides.set(id, { ...overridesFor(id), catalogue: null });
+    return { status: "cleared" };
   }
   const mt = /^\/systems\/([^/]+)\/migration-target$/.exec(path);
   if (method === "PATCH" && mt) {

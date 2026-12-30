@@ -101,7 +101,7 @@ export function keyForecastWrite(method: string, path: string, body: Record<stri
     rules = [...rules.filter((x) => !(x.object === r.object && x.group_value === r.group_value && x.source_system_id === r.source_system_id)), r];
     return r;
   }
-  if (method === "PUT" && /\/overrides$/.test(path)) {
+  if (method === "PUT" && /^\/key-forecasts\/scenarios\/[^/]+\/overrides$/.test(path)) {
     const o: Override = { id: `mo-${overrides.length + 1}`, object: String(body.object), source_system_id: String(body.source_system_id), source_key: String(body.source_key), action: body.action as Override["action"], target_key: (body.target_key as string | undefined) ?? null, origin: "steward", status: "proposed", note: (body.note as string | undefined) ?? null, decided_by_label: null };
     overrides = [...overrides.filter((x) => x.source_key !== o.source_key), o];
     return o;

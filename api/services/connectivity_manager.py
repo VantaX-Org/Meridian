@@ -1182,6 +1182,7 @@ class ConnectivityManager:
             wanted |= {t for t in SF_CONTEXT_TABLES if dictionary.table(t) is not None}
         # A table carrying fields learned from a target workbook is read even when no rule needs it.
         self._sf_edmx = None  # whole-service $metadata, read once per extraction when a family needs it
+        ov = self._sf_scope(connector, system_id)  # this system's corrections (api/services/source_overrides.py)
         wanted |= {t.name for t in dictionary.tables.values()
                    if any(f.provenance == "workbook" for f in t.fields.values())}
         full = history == "full"
@@ -1190,7 +1191,10 @@ class ConnectivityManager:
             wanted |= {t.name for t in dictionary.tables.values()
                        if t.provenance.startswith("canonical:successfactors")}
             self._sf_family(connector, "")  # the service $metadata: every entity's key properties
-        self._sf_preflight(connector)  # first step: what the tenant serves, refuses and has switched off
+        # first step: what the tenant serves, refuses and has switched off. Always probed afresh (force): its $count
+        # per set is what each read set's completeness is measured against, and a cached count up to a day old
+        # would mark a set that grew or shrank since as short or over-read. A fresh run refreshes the cache.
+        self._sf_preflight(connector, force=True)
         generated = self._sf_generate_tables(dictionary, system_id)
         # an org code (company, division, department, location, cost centre, pay group, ...) comes with its FO
         # object, so its name, description and parent links are extracted with it (SAP: ORG_CONTEXT)
@@ -1221,6 +1225,7 @@ class ConnectivityManager:
             snap_unavailable = {f["name"] for f in (live.get(table) or {}).get("fields", []) if f.get("available") is False}
             unavailable: set[str] = set()
             by_entity: dict[str, dict[str, list[str]]] = {}
+            excluded = False  # a source set of this table is excluded on this system
             from api.services.source_overrides import resolve_source
             from sap.successfactors import (FULL_HISTORY, binary_properties, entity_keys, entity_model, history_props,
                                             resolve_property)
@@ -1230,9 +1235,12 @@ class ConnectivityManager:
                 # so a correction belongs to the customer it was found on instead of to the
                 # shared dictionary. Without this the rule reading the field is silently not
                 # evaluated.
-                src = resolve_source("successfactors", system_id, table, f.name, f.source)
+                src = resolve_source("successfactors", ov, table, f.name, f.source)
                 ent, _, prop = (src or "").partition(".")
                 prop, _, note = prop.partition(" ")
+                if ent in ov.excluded_sets:
+                    excluded = True
+                    continue
                 if not ent[:1].isupper() or not prop or "<" in ent:
                     continue
                 sources.setdefault(table, []).append((f"{table}.{f.name}", ent, prop, f.picklist))
@@ -1242,7 +1250,9 @@ class ConnectivityManager:
             if not by_entity:
                 from api.services.sf_config_upload import KINDS as _CONFIG_KINDS
                 kind = next((k for k, v in _CONFIG_KINDS.items() if v[0] == table), None)
-                coverage.append({"table": table, "status": "upload_required", **(
+                coverage.append({"table": table, "status": "excluded",
+                                 "detail": "every source set is excluded on this system"} if excluded else
+                                {"table": table, "status": "upload_required", **(
                     {"detail": "configuration no OData set serves: upload it under SuccessFactors configuration",
                      "upload_kind": kind} if kind else
                     {"detail": "source is not an SF OData entity (e.g. payroll export)"})})
@@ -1491,7 +1501,7 @@ class ConnectivityManager:
         # every other entity set, skipping what the canonical tables and the move's raw sets already read
         read = set(models) | {e for c in coverage for e in [c.get("entity"), *(c.get("entities") or ())] if e}
         coverage += self._sf_every_entity_set(connector, read, frames, sink, skip=skip)
-        _sf_label_picklists(self._sf_edmx or "", frames, coverage, sources, options, records, null_rules)
+        _sf_label_picklists(self._sf_edmx or "", frames, coverage, sources, options, records, null_rules, ov.locale)
         return frames, coverage
 
     def _sf_raw_sets(self, connector, modules, frames, coverage, put=None, sink=None, skip=None) -> None:
@@ -1518,6 +1528,9 @@ class ConnectivityManager:
         for ent in dict.fromkeys(names):
             table = im.RAW_PREFIX + ent
             if ent in covered:
+                continue
+            if ent in self._sf_excluded():
+                coverage.append({"table": table, "status": "excluded", "entities": [ent], "raw": True})
                 continue
             if skip and table in skip and sink is not None:  # staged by an earlier run of this version
                 coverage.append({**skip[table], "table": table, "resumed": True})
@@ -1678,7 +1691,8 @@ class ConnectivityManager:
             out.append(entry)
             pre = checked.get(ent)
             # a definite refusal is not asked again; a source_error (a 500 on $count) is still read
-            if pre and pre["status"] in ("not_permitted", "feature_off", "key_read_only", "not_in_system"):
+            if pre and pre["status"] in ("not_permitted", "feature_off", "key_read_only", "not_in_system",
+                                         "excluded"):
                 entry.update(status=pre["status"], coe=pre.get("coe"), detail=pre.get("detail") or "pre-flight")
                 continue
             if pre and pre.get("count") is not None:
@@ -1796,10 +1810,11 @@ class ConnectivityManager:
             return entry, fh.name
         return entry, pd.concat(parts, ignore_index=True) if parts else pd.DataFrame()
 
-    def _sf_preflight(self, connector, workers: int | None = None) -> list[dict]:
+    def _sf_preflight(self, connector, workers: int | None = None, force: bool = False) -> list[dict]:
         """The pre-flight (sap/sf_preflight.py) of every set in the tenant's catalogue: count and SF status per
         set, kept on the manager as ``sf_preflight`` so the extract skips what SF refuses. Empty when the
-        connector cannot count or the $metadata is unreadable."""
+        connector cannot count or the $metadata is unreadable. Taken from the system's cache when the document
+        is unchanged (api/services/sf_catalogue_cache.py); ``force`` probes afresh."""
         import os
 
         from sap.sf_preflight import preflight
@@ -1808,9 +1823,36 @@ class ConnectivityManager:
         if callable(getattr(type(connector), "count", None)):
             self._sf_family(connector, "")
             if self._sf_edmx:
-                self.sf_preflight = preflight(connector, self._sf_edmx,
-                                              workers or int(os.getenv("MERIDIAN_SF_PREFLIGHT_WORKERS", "4")))
+                def run() -> list[dict]:
+                    return preflight(connector, self._sf_edmx, workers or int(os.getenv("MERIDIAN_SF_PREFLIGHT_WORKERS",
+                                                                                         "4")), self._sf_excluded())
+                if self._sf_cached():
+                    from api.services import sf_catalogue_cache
+                    self.sf_preflight = sf_catalogue_cache.preflight(self.session, self.tenant_id, self._sf_system_id,
+                                                                     self._sf_meta_hash, run, force)[0]
+                else:
+                    self.sf_preflight = run()
         return self.sf_preflight
+
+    def _sf_scope(self, connector, system_id):
+        """The SF system this manager reads: its overrides (api/services/source_overrides.py), whose page size goes
+        on the connector, and the key of its catalogue cache."""
+        from api.services.source_overrides import load
+
+        self._sf_system_id = system_id
+        self.sf_overrides = load(getattr(self, "session", None), getattr(self, "tenant_id", None), system_id)
+        if self.sf_overrides.page_size:
+            connector.page_size = self.sf_overrides.page_size
+        return self.sf_overrides
+
+    def _sf_excluded(self) -> frozenset[str]:
+        ov = getattr(self, "sf_overrides", None)
+        return ov.excluded_sets if ov else frozenset()
+
+    def _sf_cached(self) -> bool:
+        """The catalogue cache applies: a session, a tenant and a system to key it by."""
+        return bool(getattr(self, "session", None) is not None and getattr(self, "tenant_id", None)
+                    and getattr(self, "_sf_system_id", None))
 
     def _sf_family(self, connector, prefix: str) -> list[str]:
         """The tenant's entity sets of a family (PerGlobalInfo → PerGlobalInfoBRA, …; Goal_ → each goal plan),
@@ -1819,7 +1861,12 @@ class ConnectivityManager:
 
         if getattr(self, "_sf_edmx", None) is None:
             try:
-                self._sf_edmx = connector.metadata() if hasattr(connector, "metadata") else ""
+                if self._sf_cached() and hasattr(connector, "metadata"):
+                    from api.services import sf_catalogue_cache
+                    self._sf_edmx, self._sf_meta_hash, self.sf_catalogue_hit = sf_catalogue_cache.metadata(
+                        self.session, self.tenant_id, self._sf_system_id, connector)
+                else:
+                    self._sf_edmx = connector.metadata() if hasattr(connector, "metadata") else ""
             except Exception as e:
                 logger.warning(f"SuccessFactors service $metadata unreadable, entity families skipped: {e}")
                 self._sf_edmx = ""
@@ -2411,7 +2458,7 @@ class ConnectivityManager:
         ]
 
 
-def _sf_label_picklists(edmx, frames, coverage, sources, options, records, null_rules) -> None:
+def _sf_label_picklists(edmx, frames, coverage, sources, options, records, null_rules, locale=None) -> None:
     """Each picklist-coded column of the SF canonical tables, through the picklist the tenant's $metadata
     declares on its source property (sap:picklist; the dictionary's name when the tenant declares none):
     option ids decoded to external codes, the code's label beside it (<col>_LABEL) in the tenant's default
@@ -2429,7 +2476,8 @@ def _sf_label_picklists(edmx, frames, coverage, sources, options, records, null_
         for code, lab in codes.items():
             seen.setdefault(code, []).append(lab)
     common = {c: v[0] for c, v in seen.items() if all(x == v[0] for x in v)}
-    locale = default_locale(labels) or "defaultValue"  # the label asked for; any other source is flagged
+    # the label asked for (the system's locale override, else its default language); any other source is flagged
+    locale = locale or default_locale(labels) or "defaultValue"
     for table, cols in sources.items():
         df = frames.get(table)
         for col, ent, prop, dict_pl in cols:

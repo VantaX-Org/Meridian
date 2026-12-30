@@ -86,6 +86,49 @@ export const testDraftConnection = (body: ConnectionBody): Promise<TestConnectio
 export const testEditedConnection = (id: string, body: ConnectionBody): Promise<TestConnectionResponse> =>
   v2Send<TestConnectionResponse>("POST", `/systems/${encodeURIComponent(id)}/test-connection`, body);
 
+/* ---- extract corrections of one system (api/routes/system_overrides.py) ---- */
+
+export interface OverrideEntry {
+  key: string;
+  value: string;
+  /** On the system's cached catalogue; null before its catalogue is cached. */
+  found: boolean | null;
+}
+export interface OverrideChange {
+  actor: string | null;
+  at: string;
+  before: Record<string, unknown> | null;
+  after: Record<string, unknown> | null;
+}
+export interface SystemOverrides {
+  system_id: string;
+  sources: OverrideEntry[];
+  set_aliases: OverrideEntry[];
+  excluded_sets: OverrideEntry[];
+  locale: string | null;
+  page_size: number | null;
+  updated_by: string | null;
+  updated_at: string | null;
+  builtin: Record<string, string>;
+  catalogue: { metadata_hash: string; etag: boolean; fetched_at: string; checked_at: string; preflight_at: string | null } | null;
+  history: OverrideChange[];
+}
+export interface SystemOverridesBody {
+  sources: Record<string, string>;
+  set_aliases: Record<string, string>;
+  excluded_sets: string[];
+  locale: string | null;
+  page_size: number | null;
+}
+/** GET /systems/{id}/overrides */
+export const getSystemOverrides = (id: string): Promise<SystemOverrides> => v2Get<SystemOverrides>(`/systems/${encodeURIComponent(id)}/overrides`);
+/** PUT /systems/{id}/overrides: replaces them; audited. */
+export const putSystemOverrides = (id: string, body: SystemOverridesBody): Promise<SystemOverrides> =>
+  v2Send<SystemOverrides>("PUT", `/systems/${encodeURIComponent(id)}/overrides`, body);
+/** DELETE /systems/{id}/catalogue-cache: the next run reads $metadata and the pre-flight afresh. */
+export const clearCatalogueCache = (id: string): Promise<{ status: "cleared" }> =>
+  v2Send<{ status: "cleared" }>("DELETE", `/systems/${encodeURIComponent(id)}/catalogue-cache`);
+
 /* ---- schedules ---- */
 
 export interface ProfileBody {

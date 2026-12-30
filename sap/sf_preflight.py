@@ -8,7 +8,8 @@ knows which permissions to grant before the run:
 - ``feature_off``: COE0025, the feature is not enabled on this tenant;
 - ``key_read_only``: tagged "Results List Not Supported" in $metadata (no request sent) or COE0018;
 - ``not_in_system``: HTTP 404;
-- ``source_error``: anything else (the COE code and message are kept).
+- ``source_error``: anything else (the COE code and message are kept);
+- ``excluded``: excluded on this system by its overrides (api/services/source_overrides.py); no request sent.
 
 Counts and codes only: no record value is stored. Generic for every tenant; names come from the catalogue.
 """
@@ -22,7 +23,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 from .successfactors import catalogue
 
-STATUSES = ("ok", "not_permitted", "feature_off", "key_read_only", "not_in_system", "source_error")
+STATUSES = ("ok", "not_permitted", "feature_off", "key_read_only", "not_in_system", "source_error", "excluded")
 # what SF's error code says about the set, whatever the HTTP status it came with
 _BY_CODE = {"COE0020": "not_permitted", "COE0025": "feature_off", "COE0018": "key_read_only"}
 _COE = re.compile(r"\b(COE[_A-Z0-9]+)")  # [COE0020], COE_PROPERTY_NOT_FOUND
@@ -84,15 +85,15 @@ def probe(connector, entity_set: str) -> dict:
         return {"set": entity_set, "status": status, "coe": coe, "http": http_status(e), "detail": str(e)[:200]}
 
 
-def preflight(connector, edmx: str, workers: int = 4) -> list[dict]:
+def preflight(connector, edmx: str, workers: int = 4, skip=frozenset()) -> list[dict]:
     """Every catalogue set's pre-flight entry, in name order, ``workers`` requests at a time. A set tagged
     "Results List Not Supported" is not requested: it can only be read by key. Each entry carries the set's
-    module tags (``tags``) for the permission checklist."""
+    module tags (``tags``) for the permission checklist. A set in ``skip`` is not requested either (``excluded``)."""
     sets = catalogue(edmx)["sets"]
-    listable = [n for n in sorted(sets) if sets[n]["results_list"]]
+    listable = [n for n in sorted(sets) if sets[n]["results_list"] and n not in skip]
     with ThreadPoolExecutor(max_workers=max(1, workers)) as pool:
         done = dict(zip(listable, pool.map(lambda n: probe(connector, n), listable)))
-    return [{**(done.get(n) or {"set": n, "status": "key_read_only"}),
+    return [{**(done.get(n) or {"set": n, "status": "excluded" if n in skip else "key_read_only"}),
              "tags": [t for t in sets[n]["tags"] if t != "Results List Not Supported"]} for n in sorted(sets)]
 
 

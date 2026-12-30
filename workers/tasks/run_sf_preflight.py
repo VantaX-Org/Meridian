@@ -41,7 +41,8 @@ def run_sf_preflight(self, tenant_id: str, system_id: str) -> dict:
             for k in ("password", "client_secret", "api_key"):
                 params.pop(k, None)
         try:
-            results = manager._sf_preflight(conn)
+            manager._sf_scope(conn, system_id)  # its overrides and its catalogue cache
+            results = manager._sf_preflight(conn, force=True)  # run on its own: always a fresh probe
         finally:
             conn.close()
     out = {"system_id": system_id, "checked_at": datetime.now(timezone.utc).isoformat(),
