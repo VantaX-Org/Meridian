@@ -591,8 +591,9 @@ def test_sf_succession_candidates_are_not_built_from_users_when_successor_is_ref
                      "NominationTarget": [{"nominationId": "1", "nominationType": "POSITION"}]})
     frames, cov = _sf(conn, ["succession_planning"], monkeypatch)
     assert "SUCCESSIONCANDIDATE" not in frames
-    assert cov["SUCCESSIONCANDIDATE"]["status"] == "failed"
-    assert cov["SUCCESSIONCANDIDATE←Successor"]["status"] == "failed"
+    # COE0020 is SF's permission code: since the pre-flight slice it is classified not_permitted, not failed
+    assert cov["SUCCESSIONCANDIDATE"]["status"] == "not_permitted"
+    assert cov["SUCCESSIONCANDIDATE←Successor"]["status"] == "not_permitted"
 
     # an HTTP 403 is a permission gap: reported as not_permitted, so it does not block extraction_complete
     import httpx
