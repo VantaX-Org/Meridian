@@ -342,6 +342,8 @@ class DeltaRequest:
     # only filled when MERIDIAN_SOURCE_GUARD_FIELDS is on
     cdpos: list = field(default_factory=list, compare=False)
     cdpos_state: dict = field(default_factory=dict, compare=False)
+    # SF: {entity set: watermark} the baseline's coverage left (delta_extraction.sf_watermarks)
+    watermarks: dict = field(default_factory=dict, compare=False)
 
 
 _SIGNALS = ("SIGTERM", "SIGINT", "SIGHUP")
@@ -790,7 +792,7 @@ class ConnectivityManager:
                 frames, coverage = self._extract_process_cloud(connector, modules, system_type, scope)
             elif system_type == "successfactors":
                 frames, coverage = self._extract_successfactors(connector, modules, dictionary, system_id, history, sink,
-                                                                skip=skip)
+                                                                skip=skip, delta=delta)
             elif system_type == "s4hana_cloud":
                 frames, coverage = self._extract_s4hc(connector, modules, dictionary)
             elif system_type in ("concur", "ariba"):
@@ -1189,9 +1191,11 @@ class ConnectivityManager:
                              "detail": f"no {system_type} entity mapping for {', '.join(modules)}"})
         return frames, coverage
 
-    def _extract_successfactors(self, connector, modules, dictionary, system_id, history=None, sink=None, skip=None):
+    def _extract_successfactors(self, connector, modules, dictionary, system_id, history=None, sink=None, skip=None,
+                                delta=None):
         """Assemble SF canonical tables from their source entities (see canonical/successfactors.yaml).
-        ``history="full"``: see ``extract``."""
+        ``history="full"``: see ``extract``. ``delta`` applies to the raw entity sets (``_sf_every_entity_set``);
+        the canonical tables are read in full."""
         from checks.frames import tables_of
         from checks.runner import _find_module_yaml, extract_target_columns, rule_columns
         from api.services.source_design import latest_snapshot_id, load_overlay
@@ -1539,7 +1543,7 @@ class ConnectivityManager:
                                 if p["picklist"]})
         # every other entity set, skipping what the canonical tables and the move's raw sets already read
         read = set(models) | {e for c in coverage for e in [c.get("entity"), *(c.get("entities") or ())] if e}
-        coverage += self._sf_every_entity_set(connector, read, frames, sink, skip=skip, full=full)
+        coverage += self._sf_every_entity_set(connector, read, frames, sink, skip=skip, full=full, delta=delta)
         coverage += self._sf_children(connector, coverage, frames, sink, skip=skip)
         _sf_label_picklists(self._sf_edmx or "", frames, coverage, sources, options, records, null_rules, ov.locale)
         return frames, coverage
@@ -1690,7 +1694,7 @@ class ConnectivityManager:
 
     def _sf_every_entity_set(self, connector, already: set[str], frames: dict, sink=None,
                              skip: Optional[dict[str, dict]] = None, workers: int | None = None,
-                             full: bool = True) -> list[dict]:
+                             full: bool = True, delta: Optional[DeltaRequest] = None) -> list[dict]:
         """Every entity set of the tenant's $metadata the canonical tables did not read, as its own raw table
         (named after the entity set, columns "Entity.property"): a full export of the live system for
         migration, MDF exports and workbook fills, with all effective-dated history.
@@ -1710,7 +1714,12 @@ class ConnectivityManager:
 
         Each read set's entry carries ``source_rows`` (the pre-flight $count) and ``complete``: rows read equal
         that count, or, where every effective-dated record or every user status was asked for, at least it
-        (the $count holds today's records only). A short read is never complete."""
+        (the $count holds today's records only). A short read is never complete.
+
+        Each read set with a last-change stamp in its $metadata carries ``watermark`` (delta_extraction.sf_watermark).
+        With ``delta``, a set with a stamp, a key and a baseline watermark is read changed rows only and merged over
+        the baseline; its entry has ``delta`` {mode last_modified, since, reread} and is complete, since a $count
+        cannot measure a merge. Any other set is read in full with ``delta`` {mode hash, reason}."""
         import os
         from concurrent.futures import ThreadPoolExecutor, as_completed
 
@@ -1722,9 +1731,12 @@ class ConnectivityManager:
             return out
         checked = {r["set"]: r for r in getattr(self, "sf_preflight", None) or []}
         every = self._sf_family(connector, "")  # reads the service $metadata once, if not read yet
+        from api.services.delta_extraction import sf_since_filter
         from sap.sf_tables import non_data
         sets = catalogue(self._sf_edmx)["sets"] if self._sf_edmx else {}
+        cat = {"sets": sets}
         dated = {n for n, x in sets.items() if x["effective_dated"]}
+        marks = delta.watermarks if delta is not None else {}
         todo: list[dict] = []
         hooks: dict[str, dict] = {}  # each set's file hook (sap: on_page), kept off its coverage entry
         for ent in every:
@@ -1759,12 +1771,21 @@ class ConnectivityManager:
                 entry.update(status="live", rows=0, complete=True, skipped="empty",
                              detail="pre-flight $count 0: not requested")
                 continue
+            s = cat["sets"].get(ent) or {}
+            if lm := s.get("last_modified"):
+                entry["last_modified"] = lm[0]
+            if delta is not None:
+                entry["delta"] = {"mode": "last_modified", "property": lm[0], "since": marks[ent], "keys": s["keys"],
+                                  "filter": sf_since_filter(*lm, marks[ent])} if lm and s.get("keys") and marks.get(ent) \
+                    else {"mode": "hash", "reason": "no last-modified property" if not lm else
+                          "no key" if not s.get("keys") else "no watermark in the baseline"}
             todo.append(entry)
         workers = max(1, workers or int(os.getenv("MERIDIAN_SF_READ_WORKERS", "4")))
         parents = self._sf_parents
         pool = ThreadPoolExecutor(max_workers=workers, thread_name_prefix="sf-read")
         futures = [pool.submit(self._sf_read_set, connector, e, sink is not None, hooks.get(e["entity"]) or {},
-                               parents.get(e["entity"])) for e in todo]
+                               parents.get(e["entity"]), delta.load_baseline if delta is not None else None)
+                   for e in todo]
         handed: set = set()
         try:
             for fut in as_completed(futures):
@@ -1947,28 +1968,50 @@ class ConnectivityManager:
 
     @staticmethod
     def _sf_read_set(connector, entry: dict, spool: bool, kw: dict | None = None,
-                     parents: list[dict] | None = None) -> tuple[dict, Any]:
+                     parents: list[dict] | None = None,
+                     baseline: Optional[Callable[[str, Optional[list[str]]], Optional[pd.DataFrame]]] = None
+                     ) -> tuple[dict, Any]:
         """One raw set, read in a worker thread: (its coverage entry, completed in place; the frame, or with
         ``spool`` the path of a local file of its pickled page frames; None when nothing is to be stored).
-        ``kw`` goes to the reader (its file hook, ``on_page``); ``parents`` are its composite parent links."""
+        ``kw`` goes to the reader (its file hook, ``on_page``); ``parents`` are its composite parent links.
+        An entry whose ``delta`` is last_modified reads the changed rows only and merges them over ``baseline``'s
+        copy of the set; without a copy, or when SF refuses the filter, it is read in full (``delta`` mode hash)."""
         import os
         import pickle
         import tempfile
+        from datetime import datetime, timezone
 
+        from api.services.delta_extraction import merge_by_key, sf_watermark
         from sap.sf_preflight import refusal
         from sap.successfactors import entity_filter
 
         ent = entry["entity"]
         started = time.monotonic()
-        history = True
-        try:
+        d = entry.get("delta") or {}
+        since = d.get("filter") if d.get("mode") == "last_modified" else None
+        base = baseline(ent, None) if since and baseline is not None else None
+        if since and base is None:
+            since = None
+            entry["delta"] = {"mode": "hash", "reason": "the baseline holds no copy of the set"}
+
+        def open_pages(flt: Optional[str]) -> tuple[bool, Any]:
+            fkw = {"filter_expr": flt} if flt else {}
             try:  # all effective-dated history; SF refuses fromDate on a set that is not dated
-                pages = _sf_pages(connector, ent, from_date="1900-01-01", **(kw or {}))
+                return True, _sf_pages(connector, ent, from_date="1900-01-01", **{**(kw or {}), **fkw})
             except Exception as e:
                 if _status(e) != 400:
                     raise
-                history = False
-                pages = _sf_pages(connector, ent, **(kw or {}))
+                return False, _sf_pages(connector, ent, **{**(kw or {}), **fkw})
+
+        try:
+            try:
+                history, pages = open_pages(since)
+            except Exception as e:
+                if not since or _status(e) != 400:
+                    raise
+                since = base = None  # SF refused the stamp filter: a full read, compared by row hash
+                entry["delta"] = {"mode": "hash", "reason": "SF refused the last-modified filter"}
+                history, pages = open_pages(None)
         except Exception as e:
             # a raw set is extra coverage: an SF server error on it is a reported gap, never a failed run
             why, coe = refusal(e)
@@ -1978,9 +2021,14 @@ class ConnectivityManager:
             return entry, None
         entry.update(status="live", rows=0)
         parts: list[pd.DataFrame] = []
-        fh = tempfile.NamedTemporaryFile(prefix=f"sf-{ent}-", suffix=".pkl", delete=False) if spool else None
+        # a delta's changed rows are few and merged whole before they are spooled
+        fh = tempfile.NamedTemporaryFile(prefix=f"sf-{ent}-", suffix=".pkl", delete=False) \
+            if spool and not since else None
+        lm, latest = entry.get("last_modified"), ""
         try:
             for df in pages:  # one server page at a time: a set of any size holds one page in memory
+                if lm in df.columns and len(stamps := df[lm].dropna().astype(str)):
+                    latest = max(latest, stamps.max())
                 # deferred navigations are links (the child pass reads them); files keep only <prop>@bytes
                 df = _sf_structures(df, entry, parents)
                 # file content never sits in a frame, even from a reader that did not run the file hook
@@ -2002,7 +2050,26 @@ class ConnectivityManager:
         entry["seconds"] = round(time.monotonic() - started, 1)
         if (paging := (getattr(connector, "paging", None) or {}).get(ent)) is not None:
             entry["paging"] = paging
+        # the next delta's start: set on the entry, so it is kept only once the set is stored
+        wm = sf_watermark(latest, datetime.now(timezone.utc).replace(tzinfo=None)) or ""
+        if wm := max(wm, d["since"]) if since else wm:  # a delta that read nothing keeps its start
+            entry["watermark"] = wm
         expected = entry.get("source_rows")
+        if since:  # changed rows merged by key over the baseline; SF returns no deleted rows, so none is removed
+            fresh = pd.concat(parts, ignore_index=True) if parts else pd.DataFrame()
+            keys = [f"{ent}.{k}" for k in d["keys"]]
+            if len(fresh) and not set(keys) <= set(fresh.columns):
+                entry.update(status="source_error", detail=f"the changed rows lack the key {d['keys']}")
+                return entry, None
+            base = base.rename(columns=lambda c: f"{ent}.{c}")
+            merged = merge_by_key(base, fresh, keys) if len(fresh) else base
+            entry["delta"]["reread"] = len(fresh)
+            entry.update(rows=len(merged), complete=True)
+            if not spool:
+                return entry, merged
+            with tempfile.NamedTemporaryFile(prefix=f"sf-{ent}-", suffix=".pkl", delete=False) as out:
+                pickle.dump(merged, out, protocol=pickle.HIGHEST_PROTOCOL)
+            return entry, out.name
         if expected is not None:
             # $count counts today's records of a dated set and active users only: a wider read may return more
             wider = history or entity_filter(ent, None) is not None

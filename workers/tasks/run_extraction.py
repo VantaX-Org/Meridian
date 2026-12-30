@@ -7,6 +7,7 @@ the exact shape the check engine evaluates at record grain. Per-table
 coverage (rows, window, truncation, failures) is stored on the version.
 """
 
+import dataclasses
 import functools
 import io
 from datetime import datetime, timedelta, timezone
@@ -184,10 +185,11 @@ def delta_plan(baseline: Optional[dict[str, object]], now: datetime, full_days: 
 BASELINE_MEMORY_FACTOR = 3
 
 
-def baseline_loader(prefix: str) -> Callable[[str, list[str]], "Optional[pd.DataFrame]"]:
+def baseline_loader(prefix: str) -> Callable[[str, Optional[list[str]]], "Optional[pd.DataFrame]"]:
     """``load(table, columns)``: those columns of the baseline bundle's table (plain field names, arrow strings, blanks
     for nulls), or None to read the table in full: the bundle has no such table or not all those columns, or the worker
-    has not the memory to hold them. Only the asked columns are decoded."""
+    has not the memory to hold them. Only the asked columns are decoded; ``columns`` None is every column of the
+    table (an SF raw set, whose properties vary by tenant)."""
     import pandas as pd
 
     from api.config import settings
@@ -196,15 +198,16 @@ def baseline_loader(prefix: str) -> Callable[[str, list[str]], "Optional[pd.Data
     from sap.rfc import ExtractionMemoryError, require_memory
     from workers.dataset import parquet_name
 
-    def load(table: str, columns: list[str]) -> Optional[pd.DataFrame]:
+    def load(table: str, columns: Optional[list[str]]) -> Optional[pd.DataFrame]:
         try:
             data = download_file(settings.minio_bucket_uploads, f"{prefix}{parquet_name(table)}")
         except Exception as e:  # ponytail: any storage miss reads the table in full; narrow once storage errors are typed
             logger.warning(f"Delta baseline {prefix}{parquet_name(table)}: {e}")
             return None
         stored = ParquetTable(data)
-        wanted = [f"{table}.{c}" for c in columns]
-        if not set(wanted) <= set(stored.columns):
+        wanted = [f"{table}.{c}" for c in columns] if columns is not None else \
+            [c for c in stored.columns if c.startswith(f"{table}.")]
+        if (columns is None and not wanted) or not set(wanted) <= set(stored.columns):
             return None
         try:
             require_memory(BASELINE_MEMORY_FACTOR * sum(stored.nbytes(c) for c in wanted), f"the delta baseline of {table}")
@@ -603,6 +606,8 @@ def _extract(self, tenant_id, system_id, modules, include_config, sync_type, sco
 
             def _after_store(table: str, df, entry: dict) -> None:
                 # ponytail: delta row_hashes decodes the key columns of the whole table (capped by HASH_ROW_LIMIT)
+                # a resumed set's hashes are already this version's: its change counts come from the checkpoint
+                counted = (checkpoint.get(table) or {}).get("change") if entry.get("resumed") else None
                 stored_rows[table] = len(df)
                 # the checkpoint a resume skips by: the parquet is uploaded, so the table need not be read again
                 checkpoint[table] = {"rows": len(df), "path": f"{prefix}{parquet_name(table)}",
@@ -615,7 +620,10 @@ def _extract(self, tenant_id, system_id, modules, include_config, sync_type, sco
                                              dictionary))
                 jobs.update_job(tenant_id, job_id, stage="read", rows_done=sum(stored_rows.values()),
                                 message=f"Stored {table}")
-                if delta and not purpose:  # the per-table change log; hashes kept for the next delta
+                if delta and not purpose and counted:
+                    changes.append(delta_extraction.TableChange(**counted))
+                    checkpoint[table]["change"] = counted
+                elif delta and not purpose:  # the per-table change log; hashes kept for the next delta
                     t_dict = dictionary.table(table) if dictionary is not None else None
                     key_cols = [f"{table}.{k}" for k in (getattr(t_dict, "keys", None) or []) if f"{table}.{k}" in df.columns]
                     obj = next((m for m in entry.get("modules", ()) if m in modules), modules[0])
@@ -638,6 +646,8 @@ def _extract(self, tenant_id, system_id, modules, include_config, sync_type, sco
                             change.method = "columnar"
                             sealed.append(res["object"])
                     session.commit()
+                    checkpoint[table]["change"] = dataclasses.asdict(change)
+                    jobs.update_job(tenant_id, job_id, checkpoint=checkpoint)
                     jobs.update_job(tenant_id, job_id, stage="read", rows_done=sum(stored_rows.values()),
                                     rows_read=sum(c.rows_read for c in changes),
                                     rows_changed=sum(c.changed or 0 for c in changes),
@@ -647,10 +657,14 @@ def _extract(self, tenant_id, system_id, modules, include_config, sync_type, sco
             from api.services.connectivity_manager import DeltaRequest
 
             dplan = delta_plan(baseline, datetime.now(timezone.utc), DELTA_FULL_DAYS) if delta else None
-            request = DeltaRequest(dplan[0], baseline_loader(str(baseline["dataset_path"])), by_change_date=compare) \
+            request = DeltaRequest(dplan[0], baseline_loader(str(baseline["dataset_path"])), by_change_date=compare,
+                                   watermarks=delta_extraction.sf_watermarks(baseline.get("coverage"))) \
                 if dplan and baseline else None
-            # a delta run records per-table changes as it reads, so it is never resumed part-way
-            skip = {} if delta else staged_tables(checkpoint, settings.minio_bucket_uploads)
+            # an ABAP delta records per-table changes as it reads, so it is never resumed part-way; an SF delta resumes
+            # by set: a stored set's checkpoint keeps its watermark and its change counts
+            from sap.extraction_plan import MODULES_BY_SYSTEM
+            sf = set(modules) <= set(MODULES_BY_SYSTEM["successfactors"])  # SF modules belong to no other system
+            skip = {} if delta and not sf else staged_tables(checkpoint, settings.minio_bucket_uploads)
             if skip:
                 logger.info("extraction %s resumes: %d tables already staged", version_id, len(skip))
                 jobs.update_job(tenant_id, job_id, message=f"Resuming: {len(skip)} tables already stored")

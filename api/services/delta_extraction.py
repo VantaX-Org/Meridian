@@ -11,6 +11,14 @@ objects and scope (workers/tasks/run_extraction.delta_baseline). Per table, in t
                      disagrees with SAP's row count falls back to a full read (deleted records leave no change date)
   full read          everything else
 
+SuccessFactors raw entity sets (connectivity_manager._sf_every_entity_set) take the same flow per set: a set whose
+$metadata has a filterable last-change stamp (sap/successfactors.LAST_MODIFIED) and a watermark in the baseline's
+coverage is read ``stamp gt <watermark>`` (every effective-dated record, fromDate 1900-01-01) and merged by its
+$metadata key over the baseline (``mode: last_modified``); any other set is read in full and compared by row hash
+(``mode: hash``). Each set's watermark is the greatest stamp it read less ``SF_OVERLAP``, kept in its coverage entry, so
+it advances only once the set is stored. SF returns no deleted rows: a delta never removes one. Deletions show on the
+periodic full read (run_extraction.DELTA_FULL_DAYS) as keys the row hash comparison finds gone.
+
 Every data table of a delta extraction is then compared by row hash with the previous extraction (record_hashes:
 ``module`` = the table's object, ``record_key`` = ``TABLE:<record key>``, ``row_hash`` = a hash of the row's fields)
 and logged in extraction_changes: rows read from SAP, inserted, updated, deleted, unchanged and the read time. The
@@ -23,7 +31,9 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 from dataclasses import dataclass
+from datetime import datetime, timedelta
 
 import pandas as pd
 from sqlalchemy import text
@@ -37,6 +47,35 @@ def change_date_where(field: str, since: str) -> str:
     if not (since.isdigit() and len(since) == 8) or not field.replace("_", "").isalnum():
         raise ValueError("since must be YYYYMMDD and field a plain field name")
     return f"{field} >= '{since}'"
+
+
+# re-read this far behind the last stamp seen: rows committed late, and SF clocks, are not missed
+SF_OVERLAP = timedelta(minutes=int(os.getenv("MERIDIAN_SF_DELTA_OVERLAP_MINUTES", "10")))
+
+
+def sf_since_filter(prop: str, edm_type: str, watermark: str) -> str:
+    """The OData V2 $filter for rows changed after ``watermark`` (ISO, UTC) in the literal ``edm_type`` needs."""
+    datetime.fromisoformat(watermark)  # a malformed watermark never reaches the URL
+    if not prop.isalnum():
+        raise ValueError("prop must be a plain property name")
+    if edm_type == "Edm.DateTimeOffset":
+        return f"{prop} gt datetimeoffset'{watermark}Z'"
+    return f"{prop} gt datetime'{watermark}'"
+
+
+def sf_watermark(latest: str | None, now: datetime) -> str | None:
+    """The watermark after a read whose greatest last-change stamp was ``latest`` (odata_date form), never later than
+    ``now`` (naive UTC; a stamp in the future would hide every later change), less SF_OVERLAP, as
+    ``YYYY-MM-DDTHH:MM:SS``. None when the read saw no stamp."""
+    if not latest:
+        return None
+    return (min(datetime.fromisoformat(latest[:19]), now) - SF_OVERLAP).strftime("%Y-%m-%dT%H:%M:%S")
+
+
+def sf_watermarks(coverage: list | None) -> dict[str, str]:
+    """{set: watermark} of the sets a baseline stored (its coverage entries)."""
+    return {c["table"]: c["watermark"] for c in coverage or () if isinstance(c, dict) and c.get("watermark")
+            and c.get("status") == "live"}
 
 
 def merge_by_key(baseline: pd.DataFrame, fresh: pd.DataFrame, keys: list[str]) -> pd.DataFrame:
@@ -161,8 +200,11 @@ def track_table(session, tenant_id: str, version_id: str, module: str, table: st
     With ``compare`` (a delta whose baseline left hashes) the hash comparison runs too.
     Hashes are stored for every table under the limit, so the next delta can compare."""
     info = entry.get("delta") if isinstance(entry.get("delta"), dict) else None
-    mode = "full" if info is None else ("change_date" if info.get("mode") == "change_date" else "change_documents")
-    change = TableChange(table, mode, rows_read=int(info["reread"]) if info else len(df), rows_total=len(df),
+    # an SF last-modified read is a change-date read; an SF hash delta is a full read compared by hash
+    how = (info or {}).get("mode")
+    mode = "full" if info is None or how == "hash" else \
+        "change_date" if how in ("change_date", "last_modified") else "change_documents"
+    change = TableChange(table, mode, rows_read=int(info.get("reread", len(df))) if info else len(df), rows_total=len(df),
                          duration_s=entry.get("seconds"))
     if len(df) > HASH_ROW_LIMIT:
         return change, None

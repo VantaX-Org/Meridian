@@ -141,3 +141,34 @@ def test_reaper_purges_failed_downloads_only_after_the_retention_window(redis, m
     _failed(monkeypatch, "dl-reg", "v-reg", scheduler.RESUME_RETENTION_SECONDS + 60)
     scheduler._reap_tenant(_Session(registered={"v-reg"}), "t1", set())
     assert deleted == [("t1", "v-old")], "a fresh failure keeps its parquet; a registered version is never purged"
+
+
+def test_an_sf_delta_resumes_by_set_and_keeps_its_change_counts(monkeypatch):
+    """An SF delta skips the sets an earlier attempt stored (their entries keep the watermark) and logs their change
+    counts from the checkpoint, since their row hashes are already this version's. An ABAP delta never resumes."""
+    from api.services import delta_extraction
+    stored: dict = {}
+    mara = "staging/tenant/ver-1/MARA.parquet"
+    stored[mara] = _parquet(pd.DataFrame({"MARA.MATNR": ["1", "2", "3"]}))
+    counted = {"table": "MARA", "mode": "change_date", "rows_read": 1, "rows_total": 3, "inserted": 1, "updated": 0,
+               "deleted": 0, "unchanged": 2, "duration_s": None, "method": "hash"}
+    prior = {"status": "queued", "version_id": "ver-1",
+             "checkpoint": {"MARA": {"rows": 3, "path": mara, "change": counted,
+                                     "entry": {"table": "MARA", "status": "live", "purpose": "data", "rows": 3,
+                                               "watermark": "2026-01-01T00:00:00"}}}}
+    logged: list = []
+    monkeypatch.setattr(delta_extraction, "record_changes", lambda s, t, v, changes: logged.extend(changes))
+    skipped: list = []
+    record = _harness(monkeypatch, prior, skipped, stored)
+    rx._extract(MagicMock(), "tenant", "sys", ["employee_central"], False, "data", None, False, "lbl", "ver-1", True,
+                None)
+    assert list(skipped[0]) == ["MARA"] and skipped[0]["MARA"]["watermark"] == "2026-01-01T00:00:00"
+    mara_change = next(c for c in logged if c.table == "MARA")
+    assert (mara_change.inserted, mara_change.unchanged) == (1, 2)
+    assert record["checkpoint"]["MARA"]["change"] == counted and "change" in record["checkpoint"]["MAKT"]
+
+    skipped.clear()
+    _harness(monkeypatch, prior, skipped, stored)
+    rx._extract(MagicMock(), "tenant", "sys", ["material_master"], False, "data", None, False, "lbl", "ver-1", True,
+                None)
+    assert skipped == [{}]
