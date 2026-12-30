@@ -280,6 +280,7 @@ class TableFrames:
         self.reset_caches()
         self.incomplete: set[str] = set()  # tables the extraction could not read completely
         self.partial: set[str] = set()  # tables read by window or scope (not every record)
+        self.unread: dict[str, str] = {}  # {entity set: why} the source extract could not read (run_simulation)
         self._apply_moved_fields()
 
     # ── construction ─────────────────────────────────────────────────────

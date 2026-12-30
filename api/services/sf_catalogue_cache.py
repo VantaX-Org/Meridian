@@ -86,8 +86,8 @@ def preflight(session, tenant_id, system_id, metadata_hash: str, run: Callable[[
     row = session.execute(text(f"SELECT metadata_hash, preflight, preflight_at FROM system_catalogue_cache "
                                f"WHERE {_KEY}"), p).first()
     max_age = timedelta(hours=float(os.getenv("MERIDIAN_SF_PREFLIGHT_MAX_AGE_HOURS", "24")))
-    if (not force and row and row[0] == metadata_hash and row[1] and row[2]
-            and _now() - _aware(row[2]) < max_age):
+    if (not force and row and row[0] == metadata_hash and row[1] and (at := _aware(row[2])) is not None
+            and _now() - at < max_age):
         logger.info("SF pre-flight cache hit for system %s", system_id)
         return json.loads(row[1]), True
     results = run()

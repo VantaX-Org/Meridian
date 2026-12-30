@@ -67,13 +67,14 @@ def child_rows(records: list[dict], link: dict, binary: set[str] | frozenset = f
     file read through a navigation is never content. Also the child properties left out because they hold structures
     (deferred navigations and nested lists), so the caller can list them."""
     pt, keys, nav = link["parent_type"], link["parent_keys"], link["navigation"]
-    rows, dropped = [], set()
+    rows: list[dict] = []
+    dropped: set[str] = set()
     for rec in records:
         rel = rec.get(nav) or {}
         kids = rel.get("results", []) if isinstance(rel, dict) and "results" in rel else \
             [rel] if isinstance(rel, dict) and rel and "__deferred" not in rel else []
         for kid in kids:
-            row = {}
+            row: dict[str, object] = {}
             for k, v in kid.items():
                 if k == "__metadata":
                     continue

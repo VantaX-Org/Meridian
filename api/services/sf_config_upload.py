@@ -31,7 +31,10 @@ def _norm(v: object) -> str:
 
 def layout(kind: str) -> list[str]:
     table = KINDS[kind][0]
-    return list(get_dictionary("s4hana").table(table).fields)
+    t = get_dictionary("s4hana").table(table)
+    if t is None:
+        raise LookupError(f"{table} (upload kind {kind}) is not in the s4hana dictionary")
+    return list(t.fields)
 
 
 def kinds() -> list[dict]:

@@ -171,7 +171,7 @@ async def get_overrides(system_id: str, db: AsyncSession = Depends(get_db), tena
 
     return {
         "system_id": system_id,
-        "sources": [{"key": k, "value": v, "found": found_in(cat, so.alias(ov, v))} for k, v in sorted(ov.sources.items())],
+        "sources": [{"key": k, "value": v, "found": found_in(cat, so.alias(ov, v) or v)} for k, v in sorted(ov.sources.items())],
         "set_aliases": [{"key": k, "value": v, "found": found_in(cat, v)} for k, v in sorted(ov.set_aliases.items())],
         "excluded_sets": [{"key": s, "value": s, "found": found_in(cat, s)} for s in sorted(ov.excluded_sets)],
         "locale": ov.locale, "page_size": ov.page_size, "updated_by": ov.updated_by, "updated_at": ov.updated_at,

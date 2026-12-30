@@ -1181,7 +1181,7 @@ def default_locale(labels: dict[str, dict[str, dict[str, str]]]) -> str | None:
             for loc, text in lab.items():
                 if loc != DEFAULT and text == lab.get(DEFAULT):
                     hits[loc] = hits.get(loc, 0) + 1
-    return max(sorted(hits), key=hits.get) if hits else None
+    return max(sorted(hits), key=hits.__getitem__) if hits else None
 
 
 def label_rows(labels: dict[str, dict[str, dict[str, str]]], locs: list[str]) -> list[dict]:
@@ -1213,7 +1213,8 @@ def locale_coverage(labels: dict[str, dict[str, dict[str, str]]], frames: dict[s
                          "rule": None})
     suffix = {s.upper(): s for s in [*locs, DEFAULT, "DEFAULT"]}
     for name in sorted(frames):
-        df, cells = frames[name], {}
+        df = frames[name]
+        cells: dict[tuple[str, str], list[tuple[str, str]]] = {}
         for col in df.columns:
             table, _, field = str(col).rpartition(".")
             hit = next(((field[: -len(k) - 1], v) for k, v in suffix.items()

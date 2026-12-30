@@ -329,9 +329,9 @@ def connect_onprem_odata(params: dict):
 class DeltaRequest:
     """Re-read only what SAP's change documents say changed since ``since`` (YYYYMMDD), over
     the baseline version's tables. ``load_baseline(table, columns)`` returns those columns of the baseline's
-    table with plain field names, or None when it has none (or not those columns, or no memory to hold them)."""
+    table with plain field names (``columns`` None: every column), or None when it has none (or not those columns, or no memory to hold them)."""
     since: str
-    load_baseline: Callable[[str, list[str]], Optional[pd.DataFrame]]
+    load_baseline: Callable[[str, Optional[list[str]]], Optional[pd.DataFrame]]
     # the previous extraction left row hashes: tables with a date-of-last-change field are read by that date
     # (api/services/delta_extraction.py)
     by_change_date: bool = False
@@ -1630,7 +1630,7 @@ class ConnectivityManager:
                 entry.update(status="failed", detail=str(e))
 
     @staticmethod
-    def _sf_picklists(connector, dictionary, tables, frames, coverage, extra: set[str] = frozenset()) -> None:
+    def _sf_picklists(connector, dictionary, tables, frames, coverage, extra: frozenset[str] | set[str] = frozenset()) -> None:
         """History mode: every option, active or not, of each picklist the read tables reference, and the ``extra``
         ones (the generated tables' picklists), as table PICKLIST_OPTION (the PickListValueV2 properties discovery
         reads)."""
@@ -1776,7 +1776,7 @@ class ConnectivityManager:
                 entry["last_modified"] = lm[0]
             if delta is not None:
                 entry["delta"] = {"mode": "last_modified", "property": lm[0], "since": marks[ent], "keys": s["keys"],
-                                  "filter": sf_since_filter(*lm, marks[ent])} if lm and s.get("keys") and marks.get(ent) \
+                                  "filter": sf_since_filter(lm[0], lm[1], marks[ent])} if lm and s.get("keys") and marks.get(ent) \
                     else {"mode": "hash", "reason": "no last-modified property" if not lm else
                           "no key" if not s.get("keys") else "no watermark in the baseline"}
             todo.append(entry)
@@ -2055,7 +2055,7 @@ class ConnectivityManager:
         if wm := max(wm, d["since"]) if since else wm:  # a delta that read nothing keeps its start
             entry["watermark"] = wm
         expected = entry.get("source_rows")
-        if since:  # changed rows merged by key over the baseline; SF returns no deleted rows, so none is removed
+        if since and base is not None:  # changed rows merged by key over the baseline; SF returns no deleted rows, so none is removed
             fresh = pd.concat(parts, ignore_index=True) if parts else pd.DataFrame()
             keys = [f"{ent}.{k}" for k in d["keys"]]
             if len(fresh) and not set(keys) <= set(fresh.columns):
@@ -2761,10 +2761,10 @@ def _sf_label_picklists(edmx, frames, coverage, sources, options, records, null_
             opts = options.get(pl) or (None if declared else options.get(""))
             if opts:
                 df[col] = df[col].map(lambda v: opts.get(str(v).strip(), v) if v is not None else v)
-            lab = labels.get(pl) or (None if declared else common)
-            if not lab:
+            code_labels = labels.get(pl) or (None if declared else common)
+            if not code_labels:
                 continue
-            got = df[col].map(lambda v: pick_label(lab.get(str(v).strip(), {}), locale)
+            got = df[col].map(lambda v: pick_label(code_labels.get(str(v).strip(), {}), locale)
                               if v is not None and v == v else (None, None))
             df[f"{col}_LABEL"] = got.map(lambda x: x[0])
             df[f"{col}_LABEL_FALLBACK"] = got.map(lambda x: x[1] if x[1] != locale else None)

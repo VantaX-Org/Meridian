@@ -133,7 +133,7 @@ def generate(cat: dict, with_data: set[str], dictionary: Dictionary) -> dict[str
         start = next((k for k in s["keys"] if k in _ENDS), None) or (
             "effectiveStartDate" if s["effective_dated"] and "effectiveStartDate" in props else None)
         end = _ENDS.get(start or "")
-        parents = []
+        parents: list[dict] = []
         # a composite MDF child or a child sharing its parent's key names (sap/sf_children.py) names its parent
         # through its own <Parent>_<key> or <key> property, not through a <prop>Nav navigation
         for lk in children.get(name, ()):

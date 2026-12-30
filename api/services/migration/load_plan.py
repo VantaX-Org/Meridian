@@ -274,8 +274,10 @@ def load_orders(dictionary: Optional[Dictionary] = None) -> dict[str, tuple[str,
     it references (derived_order). The hand-written order is the override; without a dictionary, or with no
     generated table, it is returned as written."""
     hand = {m: EC_LOAD_ORDER if m == "employee_central" else ts for m, ts in OWNED_TABLES.items()}
+    if dictionary is None:
+        return dict(hand)
     gen: dict[str, list[str]] = {}
-    for t in (dictionary.tables.values() if dictionary is not None else ()):
+    for t in dictionary.tables.values():
         if t.provenance == "generated:successfactors" and (t.module or "employee_central") in hand:
             gen.setdefault(t.module or "employee_central", []).append(t.name)
     out = dict(hand)
