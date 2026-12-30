@@ -1539,7 +1539,7 @@ class ConnectivityManager:
                                 if p["picklist"]})
         # every other entity set, skipping what the canonical tables and the move's raw sets already read
         read = set(models) | {e for c in coverage for e in [c.get("entity"), *(c.get("entities") or ())] if e}
-        coverage += self._sf_every_entity_set(connector, read, frames, sink, skip=skip)
+        coverage += self._sf_every_entity_set(connector, read, frames, sink, skip=skip, full=full)
         coverage += self._sf_children(connector, coverage, frames, sink, skip=skip)
         _sf_label_picklists(self._sf_edmx or "", frames, coverage, sources, options, records, null_rules, ov.locale)
         return frames, coverage
@@ -1689,7 +1689,8 @@ class ConnectivityManager:
                 frames[table] = framed
 
     def _sf_every_entity_set(self, connector, already: set[str], frames: dict, sink=None,
-                             skip: Optional[dict[str, dict]] = None, workers: int | None = None) -> list[dict]:
+                             skip: Optional[dict[str, dict]] = None, workers: int | None = None,
+                             full: bool = True) -> list[dict]:
         """Every entity set of the tenant's $metadata the canonical tables did not read, as its own raw table
         (named after the entity set, columns "Entity.property"): a full export of the live system for
         migration, MDF exports and workbook fills, with all effective-dated history.
@@ -1698,6 +1699,8 @@ class ConnectivityManager:
         feature_off, key_read_only, not_in_system, source_error) and the code itself, so the gap is listed
         without failing the extraction. A set the pre-flight found refused or absent is not requested again,
         nor is one it counted 0 that is not effective dated (its $count would hide past and future records).
+        A normal run (not ``full``) also skips the sets SAP tags as user-interface content (sap/sf_tables
+        NON_DATA_TAGS: themes, Success Store), with the tag as the reason.
 
         Sets are read ``workers`` at a time (MERIDIAN_SF_READ_WORKERS, default 4: SF throttles per tenant).
         With a ``sink``, each reader spools its pages to a local file and the calling thread hands the sets to
@@ -1719,7 +1722,9 @@ class ConnectivityManager:
             return out
         checked = {r["set"]: r for r in getattr(self, "sf_preflight", None) or []}
         every = self._sf_family(connector, "")  # reads the service $metadata once, if not read yet
-        dated = {n for n, x in catalogue(self._sf_edmx)["sets"].items() if x["effective_dated"]} if self._sf_edmx else set()
+        from sap.sf_tables import non_data
+        sets = catalogue(self._sf_edmx)["sets"] if self._sf_edmx else {}
+        dated = {n for n, x in sets.items() if x["effective_dated"]}
         todo: list[dict] = []
         hooks: dict[str, dict] = {}  # each set's file hook (sap: on_page), kept off its coverage entry
         for ent in every:
@@ -1746,6 +1751,10 @@ class ConnectivityManager:
                 continue
             if pre and pre.get("count") is not None:
                 entry["source_rows"] = pre["count"]
+            if not full and (tag := non_data((sets.get(ent) or {}).get("tags") or [])):
+                entry.update(status="excluded", skipped="non_data",
+                             detail=f"SAP tags it {tag}: user-interface content, not data; read in a history run")
+                continue
             if entry.get("source_rows") == 0 and ent not in dated:
                 entry.update(status="live", rows=0, complete=True, skipped="empty",
                              detail="pre-flight $count 0: not requested")

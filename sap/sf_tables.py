@@ -15,6 +15,8 @@ YAML packs: they live in no rule file, so the README and claim-hygiene counts do
 
 from __future__ import annotations
 
+import re
+
 import pandas as pd
 
 from sap.ddic import Dictionary, Field, Table
@@ -29,17 +31,24 @@ _TYPES = {"Edm.String": "STRING", "Edm.DateTime": "DATE", "Edm.DateTimeOffset": 
           "Edm.Int16": "INTEGER", "Edm.Int32": "INTEGER", "Edm.Int64": "INTEGER", "Edm.Byte": "INTEGER"}
 _ENDS = {"effectiveStartDate": "effectiveEndDate", "startDate": "endDate"}
 
-# sap:tagcollection module tags -> Meridian SF modules (sap/extraction_plan._SF); first prefix that matches wins.
-# ponytail: prefix table over SAP's tag wording; slice 9 (modules from the catalogue) may replace it.
-_MODULE_TAGS = (("EC - Time", "time_attendance"), ("EC - Payroll Time", "time_attendance"),
-                ("EC - Compensation", "compensation"), ("EC - Payment", "payroll_integration"),
-                ("Benefits", "benefits"), ("EC - Benefits", "benefits"),
-                ("Recruiting", "recruiting_onboarding"), ("RCM", "recruiting_onboarding"),
-                ("Onboarding", "recruiting_onboarding"), ("ONB", "recruiting_onboarding"),
-                ("Performance", "performance_goals"), ("PM", "performance_goals"),
-                ("Succession", "succession_planning"), ("SD", "succession_planning"),
-                ("Learning", "learning_management"), ("LMS", "learning_management"))
+# sap:tagcollection module tags -> Meridian SF modules (sap/extraction_plan._SF). SAP tags a set with its area,
+# "<Area name> (<CODE>)", and sub-areas, "<CODE> - <sub-area>" (SAP SF OData API reference, by module). A sub-area
+# that is its own Meridian module is named in _SUB_TAGS; otherwise the area code decides. The general areas
+# (Employee Central, Platform, Suite) give way to any specific one the same set also carries.
+_AREA_CODES = {"EC": "employee_central", "PLT": "employee_central", "STE": "employee_central",
+               "RCM": "recruiting_onboarding", "ONB": "recruiting_onboarding",
+               "PM/GM": "performance_goals", "PM": "performance_goals", "GM": "performance_goals",
+               "MTR": "performance_goals", "SD": "succession_planning", "COMP": "compensation",
+               "LMS": "learning_management"}
+_SUB_TAGS = {"EC - Time Off": "time_attendance", "EC - Payroll Time Sheets": "time_attendance",
+             "EC - Compensation Information": "compensation", "EC - Payment Information": "payroll_integration",
+             "EC - Employee Central Payroll": "payroll_integration", "EC - Global Benefits": "benefits"}
 DEFAULT_MODULE = "employee_central"
+# MDF audit properties the system sets on every write (SAP SF MDF standard fields): who created or last changed a
+# record. Their navigation to User is not a load dependency, so it gives no load-order edge.
+AUDIT_PROPS = frozenset({"createdBy", "lastModifiedBy"})
+# Sets SAP tags as user-interface content, not business data: a normal run does not read them (a history run does).
+NON_DATA_TAGS = ("PLT - User Interface Themes", "PLT - Success Store")
 
 # rule families: (id part, severity, dimension)
 FAMILIES = {"key_not_null": ("KEY", "medium", "completeness"), "key_unique": ("UNIQ", "medium", "uniqueness"),
@@ -48,13 +57,25 @@ FAMILIES = {"key_not_null": ("KEY", "medium", "completeness"), "key_unique": ("U
             "parent_exists": ("FK", "low", "consistency")}
 
 
+def tag_code(tag: str) -> str | None:
+    """The SAP area code of a module tag: "EC" for "Employee Central (EC)" and for "EC - Time Off"; else None
+    ("Recommended", "Results List Not Supported" are not module tags)."""
+    m = re.fullmatch(r".*\(([A-Z/]+)\)", tag) or re.match(r"([A-Z/]+) - ", tag)
+    return m.group(1) if m else None
+
+
 def module_for(tags: list[str]) -> str:
     """The Meridian SF module of a set from its sap:tagcollection module tags; employee_central when no tag says."""
     for tag in tags:
-        for prefix, module in _MODULE_TAGS:
-            if tag.startswith(prefix):
-                return module
-    return DEFAULT_MODULE
+        if tag in _SUB_TAGS:
+            return _SUB_TAGS[tag]
+    mods = [_AREA_CODES[c] for t in tags if (c := tag_code(t)) in _AREA_CODES]
+    return next((m for m in mods if m != DEFAULT_MODULE), DEFAULT_MODULE)
+
+
+def non_data(tags: list[str]) -> str | None:
+    """The NON_DATA_TAGS tag of a set, else None."""
+    return next((t for t in tags if t in NON_DATA_TAGS), None)
 
 
 def curated_sets(dictionary: Dictionary, cat: dict) -> set[str]:
@@ -145,6 +166,37 @@ def generate(cat: dict, with_data: set[str], dictionary: Dictionary) -> dict[str
     return out
 
 
+def references(cat: dict, sets) -> list[dict]:
+    """Every reference between ``sets`` the catalogue states, as load-order edges {before, after, via, required}:
+    a property ``<prop>`` with a ``<prop>Nav`` navigation to one set (that set loads first), and a composite MDF
+    child or a child holding its parent's key names (sap/sf_children.links; an ``expand`` child holds no reference
+    and gives no edge; nor do the MDF audit properties, AUDIT_PROPS). ``via`` names the navigation; ``required`` is the property's sap:required, and always true
+    for a composite child (its parent's key is part of its own)."""
+    from sap.sf_children import links
+    have = set(sets)
+    out: list[dict] = []
+    seen: set[tuple] = set()
+
+    def add(before, after, via, required):
+        if before != after and before in have and after in have and (before, after, via) not in seen:
+            seen.add((before, after, via))
+            out.append({"before": before, "after": after, "via": via, "required": bool(required)})
+
+    for lk in links(cat):
+        if lk["link"] != "expand" and lk["child"]:
+            props = (cat["types"].get(lk["child_type"] or "") or {}).get("properties") or {}
+            add(lk["parent"], lk["child"], lk["navigation"],
+                lk["link"] == "composite" or all((props.get(c) or {}).get("required") for c in lk["columns"]))
+    for name in sorted(have):
+        s = cat["sets"].get(name)
+        t = cat["types"].get(s["type"]) if s else None
+        for nav, typ in sorted((t or {}).get("navigations", {}).items()):
+            prop = nav[:-3] if nav.endswith("Nav") else None
+            if t and prop and prop in t["properties"] and prop not in AUDIT_PROPS:
+                add(_target_set(cat, typ), name, nav, t["properties"][prop]["required"])
+    return out
+
+
 def tables(definitions: dict[str, dict]) -> list[Table]:
     """Dictionary tables of the definitions. A table keeps the set's own spelling (``cust_ERCase``) and its fields the
     property names, because the extract lands a raw set as ``<set>.<property>``; lookups are by upper case as for
@@ -161,7 +213,7 @@ def tables(definitions: dict[str, dict]) -> list[Table]:
                 description=v["label"] or "", check_table=ct or None, check_field=cf or None,
                 picklist=v["picklist"], lowercase=True, source=f"{name}.{p}", provenance=PROVENANCE))
         out.append(Table(name=name, description=d["label"] or "", fields=fields, keys=tuple(d["keys"]),
-                         category="VIEW", note=SOURCE, provenance=PROVENANCE))
+                         category="VIEW", note=SOURCE, provenance=PROVENANCE, module=d.get("module")))
     return out
 
 

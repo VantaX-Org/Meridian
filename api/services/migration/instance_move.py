@@ -23,7 +23,7 @@ from typing import Any, Callable, Iterable, Optional, Protocol
 
 import pandas as pd
 
-from api.services.migration.load_plan import EC_LOAD_ORDER, OWNED_TABLES, build_plan
+from api.services.migration.load_plan import OWNED_TABLES, build_plan, load_orders
 
 _EC = ("employee_central",)
 # (label, modules whose move extracts the stage's raw sets, entity sets in load order). A trailing * is a family the
@@ -194,13 +194,18 @@ def _effective(table, entity: str) -> Optional[str]:
     return next((f.name for p, f in entity_fields(table, entity).items() if p in _EFFECTIVE_PROPS), None)
 
 
-def _order(steps: list[dict]) -> list[dict]:
-    """Topological order on check_table within one wave (Kahn), EC_LOAD_ORDER breaking ties. A cycle is cut
-    at the first table by EC_LOAD_ORDER: its references to tables not yet loaded go to a second pass."""
-    rank = {t: i for i, t in enumerate(EC_LOAD_ORDER)}
+def _order(steps: list[dict], rank: dict[str, int]) -> list[dict]:
+    """Topological order on check_table within one wave (Kahn), the load order (``rank``, load_plan.load_orders:
+    EC_LOAD_ORDER with the generated tables placed) breaking ties. A cycle is cut at the first table by that order:
+    its references to tables not yet loaded go to a second pass."""
     tie = {id(s): (rank.get(s["table"], len(rank)), s["table"]) for s in steps}
     ents = {s["entity"] for s in steps}
-    need = {id(s): {r for r in s.pop("_refs").values() if r in ents and r != s["entity"]} for s in steps}
+    # a check table is the entity (FOCompany) or, on a generated table, the parent's table (FOCOMPANY, cust_box)
+    ent_of = {**{s["table"].upper(): s["entity"] for s in steps}, **{e.upper(): e for e in ents}}
+    for s in steps:
+        s["_ref_props"] = {p: ent_of.get(str(r).upper(), r) for p, r in s["_ref_props"].items()}
+    need = {id(s): {ent_of.get(str(r).upper(), r) for r in s.pop("_refs").values()} & ents - {s["entity"]}
+            for s in steps}
     done: set[str] = set()
     left, out = list(steps), []
     while left:
@@ -217,14 +222,15 @@ def _order(steps: list[dict]) -> list[dict]:
 NOT_IN_SOURCE = {"FOPayScaleType", "FOPayScaleArea", "PerSocialAccount", "BenefitEnrollment"}
 
 
-def _sf_steps(module: str, dictionary, frames, unplaced: list) -> list[dict]:
+def _sf_steps(module: str, dictionary, frames, unplaced: list, tables: Iterable[str] = ()) -> list[dict]:
     out = []
-    for t in OWNED_TABLES.get(module, []):
+    for t in tables:
         tb = dictionary.table(t)
         if tb is None:
             unplaced.append({"module": module, "table": t, "reason": "not in the data dictionary"})
             continue
-        ent, why = table_entity(tb)
+        # a table generated from the tenant's $metadata (sap/sf_tables.py) is named after its entity set
+        ent, why = (tb.name, "") if tb.provenance == "generated:successfactors" else table_entity(tb)
         if ent in NOT_IN_SOURCE:
             ent, why = None, f"{ent} is not an entity set on the source tenant (D7)"
         if ent is None:
@@ -306,18 +312,20 @@ def build_move_plan(modules: Iterable[str], dictionary, frames=None, columns_of=
     sap_modules = []
     sf: list[dict] = []
     sf_modules = []
+    orders = load_orders(dictionary)  # the system's generated SF tables join their module, after what they reference
+    rank = {t: i for i, t in enumerate(t for ts in orders.values() for t in ts)}
     for m in modules:
         first = dictionary.table(OWNED_TABLES[m][0]) if OWNED_TABLES.get(m) else None
         if _is_sf(first):
             sf_modules.append(m)
-            sf.extend(_sf_steps(m, dictionary, frames, unplaced))
+            sf.extend(_sf_steps(m, dictionary, frames, unplaced, orders.get(m, ())))
         else:
             sap_modules.append(m)
     by_wave: dict[int, list[dict]] = {}
     for s in sf:
         by_wave.setdefault(s["wave"], []).append(s)
     for w in sorted(by_wave):
-        ordered = _order(by_wave[w])
+        ordered = _order(by_wave[w], rank)
         steps += ordered + _second_passes(ordered, dictionary)  # pass 2 runs once the whole wave is in
     steps += _raw_steps(sf_modules, {s["entity"] for s in sf}, frames, unplaced)
     if sap_modules:
