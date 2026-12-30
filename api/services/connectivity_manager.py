@@ -1170,6 +1170,7 @@ class ConnectivityManager:
             wanted |= {t.name for t in dictionary.tables.values()
                        if t.provenance.startswith("canonical:successfactors")}
             self._sf_family(connector, "")  # the service $metadata: every entity's key properties
+        self._sf_preflight(connector)  # first step: what the tenant serves, refuses and has switched off
         # an org code (company, division, department, location, cost centre, pay group, ...) comes with its FO
         # object, so its name, description and parent links are extracted with it (SAP: ORG_CONTEXT)
         from sap.successfactors import org_context_tables
@@ -1326,8 +1327,10 @@ class ConnectivityManager:
                 except Exception as e:
                     if _not_found(e):
                         return None, every, ("not_in_system", str(e)[:300])
-                    if _status(e) in (401, 403):  # the API user may not read it: a permission gap, not a failure
-                        return None, every, ("not_permitted", str(e)[:300])
+                    # SF's own code decides: a permission gap, a feature switched off, a key-only set; not a failure
+                    from sap.sf_preflight import refusal
+                    if (why := refusal(e)[0]) in ("not_permitted", "feature_off", "key_read_only"):
+                        return None, every, (why, str(e)[:300])
                     return None, every, ("failed", str(e)[:300])
                 out = pd.DataFrame(index=df.index)
                 for prop, names in props.items():
@@ -1513,9 +1516,11 @@ class ConnectivityManager:
             try:
                 pages = _sf_pages(connector, ent, **kw)
             except Exception as e:  # the tenant's own answer is the record of what it does not serve
+                from sap.sf_preflight import refusal
+                why, coe = refusal(e)
                 coverage.append({"table": table, "status": "not_in_system" if _not_found(e) else
-                                 "not_permitted" if _status(e) in (400, 401, 403) else "failed",
-                                 "entities": [ent], "detail": str(e)[:300], "raw": True})
+                                 "failed" if why == "source_error" else why,
+                                 "entities": [ent], "detail": str(e)[:300], "coe": coe, "raw": True})
                 continue
             entry = {"table": table, "status": "live", "rows": 0, "entities": [ent], "raw": True,
                      "history": "full", "keys": [], "duplicate_keys": 0}
@@ -1618,16 +1623,25 @@ class ConnectivityManager:
         (named after the entity set, columns "Entity.property"): a full export of the live system for
         migration, MDF exports and workbook fills, with all effective-dated history.
 
-        A set the API user may not read (SF answers 400/403) is reported as not_permitted, so the gap
-        is listed without failing the extraction; anything else that goes wrong is failed."""
+        A set SF refuses is reported with the status its COE code gives (sap/sf_preflight.py: not_permitted,
+        feature_off, key_read_only, not_in_system, source_error) and the code itself, so the gap is listed
+        without failing the extraction. A set the pre-flight found refused or absent is not requested again."""
+        from sap.sf_preflight import refusal
         from sap.successfactors import binary_properties
         out: list[dict] = []
         if not hasattr(connector, "read_entity_set"):
             return out
+        checked = {r["set"]: r for r in getattr(self, "sf_preflight", None) or []}
         for ent in self._sf_family(connector, ""):
             if ent in already:
                 continue
             entry: dict = {"table": ent, "entity": ent, "raw": True}
+            # a definite refusal is not asked again; a source_error (a 500 on $count) is still read
+            if (pre := checked.get(ent)) and pre["status"] in ("not_permitted", "feature_off", "key_read_only",
+                                                                "not_in_system"):
+                entry.update(status=pre["status"], coe=pre.get("coe"), detail=pre.get("detail") or "pre-flight")
+                out.append(entry)
+                continue
             try:
                 try:  # all effective-dated history; SF refuses fromDate on a set that is not dated
                     pages = _sf_pages(connector, ent, from_date="1900-01-01")
@@ -1636,10 +1650,9 @@ class ConnectivityManager:
                         raise
                     pages = _sf_pages(connector, ent)
             except Exception as e:
-                code = _status(e)
                 # a raw set is extra coverage: an SF server error on it is a reported gap, never a failed run
-                entry.update(status="not_in_system" if code == 404 else "not_permitted" if code in (400, 401, 403)
-                             else "source_error", detail=str(e)[:300])
+                why, coe = refusal(e)
+                entry.update(status=why, coe=coe, detail=str(e)[:300])
                 out.append(entry)
                 continue
             # deferred navigations arrive as {"__deferred": …}: links, not data
@@ -1665,6 +1678,22 @@ class ConnectivityManager:
                 frames.pop(ent, None)
                 entry.update(status="source_error", detail=str(e))
         return out
+
+    def _sf_preflight(self, connector, workers: int | None = None) -> list[dict]:
+        """The pre-flight (sap/sf_preflight.py) of every set in the tenant's catalogue: count and SF status per
+        set, kept on the manager as ``sf_preflight`` so the extract skips what SF refuses. Empty when the
+        connector cannot count or the $metadata is unreadable."""
+        import os
+
+        from sap.sf_preflight import preflight
+
+        self.sf_preflight: list[dict] = []
+        if callable(getattr(type(connector), "count", None)):
+            self._sf_family(connector, "")
+            if self._sf_edmx:
+                self.sf_preflight = preflight(connector, self._sf_edmx,
+                                              workers or int(os.getenv("MERIDIAN_SF_PREFLIGHT_WORKERS", "4")))
+        return self.sf_preflight
 
     def _sf_family(self, connector, prefix: str) -> list[str]:
         """The tenant's entity sets of a family (PerGlobalInfo → PerGlobalInfoBRA, …; Goal_ → each goal plan),
