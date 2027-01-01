@@ -21,6 +21,9 @@
 #   objects was not read for the slice, so no Cloud object, entity or property is named (finance_move.GAPS). A
 #   project pack with `canonical: finance`, `target: s4hana_cloud` and its own `targets` is validated against the
 #   destination's stored service documents.
+# - Open documents and their pricing and sourcing data (slice M4, ../canonical_documents.yaml): the released purchase
+#   order, sales order, info record and pricing condition APIs have no $metadata stored with Meridian either, so none
+#   is named here (a written gap; documents_move.py).
 # - Operations (slice M5): the canonical operations model (../canonical_operations.yaml: plant maintenance,
 #   production planning, quality management, project system) has no S/4HANA Cloud target either, for the same reason
 #   (operations_move.GAPS). A project pack with `canonical: operations`, `target: s4hana_cloud` and its own `targets`
