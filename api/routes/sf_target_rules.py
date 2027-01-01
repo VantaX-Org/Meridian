@@ -99,6 +99,13 @@ async def _s4_catalogue(db: AsyncSession, tenant: Tenant, system_id: str) -> tup
     return merge(docs), s4docs.catalogue_hash(docs)
 
 
+async def _s4_values(db: AsyncSession, tenant: Tenant, system_id: str) -> dict:
+    """The value lists read for the system's value_list rules, each against its service's current document."""
+    from sap.s4_load import merged_values
+    return merged_values([tuple(r) for r in (await db.execute(s4docs.VALUES_SQL, {"t": str(tenant.id),
+                                                                                   "s": system_id})).fetchall()])
+
+
 async def _stored(db: AsyncSession, tenant: Tenant, system_id: str) -> dict:
     return store.read((await db.execute(store.SELECT_SQL, {"t": str(tenant.id), "s": system_id})).fetchall())
 
@@ -170,7 +177,7 @@ async def dry_run_target_rules(system_id: str, body: DryRunBody, db: AsyncSessio
     values: Optional[dict] = None
     if st == "s4hana_cloud":
         cat, h = await _s4_catalogue(db, tenant, system_id)
-        # value lists are not read from the destination yet: their rules say so (not_run)
+        values = await _s4_values(db, tenant, system_id)  # read by POST .../service-documents/value-lists
         key_of = {s: (cat["sets"].get(s) or {}).get("keys") or [] for s in body.records}
     elif ddic_target_rules.is_abap(st):
         h = await _ddic_hash(db, system_id)
@@ -274,6 +281,16 @@ async def refresh_service_documents(system_id: str, db: AsyncSession = Depends(g
     await _s4_system(db, tenant, system_id)
     from workers.tasks.run_s4_catalogue import run_s4_catalogue
     return {"task_id": run_s4_catalogue.delay(str(tenant.id), system_id).id, "status": "queued"}
+
+
+@router.post("/systems/{system_id}/service-documents/value-lists", status_code=202)
+async def read_value_lists(system_id: str, db: AsyncSession = Depends(get_db), tenant: Tenant = Depends(get_tenant),
+                           role: str = Depends(require_permission("manage_systems", scope=scope_from_path))) -> dict:
+    """Queue a read of the value-help collections the stored value_list target rules name (GET only), so those
+    rules run in the dry run (sap/s4_load.read_value_lists)."""
+    await _s4_system(db, tenant, system_id)
+    from workers.tasks.run_s4_catalogue import run_s4_value_lists
+    return {"task_id": run_s4_value_lists.delay(str(tenant.id), system_id).id, "status": "queued"}
 
 
 @router.get("/systems/{system_id}/s4-catalogue")

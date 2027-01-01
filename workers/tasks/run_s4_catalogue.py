@@ -38,3 +38,31 @@ def run_s4_catalogue(self, tenant_id: str, system_id: str) -> dict:
             conn.close()
     logger.info("S/4HANA Cloud service documents of %s: %s", system_id, services)
     return {"status": "complete", "services": services}
+
+
+@celery_app.task(bind=True, name="workers.tasks.run_s4_catalogue.run_s4_value_lists",
+                 soft_time_limit=900, time_limit=960, acks_late=True, reject_on_worker_lost=True)
+def run_s4_value_lists(self, tenant_id: str, system_id: str) -> dict:
+    """Read the value-help collections the stored value_list target rules need (GET only) and keep them per service
+    (api/services/s4_service_documents.read_values). Idempotent: a read replaces the last one."""
+    from api.services.connectivity_manager import ConnectivityManager, connect_sap_system
+    from api.services.s4_service_documents import read_values
+
+    with Session(get_sync_engine()) as session:
+        session.execute(text("SET app.tenant_id = :tid"), {"tid": str(tenant_id)})
+        manager = ConnectivityManager(session, tenant_id)
+        system = manager._load_system(system_id)
+        if system.system_type != "s4hana_cloud":
+            return {"status": "skipped", "reason": f"{system.system_type} is not S/4HANA Cloud"}
+        params = manager._build_connection_params(system)
+        try:
+            conn = connect_sap_system("s4hana_cloud", params)
+        finally:
+            for k in ("password", "client_secret", "api_key"):
+                params.pop(k, None)
+        try:
+            services = read_values(session, tenant_id, system_id, conn)
+        finally:
+            conn.close()
+    logger.info("S/4HANA Cloud value lists of %s: %s", system_id, {k: v["read"] for k, v in services.items()})
+    return {"status": "complete", "services": services}

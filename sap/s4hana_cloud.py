@@ -334,6 +334,7 @@ class S4HanaCloudConnector(CloudSAPConnector):
         select: list[str] | None = None,
         filter_expr: str | None = None,
         top: int = 0,
+        service_path: str | None = None,
     ) -> pd.DataFrame:
         """Read an OData V4 entity set with pagination.
 
@@ -342,6 +343,8 @@ class S4HanaCloudConnector(CloudSAPConnector):
             select:     List of fields for $select. None = all fields.
             filter_expr: OData $filter expression string.
             top:        Maximum rows to return. 0 = no limit (all pages).
+            service_path: the released service the set belongs to (a stored service document's path); None looks
+                        it up in the module map.
 
         Returns:
             pd.DataFrame with the entity set data.
@@ -353,7 +356,7 @@ class S4HanaCloudConnector(CloudSAPConnector):
         assert self._client is not None
 
         # Resolve service path from module entities if available
-        service_path = self._resolve_service_path(entity_set)
+        service_path = (service_path or self._resolve_service_path(entity_set)).rstrip("/")
 
         params: dict[str, str] = {}
         if select:
@@ -559,6 +562,27 @@ class S4HanaCloudConnector(CloudSAPConnector):
         resp = self._request_with_retry("GET", f"{service_path.rstrip('/')}/$metadata",
                                         headers={"Accept": "application/xml"})
         return resp.text
+
+    def send(self, method: str, path: str, *, headers: Optional[dict[str, str]] = None,
+             content: Optional[bytes] = None, params: Optional[dict[str, str]] = None) -> httpx.Response:
+        """One request as it is, its response whatever the status (sap/s4_load.py reads it). Never retried: a
+        $batch that reached the system must not be sent twice. Only a 401 is sent again, once, with a new token:
+        the system refused it unprocessed. Raises SAPConnectorError when no response came (a write is then in
+        doubt)."""
+        self._ensure_connected()
+        assert self._client is not None
+        for attempt in (1, 2):
+            try:
+                resp = self._client.request(method, path, headers=headers, content=content, params=params or None)
+            except httpx.HTTPError as exc:
+                secret = self._params.client_secret if self._params else ""
+                raise SAPConnectorError(f"{self._LABEL} request failed: {self._mask_secret(str(exc), secret)}") from exc
+            if resp.status_code == 401 and attempt == 1 and self._params and self._params.token_url:
+                self._access_token = self._get_oauth_token(self._params)
+                self._client.headers["Authorization"] = f"Bearer {self._access_token}"
+                continue
+            return resp
+        return resp
 
     # ------------------------------------------------------------------
     # Close

@@ -70,3 +70,35 @@ def refresh(session: Any, tenant_id: Any, system_id: Any, connector: Any) -> dic
             out[d["service"]] = "updated"
     session.commit()
     return out
+
+
+# ── value lists (slice P2.3, migration 254) ──────────────────────────────────
+
+VALUES_SQL = text("SELECT service, metadata_hash, target_values FROM s4_service_documents "
+                  "WHERE tenant_id = :t AND system_id = :s ORDER BY service")
+STORE_VALUES_SQL = text("UPDATE s4_service_documents SET target_values = :v, target_values_at = :at "
+                        "WHERE tenant_id = :t AND system_id = :s AND service = :service")
+
+
+def read_values(session: Any, tenant_id: Any, system_id: Any, connector: Any) -> dict[str, dict]:
+    """Read the value lists the stored value_list target rules need, per service (GET only), and keep each service's
+    with the document hash it was read against. Says per service how many lists were read and which failed."""
+    import json
+
+    from api.services import sf_target_rules_store as store
+    from sap.s4_catalogue import merge
+    from sap.s4_load import read_value_lists, service_paths, value_list_refs
+    p = {"t": str(tenant_id), "s": str(system_id)}
+    docs = [d for d in documents(session.execute(SELECT_SQL, p).fetchall()) if d["edmx"]]
+    cat, paths = merge(docs), service_paths(docs)
+    hashes = {d["service"]: d["metadata_hash"] for d in docs}
+    out: dict[str, dict] = {}
+    for service, refs in value_list_refs(store.load(session, tenant_id, system_id)["rules"]).items():
+        if service not in hashes:
+            continue
+        got = read_value_lists(connector, cat, paths, refs, service)
+        session.execute(STORE_VALUES_SQL, {**p, "service": service, "at": datetime.now(timezone.utc),
+                                           "v": json.dumps({"metadata_hash": hashes[service], "values": got})})
+        out[service] = {"read": len(got["codes"]), "errors": got["errors"]}
+    session.commit()
+    return out

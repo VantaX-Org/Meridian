@@ -2717,8 +2717,33 @@ class S4ServiceDocument(Base):
     edmx = Column(Text)
     metadata_hash = Column(Text)
     fetched_at = Column(DateTime(timezone=True))
+    target_values = Column(Text)  # value lists read for its value_list rules (sap/s4_load.py, migration 254)
+    target_values_at = Column(DateTime(timezone=True))
 
     __table_args__ = (UniqueConstraint("system_id", "service", name="s4_service_documents_system_id_service_key"),)
+
+
+class S4LoadRecord(Base):
+    """One record of a migration run's OData load into S/4HANA Cloud (sap/s4_load.py, migration 254): operation,
+    status, HTTP code, message and the destination's key. No field value."""
+
+    __tablename__ = "s4_load_records"
+
+    id = Column(BigInteger, primary_key=True, autoincrement=True)
+    tenant_id = Column(UUID(as_uuid=True), ForeignKey("tenants.id"), nullable=False)
+    run_id = Column(UUID(as_uuid=True), ForeignKey("migration_runs.id", ondelete="CASCADE"), nullable=False)
+    entity_set = Column(Text, nullable=False)
+    record_key = Column(Text, nullable=False)
+    operation = Column(Text)
+    status = Column(Text, nullable=False)
+    http_code = Column(Integer)
+    message = Column(Text)
+    target_key = Column(Text)
+    updated_at = Column(DateTime(timezone=True), nullable=False, server_default=text("now()"))
+
+    __table_args__ = (UniqueConstraint("run_id", "entity_set", "record_key",
+                                       name="s4_load_records_run_id_entity_set_record_key_key"),
+                      Index("ix_s4_load_records_run", "tenant_id", "run_id", "status"))
 
 
 class DdicDomain(Base):
