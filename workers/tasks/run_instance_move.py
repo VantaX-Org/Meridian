@@ -72,7 +72,24 @@ def full_history_version(session: Session, system_id, modules) -> Optional[str]:
     return str(vid) if vid else None
 
 
-def _prepare(session: Session, engine, tid: str, plan: dict) -> dict:
+UPLOADS_SQL = ("SELECT id, file_name, sha256, uploaded_by, uploaded_at, records FROM sf_template_uploads "
+               "WHERE tenant_id = :t AND plan_id = :p ORDER BY uploaded_at, id")
+
+
+def template_uploads(session: Session, tid: str, plan: dict, bound: bool) -> list[dict]:
+    """The plan's accepted data-collection template uploads (slice L7), oldest first. ``bound``: only those the
+    built plan merged (its mapping report names them), so a run loads what the plan, its pre-flight and its
+    approval saw; a file uploaded since waits for the plan to be built again."""
+    rows = [dict(r) for r in session.execute(text(UPLOADS_SQL), {"t": tid, "p": str(plan["id"])}).mappings()]
+    if bound:
+        seen = {u["id"] for u in (((plan.get("plan") or {}).get("mapping") or {}).get("templates") or {})
+                .get("uploads", [])}
+        rows = [r for r in rows if str(r["id"]) in seen]
+    return [{**r, "records": json.loads(r["records"]) if isinstance(r["records"], str) else r["records"]}
+            for r in rows]
+
+
+def _prepare(session: Session, engine, tid: str, plan: dict, bound_uploads: bool = True) -> dict:
     """The source frames (cleansed in cleansed mode), the rules and the dictionary for one plan.
 
     A move never loses history: the frames come from a full-history download of the source, never from the
@@ -106,7 +123,8 @@ def _prepare(session: Session, engine, tid: str, plan: dict) -> dict:
                                       weights=ctx["weights"])
         ctx["frames"] = ctx["cleansing"]["frames"]
     if pack:  # mapping stage: the cleansed source through the pack into the destination's shape (L3)
-        ctx["mapping"] = mp.map_frames(pack, ctx["frames"], _target_catalogue(session, tid, plan["target_system_id"]))
+        ctx["mapping"] = mp.map_frames(pack, ctx["frames"], _target_catalogue(session, tid, plan["target_system_id"]),
+                                       template_uploads(session, tid, plan, bound_uploads))
     ctx["frames"], review, ctx["scope"]["defaults"] = im.apply_defaults(ctx["frames"], ctx["dictionary"], scope,
                                                                         policy["decisions"])
     ctx["scope"]["needs_review"] += review
@@ -252,7 +270,7 @@ def plan_move(self, tenant_id: str, plan_id: str) -> str:
         _rls(session, tenant_id)
         plan = _plan_row(session, plan_id)
         try:
-            ctx = _prepare(session, get_sync_engine(), tenant_id, {**plan, "mode": "as_is"})
+            ctx = _prepare(session, get_sync_engine(), tenant_id, {**plan, "mode": "as_is"}, bound_uploads=False)
             built = im.build_move_plan(plan["modules"], ctx["dictionary"], ctx["frames"], mode=plan["mode"],
                                        full_purge=plan.get("full_purge") or (), policy=ctx["policy"],
                                        cat=_target_catalogue(session, tenant_id, plan["target_system_id"]),
@@ -260,6 +278,10 @@ def plan_move(self, tenant_id: str, plan_id: str) -> str:
             built["scope"] = ctx["scope"]
             if ctx.get("mapping"):  # what the mapping pack did: counts, provenance classes, names
                 built["mapping"] = ctx["mapping"]
+                placed = {s["entity"] for w in built.get("waves", []) for s in w.get("steps", [])}
+                for ent in sorted(set((ctx["mapping"].get("templates") or {}).get("entities", {})) - placed):
+                    built.setdefault("unplaced", []).append({"entity": ent, "reason": "collected by template; the "
+                                                             "move has no load step for this set yet"})
             # the target's config is read at pre-flight (the first step that connects); until then unverified
             built["target_config"] = {"status": "unverified", "reason": "compared at pre-flight"}
         except Exception as exc:  # noqa: BLE001 - stored for the caller, no trace

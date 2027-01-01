@@ -11,7 +11,7 @@ import json
 import uuid
 from typing import Literal, Optional
 
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile
 from pydantic import BaseModel, Field
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -21,6 +21,7 @@ from api.middleware.licence import licensed_module
 from api.services.branded_xlsx import ColumnSpec, csv_response
 from api.services.migration import instance_move as im
 from api.services.migration import move_policy as mpol
+from api.services.rate_limiter import rate_limit
 from api.services.rbac import current_user_id, require_permission, require_scope, scope_from_path, write_audit
 
 router = APIRouter(prefix="/api/v1/migration/move", tags=["migration"], dependencies=[Depends(licensed_module())])
@@ -548,3 +549,144 @@ async def get_reconciliation(recon_id: uuid.UUID, db: AsyncSession = Depends(get
     res = row.get("result") or {}
     return {"id": str(row["id"]), "plan_id": str(row["plan_id"]), "status": row["status"],
             "entities": res.get("entities", []), "dqs": res.get("dqs"), "reason": res.get("reason")}
+
+
+# ── data-collection templates back (slice L7) ────────────────────────────────
+
+
+def _destination_rules(tenant_id: str, system_id: str) -> tuple[dict, dict | None, str, list[dict]]:
+    """(catalogue, live values or None, metadata hash, target rules) of the plan's destination from its catalogue
+    cache (the pre-flight and the template download fill it): nothing is read from the destination here."""
+    from api.services import sf_target_rules_store as store
+    from sap.sf_target_rules import generate
+    from sap.successfactors import catalogue
+    from workers.db import get_sync_engine, tenant_session
+
+    with tenant_session(get_sync_engine(), tenant_id) as s:
+        row = s.execute(store.CACHE_SQL, {"t": tenant_id, "s": system_id}).first()
+        if not row or not row[0]:
+            raise HTTPException(status_code=409, detail="The destination's $metadata has not been read yet. "
+                                "Run the pre-flight or download the template first.")
+        params = store.load(s, tenant_id, system_id)["params"] or {}
+    cat = catalogue(row[0])
+    return cat, store.values_of(row[2], row[1]), row[1], generate(cat, params)["rules"]
+
+
+def _check_template(tenant_id: str, plan: dict, data: bytes, filename: str) -> dict:
+    """A filled data-collection template read and checked for ``plan`` (blocking; run in a thread)."""
+    from api.services import sf_roundtrip as rt
+    from api.services.migration import sf_templates as st
+
+    try:
+        parsed = rt.read_upload(data, filename)
+    except rt.RoundTripError as e:
+        raise HTTPException(status_code=422, detail=str(e))
+    marker = parsed["marker"]
+    if marker.get("layout") != st.KIND or not marker.get("map"):
+        raise HTTPException(status_code=422, detail="This is not a data-collection template from Meridian. Download "
+                            "the template for this move and fill that one.")
+    if marker.get("destination_system_id") and marker["destination_system_id"] != str(plan["target_system_id"]):
+        raise HTTPException(status_code=422, detail="This template was made for another destination system.")
+    want = json.loads(plan["mapping_pack"]) if isinstance(plan["mapping_pack"], str) else plan["mapping_pack"]
+    got = json.loads(marker["pack"]) if marker.get("pack") else {}
+    if got and got.get("id") != want.get("pack"):
+        raise HTTPException(status_code=422, detail=f"This template was made with the mapping pack {got.get('id')}, "
+                            f"the move uses {want.get('pack')}.")
+    cat, values, h, rules = _destination_rules(tenant_id, str(plan["target_system_id"]))
+    res = st.read_back(parsed["sheets"], marker["map"], cat, values, rules)
+    res["notes"] = ([] if not marker.get("metadata_hash") or marker["metadata_hash"] == h else
+                    ["The template was made from an earlier $metadata of the destination; it was checked against "
+                     "the current one."]) + ([] if values else ["The destination's live values were not read: picklist "
+                                                                 "and code checks did not run."])
+    return res
+
+
+def _summary(res: dict) -> dict:
+    """The check result without values: counts and cell positions."""
+    verdict = "fail" if res["refused"] else "warn" if res["warnings"] else "pass"
+    return {"verdict": verdict, "sets": res["sets"], "skipped": res["skipped"], "ignored": res["ignored"],
+            "rows": sum(len(r["rows"]) for r in res["records"].values()), "converted": res["converted"],
+            "rules": res["rules"], "notes": res["notes"], "refused_total": len(res["refused"]),
+            "refused": res["refused"][:200], "warnings_total": len(res["warnings"]), "warnings": res["warnings"][:200]}
+
+
+@router.post("/plans/{plan_id}/templates", dependencies=[Depends(rate_limit("upload", limit=30, window_s=60)),
+                                                         Depends(require_permission("upload", scope=scope_from_path))])
+async def upload_template(plan_id: uuid.UUID, request: Request, file: UploadFile = File(...),
+                          check_only: bool = Form(False), skip_flagged: bool = Form(False),
+                          db: AsyncSession = Depends(get_db), tenant: Tenant = Depends(get_tenant)) -> dict:
+    """A filled data-collection template (GET /migration/templates/{module}/collection) back into this move.
+
+    Every cell is checked: Excel errors and formulas are refused, then the destination's target rules run on the
+    rows (from its cached catalogue and live values; nothing is sent to the destination). A cell that fails a hard
+    rule is refused with its sheet, row and column, and is never merged. A file with refused cells is refused
+    whole unless ``skip_flagged``: then the rest is kept. ``check_only`` stores nothing. What is kept merges into
+    the plan at its mapping stage under the pack's merge policy (new keys become new records; conflicts are listed
+    in the plan); the plan is built again, which voids an earlier live approval."""
+    import hashlib
+
+    from starlette.concurrency import run_in_threadpool
+
+    from api.services import sf_roundtrip as rt
+    from workers.tasks.run_instance_move import plan_move
+
+    await _rls(db, tenant)
+    plan = await _one(db, "SELECT id, target_system_id, mapping_pack FROM move_plans WHERE id = :i", i=str(plan_id))
+    if not plan.get("mapping_pack"):
+        raise HTTPException(status_code=422, detail="This move has no mapping pack. Template values merge at the "
+                            "mapping stage: create the plan with a pack (sf_to_sf for another SF tenant).")
+    data = await file.read(rt.MAX_UPLOAD_BYTES + 1)
+    res = await run_in_threadpool(_check_template, str(tenant.id), plan, data, file.filename or "")
+    out = _summary(res)
+    if check_only:
+        return out
+    if res["refused"] and not skip_flagged:
+        raise HTTPException(status_code=422, detail={
+            "error": "invalid_values", "detail": str(rt.InvalidValues(res["refused"])),
+            "rows": res["refused"][:50], "total": len(res["refused"])})
+    if not res["records"]:
+        raise HTTPException(status_code=422, detail={"error": "no_rows", "detail": "The file holds no row that can "
+                            "be merged.", "fix": "Fill rows from row 3 of an entity sheet and upload again."})
+    uid, sha = str(uuid.uuid4()), hashlib.sha256(data).hexdigest()
+    report = {k: v for k, v in out.items() if k not in ("refused", "warnings")}
+    await db.execute(text("INSERT INTO sf_template_uploads (id, tenant_id, plan_id, file_name, sha256, uploaded_by, "
+                          "records, report) VALUES (:id, :t, :p, :f, :h, :u, :r, :rep)"),
+                     {"id": uid, "t": str(tenant.id), "p": str(plan_id), "f": (file.filename or "")[:255], "h": sha,
+                      "u": current_user_id(request), "r": json.dumps(res["records"]), "rep": json.dumps(report)})
+    await write_audit(db, tenant.id, request, "instance_move_template_upload", "move_plan", str(plan_id), None,
+                      {"upload_id": uid, "sha256": sha, "rows": out["rows"], "refused": out["refused_total"],
+                       "warnings": out["warnings_total"]})
+    await db.commit()
+    plan_move.delay(str(tenant.id), str(plan_id))  # the merged set is the plan's: build it again
+    return {**out, "id": uid, "sha256": sha}
+
+
+@router.get("/plans/{plan_id}/templates", dependencies=[Depends(require_permission("view", scope=scope_from_path))])
+async def list_templates(plan_id: uuid.UUID, db: AsyncSession = Depends(get_db),
+                         tenant: Tenant = Depends(get_tenant)) -> list[dict]:
+    """The templates accepted for this plan, oldest first (a later file's cell wins): who, when, hash, counts."""
+    await _rls(db, tenant)
+    rows = (await db.execute(text("SELECT id, file_name, sha256, uploaded_by, uploaded_at, report FROM "
+                                  "sf_template_uploads WHERE plan_id = :p ORDER BY uploaded_at, id"),
+                             {"p": str(plan_id)})).mappings().all()
+    return [{**{k: r[k] for k in ("file_name", "sha256", "uploaded_by", "uploaded_at")}, "id": str(r["id"]),
+             "report": json.loads(r["report"]) if isinstance(r["report"], str) else r["report"]} for r in rows]
+
+
+@router.delete("/plans/{plan_id}/templates/{upload_id}",
+               dependencies=[Depends(require_permission("upload", scope=scope_from_path))])
+async def withdraw_template(plan_id: uuid.UUID, upload_id: uuid.UUID, request: Request,
+                            db: AsyncSession = Depends(get_db), tenant: Tenant = Depends(get_tenant)) -> dict:
+    """Take an accepted template out of the move; the plan is built again without it."""
+    from workers.tasks.run_instance_move import plan_move
+
+    await _rls(db, tenant)
+    gone = (await db.execute(text("DELETE FROM sf_template_uploads WHERE id = :i AND plan_id = :p RETURNING id"),
+                             {"i": str(upload_id), "p": str(plan_id)})).first()
+    if gone is None:
+        raise HTTPException(status_code=404, detail="Not found")
+    await write_audit(db, tenant.id, request, "instance_move_template_withdraw", "move_plan", str(plan_id), None,
+                      {"upload_id": str(upload_id)})
+    await db.commit()
+    plan_move.delay(str(tenant.id), str(plan_id))
+    return {"id": str(upload_id), "withdrawn": True}
