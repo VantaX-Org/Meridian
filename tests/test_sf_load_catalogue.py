@@ -163,7 +163,7 @@ def test_target_values_reads_the_picklists_and_codes_the_writable_fields_take():
     # event is sap:upsertable="false", so its picklist is not one a load can set
     assert sf_target.picklist_ids(cat) == ["employee-status"]
     assert sf_target.code_sets(cat) == {"FOCompany": {"code": "externalCode", "start": "startDate",
-                                                      "end": "endDate", "status": "status"}}
+                                                      "end": "endDate", "status": "status", "attrs": []}}
     conn = _Conn({"PickListValueV2": PLV, "FOCompany": FOC})
     v = sf_target.target_values(conn, cat)
     assert v["errors"] == {}

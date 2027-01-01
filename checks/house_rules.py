@@ -327,7 +327,10 @@ def presence_candidates(head: pd.DataFrame, dictionary: Dictionary | None,
     for col in sorted(c for c in head.columns if "." in c and c not in keys):
         table, _, name = col.partition(".")
         f = dictionary.field(table, name)
-        if f is None or f.key or f.length <= 1 or is_sensitive(table, name, f.data_element):
+        # a table generated from SF $metadata (sap/sf_tables.py) is not mined: its fields had length 0 until MaxLength
+        # was kept, and the target rules (sap/sf_target_rules.py) own their required and unique checks
+        if f is None or f.key or f.length <= 1 or f.provenance == "generated:successfactors" \
+                or is_sensitive(table, name, f.data_element):
             continue
         req.append(col)
         if f.type == "CHAR":

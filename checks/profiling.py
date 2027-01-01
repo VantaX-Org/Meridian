@@ -121,12 +121,24 @@ def _dates(values: pd.Series) -> pd.Series:
     return pd.to_datetime(s, format="%Y%m%d", errors="coerce")
 
 
+def code_length(f: Any) -> Optional[int]:
+    """The dictionary length that lets a field's values be shown as codes, else None. A table generated from a
+    SuccessFactors tenant's $metadata (sap/sf_tables.py) carries MaxLength, which says nothing of what a custom
+    field holds: only a field with a picklist or a parent is a code there, so a short cust_ field keeps its values
+    masked as it did before its length was kept."""
+    if f is None or not f.length:
+        return None
+    if f.provenance == "generated:successfactors" and not (f.picklist or f.check_table):
+        return None
+    return int(f.length)
+
+
 def profile_series(series: pd.Series, table: str, field: str, dictionary: Any = None,
                    sampled: bool = False, table_rows: Optional[int] = None) -> dict:
     """JSON-safe stats for one column (see module docstring for masking)."""
     f = dictionary.field(table, field) if dictionary is not None else None
     ddic_type = (f.type or "").upper() if f else None
-    ddic_length = int(f.length) if f and f.length else None
+    ddic_length = code_length(f)
 
     rows = int(len(series))
     blank_mask = is_blank(series) if rows else pd.Series(dtype=bool)

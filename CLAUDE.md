@@ -99,6 +99,9 @@ meridian/
 │                                       (SF sets the dictionary does not map get generated tables and generic rules
 │                                        per system from the tenant's $metadata, sap/sf_tables.py, table
 │                                        sf_generated_tables; those rules are in no YAML and in none of the counts above)
+│                                        (a SuccessFactors load destination gets target rules per system from its own $metadata
+│                                         and live values, sap/sf_target_rules.py, table sf_target_rules, run on target-shaped
+│                                         records before a load; also in no YAML and in no count above)
 │
 ├── sap/                             ← multi-system SAP connector layer
 │   ├── base.py                      ← SAPConnector + CloudSAPConnector abstractions

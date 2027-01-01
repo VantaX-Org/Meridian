@@ -36,8 +36,64 @@ def picklist_ids(cat: dict) -> list[str]:
 
 
 def code_sets(cat: dict) -> dict[str, dict]:
-    """{set: {code, start, end, status}}: the property names to read for each code list an upsertable property of an
-    upsertable set refers to through its ``<prop>Nav`` navigation (a composite parent is not a code list)."""
+    """{set: {code, start, end, status, attrs}}: the property names to read for each code list an upsertable property
+    of an upsertable set refers to through its ``<prop>Nav`` navigation (a composite parent is not a code list).
+    ``attrs`` are the code list's own properties a ``pairs`` rule compares a record against (FOEventReason.event)."""
+    out = _code_lists(cat)
+    for p in pairs(cat, out):
+        out[p["code_set"]].setdefault("attrs", set()).add(p["attribute"])
+    return {n: {**d, "attrs": sorted(d.get("attrs", ()))} for n, d in out.items()}
+
+
+def _ref(cat: dict, props: dict, navs: dict, prop: str, lists) -> tuple[str, str] | None:
+    """What a property's value names: ("picklist", id) for an sap:picklist, ("set", code list) for a ``<prop>Nav``
+    to one of ``lists``; None otherwise."""
+    from sap.sf_tables import AUDIT_PROPS, _target_set
+    p = props.get(prop) or {}
+    if p.get("picklist"):
+        return ("picklist", p["picklist"])
+    target = _target_set(cat, navs.get(prop + "Nav")) if prop not in AUDIT_PROPS else None
+    return ("set", target) if target in lists else None
+
+
+def pairs(cat: dict, lists: dict | None = None) -> list[dict]:
+    """Value pairs the destination's catalogue implies, in a stable order: a record of an upsertable set names a
+    code of a list through ``via`` (EmpJob.eventReason to FOEventReason) and also holds ``field``, which names the
+    same thing (the same sap:picklist, or a navigation to the same code list) as the list's own ``attribute``
+    (FOEventReason.event, picklist event). The record's ``field`` must then be the value the code's row in force
+    holds in ``attribute``. {set, via, code_set, field, attribute, kind: picklist | set}."""
+    lists = _code_lists(cat) if lists is None else lists
+    out = []
+    for name in sorted(cat["sets"]):
+        if not cat["sets"][name]["upsertable"]:
+            continue
+        t = _type(cat, name)
+        props, navs = t["properties"], t.get("navigations", {})
+        for via in sorted(props):
+            r = _ref(cat, props, navs, via, lists)
+            if not props[via]["upsertable"] or not r or r[0] != "set":
+                continue
+            ct = _type(cat, r[1])
+            skip = set(ct["keys"]) | set(STATUS_PROPS) | set(HISTORY_DATES) | {lists[r[1]]["end"]}
+            # a code list's default for a record (FOCompany.defaultLocation, FOJobCode.defaultJobLevel) is a
+            # proposal the record may override, not a value it must hold
+            theirs = {a: x for a in sorted(ct["properties"]) if a not in skip and not a.startswith("default")
+                      and (x := _ref(cat, ct["properties"], ct.get("navigations", {}), a, lists))}
+            for field in sorted(props):
+                mine = _ref(cat, props, navs, field, lists) if field != via else None
+                for a, x in theirs.items():
+                    if mine and mine == x and mine != ("set", name):
+                        out.append({"set": name, "via": via, "code_set": r[1], "field": field, "attribute": a,
+                                    "kind": mine[0]})
+    # a field two attributes of the list name alike (TimeAccountType's several pay components) pairs with neither:
+    # the catalogue does not say which one the record must match
+    n: dict[tuple, int] = {}
+    for p in out:
+        n[(p["set"], p["via"], p["field"])] = n.get((p["set"], p["via"], p["field"]), 0) + 1
+    return [p for p in out if n[(p["set"], p["via"], p["field"])] == 1]
+
+
+def _code_lists(cat: dict) -> dict[str, dict]:
     from sap.sf_tables import references
 
     def writable(e: dict) -> bool:
@@ -85,14 +141,15 @@ def target_values(conn, cat: dict) -> dict:
     # ponytail: every referenced list is read in full; on one test tenant EmployeeTime and TimeAccount (referenced
     # by writable time properties) were 167k of 199k rows. Add a per-system skip list if the cache row grows too big.
     for name, d in code_sets(cat).items():
-        select = [p for p in (d["code"], d["start"], d["end"], d["status"]) if p]
+        select = [p for p in (d["code"], d["start"], d["end"], d["status"], *d.get("attrs", ())) if p]
         try:
             df = (conn.read_entity_set(name, select=select, from_date="1900-01-01", to_date="9999-12-31")
                   if d["start"] else conn.read_entity_set(name, select=select))
         except Exception as e:  # noqa: BLE001
             out["errors"][name] = str(e)[:300]
             continue
-        rows = [{k: _text(r.get(d[k])) if d[k] else None for k in ("code", "start", "end", "status")}
+        rows = [{**{k: _text(r.get(d[k])) if d[k] else None for k in ("code", "start", "end", "status")},
+                 **({"attrs": {a: _text(r.get(a)) for a in d["attrs"]}} if d.get("attrs") else {})}
                 for r in df.to_dict("records")]
         out["codes"][name] = {**d, "rows": [r for r in rows if r["code"] is not None]}
     return out

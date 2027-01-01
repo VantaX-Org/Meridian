@@ -37,7 +37,7 @@ import pandas as pd
 
 from checks.base import is_blank, record_keys
 from checks.house_rules import NUMERIC_TYPES
-from checks.profiling import _CLIENT_FIELDS, CODE_MAX_DISTINCT, CODE_MAX_LENGTH, is_sensitive
+from checks.profiling import _CLIENT_FIELDS, CODE_MAX_DISTINCT, CODE_MAX_LENGTH, code_length, is_sensitive
 
 CHUNK = 1_000_000
 KMV_K = 4096
@@ -65,7 +65,8 @@ PSI_FLOOR = 1e-4         # bin share floor so an empty bin does not make the PSI
 def code_like(table: str, field: str, dictionary: Any = None) -> bool:
     """Values of this field may be stored and shown (same rule as checks/profiling.py)."""
     f = dictionary.field(table, field) if dictionary is not None else None
-    if f is None or not f.length or int(f.length) > CODE_MAX_LENGTH:
+    n = code_length(f)
+    if n is None or n > CODE_MAX_LENGTH:
         return False
     return not is_sensitive(table, field, f.data_element)
 
