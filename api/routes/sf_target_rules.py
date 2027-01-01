@@ -3,7 +3,9 @@ run them on target-shaped records before a load. A SuccessFactors destination's 
 and live values (sap/sf_target_rules.py); an ABAP destination's (ECC, S/4HANA on-prem, EWM) from its DDIC, the bundle
 overlaid with its latest discovery snapshot, and its live configuration rows (sap/ddic_target_rules.py); an S/4HANA
 Cloud destination's from the $metadata of its released OData services, one per communication scenario, stored with
-the system (sap/s4_catalogue.py, sap/s4_target_rules.py, table s4_service_documents). No route calls the destination:
+the system (sap/s4_catalogue.py, sap/s4_target_rules.py, table s4_service_documents); an SAP Ariba or SAP Concur
+destination's from the import file and API layouts SAP documents (sap/ariba_load.py, sap/concur_load.py, slice P4).
+No route calls the destination:
 the catalogue and values come from what a pre-flight, discovery, run or service-document refresh stored."""
 from __future__ import annotations
 
@@ -22,6 +24,22 @@ from api.services import sf_target_rules_store as store
 from api.services.rbac import require_permission, scope_from_path, write_audit
 
 router = APIRouter(prefix="/api/v1", tags=["systems"])
+
+
+def _ariba() -> Any:
+    from sap import ariba_load
+    return ariba_load
+
+
+def _concur() -> Any:
+    from sap import concur_load
+    return concur_load
+
+
+# Ariba and Concur take documented import files and APIs: their rules come from SAP's documented layouts
+# (sap/ariba_load.py, sap/concur_load.py), the same for every tenant; the hash names the layouts' version.
+FILE_LAYOUTS = {"ariba": _ariba, "concur": _concur}
+LAYOUT_HASH = {"ariba": "layouts:ariba-slp-2611", "concur": "layouts:concur-ups4-lib4-emp2021"}
 MAX_RECORDS = 50_000  # per dry-run call; a load's own dry run calls sap.sf_target_rules directly
 
 
@@ -134,7 +152,9 @@ async def generate_target_rules(system_id: str, body: TargetRulesBody, request: 
     await _system(db, tenant, system_id)
     params = body.model_dump(exclude={"staging"})
     st = await _system_type(db, system_id)
-    if s4_target_rules.is_s4_cloud(st):
+    if st in FILE_LAYOUTS:
+        got, h = FILE_LAYOUTS[st]().generate(), LAYOUT_HASH[st]
+    elif s4_target_rules.is_s4_cloud(st):
         cat, h = await _s4_catalogue(db, tenant, system_id)
         got = await run_in_threadpool(lambda: s4_target_rules.generate(cat))
     elif st and ddic_target_rules.is_abap(st):
@@ -173,6 +193,12 @@ async def dry_run_target_rules(system_id: str, body: DryRunBody, db: AsyncSessio
     if not got["rules"]:
         raise HTTPException(status_code=409, detail="No target rules yet: generate them first")
     st = await _system_type(db, system_id)
+    if st in FILE_LAYOUTS:
+        from sap.cloud_layouts import dry_run as layout_run
+        out = layout_run(FILE_LAYOUTS[st]().LAYOUTS, got["rules"], body.records)
+        if got["metadata_hash"] != LAYOUT_HASH[st]:
+            out["stale"] = "the rules were generated from older layouts: generate them again"
+        return out
     cat: Optional[dict] = None
     values: Optional[dict] = None
     if st == "s4hana_cloud":

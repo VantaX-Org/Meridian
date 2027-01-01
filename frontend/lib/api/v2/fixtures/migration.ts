@@ -14,6 +14,7 @@ export const NONE_MIGRATION = Symbol("not a migration path");
 const ECC = "a1b2c3d4-0001-4000-8000-000000000001";
 const S4 = "a1b2c3d4-0002-4000-8000-000000000002";
 const S4C = "a1b2c3d4-0004-4000-8000-000000000004"; // fixtures/runs.ts S4C_ID: an S/4HANA Cloud target
+const CNQ = "a1b2c3d4-0005-4000-8000-000000000005"; // fixtures/runs.ts CNQ_ID: a SAP Concur target
 
 let runs = [
   {
@@ -40,6 +41,12 @@ let runs = [
     target_release: "s4hana", target_connected: true, modules: ["business_partner"], status: "analysed",
     readiness_verdict: "conditional", readiness_score: 88.0, critical_count: 0, records_total: 3, records_blocked: 0,
     error_detail: null, created_at: "2026-08-03T07:00:00Z", completed_at: "2026-08-03T07:05:00Z",
+  },
+  {
+    id: "mig-0005", mode: "source_to_destination", source_system_id: ECC, dest_system_id: CNQ, source_version_id: "v-mm",
+    target_release: "concur", target_connected: true, modules: ["hcm"], status: "analysed",
+    readiness_verdict: "conditional", readiness_score: 89.0, critical_count: 0, records_total: 3, records_blocked: 0,
+    error_detail: null, created_at: "2026-08-04T07:00:00Z", completed_at: "2026-08-04T07:05:00Z",
   },
 ];
 
@@ -176,6 +183,8 @@ export function migrationRead(path: string, params: Record<string, unknown> = {}
   if (path === "/migration/runs") return { runs };
   const s4 = s4Read(path);
   if (s4 !== NONE_MIGRATION) return s4;
+  const cl = cloudRead(path);
+  if (cl !== NONE_MIGRATION) return cl;
   if (path === "/migration/load-order") {
     const want = String(params.modules ?? "").split(",").filter(Boolean);
     const all = [
@@ -236,6 +245,8 @@ export function migrationWrite(method: string, path: string, body: unknown): unk
   const b = (body ?? {}) as Record<string, unknown>;
   const s4 = s4Write(method, path, b);
   if (s4 !== NONE_MIGRATION) return s4;
+  const cl = cloudWrite(method, path, b);
+  if (cl !== NONE_MIGRATION) return cl;
   const pv = /^\/migration\/mapping-packs\/([^/]+)(\/validate)?$/.exec(path);
   if (pv && method === "POST" && pv[2]) return { valid: true, errors: [], warnings: [{ level: "warning", where: "maps hr_export to job", name: "hr_export.division", message: "the source profile has no such column: the field stays blank (source.absent_columns: blank)" }], checked: { source: Boolean(b.columns), target: Boolean(b.target_system_id) }, counts: { errors: 0, warnings: 1 } };
   if (pv && method === "PUT") return { pack: pv[1], version: 1, sha256: "f1x" };
@@ -442,6 +453,62 @@ function s4Write(method: string, path: string, b: Record<string, unknown>): unkn
   if (rest === "/reconcile") {
     s4Recon[id] = { summary: { records: n, found: n, missing: 0, records_with_diffs: 1, unreadable_tables: {} }, records: [{ record_key: "ItemID=I8", module: "Item", found: true, diff_fields: ["Name"] }], records_truncated: false, undo: { items: 0, not_undoable: n, reasons: ["An OData load into S/4HANA Cloud has no undo in Meridian yet."], notes: [] }, not_undoable: [], source: "odata", by: null, at: new Date().toISOString() };
     return s4Recon[id];
+  }
+  return NONE_MIGRATION;
+}
+
+// ── SAP Ariba and SAP Concur load (api/routes/cloud_load.py): a Concur target, three UPS users ─────────────────────
+const CNQ_SHA = "4c1a9e2b7d3f5a1c9e7b3d5f1a3c5e7b9d1f3a5c7e9b1d3f5a7c9e1b3d5f7a9c";
+const ENT = "urn:ietf:params:scim:schemas:extension:enterprise:2.0:User";
+const cnqUser = (login: string, emp: string, given: string) => ({ userName: login, active: "true", "name.givenName": given, "name.familyName": "Test", "emails.value": login, [`${ENT}:companyId`]: "c-test", [`${ENT}:employeeNumber`]: emp });
+let cloudLoaded: { object: string; record_key: string; operation: string | null; status: string; http_code: number | null; message: string | null; target_key: string | null; provision_id: string | null; updated_at: string | null }[] = [];
+const cloudRecon: Record<string, unknown> = {};
+
+function cloudRead(path: string): unknown {
+  if (!/^\/migration\/runs\/[^/]+\/cloud-load\/records$/.test(path)) return NONE_MIGRATION;
+  const counts: Record<string, number> = {};
+  for (const r of cloudLoaded) counts[r.status] = (counts[r.status] ?? 0) + 1;
+  return { counts, records: cloudLoaded };
+}
+
+function cloudWrite(method: string, path: string, b: Record<string, unknown>): unknown {
+  if (method === "POST" && new RegExp(`^/systems/${CNQ}/target-rules$`).test(path)) {
+    return { summary: { rules: 248, by_family: { required: 30, max_length: 180, enum: 28, format: 10 } }, gaps: [], params: {}, metadata_hash: "layouts:concur-ups4-lib4-emp2021", generated_at: new Date().toISOString() };
+  }
+  const m = /^\/migration\/runs\/([^/]+)\/cloud-load(\/.*)?$/.exec(path);
+  if (method !== "POST" || !m) return NONE_MIGRATION;
+  const id = m[1];
+  const rest = m[2] ?? "";
+  if (rest === "/template/read") {
+    return {
+      // a file named *bad* holds a user without a family name, which the dry run refuses
+      records: { Users: [cnqUser("ann@a.example", "E1", "Ann"), cnqUser("bo@b.example", "E2", "Bo"), { ...cnqUser("cy@c.example", "E3", "Cy"), ...(/bad/.test((b.filled as File | undefined)?.name ?? "") ? { "name.familyName": "" } : {}) }] },
+      refused: [{ sheet: "Users", row: 6, field: "userName", reason: "The value holds the Excel error #REF!; type the value itself." }],
+      skipped: {}, ignored: {}, records_sha256: CNQ_SHA,
+    };
+  }
+  const recs = (b.records ?? {}) as Record<string, Record<string, unknown>[]>;
+  const users = recs.Users ?? [];
+  if (rest === "") {
+    const bad = users.filter((r) => !r["name.familyName"]).map((r) => `userName=${String(r.userName)}`);
+    filledChecks[id] = { sha256: CNQ_SHA, name: `concur records: Users ${users.length}`, at: new Date().toISOString(), tables: { Users: users.length }, ok: bad.length === 0, checks_failed: 0, target_errors: bad.length, target_warnings: 0 };
+    return {
+      system_type: "concur", sets: { Users: { records: users.length, label: "Users (UPS v4)", unknown_columns: [], errors: bad.length, warnings: 0 } },
+      records: { Users: Object.fromEntries(bad.map((k) => [k, [{ rule: "CNQ-REQ-Users-name.familyName", severity: "high", message: "Users (UPS v4): name.familyName is required", family: "required" }]])) },
+      not_run: {}, ok: bad.length === 0, records_sha256: CNQ_SHA, order: [], warnings: [],
+      route_conflicts: [],
+    };
+  }
+  if (rest === "/load") {
+    const w = filledChecks[id];
+    if (!(w && loadDecisions[`${id}|${w.sha256}`]?.decision === "approved")) return refuse("No one has approved these records yet. A second user approves the exact records after their dry run.");
+    const rows = users.map((r) => ({ set: "Users", key: `userName=${String(r.userName)}`, op: "create", status: r.userName === "bo@b.example" ? "pending" : "created", http_code: 202, message: "", target_key: r.userName === "bo@b.example" ? null : `u-${String(r.userName)}` }));
+    cloudLoaded = rows.map((r) => ({ object: r.set, record_key: r.key, operation: r.op, status: r.status, http_code: r.http_code, message: r.message, target_key: r.target_key, provision_id: "p-0001", updated_at: new Date().toISOString() }));
+    return { status: "completed", sets: { Users: { created: rows.filter((r) => r.status === "created").length, pending: rows.filter((r) => r.status === "pending").length } }, records: rows, records_truncated: false };
+  }
+  if (rest === "/reconcile") {
+    cloudRecon[id] = { summary: { records: users.length, found: users.length - 1, missing: 0, records_with_diffs: 1, unreadable_tables: {} }, records: [{ record_key: "userName=ann@a.example", module: "Users", found: true, diff_fields: ["name.givenName"] }], records_truncated: false, undo: { items: 0, not_undoable: users.length, reasons: [], notes: [] }, not_undoable: [], source: "concur_api", by: null, at: new Date().toISOString() };
+    return cloudRecon[id];
   }
   return NONE_MIGRATION;
 }

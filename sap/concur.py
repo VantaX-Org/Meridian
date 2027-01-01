@@ -190,6 +190,30 @@ class ConcurConnector(CloudSAPConnector):
             logger.debug("Concur ping failed", exc_info=True)
             return False
 
+    def send(self, method: str, path: str, *, headers: dict[str, str] | None = None,
+             content: bytes | None = None, params: dict[str, Any] | None = None) -> httpx.Response:
+        """One request as it is, its response whatever the status (the loader reads it). Never retried: a write
+        that reached the system must not be sent twice. Only a 401 is sent again, once, with a new token: the
+        system refused it unprocessed. Raises SAPConnectorError when no response came (a write is then in
+        doubt)."""
+        if self._client is None or self._params is None:
+            raise SAPConnectorError("Concur: not connected")
+        self._ensure_token()
+        for attempt in (1, 2):
+            try:
+                resp = self._client.request(method, path, headers=headers, content=content, params=params or None)
+            except httpx.HTTPError as exc:
+                msg = str(exc)
+                for secret in (self._params.client_secret,):
+                    if secret:
+                        msg = self._mask_secret(msg, secret)
+                raise SAPConnectorError(f"Concur request failed: {msg}") from exc
+            if resp.status_code == 401 and attempt == 1:
+                self._get_token()
+                continue
+            return resp
+        return resp
+
     def close(self) -> None:
         """Close the HTTP client and clear sensitive state."""
         if self._client is not None:

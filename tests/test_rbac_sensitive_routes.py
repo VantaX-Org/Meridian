@@ -64,6 +64,11 @@ SENSITIVE: list[tuple[str, str, str]] = [
     ("POST", "/api/v1/migration/runs/{run_id}/ewm/file/check", "export"),
     ("POST", "/api/v1/migration/runs/{run_id}/ewm/file", "export"),
     ("POST", "/api/v1/migration/runs/{run_id}/ewm/reconcile", "apply"),
+    # Ariba and Concur load (phase P4): the live load and read-back need apply, the files and template export
+    ("POST", "/api/v1/migration/runs/{run_id}/cloud-load/load", "apply"),
+    ("POST", "/api/v1/migration/runs/{run_id}/cloud-load/reconcile", "apply"),
+    ("POST", "/api/v1/migration/runs/{run_id}/cloud-load/files", "export"),
+    ("POST", "/api/v1/migration/runs/{run_id}/cloud-load/template", "export"),
     # queue state (a viewer passed this before; see the stewardship fix)
     ("PUT", "/api/v1/stewardship/{item_id}/escalate", "approve"),
 ]
@@ -210,8 +215,8 @@ TENANT_B = uuid.uuid4()
 
 
 def _app(monkeypatch: pytest.MonkeyPatch, tenant: list[uuid.UUID]) -> TestClient:
-    from api.routes import (admin_tools, api_keys, auth_oidc, ewm_load, grid_export, licence, report_library,
-                            retention, roles, sandbox, scim_admin, stewardship, subject_requests, upload, users, work)
+    from api.routes import (admin_tools, api_keys, auth_oidc, cloud_load, ewm_load, grid_export, licence,
+                            report_library, retention, roles, sandbox, scim_admin, stewardship, subject_requests, upload, users, work)
 
     monkeypatch.setenv("MERIDIAN_DEV_ROLE_HEADER", "1")
 
@@ -223,7 +228,7 @@ def _app(monkeypatch: pytest.MonkeyPatch, tenant: list[uuid.UUID]) -> TestClient
     for router in (users.router, roles.router, api_keys.router, auth_oidc.admin_router, licence.router,
                    sandbox.router, scim_admin.router, retention.router, admin_tools.router, upload.router,
                    work.router, grid_export.router, report_library.router, stewardship.router, subject_requests.router,
-                   ewm_load.router):
+                   ewm_load.router, cloud_load.router):
         app.include_router(router)
 
     async def _db():

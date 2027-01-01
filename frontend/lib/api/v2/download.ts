@@ -7,7 +7,7 @@ type Params = Record<string, string | number | boolean | undefined | null>;
 const clean = (params?: Params): Record<string, string | number | boolean> =>
   Object.fromEntries(Object.entries(params ?? {}).filter(([, v]) => v !== undefined && v !== null && v !== "")) as Record<string, string | number | boolean>;
 
-function saveBlob(blob: Blob, name: string): void {
+export function saveBlob(blob: Blob, name: string): void {
   const url = window.URL.createObjectURL(blob);
   const link = document.createElement("a");
   link.href = url;

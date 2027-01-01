@@ -2746,6 +2746,47 @@ class S4LoadRecord(Base):
                       Index("ix_s4_load_records_run", "tenant_id", "run_id", "status"))
 
 
+
+class CloudLoadRecord(Base):
+    """One record of a migration run's load into an SAP Ariba or SAP Concur destination (sap/ariba_load.py,
+    sap/concur_load.py, migration 257): operation, status, HTTP code, message, the destination's key and a Concur
+    provision request id. No field value."""
+
+    __tablename__ = "cloud_load_records"
+
+    id = Column(BigInteger, primary_key=True, autoincrement=True)
+    tenant_id = Column(UUID(as_uuid=True), ForeignKey("tenants.id"), nullable=False)
+    run_id = Column(UUID(as_uuid=True), ForeignKey("migration_runs.id", ondelete="CASCADE"), nullable=False)
+    object = Column(Text, nullable=False)
+    record_key = Column(Text, nullable=False)
+    operation = Column(Text)
+    status = Column(Text, nullable=False)
+    http_code = Column(Integer)
+    message = Column(Text)
+    target_key = Column(Text)
+    provision_id = Column(Text)
+    updated_at = Column(DateTime(timezone=True), nullable=False, server_default=text("now()"))
+
+    __table_args__ = (UniqueConstraint("run_id", "object", "record_key",
+                                       name="cloud_load_records_run_id_object_record_key_key"),
+                      Index("ix_cloud_load_records_run", "tenant_id", "run_id", "status"))
+
+
+class ConcurUserRoute(Base):
+    """Which route provisions a user of a Concur destination, UPS v4 or the 305/350 file: never both (gaps.md R13,
+    migration 257)."""
+
+    __tablename__ = "concur_user_routes"
+
+    tenant_id = Column(UUID(as_uuid=True), ForeignKey("tenants.id"), primary_key=True)
+    system_id = Column(UUID(as_uuid=True), ForeignKey("sap_systems.id", ondelete="CASCADE"), primary_key=True)
+    user_key = Column(Text, primary_key=True)
+    route = Column(Text, nullable=False)
+    run_id = Column(UUID(as_uuid=True))
+    claimed_at = Column(DateTime(timezone=True), nullable=False, server_default=text("now()"))
+
+    __table_args__ = (CheckConstraint("route IN ('ups', 'flat_file')", name="concur_user_routes_route_check"),)
+
 class DdicDomain(Base):
     __tablename__ = "ddic_domains"
 
