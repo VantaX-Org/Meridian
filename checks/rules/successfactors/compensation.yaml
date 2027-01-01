@@ -3726,3 +3726,173 @@ rules:
       __other__: Confirm the pay currency with payroll and correct it to the local currency, and maintain the legal entity
         currency.
     record_fix_template: 'Employee {PAYCOMPNONREC.USERID}: one-time payment in {PAYCOMPNONREC.CURRENCY}, company country {EMPEMPLOYMENT.COUNTRY_OF_COMPANY}.'
+
+  # L10 module depth: load-side rules on the Time Off and payment tables, with SAP evidence (sap_reference)
+  - id: COMP265
+    field: RECURRINGDEDUCTION.USERID
+    check_class: null_check
+    severity: critical
+    dimension: completeness
+    message: Recurring deduction has no user
+    why_it_matters: A recurring deduction belongs to one employee.
+    rule_authority: sap_hard_constraint
+    sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, 6.7.4.5.3 RecurringDeduction, p.708-709: query,
+      create, upsert, update and delete; the items (RecurringDeductionItem) carry pay component, currency, frequency and amount'
+    sap_impact: The RecurringDeduction upsert is rejected.
+    fix_map:
+      __blank__: Set the user.
+    record_fix_template: 'Recurring deduction {RECURRINGDEDUCTION.PAY_COMPONENT}: the user is blank.'
+  - id: COMP266
+    field: RECURRINGDEDUCTION.EFFECTIVE_DATE
+    check_class: null_check
+    severity: critical
+    dimension: completeness
+    message: Recurring deduction has no effective start date
+    why_it_matters: The deduction is effective dated; its items are keyed by the same date.
+    rule_authority: sap_hard_constraint
+    sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, 6.7.4.5.3 RecurringDeduction, p.708-709: query,
+      create, upsert, update and delete; the items (RecurringDeductionItem) carry pay component, currency, frequency and amount'
+    sap_impact: The RecurringDeduction upsert is rejected.
+    fix_map:
+      __blank__: Set the date the deduction starts.
+    record_fix_template: 'Employee {RECURRINGDEDUCTION.USERID}, deduction {RECURRINGDEDUCTION.PAY_COMPONENT} from {RECURRINGDEDUCTION.EFFECTIVE_DATE}:
+      the start date is blank.'
+  - id: COMP267
+    field: RECURRINGDEDUCTION.PAY_COMPONENT
+    check_class: null_check
+    severity: critical
+    dimension: completeness
+    message: Recurring deduction item has no pay component
+    why_it_matters: The pay component says what is deducted and how payroll treats it.
+    rule_authority: sap_hard_constraint
+    sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, 6.7.4.5.3 RecurringDeduction, p.708-709: query,
+      create, upsert, update and delete; the items (RecurringDeductionItem) carry pay component, currency, frequency and amount'
+    sap_impact: The RecurringDeductionItem upsert is rejected.
+    fix_map:
+      __blank__: Set the deduction pay component.
+    record_fix_template: 'Employee {RECURRINGDEDUCTION.USERID}, deduction {RECURRINGDEDUCTION.PAY_COMPONENT} from {RECURRINGDEDUCTION.EFFECTIVE_DATE}:
+      the pay component is blank.'
+  - id: COMP268
+    field: RECURRINGDEDUCTION.AMOUNT
+    check_class: null_check
+    severity: high
+    dimension: completeness
+    message: Recurring deduction item has no amount
+    why_it_matters: The amount (or percentage or number of units) is what payroll deducts each period.
+    rule_authority: sap_hard_constraint
+    sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, 6.7.4.5.3 RecurringDeduction, p.708-709: query,
+      create, upsert, update and delete; the items (RecurringDeductionItem) carry pay component, currency, frequency and amount'
+    sap_impact: The RecurringDeductionItem upsert is rejected.
+    fix_map:
+      __blank__: Set the amount.
+    record_fix_template: 'Employee {RECURRINGDEDUCTION.USERID}, deduction {RECURRINGDEDUCTION.PAY_COMPONENT} from {RECURRINGDEDUCTION.EFFECTIVE_DATE}:
+      the amount is blank.'
+  - id: COMP269
+    field: RECURRINGDEDUCTION.FREQUENCY
+    check_class: null_check
+    severity: high
+    dimension: completeness
+    message: Recurring deduction item has no frequency
+    why_it_matters: The frequency says how often the amount is deducted.
+    rule_authority: sap_hard_constraint
+    sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, 6.7.4.5.3 RecurringDeduction, p.708-709: query,
+      create, upsert, update and delete; the items (RecurringDeductionItem) carry pay component, currency, frequency and amount'
+    sap_impact: The RecurringDeductionItem upsert is rejected.
+    fix_map:
+      __blank__: Set the frequency.
+    record_fix_template: 'Employee {RECURRINGDEDUCTION.USERID}, deduction {RECURRINGDEDUCTION.PAY_COMPONENT} from {RECURRINGDEDUCTION.EFFECTIVE_DATE}:
+      the frequency is blank.'
+  - id: COMP270
+    field: RECURRINGDEDUCTION.END_DATE
+    check_class: cross_field_check
+    fail_when: '`RECURRINGDEDUCTION.END_DATE` < `RECURRINGDEDUCTION.EFFECTIVE_DATE`'
+    require_populated: true
+    severity: high
+    dimension: consistency
+    message: Recurring deduction ends before it starts
+    why_it_matters: A deduction whose end date is before its start is never taken.
+    rule_authority: best_practice
+    sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, 6.7.4.5.3 RecurringDeduction, p.708-709: query,
+      create, upsert, update and delete; the items (RecurringDeductionItem) carry pay component, currency, frequency and amount'
+    sap_impact: Payroll never deducts it; the amount owed is not recovered.
+    fix_map:
+      __other__: Correct the end date.
+    record_fix_template: 'Employee {RECURRINGDEDUCTION.USERID}, deduction {RECURRINGDEDUCTION.PAY_COMPONENT} from {RECURRINGDEDUCTION.EFFECTIVE_DATE}:
+      ends {RECURRINGDEDUCTION.END_DATE}.'
+  - id: COMP271
+    field: RECURRINGDEDUCTION.AMOUNT
+    check_class: cross_field_check
+    fail_when: '`RECURRINGDEDUCTION.AMOUNT` < 0'
+    require_populated: true
+    severity: medium
+    dimension: validity
+    message: Recurring deduction amount is negative
+    why_it_matters: A deduction is entered as a positive amount; the pay component makes it a deduction. A negative amount pays
+      the employee instead.
+    rule_authority: best_practice
+    sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, 6.7.4.5.3 RecurringDeduction, p.708-709: query,
+      create, upsert, update and delete; the items (RecurringDeductionItem) carry pay component, currency, frequency and amount'
+    sap_impact: Payroll adds the amount to pay instead of deducting it.
+    fix_map:
+      __other__: Enter the amount as a positive number.
+    record_fix_template: 'Employee {RECURRINGDEDUCTION.USERID}, deduction {RECURRINGDEDUCTION.PAY_COMPONENT} from {RECURRINGDEDUCTION.EFFECTIVE_DATE}:
+      the amount is negative.'
+  - id: COMP272
+    field: ONETIMEDEDUCTION.USERID
+    check_class: null_check
+    severity: critical
+    dimension: completeness
+    message: One-time deduction has no user
+    why_it_matters: A one-time deduction belongs to one employee.
+    rule_authority: sap_hard_constraint
+    sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, 6.7.4.5.2 OneTimeDeduction, p.701-702: query
+      and create'
+    sap_impact: The OneTimeDeduction create is rejected.
+    fix_map:
+      __blank__: Set the user.
+    record_fix_template: 'One-time deduction {ONETIMEDEDUCTION.DEDUCTION_ID}: the user is blank.'
+  - id: COMP273
+    field: ONETIMEDEDUCTION.PAY_COMPONENT
+    check_class: null_check
+    severity: critical
+    dimension: completeness
+    message: One-time deduction has no pay component
+    why_it_matters: The pay component says what is deducted.
+    rule_authority: sap_hard_constraint
+    sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, 6.7.4.5.2 OneTimeDeduction, p.701-702: query
+      and create'
+    sap_impact: The OneTimeDeduction create is rejected.
+    fix_map:
+      __blank__: Set the deduction pay component.
+    record_fix_template: 'Employee {ONETIMEDEDUCTION.USERID}, one-time deduction {ONETIMEDEDUCTION.DEDUCTION_ID}: the pay component
+      is blank.'
+  - id: COMP274
+    field: ONETIMEDEDUCTION.AMOUNT
+    check_class: null_check
+    severity: high
+    dimension: completeness
+    message: One-time deduction has no amount
+    why_it_matters: The amount is what payroll deducts.
+    rule_authority: sap_hard_constraint
+    sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, 6.7.4.5.2 OneTimeDeduction, p.701-702: query
+      and create'
+    sap_impact: The OneTimeDeduction create is rejected.
+    fix_map:
+      __blank__: Set the amount.
+    record_fix_template: 'Employee {ONETIMEDEDUCTION.USERID}, one-time deduction {ONETIMEDEDUCTION.DEDUCTION_ID}: the amount
+      is blank.'
+  - id: COMP275
+    field: ONETIMEDEDUCTION.DEDUCTION_DATE
+    check_class: null_check
+    severity: high
+    dimension: completeness
+    message: One-time deduction has no deduction date
+    why_it_matters: The date places the deduction in a payroll period.
+    rule_authority: sap_hard_constraint
+    sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, 6.7.4.5.2 OneTimeDeduction, p.701-702: query
+      and create'
+    sap_impact: The OneTimeDeduction create is rejected.
+    fix_map:
+      __blank__: Set the deduction date.
+    record_fix_template: 'Employee {ONETIMEDEDUCTION.USERID}, one-time deduction {ONETIMEDEDUCTION.DEDUCTION_ID}: the deduction
+      date is blank.'
