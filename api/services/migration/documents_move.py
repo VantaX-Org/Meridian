@@ -64,6 +64,15 @@ OBJECTS: dict[str, dict[str, Any]] = {
     "sales_contract": {"name": "Sales contract", "entities": ["VBAK", "VBKD", "VBAP", "VBPA"], "category": "G"},
 }
 
+# Written gaps: what Meridian cannot name from a verifiable source, so does not ship (this module's docstring).
+GAPS = {
+    "s4hana_cloud": "S/4HANA Cloud (purchase order, sales order, purchasing info record, pricing condition APIs): no "
+                    "$metadata is stored with Meridian, so no entity or property is named. A project pack with target "
+                    "s4hana_cloud over the destination's stored service documents closes it.",
+    "history": "Delivered and invoiced quantities stay in the source: history is not migrated by an open-item object; "
+               "a received but not invoiced quantity is a GR/IR balance (finance), only counted here.",
+}
+
 # the field SAP closes a created record with (DDIC bundle names; data element in brackets); Meridian sends none of them
 CLOSE: dict[str, str] = {
     "EKKO": "the deletion indicator of each item (EKPO.LOEKZ, ELOEK)",

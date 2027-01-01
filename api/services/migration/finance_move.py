@@ -304,13 +304,15 @@ def _where(col: str, values: Iterable[str]) -> str:
     return f"{col} IN (" + ", ".join("'" + v.replace("'", "''") + "'" for v in vals) + ")"
 
 
-def reconcile_masters(conn: Any, rows: dict[str, list[dict]], dictionary: Any) -> dict:
+def reconcile_masters(conn: Any, rows: dict[str, list[dict]], dictionary: Any, entities: Iterable[str] = MASTERS,
+                      name: str = "finance_masters") -> dict:
     """Per-record read-back of the finance masters the Cockpit created: each entity's rows (the target map's
     output) found in its DDIC table by the table's key (``dictionary.keys``), the loaded fields compared. Read by
-    the leading key's values only. Nothing is undoable (sap_reconcile.STAGING)."""
+    the leading key's values only. Nothing is undoable (sap_reconcile.STAGING). ``entities``: another slice's master
+    tables read back the same way (move_join: the business partner and material masters)."""
     plan = Plan()
     unread: dict[str, str] = {}
-    for ent in MASTERS:
+    for ent in entities:
         recs = rows.get(ent) or []
         if not recs:
             continue
@@ -337,7 +339,7 @@ def reconcile_masters(conn: Any, rows: dict[str, list[dict]], dictionary: Any) -
                               "diff_fields": sorted(c for c in r if hit is not None and c not in keys
                                                     and _norm(r[c]) != _norm(hit.get(c)))})
             plan.stick(STAGING, f"{ent}#{k}")
-    out = plan.out("finance_masters")
+    out = plan.out(name)
     out["summary"]["unreadable_tables"] = unread
     return out
 

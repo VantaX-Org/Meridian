@@ -31,6 +31,14 @@ from api.services.migration.load_plan import derived_order
 
 TARGET = "sap_material"
 EWM_PRODUCT = "ewm:warehouse_product"
+# Written gaps: what Meridian cannot name from a verifiable source, so does not ship (this module's docstring).
+GAPS = {
+    "s4hana_cloud": "S/4HANA Cloud (API_PRODUCT_SRV): no $metadata of the service is stored with Meridian, so no "
+                    "entity or property is named. A project pack with target s4hana_cloud over the destination's "
+                    "stored service documents closes it.",
+    "ewm_warehouse_product": "The EWM Warehouse product's fields are not in Meridian's DDIC bundle: its layout comes "
+                             "from the project's Cockpit template (ewm_load).",
+}
 _CHILDREN = ("material_description", "material_uom", "material_ean", "material_text", "material_plant",
              "material_storage", "material_warehouse", "material_sales", "material_tax", "material_valuation",
              "material_class", "material_characteristic")

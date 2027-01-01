@@ -30,6 +30,7 @@
 target: sap_material
 version: 1
 date_format: dats
+catalogue: ddic              # validated against the destination release's DDIC bundle (mapping_packs.offline_catalogue)
 
 value_maps:
   MARA.XCHPF: {"true": X, "false": ""}
