@@ -2701,6 +2701,25 @@ class SfTargetRuleSet(Base):
     __table_args__ = (UniqueConstraint("system_id", "set_name", name="sf_target_rules_system_id_set_name_key"),)
 
 
+class S4ServiceDocument(Base):
+    """The $metadata of one released OData service of an S/4HANA Cloud destination, with its communication scenario
+    (sap/s4_catalogue.py, migration 252). Schema only."""
+
+    __tablename__ = "s4_service_documents"
+
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    tenant_id = Column(UUID(as_uuid=True), ForeignKey("tenants.id"), nullable=False)
+    system_id = Column(UUID(as_uuid=True), ForeignKey("sap_systems.id", ondelete="CASCADE"), nullable=False)
+    service = Column(Text, nullable=False)
+    scenario = Column(Text)
+    service_path = Column(Text)
+    edmx = Column(Text)
+    metadata_hash = Column(Text)
+    fetched_at = Column(DateTime(timezone=True))
+
+    __table_args__ = (UniqueConstraint("system_id", "service", name="s4_service_documents_system_id_service_key"),)
+
+
 class DdicDomain(Base):
     __tablename__ = "ddic_domains"
 

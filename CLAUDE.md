@@ -105,6 +105,10 @@ meridian/
 │                                       (an ABAP load destination, ECC, S/4HANA on-prem or EWM, gets target rules per system from its
 │                                        own DDIC, the bundle overlaid with its live snapshot, sap/ddic_target_rules.py, same table
 │                                        and routes; also in no YAML and in no count above)
+│                                       (an S/4HANA Cloud destination gets target rules per system from the $metadata of its
+│                                        released OData services, V2 and V4, one document per communication scenario stored
+│                                        in s4_service_documents, sap/s4_catalogue.py and sap/s4_target_rules.py; same table,
+│                                        routes and dry run; also in no YAML and in no count above)
 │
 ├── sap/                             ← multi-system SAP connector layer
 │   ├── base.py                      ← SAPConnector + CloudSAPConnector abstractions

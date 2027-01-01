@@ -1,0 +1,40 @@
+"""Read the $metadata of every released OData service registered for an S/4HANA Cloud destination and store it
+(api/services/s4_service_documents.refresh, migration 252). GET only: schema, never data."""
+from __future__ import annotations
+
+import logging
+
+from sqlalchemy import text
+from sqlalchemy.orm import Session
+
+from workers.celery_app import celery_app
+from workers.db import get_sync_engine
+
+logger = logging.getLogger("meridian.workers.s4_catalogue")
+
+
+@celery_app.task(bind=True, name="workers.tasks.run_s4_catalogue.run_s4_catalogue",
+                 soft_time_limit=600, time_limit=660, acks_late=True, reject_on_worker_lost=True)
+def run_s4_catalogue(self, tenant_id: str, system_id: str) -> dict:
+    """Refresh the stored service documents (a document unchanged is kept: idempotent) and say per service."""
+    from api.services.connectivity_manager import ConnectivityManager, connect_sap_system
+    from api.services.s4_service_documents import refresh
+
+    with Session(get_sync_engine()) as session:
+        session.execute(text("SET app.tenant_id = :tid"), {"tid": str(tenant_id)})
+        manager = ConnectivityManager(session, tenant_id)
+        system = manager._load_system(system_id)
+        if system.system_type != "s4hana_cloud":
+            return {"status": "skipped", "reason": f"{system.system_type} is not S/4HANA Cloud"}
+        params = manager._build_connection_params(system)
+        try:
+            conn = connect_sap_system("s4hana_cloud", params)
+        finally:
+            for k in ("password", "client_secret", "api_key"):
+                params.pop(k, None)
+        try:
+            services = refresh(session, tenant_id, system_id, conn)
+        finally:
+            conn.close()
+    logger.info("S/4HANA Cloud service documents of %s: %s", system_id, services)
+    return {"status": "complete", "services": services}
