@@ -8,8 +8,8 @@ import { roleReason, useCan } from "@/lib/permissions";
 import { useFixture } from "@/lib/api/v2/fixture";
 import { errorSentence } from "@/lib/api/v2/client";
 import {
-  decideLoad, downloadStagingTemplate, draftStagingUndo, generateStagingRules, getLoadApproval, getMappingPacks, getStagingReconcile,
-  reconcileStaging, type StagingReconcile, type StagingRulesOut,
+  decideLoad, downloadStagingTemplate, draftStagingUndo, generateStagingRules, getLoadApproval, getMappingPacks, getMoveOrder, getStagingReconcile,
+  reconcileStaging, type MappingPackEntry, type MoveOrderObject, type MoveReconcile, type MoveReconcilePart, type StagingReconcile, type StagingRulesOut,
 } from "@/lib/api/v2/migration";
 import { Button, Card, DataTable, EmptyState, Field, FieldChip, FileDrop, Input, Select, StatTile, Stepper, useToast } from "@/ui/kit";
 import { Gate, when } from "./common";
@@ -18,6 +18,97 @@ import { StagingLoad } from "./RunExtras";
 
 const GAPS_SHOWN = 5;
 const ROWS_SHOWN = 100;
+
+/** The canonical models a mapping pack maps into, as the pack picker groups them. */
+function modelLabel(m: string): string {
+  switch (m) {
+    case "hr": return t("People (HR)");
+    case "business_partner": return t("Business partners, customers and suppliers");
+    case "material": return t("Material master");
+    case "finance": return t("Finance master data and open items");
+    case "documents": return t("Open purchasing and sales documents");
+    case "operations": return t("Maintenance, production, quality and projects");
+    default: return m;
+  }
+}
+
+/** Packs grouped by their canonical model, in the order the move slices load. */
+function packGroups(packs: MappingPackEntry[]) {
+  const order = ["business_partner", "material", "finance", "documents", "operations", "hr"];
+  const models = [...new Set(packs.map((p) => p.canonical || "hr"))].sort((a, b) => (order.indexOf(a) + 1 || 99) - (order.indexOf(b) + 1 || 99));
+  return models.map((m) => ({ label: modelLabel(m), options: packs.filter((p) => (p.canonical || "hr") === m).map((p) => ({ value: p.pack, label: p.title || p.pack })) }));
+}
+
+/**
+ * The cross-object load order of the chosen pack: each Migration Cockpit object with its wave, the objects it needs
+ * first, and whether Meridian has loaded it into this target's staging tables. The chosen object is marked, and a
+ * missing prerequisite of it is said in words.
+ */
+function MoveOrderPanel({ id, pack, object }: { id: string; pack: string; object: string }) {
+  const fx = useFixture();
+  const q = useQuery({ queryKey: ["load", fx, "move-order", id, pack, object], queryFn: () => getMoveOrder(id, pack, object || undefined), retry: false });
+  const d = q.data;
+  const loaded = new Set(d?.loaded ?? []);
+  const state = (o: MoveOrderObject) => (loaded.has(o.ref) ? t("Loaded") : o.missing.length ? t("Waiting on {o}", { o: o.missing.map((m) => m.names.join(", ")).join("; ") }) : t("Ready to load"));
+  return (
+    <Gate loading={q.isLoading} error={q.isError} retry={() => void q.refetch()} what={t("the load order")}>
+      {d ? (
+        <>
+          {d.object && d.missing.length ? (
+            <p role="alert" className="mx-muted">{t("{o} is loaded before {n, plural, one {# prerequisite} other {# prerequisites}}: {list}.", { o: d.objects.find((x) => x.ref === d.object)?.name ?? d.object, n: d.missing.length, list: d.missing.map((m) => m.names.join(", ")).join("; ") })}</p>
+          ) : d.object ? <p className="mx-muted">{t("Every prerequisite of the chosen object is loaded into this target.")}</p> : null}
+          {d.objects.length ? (
+            <DataTable<MoveOrderObject>
+              label={t("Load order of the pack's objects")}
+              rows={d.objects}
+              rowKey={(o) => o.ref}
+              selected={d.object}
+              columns={[
+                { key: "w", label: t("Wave"), align: "end", sort: (o) => o.wave, render: (o) => formatInt(o.wave) },
+                { key: "o", label: t("Migration object"), render: (o) => o.name },
+                { key: "s", label: t("Slice"), render: (o) => o.slice },
+                { key: "p", label: t("Needs first"), render: (o) => o.prerequisites.map((p) => p.names.join(", ")).join("; ") || t("Nothing") },
+                { key: "l", label: t("In this target"), render: (o) => state(o) },
+              ]}
+            />
+          ) : <EmptyState heading={t("No objects in this pack's order")} body={t("The pack's target map names no Migration Cockpit object.")} />}
+        </>
+      ) : null}
+    </Gate>
+  );
+}
+
+/** A move slice's read-back of the target's own tables: per-record masters or totals per part. */
+function MoveReconcileView({ move }: { move: MoveReconcile }) {
+  return (
+    <>
+      <p className="mx-muted">{move.ok ? t("The target's own tables hold what the pack sent.") : t("The target's own tables differ from what the pack sent.")}</p>
+      {move.parts.map((p) => (
+        <section key={p.name} aria-label={p.kind === "totals" ? t("Totals read back") : t("Records read back")}>
+          <dl className="mx-tiles">
+            <StatTile label={p.kind === "totals" ? t("Totals compared") : t("Records compared")} value={formatInt(p.records)} note={`${t("Missing")}: ${formatInt(p.missing)}`} />
+            <StatTile label={t("That differ")} value={formatInt(p.differ)} note={p.kind === "totals" ? t("By company code, account or document type, and currency") : t("By the table's key")} />
+          </dl>
+          {Object.entries(p.unreadable).map(([tb, why]) => <p key={tb} className="mx-muted"><FieldChip code={tb} description={why} /></p>)}
+          {p.notes.map((n) => <p key={n} className="mx-muted">{n}</p>)}
+          {p.rows.length ? (
+            <DataTable<MoveReconcilePart["rows"][number]>
+              label={p.kind === "totals" ? t("Totals missing or different") : t("Records missing or different")}
+              rows={p.rows}
+              rowKey={(x) => `${x.entity}|${x.key}`}
+              columns={[
+                { key: "e", label: t("Table"), render: (x) => <FieldChip code={x.entity} /> },
+                { key: "k", label: p.kind === "totals" ? t("Group") : t("Record"), render: (x) => <code className="mx-code">{x.key}</code> },
+                { key: "f", label: t("Found"), render: (x) => (x.found ? t("Yes") : t("No")) },
+                { key: "d", label: t("What differs"), render: (x) => x.diff.join(", ") },
+              ]}
+            />
+          ) : null}
+        </section>
+      ))}
+    </>
+  );
+}
 
 /** The reasons a refused undo carries (`detail.reasons`), else its sentence. */
 function undoRefusal(e: unknown): string {
@@ -95,11 +186,17 @@ export function CockpitLoad({ id }: { id: string }) {
   const [template, setTemplate] = useState<File | null>(null);
   const [filled, setFilled] = useState<File | null>(null);
   const [pack, setPack] = useState("");
+  const [moveObject, setMoveObject] = useState("");
   const [rules, setRules] = useState<StagingRulesOut | null>(null);
   const [loaded, setLoaded] = useState(false);
   const [undo, setUndo] = useState("");
   const mo = object.trim() || undefined;
   const packs = useQuery({ queryKey: ["ui", "load", fx, "mapping-packs"], queryFn: getMappingPacks, staleTime: 60000 });
+  const chosen = (packs.data?.packs ?? []).find((p) => p.pack === pack) ?? null;
+  const objects = chosen?.objects ?? [];
+  const packGaps = chosen?.gaps ?? [];
+  const isMove = objects.length > 0;
+  const move = isMove ? { pack, object: moveObject || undefined } : undefined;
   const recon = useQuery({ queryKey: ["load", fx, "staging-recon", id], queryFn: () => getStagingReconcile(id), retry: false });
   const gen = useMutation({
     mutationFn: () => generateStagingRules(id, { template, migrationObject: mo }),
@@ -107,12 +204,12 @@ export function CockpitLoad({ id }: { id: string }) {
     onError: (e) => toast(errorSentence(e, t("The target rules could not be generated")), "bad"),
   });
   const tpl = useMutation({
-    mutationFn: () => downloadStagingTemplate(id, { template, pack: pack || undefined, migrationObject: mo }),
+    mutationFn: () => downloadStagingTemplate(id, { template, pack: pack || undefined, migrationObject: mo, moveObject: moveObject || undefined }),
     onSuccess: () => toast(t("Template downloaded"), "good"),
     onError: (e) => toast(errorSentence(e, t("The template could not be built")), "bad"),
   });
   const rec = useMutation({
-    mutationFn: () => reconcileStaging(id, filled),
+    mutationFn: () => reconcileStaging(id, filled, isMove ? pack : undefined),
     onSuccess: (r) => { qc.setQueryData(["load", fx, "staging-recon", id], { result: r }); toast(t("Reconciliation finished"), "info"); },
     onError: (e) => toast(errorSentence(e, t("The reconciliation failed")), "bad"),
   });
@@ -137,6 +234,31 @@ export function CockpitLoad({ id }: { id: string }) {
       <Field label={t("Migration object")} hint={t("As the Migration Cockpit names it. Leave it blank for every object of the project.")}>
         <Input value={object} onChange={(e) => setObject(e.target.value)} placeholder={t("Every object")} />
       </Field>
+      <div className="mx-links">
+        <Field label={t("Mapping pack")} hint={packs.isError ? t("The mapping packs could not be loaded, so the template comes without prefill.") : t("Maps the run's cleaned tables to the target's tables; a move pack also runs its consistency checks.")}>
+          <Select aria-label={t("Mapping pack")} value={pack} onChange={(e) => { setPack(e.target.value); setMoveObject(""); }} disabled={packs.isError || packs.isLoading}
+            options={[{ value: "", label: packs.isLoading ? t("Loading the packs…") : t("The run's cleaned tables as they are") }]}
+            groups={packGroups(packs.data?.packs ?? [])} />
+        </Field>
+        <Field label={t("Object of the pack")} hint={isMove ? t("Only this object's tables are prefilled and paired with its staging tables.") : t("Choose a move pack to pick one of its objects.")}>
+          <Select aria-label={t("Object of the pack")} value={moveObject} onChange={(e) => setMoveObject(e.target.value)} disabled={!isMove}
+            options={[{ value: "", label: t("Every object of the pack") }, ...objects.map((o) => ({ value: o.key, label: o.name }))]} />
+        </Field>
+      </div>
+
+      {isMove ? (
+        <Card title={t("Load order")} sub={t("The pack's Migration Cockpit objects in the order they load, with what this target already holds from Meridian's staging loads")}>
+          <MoveOrderPanel id={id} pack={pack} object={moveObject} />
+        </Card>
+      ) : null}
+
+      {chosen && packGaps.length ? (
+        <Card title={t("What this pack does not move")} sub={t("Written gaps of the slice: data that comes from the project's template or is loaded another way")}>
+          <ul className="mx-muted">
+            {packGaps.map((g) => <li key={g.key}><FieldChip code={g.key} /> {g.text}</li>)}
+          </ul>
+        </Card>
+      ) : null}
 
       <Card title={t("Target rules")} sub={t("Generated from the target's own dictionary and the object's staging tables; they judge every record before the load")}>
         <FileDrop accept=".xml,.xlsx,.xls" label={t("The project's Cockpit template (optional)")}
@@ -162,17 +284,13 @@ export function CockpitLoad({ id }: { id: string }) {
       </Card>
 
       <Card title={t("Collection template")} sub={t("The object's layout with help and dropdowns from the target; the run's cleaned records written in")}>
+        <p className="mx-muted">{chosen ? t("Prefilled through {p}{o}.", { p: chosen.title || chosen.pack, o: moveObject ? `: ${objects.find((o) => o.key === moveObject)?.name ?? moveObject}` : "" }) : t("Prefilled with the run's cleaned tables as they are.")}</p>
         <div className="mx-links">
-          <Field label={t("Prefill through")}>
-            <Select value={pack} onChange={(e) => setPack(e.target.value)} disabled={packs.isError}
-              options={[{ value: "", label: t("The run's cleaned tables as they are") }, ...(packs.data?.packs ?? []).map((p) => ({ value: p.pack, label: p.title || p.pack }))]} />
-          </Field>
           <Button onClick={() => tpl.mutate()} disabled={!can("export") || tpl.isPending}
             title={!can("export") ? roleReason("export") : template ? t("Laid out as the Cockpit template above.") : t("Laid out as the object's staging tables in the target.")}>
             {tpl.isPending ? t("Working…") : t("Download the template")}
           </Button>
         </div>
-        {packs.isError ? <p className="mx-muted">{t("The mapping packs could not be loaded, so the template comes without prefill.")}</p> : null}
       </Card>
 
       <Card title={t("Filled workbook")} sub={t("Load the filled collection workbook in place of the run's cleaned tables")}>
@@ -191,10 +309,10 @@ export function CockpitLoad({ id }: { id: string }) {
       </Card>
 
       <Card title={t("Check and load")} sub={filled ? t("Checks and loads the filled workbook") : t("Checks and loads the run's cleaned tables")}>
-        <StagingLoad id={id} filled={filled} migrationObject={mo} onLoaded={() => setLoaded(true)} />
+        <StagingLoad id={id} filled={filled} migrationObject={mo} move={move} onLoaded={() => setLoaded(true)} />
       </Card>
 
-      <Card title={t("Reconcile")} sub={t("Reads the staging tables back by their keys and compares each record with what was sent. Reads only.")}>
+      <Card title={t("Reconcile")} sub={isMove ? t("Reads the staging tables back, and the target's own tables after the Cockpit's Execute. Reads only.") : t("Reads the staging tables back by their keys and compares each record with what was sent. Reads only.")}>
         <div className="mx-links">
           <Button onClick={() => rec.mutate()} disabled={!can("apply") || rec.isPending}
             title={!can("apply") ? roleReason("apply") : filled ? t("Compared with the filled workbook.") : t("Compared with the run's cleaned tables.")}>
@@ -231,6 +349,7 @@ export function CockpitLoad({ id }: { id: string }) {
                 />
               ) : <EmptyState heading={t("Every record is in staging as sent")} body={t("No record is missing and no field differs.")} />}
               {r.records_truncated ? <p className="mx-muted">{t("The first {n} records are kept; the counts above cover them all.", { n: formatInt(r.records.length) })}</p> : null}
+              {r.move ? <MoveReconcileView move={r.move} /> : r.move_note ? <p className="mx-muted">{r.move_note}</p> : null}
             </>
           ) : <EmptyState heading={t("Not reconciled yet")} body={t("After a load into staging, reconcile it to see what the staging tables hold.")} />}
         </Gate>

@@ -7,7 +7,7 @@ import { t } from "@/lib/v2/i18n";
 import { useFixture } from "@/lib/api/v2/fixture";
 import {
   checkFilledStaging, checkTargetWorkbook, exportTargetWorkbook, getReconciliationRecords, getStagingDryRun, loadFilledStaging, startStagingLoad, getValueCandidates, getValueMap, saveValueMap,
-  type ReconKind, type ReconRecord, type StagingCheck, type StagingReport, type StagingResult, type ReconTable, type WorkbookFormat, type WorkbookHeldRow, type WorkbookReport,
+  type MoveCheck, type MoveChoice, type MoveFinding, type ReconKind, type ReconRecord, type StagingCheck, type StagingReport, type StagingResult, type ReconTable, type WorkbookFormat, type WorkbookHeldRow, type WorkbookReport,
 } from "@/lib/api/v2/migration";
 import { errorSentence } from "@/lib/api/v2/client";
 import { Button, Confirm, DataTable, EmptyState, ExportMenu, Field, FieldChip, FileDrop, Input, Select, Stepper, StatTile, Toggle, useToast } from "@/ui/kit";
@@ -217,7 +217,7 @@ const targetCell = (c: StagingCheck): string =>
 /** Staging load into the target's Migration Cockpit tables: dry-run checks (the staging tables and the target's own
  * rules), test run, confirmed load, row counts. ``filled``: a filled collection workbook loaded in place of the run's
  * cleaned tables, through the same checks and the same approval. */
-export function StagingLoad({ id, filled = null, migrationObject, onLoaded }: { id: string; filled?: File | null; migrationObject?: string; onLoaded?: () => void }) {
+export function StagingLoad({ id, filled = null, migrationObject, move, onLoaded }: { id: string; filled?: File | null; migrationObject?: string; move?: MoveChoice; onLoaded?: () => void }) {
   const fx = useFixture();
   const qc = useQueryClient();
   const toast = useToast();
@@ -226,14 +226,15 @@ export function StagingLoad({ id, filled = null, migrationObject, onLoaded }: { 
   const [last, setLast] = useState<StagingReport | null>(null);
   const fileKey = filled ? `${filled.name}|${filled.size}|${filled.lastModified}` : "";
   const dry = useQuery({
-    queryKey: ["load", fx, "staging", id, migrationObject ?? "", fileKey],
+    queryKey: ["load", fx, "staging", id, migrationObject ?? "", fileKey, move?.pack ?? "", move?.object ?? ""],
     // a filled workbook's dry run keeps its sha256 on the run: the approval panel reads it again
-    queryFn: () => (filled ? checkFilledStaging(id, filled, migrationObject).then((r) => { void invalidateLoad(qc); return r; }) : getStagingDryRun(id, migrationObject)), retry: false,
+    queryFn: () => (filled ? checkFilledStaging(id, filled, migrationObject, move).then((r) => { void invalidateLoad(qc); return r; }) : getStagingDryRun(id, migrationObject, move)), retry: false,
   });
   const recon = useRecon(id);
   const bad = (e: unknown) => toast(errorSentence(e, t("The staging load failed")), "bad");
   const go = useMutation({
-    mutationFn: (testrun: boolean) => (filled ? loadFilledStaging(id, filled, testrun, migrationObject) : startStagingLoad(id, { testrun, migration_object: migrationObject })),
+    mutationFn: (testrun: boolean) => (filled ? loadFilledStaging(id, filled, testrun, migrationObject, move)
+      : startStagingLoad(id, { testrun, migration_object: migrationObject, ...(move?.pack ? { pack: move.pack, move_object: move.object || undefined } : {}) })),
     onSuccess: (r, testrun) => {
       setLast(r); setAsk(false); toast(testrun ? t("Test run finished") : t("Staging load finished"), "info");
       if (!testrun && r.results?.some((x) => x.status === "written")) onLoaded?.();
@@ -293,6 +294,7 @@ export function StagingLoad({ id, filled = null, migrationObject, onLoaded }: { 
                 ]}
               />
             ) : null}
+            {rep.move ? <MoveFindings move={rep.move} /> : null}
             {results.length ? (
               <DataTable<StagingResult>
                 label={t("Load results")}
@@ -314,6 +316,38 @@ export function StagingLoad({ id, filled = null, migrationObject, onLoaded }: { 
         confirmLabel={t("Load into staging")} cancelLabel={t("Cancel")} onConfirm={() => go.mutate(false)} onCancel={() => setAsk(false)}>
         {filled ? t("Writes every checked table of the workbook into the target's staging tables after a test run. It needs the approval of this exact file.") : t("Writes every checked table into the target's staging tables after a test run. It needs the load approval.")}
       </Confirm>
+    </>
+  );
+}
+
+/** A move slice's part of the dry run: the pack's consistency findings next to the target rules (errors block the
+ * load the same way), and the prerequisites the chosen object still misses in this target's staging loads. */
+function MoveFindings({ move }: { move: MoveCheck }) {
+  const c = move.consistency;
+  return (
+    <>
+      {move.missing_prerequisites.length ? (
+        <div role="alert" className="mx-muted">
+          <p>{t("{n, plural, one {# prerequisite is} other {# prerequisites are}} not loaded into this target yet. Load them first, or the Cockpit's Execute fails on the missing records.", { n: move.missing_prerequisites.length })}</p>
+          <ul>{move.missing_prerequisites.map((p) => <li key={p.objects.join("|")}><strong>{p.names.join(", ")}</strong> {p.via}</li>)}</ul>
+        </div>
+      ) : null}
+      {c === null ? <p className="mx-muted">{t("The pack's consistency checks run on the run's cleaned tables, not on a filled workbook.")}</p>
+        : c.findings.length ? (
+          <DataTable<MoveFinding>
+            label={t("Consistency findings of the pack")}
+            rows={c.findings}
+            rowKey={(f) => `${f.table}|${f.id}|${f.level}`}
+            columns={[
+              { key: "t", label: t("Canonical table"), render: (f) => <FieldChip code={f.table} /> },
+              { key: "r", label: t("Check"), render: (f) => <FieldChip code={f.id} description={f.message} /> },
+              { key: "s", label: t("Blocks the load"), render: (f) => (f.level === "error" ? t("Yes") : t("No")) },
+              { key: "n", label: t("Records"), align: "end", sort: (f) => f.failed, render: (f) => formatInt(f.failed) },
+              { key: "k", label: t("First keys"), render: (f) => <code className="mx-code">{f.keys.slice(0, 3).join(", ")}</code> },
+            ]}
+          />
+        ) : <p className="mx-muted">{t("The pack's consistency checks pass.")}</p>}
+      {c?.not_run.length ? <p className="mx-muted">{t("{n, plural, one {# consistency check did not run} other {# consistency checks did not run}}: it needs keys the move or the target has not given yet.", { n: c.not_run.length })}</p> : null}
     </>
   );
 }

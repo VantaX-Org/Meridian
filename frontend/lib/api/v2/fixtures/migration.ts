@@ -211,7 +211,8 @@ export function migrationRead(path: string, params: Record<string, unknown> = {}
       const rows = records.filter((x) => x.status === params.status);
       return { total: params.status === "load_fail" ? r.records_blocked : (r.records_total ?? 0) - (r.records_blocked ?? 0), rows };
     }
-    if (rest === "/staging") return stagingReport([]);
+    if (rest === "/staging") return params.pack ? { ...stagingReport([]), ...moveCheck(String(params.pack), params.move_object ? String(params.move_object) : undefined) } : stagingReport([]);
+    if (rest === "/staging/move-order") return moveOrder(String(params.pack ?? ""), params.move_object ? String(params.move_object) : undefined);
     if (rest === "/staging/reconcile") return { result: stagingRecon[r.id] ?? null };
     if (rest === "/load-approval") return loadApproval(r.id);
     if (rest === "/reconciliation") return r.id === "mig-0002" ? recon : r.id === "mig-0003" ? reconNoTarget : NONE_MIGRATION;
@@ -223,8 +224,8 @@ export function migrationRead(path: string, params: Record<string, unknown> = {}
     return NONE_MIGRATION;
   }
   const pack = /^\/migration\/mapping-packs\/([^/]+)$/.exec(path);
-  if (pack) return { pack: pack[1], version: null, body: FIXTURE_PACK_BODY, sha256: "f1x", versions: [] };
-  if (path === "/migration/mapping-packs") return { packs: [{ pack: "generic_hr_csv", title: "Flat HR or payroll export (file or database table) to the canonical HR model", shipped: true, source_type: "file", latest_version: null }, { pack: "sap_hcm_infotypes", title: "SAP HCM infotypes to the canonical HR model", shipped: true, source_type: "sap", latest_version: null }, { pack: "sf_to_sf", title: "SuccessFactors to the canonical HR model (another tenant)", shipped: true, source_type: "sf", latest_version: null }], canonical: [] };
+  if (pack) return { pack: pack[1], version: null, body: FIXTURE_PACK_BODY, sha256: "f1x", versions: [], canonical: movePacks.find((p) => p.pack === pack[1])?.canonical ?? "hr", canonical_tables: [] };
+  if (path === "/migration/mapping-packs") return { packs: movePacks, canonical: [], models: { hr: [], material: ["material", "material_plant"], finance: ["gl_account", "ar_open_item"], documents: ["purchase_document", "purchase_item"] } };
   const tp = /^\/migration\/templates\/([^/]+)(\/fields)?$/.exec(path);
   if (tp) return tp[2] ? { fields: templateFields } : { module: tp[1], templates: tp[1] === "material_master" ? templates : [] };
   if (path === "/migration/field-map") return { mappings: fieldMap.filter((f) => (!params.module || f.module === params.module) && (!params.dest_system_type || f.dest_system_type === params.dest_system_type)) };
@@ -240,6 +241,53 @@ function stagingReport(results: unknown[], source: "run" | "filled" = "run") {
   return { checks: stagingChecks, unmatched: [], ok: stagingChecks.every((c) => c.ok), function: "Z_MIG_STAGE_LOAD", results, source, target_rules: { rules: 1_204, not_run: 3 } };
 }
 const stagingRecon: Record<string, unknown> = {};
+
+// ── the move slices M1-M5 (move_join): packs with their Cockpit objects, consistency, load order, read-back ──
+const hrPack = (pack: string, title: string, source_type: string) => ({ pack, title, shipped: true, source_type, latest_version: null, canonical: "hr", target: "successfactors", slice: null, objects: [], gaps: [] });
+const movePacks = [
+  hrPack("generic_hr_csv", "Flat HR or payroll export (file or database table) to the canonical HR model", "file"),
+  hrPack("sap_hcm_infotypes", "SAP HCM infotypes to the canonical HR model", "sap"),
+  hrPack("sf_to_sf", "SuccessFactors to the canonical HR model (another tenant)", "sf"),
+  { pack: "sap_material", title: "SAP material master to the canonical material model", shipped: true, source_type: "sap", latest_version: null, canonical: "material", target: "sap_material", slice: "M2",
+    objects: [{ key: "product", name: "Product", entities: ["MARA", "MAKT", "MARM", "MEAN", "MARC", "MARD", "MVKE", "MBEW", "MLAN", "MLGN", "KSSK", "AUSP"] }],
+    gaps: [{ key: "s4hana_cloud", text: "S/4HANA Cloud (API_PRODUCT_SRV): no $metadata of the service is stored with Meridian, so no entity or property is named." }] },
+  { pack: "sap_finance", title: "SAP finance master data and open items to the canonical finance model", shipped: true, source_type: "sap", latest_version: null, canonical: "finance", target: "sap_finance", slice: "M3",
+    objects: [{ key: "gl_account", name: "G/L account", entities: ["SKA1", "SKAT", "SKB1", "CSKB"] }, { key: "profit_center", name: "Profit center", entities: ["CEPC"] }, { key: "cost_center", name: "Cost center", entities: ["CSKS", "CSKT"] }, { key: "ar_open_item", name: "FI - Accounts receivable open item", entities: ["BSID"] }],
+    gaps: [{ key: "house_bank", text: "No file or staging Cockpit object for house banks and house bank accounts; only the direct-transfer objects." }, { key: "gl_balance_source", text: "GLT0 and FAGLFLEXT are not in Meridian's DDIC bundle: G/L balances come from the project's template." }] },
+  { pack: "sap_documents", title: "SAP open purchasing and sales documents to the canonical documents model", shipped: true, source_type: "sap", latest_version: null, canonical: "documents", target: "sap_documents", slice: "M4",
+    objects: [{ key: "purchase_order", name: "Purchase order (only open PO)", entities: ["EKKO", "EKPO", "EKET", "EKKN"] }, { key: "source_list", name: "Source list", entities: ["EORD"] }],
+    gaps: [] },
+];
+const CUSTOMER_PRE = { objects: ["sap_master_data:customer"], names: ["Customer"], entity: "bp:customer", via: "the open item object needs the Customer object ([MO] p.70, p.178)" };
+const GL_PRE = { objects: ["sap_finance:gl_account"], names: ["G/L account"], entity: "SKA1", via: "G/L account first ([MO] p.178, p.182)" };
+const PC_PRE = { objects: ["sap_finance:profit_center"], names: ["Profit center"], entity: "CEPC", via: "Cost center needs its profit centre ([MO] p.130)" };
+const moveLoaded = ["sap_finance:gl_account"];
+function moveOrder(pack: string, object?: string) {
+  const objs = [
+    { ref: "sap_master_data:customer", target: "sap_master_data", key: "customer", name: "Customer", slice: "M1", wave: 1, prerequisites: [] },
+    { ref: "sap_finance:gl_account", target: "sap_finance", key: "gl_account", name: "G/L account", slice: "M3", wave: 1, prerequisites: [] },
+    { ref: "sap_finance:profit_center", target: "sap_finance", key: "profit_center", name: "Profit center", slice: "M3", wave: 1, prerequisites: [] },
+    { ref: "sap_finance:cost_center", target: "sap_finance", key: "cost_center", name: "Cost center", slice: "M3", wave: 2, prerequisites: [PC_PRE] },
+    { ref: "sap_finance:ar_open_item", target: "sap_finance", key: "ar_open_item", name: "FI - Accounts receivable open item", slice: "M3", wave: 3, prerequisites: [GL_PRE, CUSTOMER_PRE] },
+  ].map((o) => ({ ...o, missing: o.prerequisites.filter((p) => !p.objects.some((x) => moveLoaded.includes(x))) }));
+  const target = movePacks.find((p) => p.pack === pack)?.target ?? "sap_finance";
+  const ref = object ? `${target}:${object}` : null;
+  return { pack, target, objects: objs, entities: ["KNA1", "SKA1", "CEPC", "CSKS", "BSID"], loaded: moveLoaded, object: ref, missing: objs.find((o) => o.ref === ref)?.missing ?? [] };
+}
+function moveCheck(pack: string, object?: string) {
+  const blocking = pack === "sap_finance";
+  const findings = blocking
+    ? [{ id: "not_balanced", table: "gl_open_item", level: "error", message: "debit and credit differ per company code: the migration clearing accounts would not total zero ([MO] p.180)", failed: 1, keys: ["1000"] },
+       { id: "balance_from_items", table: "gl_balance", level: "warning", message: "a balance row of an account whose balance the open items build (warning: keep it out of the balance file)", failed: 3, keys: ["1000|0000140000", "1000|0000160000", "1000|0000191100"] }]
+    : [{ id: "batch_flag_differs", table: "material_plant", level: "warning", message: "batch management differs between client and plant level", failed: 2, keys: ["000000000000004711|P100", "000000000000004712|P100"] }];
+  const errors = findings.filter((f) => f.level === "error").reduce((n, f) => n + f.failed, 0);
+  const order = moveOrder(pack, object);
+  return {
+    ok: stagingChecks.every((c) => c.ok) && !errors,
+    move: { pack, target: order.target, object: order.object, consistency_source: "run", missing_prerequisites: order.missing,
+      consistency: { checks: null, errors, warnings: findings.filter((f) => f.level !== "error").reduce((n, f) => n + f.failed, 0), not_run: [], findings } },
+  };
+}
 
 export function migrationWrite(method: string, path: string, body: unknown): unknown {
   const b = (body ?? {}) as Record<string, unknown>;
@@ -278,7 +326,11 @@ export function migrationWrite(method: string, path: string, body: unknown): unk
       return stagingReport(stagingChecks.map((c) => ({ table: c.staging_table, status: test ? "checked" : "written", rows: test ? 0 : c.rows, messages: [] })), "filled");
     }
     const rows = stagingChecks.reduce((n, c) => n + c.rows, 0);
-    stagingRecon[sr[1]] = { summary: { records: rows, found: rows - 4, missing: 4, records_with_diffs: 0, unreadable_tables: {} }, records: [{ record_key: "MATNR=000000000000004711", module: "/MIGNOW/S_MARA", found: false, diff_fields: [] }], records_truncated: false, undo: { items: 0, not_undoable: rows, reasons: ["Loaded through the Migration Cockpit's staging tables."], notes: [] }, not_undoable: [{ reason: "Loaded through the Migration Cockpit's staging tables.", count: rows }], source: filled ? "filled" : "run", by: null, at: new Date().toISOString() };
+    const move = typeof b.pack === "string" && b.pack ? { pack: b.pack, target: "sap_finance", ok: false, parts: [
+      { name: "finance_masters", kind: "masters", records: 212, found: 211, missing: 1, differ: 0, unreadable: {}, rows: [{ entity: "SKA1", key: "KTOPL=SYNC|SAKNR=0000100000", found: false, diff: [] }], notes: [] },
+      { name: "finance_totals", kind: "totals", records: 48, found: 48, missing: 0, differ: 1, unreadable: {}, rows: [{ entity: "BSID", key: "BUKRS=1000|HKONT=0000140000|WAERS=EUR", found: true, diff: ["WRBTR", "DMBTR"] }], notes: ["Accounts without line item display have no rows in BSIS."] },
+    ] } : null;
+    stagingRecon[sr[1]] = { move, summary: { records: rows, found: rows - 4, missing: 4, records_with_diffs: 0, unreadable_tables: {} }, records: [{ record_key: "MATNR=000000000000004711", module: "/MIGNOW/S_MARA", found: false, diff_fields: [] }], records_truncated: false, undo: { items: 0, not_undoable: rows, reasons: ["Loaded through the Migration Cockpit's staging tables."], notes: [] }, not_undoable: [{ reason: "Loaded through the Migration Cockpit's staging tables.", count: rows }], source: filled ? "filled" : "run", by: null, at: new Date().toISOString() };
     return stagingRecon[sr[1]];
   }
   if (method === "POST" && /^\/sap-loads\/staging\/[^/]+\/undo$/.test(path)) return refuse("Nothing of this load can be undone through SAP.");

@@ -67,4 +67,33 @@ describe("CockpitLoad", () => {
     expect((screen.getByRole("button", { name: "Download the template" }) as HTMLButtonElement).disabled).toBe(true);
     expect((screen.getByRole("button", { name: "Reconcile the load" }) as HTMLButtonElement).title).toBe("Your role cannot change master data.");
   });
+  it("a move pack groups by model, picks an object, shows its load order, gaps and blocking consistency, and reads the target back", async () => {
+    renderScreen(<CockpitLoad id="mig-0002" />);
+    const packSel = (await screen.findByLabelText("Mapping pack")) as HTMLSelectElement;
+    await waitFor(() => expect(packSel.querySelector("optgroup[label='Finance master data and open items']")).toBeTruthy());
+    expect((screen.getByLabelText("Object of the pack") as HTMLSelectElement).disabled).toBe(true);
+    fireEvent.change(packSel, { target: { value: "sap_finance" } });
+    fireEvent.change(screen.getByLabelText("Object of the pack"), { target: { value: "ar_open_item" } });
+    // the load order warns: the open items come before the Customer object is in this target
+    expect(await screen.findByText(/FI - Accounts receivable open item is loaded before 1 prerequisite: Customer/)).toBeTruthy();
+    expect(screen.getByRole("group", { name: "Load order of the pack's objects" })).toBeTruthy();
+    expect(screen.getByText("What this pack does not move")).toBeTruthy();
+    expect(screen.getByText("house_bank")).toBeTruthy();
+    // the dry run carries the pack's consistency findings; an error blocks the load
+    expect(await screen.findByText("not_balanced")).toBeTruthy();
+    expect(screen.getByText(/1 prerequisite is not loaded into this target yet/)).toBeTruthy();
+    await waitFor(() => expect((screen.getByRole("button", { name: "Load into staging" }) as HTMLButtonElement).disabled).toBe(true));
+    fireEvent.click(screen.getByRole("button", { name: "Reconcile the load" }));
+    expect(await screen.findByText("The target's own tables differ from what the pack sent.")).toBeTruthy();
+    expect(screen.getByText("BUKRS=1000|HKONT=0000140000|WAERS=EUR")).toBeTruthy();
+  });
+
+  it("a pack without Cockpit objects keeps the object picker off and shows no load order", async () => {
+    renderScreen(<CockpitLoad id="mig-0002" />);
+    const packSel = (await screen.findByLabelText("Mapping pack")) as HTMLSelectElement;
+    await waitFor(() => expect(packSel.querySelector("option[value='sap_hcm_infotypes']")).toBeTruthy());
+    fireEvent.change(packSel, { target: { value: "sap_hcm_infotypes" } });
+    expect((screen.getByLabelText("Object of the pack") as HTMLSelectElement).disabled).toBe(true);
+    expect(screen.queryByText("Load order")).toBeNull();
+  });
 });

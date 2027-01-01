@@ -309,11 +309,18 @@ export const downloadBlankTemplate = (module: string, allEntities = false, targe
   return v2Download(`${tpl(module)}/blank`, Object.keys(params).length ? params : undefined, `${module}_template.xlsx`);
 };
 /** A shipped or saved mapping pack (GET /migration/mapping-packs). */
-export interface MappingPackEntry { pack: string; title?: string | null; shipped: boolean; source_type?: string | null; latest_version?: number | null }
-export const getMappingPacks = () => v2Get<{ packs: MappingPackEntry[]; canonical: string[] }>(`${P}/mapping-packs`);
+/** A Migration Cockpit object of a pack's target map and the entities its staging tables pair with (move_join.OBJECTS). */
+export interface MoveObject { key: string; name: string; entities: string[] }
+export interface MappingPackEntry {
+  pack: string; title?: string | null; shipped: boolean; source_type?: string | null; latest_version?: number | null;
+  /** The canonical model it maps into (hr, material, finance, documents, operations, business_partner). */
+  canonical: string; target?: string | null; slice?: string | null;
+  objects: MoveObject[]; gaps: { key: string; text: string }[];
+}
+export const getMappingPacks = () => v2Get<{ packs: MappingPackEntry[]; canonical: string[]; models: Record<string, string[]> }>(`${P}/mapping-packs`);
 /** One pack with its saved versions (GET /migration/mapping-packs/{id}); `body` is the pack as JSON. */
 export interface MappingPackVersion { version: number; sha256: string; note?: string | null; saved_by?: string | null; saved_at: string }
-export interface MappingPack { pack: string; version: number | null; body: Record<string, unknown>; sha256: string; versions: MappingPackVersion[] }
+export interface MappingPack { pack: string; version: number | null; body: Record<string, unknown>; sha256: string; versions: MappingPackVersion[]; canonical?: string; canonical_tables?: string[] }
 export interface PackIssue { level: "error" | "warning"; where: string; name: string; message: string }
 export interface PackValidation { valid: boolean; errors: PackIssue[]; warnings: PackIssue[]; checked: { source: boolean; target: boolean }; counts: Record<string, number>; target_note?: string }
 const pk = (id: string) => `${P}/mapping-packs/${encodeURIComponent(id)}`;
@@ -584,11 +591,30 @@ export interface StagingReport {
   source?: "run" | "filled";
   /** A filled workbook's dry run: the sha256 and counts kept on the run for its approver. */
   workbook?: { sha256: string; name: string; at: string; tables: Record<string, number>; ok: boolean; checks_failed: number; target_errors: number; target_warnings: number };
+  /** A move slice's pack: its consistency checks (errors block the load) and what the chosen object still misses. */
+  move?: MoveCheck;
 }
+export interface MoveFinding { id: string; table: string; level: "error" | "warning"; message: string; failed: number; keys: string[] }
+export interface MoveConsistency { checks: number | null; errors: number; warnings: number; not_run: { id: string; table: string; reason: string }[]; findings: MoveFinding[] }
+export interface MovePrerequisite { objects: string[]; names: string[]; entity: string; via: string }
+export interface MoveCheck {
+  pack: string; target: string; object: string | null;
+  /** Null for a filled workbook: it holds target rows, not the source tables the pack reads. */
+  consistency: MoveConsistency | null; consistency_source: "run" | "filled"; missing_prerequisites: MovePrerequisite[];
+}
+/** The pack and object of a move slice (M1-M5) a staging call runs with. */
+export interface MoveChoice { pack?: string; object?: string }
+const moveParams = (m?: MoveChoice) => ({ ...(m?.pack ? { pack: m.pack } : {}), ...(m?.pack && m.object ? { move_object: m.object } : {}) });
+export interface MoveOrderObject { ref: string; target: string; key: string; name: string; slice: string; wave: number; prerequisites: MovePrerequisite[]; missing: MovePrerequisite[] }
+export interface MoveOrder { pack: string; target: string; objects: MoveOrderObject[]; entities: string[]; loaded: string[]; object: string | null; missing: MovePrerequisite[] }
+/** The pack's cross-object load order and what this run's target has had loaded into staging so far. Reads Meridian only. */
+export const getMoveOrder = (id: string, pack: string, object?: string) =>
+  v2Get<MoveOrder>(`${run(id)}/staging/move-order`, { pack, ...(object ? { move_object: object } : {}) });
 /** Dry run: what the staging tables would refuse. Writes nothing. */
-export const getStagingDryRun = (id: string, migrationObject?: string) => v2Get<StagingReport>(`${run(id)}/staging`, migrationObject ? { migration_object: migrationObject } : {});
+export const getStagingDryRun = (id: string, migrationObject?: string, move?: MoveChoice) =>
+  v2Get<StagingReport>(`${run(id)}/staging`, { ...(migrationObject ? { migration_object: migrationObject } : {}), ...moveParams(move) });
 /** Test run (testrun true) or the real load into the target's staging tables. */
-export const startStagingLoad = (id: string, body: { testrun: boolean; migration_object?: string; tables?: Record<string, string> }) => v2Send<StagingReport>("POST", `${run(id)}/staging/load`, body);
+export const startStagingLoad = (id: string, body: { testrun: boolean; migration_object?: string; tables?: Record<string, string>; pack?: string; move_object?: string }) => v2Send<StagingReport>("POST", `${run(id)}/staging/load`, body);
 /** Multipart POST on a run's staging routes; in fixture mode the in-memory fixture answers. */
 async function stagingPost<T>(id: string, rest: string, form: FormData): Promise<T> {
   if (fixtureActive()) return fixtureWrite<T>("POST", `${run(id)}${rest}`, Object.fromEntries(form.entries()), {});
@@ -605,22 +631,29 @@ export interface StagingRulesOut { summary: Record<string, unknown>; gaps: strin
 export const generateStagingRules = (id: string, o: { template?: File | null; migrationObject?: string }) =>
   stagingPost<StagingRulesOut>(id, "/staging/target-rules", stagingForm({ template: o.template, migration_object: o.migrationObject }));
 /** The collection workbook of the Cockpit object, prefilled through the chosen mapping pack. */
-export const downloadStagingTemplate = (id: string, o: { template?: File | null; pack?: string; migrationObject?: string }) =>
-  v2Download(`${run(id)}/staging/template`, undefined, `collection_${id}.xlsx`, "post", stagingForm({ template: o.template, pack: o.pack, migration_object: o.migrationObject }));
+export const downloadStagingTemplate = (id: string, o: { template?: File | null; pack?: string; migrationObject?: string; moveObject?: string }) =>
+  v2Download(`${run(id)}/staging/template`, undefined, `collection_${id}.xlsx`, "post", stagingForm({ template: o.template, pack: o.pack, migration_object: o.migrationObject, move_object: o.pack ? o.moveObject : undefined }));
 /** Dry run of a filled collection workbook of this run. Writes nothing. */
-export const checkFilledStaging = (id: string, file: File, migrationObject?: string) =>
-  stagingPost<StagingReport>(id, "/staging/filled", stagingForm({ filled: file, migration_object: migrationObject }));
+export const checkFilledStaging = (id: string, file: File, migrationObject?: string, move?: MoveChoice) =>
+  stagingPost<StagingReport>(id, "/staging/filled", stagingForm({ filled: file, migration_object: migrationObject, ...moveParams(move) }));
 /** A filled collection workbook into the staging tables (or a test run), with the run's load approval. */
-export const loadFilledStaging = (id: string, file: File, testrun: boolean, migrationObject?: string) =>
-  stagingPost<StagingReport>(id, "/staging/filled/load", stagingForm({ filled: file, testrun, migration_object: migrationObject }));
+export const loadFilledStaging = (id: string, file: File, testrun: boolean, migrationObject?: string, move?: MoveChoice) =>
+  stagingPost<StagingReport>(id, "/staging/filled/load", stagingForm({ filled: file, testrun, migration_object: migrationObject, ...moveParams(move) }));
 export interface StagingReconcile {
   summary: { records: number; found: number; missing: number; records_with_diffs: number; unreadable_tables?: Record<string, string> };
   records: { record_key: string; module: string; found: boolean | null; diff_fields: string[] }[]; records_truncated: boolean;
   undo: { items: number; not_undoable: number; reasons: string[]; notes: string[] };
   source: "run" | "filled" | "odata"; by: string | null; at: string;
+  /** A move slice's read-back of the target's own tables after the Cockpit's Execute (with a pack). */
+  move?: MoveReconcile | null; move_note?: string | null;
 }
-/** The staging tables read back after a load; kept on the run. */
-export const reconcileStaging = (id: string, filled?: File | null) => stagingPost<StagingReconcile>(id, "/staging/reconcile", stagingForm({ filled }));
+export interface MoveReconcilePart {
+  name: string; kind: "masters" | "totals"; records: number; found: number; missing: number; differ: number;
+  unreadable: Record<string, string>; rows: { entity: string; key: string; found: boolean | null; diff: string[] }[]; notes: string[];
+}
+export interface MoveReconcile { pack: string; target: string; parts: MoveReconcilePart[]; ok: boolean }
+/** The staging tables read back after a load; kept on the run. With a move slice's pack, the target's own tables too. */
+export const reconcileStaging = (id: string, filled?: File | null, pack?: string) => stagingPost<StagingReconcile>(id, "/staging/reconcile", stagingForm({ filled, pack }));
 export const getStagingReconcile = (id: string) => v2Get<{ result: StagingReconcile | null }>(`${run(id)}/staging/reconcile`);
 /** A draft write-back batch that undoes the load, for a second person to approve; refused with the reasons when nothing can be undone. */
 export const draftStagingUndo = (id: string) => v2Send<{ batch_id: string; items: number }>("POST", `/sap-loads/staging/${encodeURIComponent(id)}/undo`);
