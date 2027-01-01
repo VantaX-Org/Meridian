@@ -1,0 +1,5 @@
+Payroll export, period 06.2026 (synthetic test data)
+Emp No;Title;Given name;Family name;Sex;Date of birth;Valid from;Hired;Company;Unit;Division;Dept;Site;Cost centre;Grade;Job;Job title;Role class;FTE;Hours;Reason;Street;Town;Post code;Country;E-mail;Phone;Dial code;Pay code;Amount;Cur;Freq;Pay group;IBAN;BIC;Bank country;Pay method;Nationality;Birth country;Position
+E-1001;MR;Jürgen;Müller;M;14.03.1980;01.02.2019;01.02.2019;C100;BU1;DIV1;D10;L1;CC10;G5;J100;Engineer;1;1;40;HIRNEW;Hauptstraße 1;Köln;50667;DEU;jm@example.test;0221 1234;49;P100;5000;EUR;MON;PG1;DE89370400440532013000;COBADEFFXXX;DEU;T;DEU;DEU;P-100
+E-1001;MR;Jürgen;Müller;M;14.03.1980;01.07.2021;01.02.2019;C100;BU1;DIV1;D20;L1;CC10;G6;J200;Senior engineer;1;1;40;DATACHG;Hauptstraße 1;Köln;50667;DEU;jm@example.test;0221 1234;49;P100;5600;EUR;MON;PG1;DE89370400440532013000;COBADEFFXXX;DEU;T;DEU;DEU;P-200
+E-1002;MS;Zoë;Ångström;F;30.11.1991;15.09.2020;15.09.2020;C100;BU1;DIV1;D10;L1;CC10;G4;J100;Engineer;1;0,8;32;HIRNEW;Ringweg 7;Bonn;53111;DEU;za@example.test;0228 555;49;P100;4100;EUR;MON;PG1;DE02120300000000202051;BYLADEM1001;DEU;T;SWE;SWE;P-101

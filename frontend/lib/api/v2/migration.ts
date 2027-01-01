@@ -27,6 +27,8 @@
  *   GET    /migration/templates/{module}/collection   (a data-collection template from a SuccessFactors destination's catalogue)
  *   GET    /migration/templates/{module}/{id}/file     (the template as uploaded)
  *   PUT    /migration/templates/{module}/{id}/mapping  (corrections to unresolved columns, kept per tenant)
+ *   GET/PUT /migration/mapping-packs/{id}, POST .../validate  (a mapping pack, its versions, an edit, its names checked)
+ *   POST   /migration/source-profiles/sniff, /dry-run  (profile an export or SQLite upload; dry-run it through a pack)
  *   POST   /migration/templates/{module}/{id}/check    (what the latest finished run fills, approved cleansing applied)
  *   POST   /migration/templates/{module}/{id}/export   (the filled template, with held rows on a Held back tab)
  */
@@ -35,7 +37,7 @@ import type { KeyMapping } from "./compare";
 import { v2Get, v2Send } from "./client";
 import { v2Download } from "./download";
 import { fixtureActive } from "./fixture";
-import { fixtureWorkbookReport } from "./fixtures/migration";
+import { fixtureSniff, fixtureSourceDryRun, fixtureWorkbookReport } from "./fixtures/migration";
 
 const P = "/migration";
 
@@ -305,6 +307,65 @@ export const downloadBlankTemplate = (module: string, allEntities = false, targe
 /** A shipped or saved mapping pack (GET /migration/mapping-packs). */
 export interface MappingPackEntry { pack: string; title?: string | null; shipped: boolean; source_type?: string | null; latest_version?: number | null }
 export const getMappingPacks = () => v2Get<{ packs: MappingPackEntry[]; canonical: string[] }>(`${P}/mapping-packs`);
+/** One pack with its saved versions (GET /migration/mapping-packs/{id}); `body` is the pack as JSON. */
+export interface MappingPackVersion { version: number; sha256: string; note?: string | null; saved_by?: string | null; saved_at: string }
+export interface MappingPack { pack: string; version: number | null; body: Record<string, unknown>; sha256: string; versions: MappingPackVersion[] }
+export interface PackIssue { level: "error" | "warning"; where: string; name: string; message: string }
+export interface PackValidation { valid: boolean; errors: PackIssue[]; warnings: PackIssue[]; checked: { source: boolean; target: boolean }; counts: Record<string, number>; target_note?: string }
+const pk = (id: string) => `${P}/mapping-packs/${encodeURIComponent(id)}`;
+export const getMappingPack = (id: string) => v2Get<MappingPack>(pk(id));
+/** Save an edit as the next version (needs manage_rules). */
+export const saveMappingPack = (id: string, body: Record<string, unknown>, note: string) =>
+  v2Send<{ pack: string; version: number; sha256: string }>("PUT", pk(id), { body, note: note || null });
+/** Every name the pack uses against a destination's cached catalogue and, for a file pack, a profile's columns. */
+export const validateMappingPack = (id: string, o: { targetSystemId?: string; columns?: Record<string, string[]> }) =>
+  v2Send<PackValidation>("POST", `${pk(id)}/validate`, { target_system_id: o.targetSystemId || null, columns: o.columns ?? null });
+
+/** How a source that is not SAP is read (api/services/migration/source_profiles.py). */
+export interface SourceProfile {
+  kind: "file" | "sqlite" | "connection";
+  table: string;
+  sheet?: string | null;
+  source_table?: string;
+  header_row?: number;
+  delimiter?: string | null;
+  encoding?: string | null;
+  date_format?: string | null;
+  date_columns: string[];
+  decimal?: "," | null;
+  keys: string[];
+  columns: Record<string, string>;
+}
+export interface ProfileReport {
+  rows: number; columns: string[]; date_cells_unparsed: number; columns_missing: string[];
+  keys?: { columns: string[]; blank: number; repeated: number };
+  format?: string; iso_columns?: string[]; ambiguous_formats?: string[];
+}
+export interface SniffResult { file: string; tables: { profile: SourceProfile; report: ProfileReport }[] }
+export interface SourceDryRun {
+  pack: string; version: number | null; clean: boolean;
+  validation: { valid: boolean; counts: Record<string, number>; errors: PackIssue[] };
+  entities: Record<string, { records: number; failed: number; warnings: number }>;
+  errors_by_reason: Record<string, number>;
+  checks_run: string[]; not_run: string[];
+  profiles: Record<string, ProfileReport>;
+  canonical_rows: Record<string, number>;
+}
+const SP = "/api/v1/migration/source-profiles";
+/** A proposed profile per table of an uploaded export, workbook or SQLite database. Nothing is kept. */
+export async function sniffSource(file: File): Promise<SniffResult> {
+  if (fixtureActive()) return fixtureSniff(file.name);
+  const { data } = await uploadApiClient.post(`${SP}/sniff`, workbookForm(file), { headers: { "Content-Type": "multipart/form-data" } });
+  return data;
+}
+/** The file under its profiles through a mapping pack to the destination's rows, checked as the move's dry run checks them. Nothing is sent. */
+export async function dryRunSource(file: File, spec: { pack: string; target_system_id: string; profiles: SourceProfile[] }): Promise<SourceDryRun> {
+  if (fixtureActive()) return fixtureSourceDryRun(spec.pack);
+  const form = workbookForm(file);
+  form.append("spec", JSON.stringify(spec));
+  const { data } = await uploadApiClient.post(`${SP}/dry-run`, form, { headers: { "Content-Type": "multipart/form-data" } });
+  return data;
+}
 /** What a data-collection template for a SuccessFactors destination is built from. */
 export interface CollectionOptions { destinationSystemId: string; allEntities?: boolean; pack?: string; prefillLatest?: boolean; rebaseTemplateId?: string }
 /** A data-collection template for every writable set of the destination: its own headers, help and dropdowns, prefilled through the pack. */

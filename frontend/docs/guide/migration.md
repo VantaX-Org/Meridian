@@ -40,6 +40,19 @@ The panel **Template library** keeps the new system's load templates for each ob
 
 Uploading and mapping need the right to analyse. The downloads and the check need the right to export.
 
+## A source that is not SAP
+
+The card **Bring in a source that is not SAP** reads an HR or payroll export, a workbook or a SQLite database and checks it against a SuccessFactors destination before anything moves.
+
+1. Choose the file (CSV, TSV, Excel, OpenDocument or SQLite, up to 25 MB). It is read, not kept.
+2. Check the profile Meridian proposes: the header row (title lines above it are skipped), the delimiter, the encoding, the date format and which columns hold dates, and whether numbers use a decimal comma. When day-first and month-first both fit every date, a **Check the date format** note asks you to pick.
+3. Under **Which column is which**, give each column the pack's name for it, for example your "Emp No" is `employee_id`. The **generic_hr_csv** pack names neutral columns; a column your export does not have stays blank and the collection template asks for it.
+4. Choose the mapping pack and the destination and select **Dry run**. The records are built as the load would send them and checked against the destination's own metadata and the rules generated from it. **Clean** means no record would be refused; otherwise the result lists the records per object and why. Nothing is sent to the destination.
+
+A database server is read through a registered database connection (read-only session, checked address, row cap); its dry run is `POST /api/v1/migration/source-profiles/connections/{id}/dry-run` and needs the right to manage systems.
+
+The card **Mapping packs** shows each pack as JSON. **Check the names** checks every name the saved pack uses against the destination's cached metadata. **Save as a new version** keeps the edit as the next version, with the reason you give; it needs the right to manage rules.
+
 ## Clean SuccessFactors data in Excel and load it back
 
 Use this when the people who know the data would rather fix it in a spreadsheet than record by record. The file goes out, comes back cleaned, and Meridian shows you whether the score improved.
