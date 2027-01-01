@@ -25,6 +25,7 @@ from api.routes.external_db import router as external_db_router
 from api.routes.cleaning import router as cleaning_router
 from api.routes.migration import router as migration_router
 from api.routes.staging_load import router as staging_load_router
+from api.routes.ewm_load import router as ewm_load_router
 from api.routes.s4_load import router as s4_load_router
 from api.routes.sap_load_reconcile import router as sap_load_reconcile_router
 from api.routes.instance_move import router as instance_move_router
@@ -526,6 +527,7 @@ app.include_router(cleaning_router)
 app.include_router(load_plan_router)
 app.include_router(migration_router)
 app.include_router(staging_load_router)
+app.include_router(ewm_load_router)
 app.include_router(s4_load_router)
 app.include_router(sap_load_reconcile_router)
 app.include_router(instance_move_router)
