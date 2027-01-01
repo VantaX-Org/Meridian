@@ -112,7 +112,27 @@ V4_ACTIONS = {"upsertNomination": "/odatav4/talent/succession/NominationService.
 # (KBA 2163074, https://userapps.support.sap.com/sap/support/knowledge/en/2163074: MDF and FO imports).
 MDF_MARKER = "mdfSystem"
 MDF_IMPORT = "SF import: Import and Export Data (MDF object), KBA 2163074"
+IMPORT_ROUTE = "SF import"  # every route an Admin Center import file carries (L13) starts so
 ARCHIVE = "archive file"
+# What an import file never carries: the MDF system fields and their OData names, which the system writes
+# ([G] 6.4.1.1 "List of MDF System Fields", p.186-187: createdBy, createdDateTime, lastModifiedBy,
+# lastModifiedDateTime and the mdfSystem* fields), and ``<field>_localized``, the API user's own view of a localised
+# field, not a locale (sap.successfactors.picklist_option).
+MDF_SYSTEM_PROPS = ("createdBy", "createdDateTime", "lastModifiedBy", "lastModifiedDateTime")
+LOCALIZED = "_localized"
+# Goals (slice LY). Goal_<plan> takes Insert ([G] p.2735, "Use Case 2: Create a goal", p.2739-2740: POST
+# /odata/v2/Goal_<plan> with userId, type, flag, name and the plan's fields; SF answers the new id) and
+# GoalMilestone_<plan> takes Insert with its goal's id in objId (p.2742-2744). A destination that marks the goal
+# owner creatable but not upsertable cannot set it by /upsert, so its goals go in by Insert, and their milestones
+# follow them (objId rewritten to the id the goal insert answered).
+GOAL_SETS = ("Goal_*", "DevGoal_*")
+GOAL_OWNER = ("userId", "type")  # sent by SAP's own insert samples (p.2740, p.3046)
+GOAL_INSERT = "insert"
+MILESTONES = "milestones"  # the goal's navigation to its milestones, [G] p.2737
+GOAL_ROUTE = ("module API: Goal insert, POST /odata/v2/<goal set> with the owner (userId, type), one call per goal; "
+              "SF answers the new id, [G] p.2739-2740")
+MILESTONE_ROUTE = ("module API: milestone insert, POST /odata/v2/<milestone set> with objId the id its goal's insert "
+                   "answered, [G] p.2743-2744")
 
 
 def _match(name: str, patterns: Iterable[str]) -> bool:
@@ -125,6 +145,8 @@ def route_of(entity: str, cat: Optional[dict]) -> Optional[str]:
     for patterns, route in DOC_ROUTES:
         if _match(entity, patterns):
             return route
+    if goal_insert(entity, cat):
+        return MILESTONE_ROUTE if goal_of(entity, cat) != entity else GOAL_ROUTE
     s = (cat or {}).get("sets", {}).get(entity)
     if s is None or s.get("upsertable"):
         return None
@@ -137,9 +159,76 @@ def route_of(entity: str, cat: Optional[dict]) -> Optional[str]:
     return ARCHIVE
 
 
+def _props(cat: Optional[dict], entity: str) -> dict:
+    s = (cat or {}).get("sets", {}).get(entity)
+    return ((cat or {}).get("types", {}).get(s["type"]) or {}).get("properties", {}) if s else {}
+
+
+def goal_of(entity: str, cat: Optional[dict]) -> Optional[str]:
+    """The goal set of ``entity``: itself for a goal set, else the goal set whose ``milestones`` navigation leads to
+    its type (Goal_1 -> GoalMilestone_1, in the destination's own $metadata; [G] p.2737)."""
+    if _match(entity, GOAL_SETS):
+        return entity
+    c = cat or {}
+    s = c.get("sets", {}).get(entity)
+    if s is None:
+        return None
+    return next((g for g in sorted(c["sets"]) if _match(g, GOAL_SETS) and s["type"] ==
+                 ((c["types"].get(c["sets"][g]["type"]) or {}).get("navigations") or {}).get(MILESTONES)), None)
+
+
+def goal_insert(entity: str, cat: Optional[dict]) -> bool:
+    """Whether ``entity`` goes in by Insert: its goal set marks the goal owner creatable but not upsertable, so
+    /upsert cannot set it (a goal set), or it is a set of that goal set's milestones (their objId is the new goal id).
+    Decided from the destination's own $metadata; False without it."""
+    g = goal_of(entity, cat)
+    props = _props(cat, g) if g else {}
+    owner = [props[p] for p in GOAL_OWNER if p in props]
+    return bool(owner) and ((cat or {})["sets"][g].get("creatable", True)
+                            and any(not p.get("upsertable", True) and p.get("creatable", True) for p in owner))
+
+
+def import_only(entity: str, cat: Optional[dict]) -> bool:
+    """A set the destination does not take on /upsert that loads from an Admin Center import file (L13)."""
+    s = (cat or {}).get("sets", {}).get(entity)
+    return bool(s) and not s.get("upsertable") and (route_of(entity, cat) or "").startswith(IMPORT_ROUTE)
+
+
+def import_columns(cat: dict, entity: str) -> list[str]:
+    """The columns of an import-only set, in $metadata order: every property but the MDF system fields, a
+    ``_localized`` view and a binary one. Its $metadata marks none upsertable (the set is not), so the flags cannot say."""
+    keys = (cat["types"].get(cat["sets"][entity]["type"]) or {}).get("keys", [])
+    return [p for p, v in _props(cat, entity).items()  # a key stays (mdfSystemEffectiveStartDate of a dated object)
+            if p in keys or (p not in MDF_SYSTEM_PROPS and not p.startswith(MDF_MARKER) and not p.endswith(LOCALIZED)
+                             and v["type"] != "Edm.Binary" and "password" not in p.lower())]
+
+
+def sent_props(cat: Optional[dict], entity: str) -> Optional[set[str]]:
+    """The properties a set's route writes when its $metadata upsertable flags do not say it: an import-only set's
+    ``import_columns``; a goal insert's upsertable properties plus the owner it can only create (userId, type). None:
+    the set's /upsert flags apply."""
+    if import_only(entity, cat):
+        return set(import_columns(cat or {}, entity))
+    if goal_insert(entity, cat):
+        return {p for p, v in _props(cat, entity).items()
+                if v.get("upsertable", True) or (p in GOAL_OWNER and v.get("creatable", True))}
+    return None
+
+
+def goal_edges(cat: Optional[dict], entities: Iterable[str]) -> list[dict]:
+    """Order edges that put each inserted goal set before its milestones: a milestone's objId is the id its goal's
+    insert answers. The $metadata navigation is a one-to-many child, which sf_tables.references does not order."""
+    have = set(entities)
+    return [{"before": g, "after": e, "reason": "a milestone's objId is its goal's new id ([G] p.2743-2744)"}
+            for e in sorted(have) if goal_insert(e, cat) and (g := goal_of(e, cat)) != e and g in have]
+
+
 def function_of(entity: str, cat: Optional[dict]) -> Optional[str]:
     """The function import a set loads through (FUNCTION_OF), when the destination has it (or its catalogue is not
-    known); else None, and the set goes to the archive file."""
+    known); else None, and the set goes to the archive file. A goal set the destination cannot upsert the owner of,
+    and its milestones, load by Insert (GOAL_INSERT)."""
+    if goal_insert(entity, cat):
+        return GOAL_INSERT
     fn = FUNCTION_OF.get(entity)
     if fn == GROUP_UPSERT:  # an upsert, not a function import: the destination must take the set on /upsert
         s = (cat or {}).get("sets", {}).get(entity)

@@ -86,6 +86,10 @@ VIEWER_MUTATION_OK = {
     "auth.invite_preview", "auth.forgot_password", "auth.reset_password",
     # Read-only computations behind POST (no INSERT/UPDATE in the service; they only need a body).
     "key_forecasts.validate", "normalisation.preview",
+    # Load preparation checks (SF load L2, L3, L11): validate a mapping pack, sniff or dry-run an uploaded file,
+    # dry-run stored target rules on records in the body. None writes a row or calls a system.
+    "mapping_packs.validate_pack", "source_profiles.sniff_file", "source_profiles.dry_run_file",
+    "sf_target_rules.dry_run_target_rules",
     # Wave 4. simulate computes a prediction and stores it only with save=true, which the handler gates on
     # manage_settings; verify_pack recomputes hashes for an auditor and appends one row to the verification log.
     "cutover.simulate", "evidence.verify_pack",

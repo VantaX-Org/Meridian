@@ -104,7 +104,8 @@ def test_the_plan_calls_the_action_for_nominations_and_states_the_form_route():
     assert suc["method"] == "module_api" and suc["function"] == "upsertNomination" and suc["rows"] == 2
     assert steps["FormObjective"]["method"] == "archive_only"
     assert steps["FormHeader"]["method"] == "file_load" and steps["FormHeader"]["route"].startswith("archive file")
-    assert steps["Goal_2"]["method"] == "upsert"
+    # the destination marks the goal owner creatable but not upsertable: goals go in by Insert (slice LY)
+    assert (steps["Goal_2"]["method"], steps["Goal_2"]["function"]) == ("module_api", "insert")
     assert any(s.get("route") for w in im.public_plan(plan)["waves"] for s in w["steps"])
 
 

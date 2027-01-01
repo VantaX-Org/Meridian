@@ -12,6 +12,14 @@ any tenant:
   read over its whole history (fromDate 1900-01-01, toDate 9999-12-31) with the start date key, its end date
   (the same name with End for Start, when the type has it) and its status (``status``, else ``effectiveStatus``).
 
+- **Legacy picklists.** A wanted picklist PickListValueV2 does not hold is read from the legacy sets: PicklistOption
+  (``id``, the option id a legacy picklist field holds, ``externalCode``, ``status``, and the picklist's
+  ``picklistId`` through its ``picklist`` navigation) with the PicklistLabel labels per locale, else the option's
+  ``localeLabel``. SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, 6.7.1.9.1 Legacy Picklists, p.312-318:
+  a direct call needs Manage System Properties > Picklist Management and Picklists Mappings Set Up (p.312);
+  PicklistOption.status is ACTIVE, OBSOLETED or DELETED (p.318), kept as A for ACTIVE. A refusal is kept in
+  ``errors`` ("legacy_picklists") and those picklists stay unread: their columns keep the "values not read" note.
+
 A read the destination refuses (permission, feature off) is kept in ``errors`` and the rest goes on.
 Cached per tenant and system with the catalogue (api/services/sf_catalogue_cache.target_values).
 """
@@ -167,6 +175,8 @@ def target_values(conn, cat: dict) -> dict:
                         "labels": {p[6:]: t for p in labels if (t := _text(r.get(p)))}}
         except Exception as e:  # noqa: BLE001 - the destination's answer is the result
             out["errors"]["picklists"] = str(e)[:300]
+    if missing := wanted - set(out["picklists"]):
+        _legacy_values(conn, cat, missing, out)
     # ponytail: every referenced list is read in full; on one test tenant EmployeeTime and TimeAccount (referenced
     # by writable time properties) were 167k of 199k rows. Add a per-system skip list if the cache row grows too big.
     for name, d in code_sets(cat).items():
@@ -182,6 +192,43 @@ def target_values(conn, cat: dict) -> dict:
                 for r in df.to_dict("records")]
         out["codes"][name] = {**d, "rows": [r for r in rows if r["code"] is not None]}
     return out
+
+
+LEGACY_ACTIVE = "ACTIVE"  # PicklistOption.status, [G] p.318
+
+
+def _legacy_values(conn, cat: dict, wanted: set[str], out: dict) -> None:
+    """Fill ``out["picklists"]`` with the legacy options of ``wanted`` picklists (PicklistOption, PicklistLabel),
+    reading only the properties the destination's $metadata names. Labels are best effort: a PicklistLabel refusal
+    leaves each option its ``localeLabel`` (the API user's locale)."""
+    from sap.successfactors import legacy_picklist_options
+    if "PicklistOption" not in cat["sets"]:
+        return
+    t = _type(cat, "PicklistOption")
+    names = {**t["properties"], **t.get("navigations", {})}
+    select = [p for p in ("id", "externalCode", "status", "localeLabel", "picklist/picklistId")
+              if p.split("/")[0] in names]
+    try:
+        kw = {"expand": ["picklist"]} if "picklist/picklistId" in select else {}
+        options = conn.read_entity_set("PicklistOption", select=select, **kw).to_dict("records")
+    except Exception as e:  # noqa: BLE001 - the destination's answer is the result (403 without picklist admin)
+        out["errors"]["legacy_picklists"] = str(e)[:300]
+        return
+    labels: list[dict] = []
+    if "PicklistLabel" in cat["sets"]:
+        try:
+            labels = conn.read_entity_set("PicklistLabel", select=["optionId", "locale", "label"]).to_dict("records")
+        except Exception as e:  # noqa: BLE001
+            out["errors"]["legacy_picklist_labels"] = str(e)[:300]
+    local = {_option_id(o.get("id")): _text(o.get("localeLabel")) for o in options}
+    for o in legacy_picklist_options(options, labels):
+        if o["picklist"] not in wanted:
+            continue
+        status = _text(o.get("status"))
+        lab = o["labels"] or ({DEFAULT: local[o["optionId"]]} if local.get(o["optionId"]) else {})
+        out["picklists"].setdefault(o["picklist"], {})[str(o["externalCode"])] = {
+            "status": ACTIVE if (status or LEGACY_ACTIVE).upper() == LEGACY_ACTIVE else status,
+            "optionId": o["optionId"] or None, "labels": lab}
 
 
 def active_values(values: dict, picklist: str, locale: str | None = None) -> dict[str, str | None]:

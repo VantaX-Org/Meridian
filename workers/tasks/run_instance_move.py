@@ -270,8 +270,11 @@ def _steps(plan: dict, ctx: dict, config: dict) -> list[dict]:
                 recs, held = im.module_records(s, ctx["frames"], _id_map(plan))
                 s["batches"], s["held_back"] = im.person_batches(s, recs), held
             elif s["method"] == "module_api":  # one call per record (sf_module_api); batches checkpoint
-                # a raw set's call parameters are never cut to the properties the target upserts
-                recs = (im.raw_records(s, ctx["frames"], _id_map(plan)) if s.get("raw")
+                # a raw set's call parameters are never cut to the properties the target upserts; a goal insert's
+                # are cut to the properties the target creates (move_order.sent_props)
+                from api.services.migration.move_order import GOAL_INSERT
+                cut = ctx.get("target_cat") if s.get("function") == GOAL_INSERT else None
+                recs = (im.raw_records(s, ctx["frames"], _id_map(plan), cut) if s.get("raw")
                         else im.step_records(s, ctx["frames"], ctx["dictionary"], _id_map(plan)))
                 if s.get("function") == "upsertNomination":  # successors read under their position or pool (L10e)
                     from api.services.migration.sf_module_api import nomination_records
@@ -591,9 +594,10 @@ def import_steps(plan: dict, ctx: dict, config: dict) -> list[dict]:
     """The plan's steps for the Admin Center route (slice L13), each with ``records``: every /upsert step, and
     every step routed to an SF import (move_order.MDF_IMPORT), its rows built as an upsert step's are, so the
     files carry what the OData route sends. Steps routed elsewhere (a module API, the archive) get no file."""
-    from api.services.migration.move_order import MDF_IMPORT
+    from api.services.migration.move_order import IMPORT_ROUTE
 
-    waves = [{**w, "steps": [{**s, "method": "upsert"} if s.get("route") == MDF_IMPORT else s for s in w["steps"]]}
+    waves = [{**w, "steps": [{**s, "method": "upsert"} if (s.get("route") or "").startswith(IMPORT_ROUTE) else s
+                             for s in w["steps"]]}
              for w in plan["plan"].get("waves", [])]
     return [{**s, "records": [kr for b in s["batches"] for kr in b]}
             for s in _steps({**plan, "plan": {**plan["plan"], "waves": waves}}, ctx, config) if s["method"] == "upsert"]
@@ -633,8 +637,10 @@ def import_files_move(self, tenant_id: str, plan_id: str, rebase_template_ids: O
 
     from api.config import settings
     from api.services.migration.export import sf_import_files
-    from api.services.migration.move_order import MDF_IMPORT
+    from api.services import sf_target_rules_store
+    from api.services.migration.move_order import IMPORT_ROUTE
     from api.services.storage import upload_file
+    from sap.sf_target_rules import generate
 
     engine = get_sync_engine()
     with Session(engine) as session:
@@ -650,15 +656,21 @@ def import_files_move(self, tenant_id: str, plan_id: str, rebase_template_ids: O
             ctx = _prepare(session, engine, tenant_id, plan)
             _rls(session, tenant_id)
             config = ((plan.get("preflight") or {}).get("config_lists")) or {}
+            # the target rules check the files' rows (cached catalogue and values only: nothing is read from the target)
+            cached = session.execute(sf_target_rules_store.CACHE_SQL,
+                                     {"t": tenant_id, "s": str(plan["target_system_id"])}).first()
+            values = sf_target_rules_store.values_of(cached[2], cached[1]) if cached else None
+            params = sf_target_rules_store.load(session, tenant_id, plan["target_system_id"])["params"] or {}
             data, summary = sf_import_files(cat, import_steps(plan, ctx, config), rebase=rebase, rebase_file=names,
-                                            date_format=date_format)
+                                            date_format=date_format, rules=generate(cat, params)["rules"],
+                                            values=values)
             sha = hashlib.sha256(data).hexdigest()
             obj = f"{IMPORT_PREFIX}{tenant_id}/{plan_id}/{sha}.zip"
             upload_file(settings.minio_bucket_uploads, obj, data, "application/zip")
             result = {"status": "completed", **summary, "sha256": sha, "object": obj, "date_format": date_format,
                       "no_file": [{"entity": s["entity"], "route": s.get("route")}
                                   for w in plan["plan"]["waves"] for s in w["steps"]
-                                  if s.get("route") and s["route"] != MDF_IMPORT],
+                                  if s.get("route") and not s["route"].startswith(IMPORT_ROUTE)],
                       "at": datetime.now(timezone.utc).isoformat(timespec="seconds")}
         except Exception as exc:  # noqa: BLE001 - stored for the caller, no trace
             log.exception("instance move import files %s failed", plan_id)
