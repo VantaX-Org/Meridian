@@ -47,6 +47,9 @@ SF_MOVE_STAGES: tuple[tuple[str, tuple[str, ...], tuple[str, ...]], ...] = (
         "JobProfileLocalizedData", "JobDescSection", "JobResponsibilityContent")),
     ("Position", _EC, ("Position",)),
     ("User", _EC, ("User", "UserAccount")),
+    # files next: SF makes each attachment's id on upload and an entity links it by that id (API guide p.281-282),
+    # so Attachment goes before every set that names an attachmentId; an attachment and a photo need their user
+    ("Attachments", _EC, ("Attachment", "Photo")),
     ("Person", _EC, (
         "PerPerson", "PersonKey", "PerPersonal", "PerGlobalInfo*", "PerAddressDEFLT", "PerPhone", "PerEmail",
         "PerNationalId", "PerPersonRelationship", "PerEmergencyContacts")),
@@ -82,7 +85,6 @@ SF_MOVE_STAGES: tuple[tuple[str, tuple[str, ...], tuple[str, ...]], ...] = (
     ("Workflow history", _EC, (
         "WfRequest", "WfRequestStep", "WfRequestComments", "WfRequestParticipator", "EMEvent", "EMEventAttribute",
         "EMMonitoredProcess", "TodoEntryV2")),
-    ("Attachments", _EC, ("Attachment", "Photo")),
 )
 # Audit trails, snapshots, trend data, workflow and event history: the target API has no create for them, so they
 # go out as a read-only history archive (method history_import, exported, never upserted).
@@ -92,7 +94,8 @@ SF_HISTORY_IMPORT = ("FormAuditTrail", "JobApplicationAudit", "JobApplicationSta
 SF_FILE_LOAD = ("FormHeader", "FormContent")  # forms are created by the form engine, not by OData upsert
 WAVE_LABELS = {i: label for i, (label, _, _) in enumerate(SF_MOVE_STAGES)}
 SAP_WAVE_BASE = len(SF_MOVE_STAGES)
-_OTHER_WAVE = 12  # an SF entity no stage names loads with PMGM and development
+_OTHER_WAVE = next(i for i, (label, _, _) in enumerate(SF_MOVE_STAGES) if label == "PMGM and development")
+# an SF entity no stage names loads with PMGM and development
 _PERSON_COLS = ("USERID", "PERSON_ID", "USER_ID", "PERSON_ID_EXTERNAL")
 _EFFECTIVE_KEYS = ("START_DATE", "EFFECTIVE_DATE", "EFFECTIVESTARTDATE")
 _EFFECTIVE_PROPS = ("effectiveStartDate", "startDate")  # sap.successfactors.HISTORY_DATES
@@ -502,12 +505,6 @@ def file_hook(prefix: str, props: set[str] | list[str],
             for p in props:
                 rec.pop(p, None)
     return hook
-
-
-def with_blobs(records: list[dict], fetch: Callable[[str], bytes]) -> list[dict]:
-    """``records`` with every ``prop@ref`` read back into ``prop`` (base64 text, as the source returned it)."""
-    return [{(p[:-len(BLOB_REF)] if p.endswith(BLOB_REF) else p): (fetch(v).decode() if p.endswith(BLOB_REF) else v)
-             for p, v in r.items()} for r in records]
 
 
 def _fetch_blob(name: str) -> bytes:
@@ -1217,7 +1214,7 @@ def metadata_issues(step: dict, records: list[tuple[str, dict]], meta: dict) -> 
         out.append({"entity": ent, "field": None, "records": [], "severity": "warning",
                     "reason": f"the target does not accept upserts on {ent}; its rows go to the archive file"})
         return out
-    sent = {p.removesuffix(BLOB_REF) for _, r in records for p in r}
+    sent = {p.removesuffix(BLOB_REF) for _, r in records for p in r if not p.endswith(FILE_BYTES)}
     for p in sorted(sent - set(m["properties"]) - {"__metadata"}):
         out.append({"entity": ent, "field": p, "records": [], "severity": "error",
                     "reason": f"{ent}.{p} is not in the target's $metadata"})
@@ -1595,6 +1592,7 @@ def dry_run_findings(steps: list[dict], dictionary, meta: Optional[dict] = None,
     else:
         not_run.append("target rules: the destination's catalogue was not read")
     job_codes: Optional[set[str]] = None
+    from api.services.migration.sf_files import file_issues
     for s in steps:
         found: dict[str, list] = {}
         recs = [kr for b in s.get("batches") or [] for kr in b]
@@ -1610,6 +1608,7 @@ def dry_run_findings(steps: list[dict], dictionary, meta: Optional[dict] = None,
             issues = metadata_issues(dict(s), part, meta) if meta is not None else []
             if config and tb and not s.get("raw"):
                 issues += reference_issues(s, part, dictionary, config)
+            issues += file_issues(s, part)
             for x in issues:
                 _attach(found, x, part)
         if target and target.get("rules") and recs:
@@ -1666,6 +1665,8 @@ def load(plan_steps: list[dict], connector, store: Store, dry_run: bool = True, 
         why = auth_preflight(connector)
         if why:
             return {**report, "status": "failed", "reason": why}
+    from api.services.migration.sf_files import FileLoad
+    files = FileLoad(plan_steps, connector, fetch)  # attachments and photos (slice L12); used on live sends only
     by_wave: dict[int, list[dict]] = {}
     for s in plan_steps:
         if waves is None or s["wave"] in waves:
@@ -1693,9 +1694,13 @@ def load(plan_steps: list[dict], connector, store: Store, dry_run: bool = True, 
                     return _dry_rows(s, batch)
                 if not live:
                     return [{"key": k, "status": "exported", "http_code": None, "message": ""} for k, _ in batch]
-                res = connector.upsert(s["entity"], with_blobs([r for _, r in batch], fetch), purge_type=purges[b],
-                                       chunk_size=max(1, len(batch)), strict_isolate=purges[b] != "full")
-                return [{**x, "key": batch[i][0]} for i, x in enumerate(res)]
+                # a file the target refuses fails before the call, an attachment it holds is not sent again
+                rows, idx, payloads = files.prepare(s["entity"], batch)
+                res = connector.upsert(s["entity"], payloads, purge_type=purges[b], chunk_size=max(1, len(payloads)),
+                                       strict_isolate=purges[b] != "full") if payloads else []
+                files.sent(s["entity"], batch, idx, res)
+                rows.update(zip(idx, res))
+                return [{**files.note(s["entity"], r, rows[i]), "key": k} for i, (k, r) in enumerate(batch)]
             # ponytail: windows of `workers` batches in flight; the store is written only here, in batch order
             n = workers if live else 1
             with ThreadPoolExecutor(max_workers=n) as pool:
