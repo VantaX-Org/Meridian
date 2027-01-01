@@ -388,8 +388,10 @@ def _filled_on_save(rule: dict, df: pd.DataFrame, failing: pd.Series, values: di
     return out
 
 
-def dry_run(cat: dict, rules: list[dict], records: dict[str, list], values: dict | None = None) -> dict:
+def dry_run(cat: dict | None, rules: list[dict], records: dict[str, list], values: dict | None = None) -> dict:
     """Run ``rules`` on target-shaped ``records`` ({set: [(record key, payload)]}) before a load; nothing is sent.
+    ``cat`` is an SF catalogue (its date types read as ISO days); None for a destination without one, such as the
+    DDIC target rules of sap/ddic_target_rules.py.
 
     Returns {"records": {set: {key: [{rule, severity, message, family}]}} (only records a rule fails),
     "rules": {rule id: {checked, failed}}, "not_run": {rule id: why}}. The type rules judge values as sent; the
@@ -402,7 +404,8 @@ def dry_run(cat: dict, rules: list[dict], records: dict[str, list], values: dict
     for s, recs in records.items():
         if not recs or s not in by_set:
             continue
-        props = (cat["types"].get(cat["sets"].get(s, {}).get("type", "")) or {}).get("properties", {})
+        cat_ = cat or {"types": {}, "sets": {}}
+        props = (cat_["types"].get(cat_["sets"].get(s, {}).get("type", "")) or {}).get("properties", {})
         raw, norm, keys = _frame(s, list(recs), props)
         found = out["records"].setdefault(s, {})
         for rule in by_set[s]:
@@ -442,7 +445,7 @@ def dry_run(cat: dict, rules: list[dict], records: dict[str, list], values: dict
     return out
 
 
-def step_findings(cat: dict, rules: list[dict], entity: str, records: list, values: dict | None = None
+def step_findings(cat: dict | None, rules: list[dict], entity: str, records: list, values: dict | None = None
                   ) -> dict[str, list[tuple[str, str]]]:
     """The dry-run findings of one load step's records, in the shape the move's dry run keeps per record
     ({record key: [(error | warning, text)]}): a high rule is an error, the rest warnings."""
