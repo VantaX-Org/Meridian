@@ -310,16 +310,18 @@ def test_into_frames_uses_the_dictionary_table_else_the_raw_table():
     d = get_dictionary("ecc6")
     frames = TableFrames({}, d)
     rows = {"EmpJob": [("k1", {"userId": "u1", "startDate": "2020-01-01", "jobCode": "J1"}, {})],
-            "EmpEmploymentTermination": [("k2", {"userId": "u1", "endDate": "2023-03-31"}, {})]}
+            "EmpEmploymentTermination": [("k3", {"userId": "u1", "endDate": "2023-03-31"}, {})],
+            "cust_CompanyCar": [("k2", {"externalCode": "u1", "cust_plate": "CA-123"}, {})]}
     rep = mp.into_frames(frames, rows)
     assert rep["tables"]["EmpJob"] == "EMPJOBHIST"
     assert "EMPJOBHIST" in frames.frames and any(c.startswith("EMPJOBHIST.") for c in frames.frames["EMPJOBHIST"])
-    assert rep["tables"]["EmpEmploymentTermination"] == "SFRAW_EmpEmploymentTermination"
-    assert list(frames.frames["SFRAW_EmpEmploymentTermination"].columns) == [
-        "SFRAW_EmpEmploymentTermination.userId", "SFRAW_EmpEmploymentTermination.endDate", "__raw_key__"]
+    assert rep["tables"]["EmpEmploymentTermination"] == "EMP_TERMINATION"  # canonical since the LZ slice
+    assert rep["tables"]["cust_CompanyCar"] == "SFRAW_cust_CompanyCar"
+    assert list(frames.frames["SFRAW_cust_CompanyCar"].columns) == [
+        "SFRAW_cust_CompanyCar.externalCode", "SFRAW_cust_CompanyCar.cust_plate", "__raw_key__"]
     # the columns are the extract's own (SFRAW_<set>.<property>), so raw_records sends bare property names
-    step = {"entity": "EmpEmploymentTermination", "table": "SFRAW_EmpEmploymentTermination"}
-    assert im.raw_records(step, frames) == [("k2", {"userId": "u1", "endDate": "2023-03-31"})]
+    step = {"entity": "cust_CompanyCar", "table": "SFRAW_cust_CompanyCar"}
+    assert im.raw_records(step, frames) == [("k2", {"externalCode": "u1", "cust_plate": "CA-123"})]
 
 
 def test_download_modules_come_from_the_pack():

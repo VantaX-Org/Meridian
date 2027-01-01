@@ -12,6 +12,7 @@ to 99991231, PERNR NUMC 8, RGDIR/RT SEQNR NUMC 5, amounts as decimal strings."""
 from __future__ import annotations
 
 import copy
+import re
 
 import pandas as pd
 import yaml
@@ -332,7 +333,7 @@ def _run(tables: dict[str, list[dict]]):
         static = yaml.safe_load(_find_module_yaml(module).read_text())["rules"]
         live = {}
         for r in static:
-            if r.get("check_class") == "referential_check" and r["field"].split(".")[0].startswith(("PA", "HRPY")):
+            if r.get("check_class") == "referential_check" and re.match(r"PA\d{4}$|HRPY", r["field"].split(".")[0]):
                 key = _with_reference(r, D, {}).get("_reference_key")
                 assert key in LIVE, (r["id"], key)  # every HR value list is judged against live config
                 live[key] = LIVE[key]

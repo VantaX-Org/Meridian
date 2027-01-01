@@ -99,9 +99,13 @@ def _report(rid, owner, status, approver, total="100", cur="USD", policy="P1"):
             "APPROVER_LOGIN_ID": approver, "TOTAL": total, "CURRENCY_CODE": cur, "POLICY_ID": policy}
 
 
+# within CNE034's one-year freshness window whenever the suite runs
+RECENT = (pd.Timestamp.today() - pd.Timedelta(days=30)).strftime("%Y-%m-%d")
+
+
 def _entry(eid, rid, etype="MEALS", amount="50", cur="USD", rate="1", posted=None, image="true",
-           receipt="true", required="true", personal="false", billable="false", date="2026-01-01"):
-    return {"ENTRY_ID": eid, "REPORT_ID": rid, "EXPENSE_TYPE_CODE": etype, "TRANSACTION_DATE": date,
+           receipt="true", required="true", personal="false", billable="false", date=None):
+    return {"ENTRY_ID": eid, "REPORT_ID": rid, "EXPENSE_TYPE_CODE": etype, "TRANSACTION_DATE": date or RECENT,
             "TRANSACTION_AMOUNT": amount, "TRANSACTION_CURRENCY_CODE": cur, "EXCHANGE_RATE": rate,
             "POSTED_AMOUNT": posted or amount, "HAS_IMAGE": image, "RECEIPT_RECEIVED": receipt,
             "IS_IMAGE_REQUIRED": required, "IS_PERSONAL": personal, "IS_BILLABLE": billable}

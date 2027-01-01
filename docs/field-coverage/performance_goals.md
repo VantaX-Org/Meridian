@@ -34,7 +34,7 @@ Read: `y` when the current extraction plan pulls the field. Rules: all / enabled
 | Table | Field | Description | Read | Rules | Rule IDs | Gap note |
 |---|---|---|---|---|---|---|
 | GOALPLAN | IS_CURRENT | true on the record in force today (end date 9999-12-31, else the latest start on or before today); history rows are false | y | 1 / 1 | PERF086 |  |
-| GOALPLAN | GOAL_ID |  | y | 5 / 5 | PERF013, PERF034, PERF041, PERF063, PERF100 |  |
+| GOALPLAN | GOAL_ID |  | y | 6 / 6 | PERF013, PERF034, PERF041, PERF063, PERF100, PERF115 |  |
 | GOALPLAN | USERID |  | y | 3 / 3 | PERF007, PERF019, PERF032 |  |
 | GOALPLAN | GOAL_NAME |  | y | 5 / 5 | PERF008, PERF032, PERF064, PERF082, PERF102 |  |
 | GOALPLAN | GOAL_METRIC |  | y | 4 / 4 | PERF012, PERF082, PERF083, PERF101 |  |

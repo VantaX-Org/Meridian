@@ -269,7 +269,8 @@ def _labels(head: tuple, below: list[tuple]) -> dict[str, str]:
     return pairs if wordy and 2 * len(pairs) >= sum(bool(_text(h)) for h in head) else {}
 
 
-def _read_picklist(rows: list[tuple], picklists: dict[str, set[str]]) -> None:
+def _read_picklist(rows: list[tuple], picklists: dict[str, set[str]]) -> bool:
+    """Read a picklist sheet's values; False when the sheet has no picklist layout (a PickListV2 load sheet)."""
     for at, row in enumerate(rows[:3]):
         low = [_text(c).lower() for c in row]
         if "id" in low and "values.externalcode" in low:
@@ -286,7 +287,8 @@ def _read_picklist(rows: list[tuple], picklists: dict[str, set[str]]) -> None:
             for v in values:
                 if current and v < len(r) and _text(r[v]):
                     picklists.setdefault(current.casefold(), set()).add(_text(r[v]))
-        return
+        return True
+    return False
 
 
 def add_system_picklists(book: "Workbook", rows: list[dict]) -> int:
@@ -374,8 +376,7 @@ def _parse(source: Source, picklists: dict[str, set[str]]) -> list[Sheet]:
     plain = source.format == "delimited"
     definitions, grids = [], []
     for name, rows in source.sheets:
-        if "picklist" in name.lower():
-            _read_picklist(rows, picklists)
+        if "picklist" in name.lower() and _read_picklist(rows, picklists):
             continue
         for at, row in enumerate(rows[:8]):
             low = [_text(c).lower() for c in row]

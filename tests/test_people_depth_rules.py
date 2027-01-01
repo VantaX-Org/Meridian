@@ -43,9 +43,11 @@ MANDATORY = ["id", "field", "check_class", "severity", "dimension", "message", "
              "sap_impact", "fix_map", "record_fix_template"]
 ECC = get_dictionary("ecc6")
 S4 = get_dictionary("s4hana")
-# ADDRESS_TYPE is a picklist code (home, mailing), not personal data
-PERSONAL = re.compile(r"\{[A-Z0-9_]+\.(NACHN|VORNA|GBDAT|BANKN|IBAN|ACCOUNT_NUMBER|BET01|PERID|SALARY|EMAIL\w*|FIRSTNAME|LASTNAME|"
-                      r"NATIONAL_ID|DATE_OF_BIRTH|ANSAL|STRAS|USRID\w*|PHONE\w*|ADDRESS(?!_TYPE\})\w*|GROSS_PAY|NET_PAY)\}")
+# ADDRESS_TYPE is a picklist code (home, mailing), not personal data; ADDRESS_ID, EMAIL_INFO_ID and PHONE_INFO_ID are
+# the numeric record keys of the SF address, e-mail and phone sets, not the address, e-mail or number itself
+PERSONAL = re.compile(r"\{[A-Z0-9_]+\.(NACHN|VORNA|GBDAT|BANKN|IBAN|ACCOUNT_NUMBER|BET01|PERID|SALARY|EMAIL(?!_INFO_ID\})\w*|"
+                      r"FIRSTNAME|LASTNAME|NATIONAL_ID|DATE_OF_BIRTH|ANSAL|STRAS|USRID\w*|PHONE(?!_INFO_ID\})\w*|"
+                      r"ADDRESS(?!_TYPE\}|_ID\})\w*|GROSS_PAY|NET_PAY)\}")
 
 
 def frame(table, **cols):
