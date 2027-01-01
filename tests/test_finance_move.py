@@ -126,16 +126,16 @@ def test_the_pack_reads_only_ddic_names_and_feeds_every_table_but_the_two_gaps()
 def test_the_target_map_names_only_ddic_fields_and_config_tables():
     tmap = mp._target_file("sap_finance")
     for ent, spec in tmap["entities"].items():
-        tables = spec.get("ddic") or [ent]
+        tables = [spec.get("entity", ent)]
         have = {f for t in tables for f in DDIC.table(t).fields}
         assert set(spec["fields"]) <= have, (ent, set(spec["fields"]) - have)
         assert set(spec["fields"].values()) <= set(mp.model_fields(spec["from"], "finance")), ent
     for key, cc in tmap["config_codes"].items():
         ent, _, f = key.partition(".")
-        tables = tmap["entities"][ent].get("ddic") or [ent]
-        assert any(DDIC.field(t, f) for t in tables) and DDIC.field(cc["table"], cc["column"]) is not None, key
+        assert DDIC.field(ent, f) is not None and DDIC.field(cc["table"], cc["column"]) is not None, key
     for key in tmap["value_maps"]:
         assert DDIC.field(*key.split(".")) is not None, key
+    assert tmap["catalogue"] == "ddic"
     ends = {x for e in tmap["load_order"] for x in (e["before"], e["after"])}
     assert ends | set(tmap["together"]) | set(tmap["together"].values()) <= set(tmap["entities"])
 
@@ -144,7 +144,7 @@ def test_the_target_map_is_the_inverse_of_the_pack():
     tmap, pack = mp._target_file("sap_finance"), _pack()
     back = {(m["to"], c): (m["from"], s) for m in pack["maps"] for c, s in m["fields"].items()}
     for ent, spec in tmap["entities"].items():
-        if ent == "BSEG":
+        if ent == "BSIS_BALANCE":
             continue  # the balance line: no source table in the bundle
         for prop, c in spec["fields"].items():
             assert back[(spec["from"], c)] == (ent, prop), (ent, prop)
@@ -166,9 +166,9 @@ def test_load_order_accounts_centres_banks_assets_then_postings_last():
     assert w["BNKA"] < w["T012"] < w["T012K"]
     for p in ("BSIS", "BSID", "BSIK"):
         assert w[p] > max(w["SKA1"], w["CSKS"], w["CEPC"])
-    assert w["BSEG"] > max(w["BSIS"], w["BSID"], w["BSIK"], w["ANLC"])
+    assert w["BSIS_BALANCE"] == w["BSIS"] > max(w["BSID"], w["BSIK"], w["ANLC"])
     assert w["bp:customer"] < w["BSID"] and w["bp:supplier"] < w["BSIK"]
-    assert max(w.values()) == w["BSEG"] and o["cycles"] == []
+    assert max(w.values()) == w["BSIS"] and o["cycles"] == []
 
 
 # ── ECC -> canonical -> target rows ──
@@ -196,7 +196,7 @@ def test_canonical_to_target_rows_flags_and_config_codes():
     res = mp.apply(_pack(), _ecc(), templates=_balances(), config=config)
     rows = _rows(res)
     assert rows["SKB1"][3]["XOPVW"] == "X" and rows["BSIS"][0]["XOPVW"] == "X"
-    assert rows["BSEG"][0] == {"BUKRS": CC, "HKONT": BANK, "GJAHR": "2026", "MONAT": "12", "WAERS": "EUR",
+    assert [r for r in rows["BSIS"] if not r.get("BELNR")][0] == {"BUKRS": CC, "HKONT": BANK, "GJAHR": "2026", "MONAT": "12", "WAERS": "EUR",
                                "SHKZG": "S", "WRBTR": "1200.00", "DMBTR": "1200.00"}
     assert rows["BSID"][0]["ZFBDT"] == "20261201"
     # codes the destination does not have are reported, never replaced
@@ -223,11 +223,11 @@ def _staging(entities: list[str]) -> dict[str, list[StagingField]]:
 
 def test_round_trip_through_the_cockpit_collection_workbook():
     """ECC -> canonical -> target rows -> Cockpit workbook (staging layout) -> read back -> the same pack -> the same
-    canonical model (the balance line aside: it has no source table, the template supplies it)."""
+    canonical model (balances aside: they have no source table, the template supplies them)."""
     pack = _pack()
     first = mp.apply(pack, _ecc())
     rows = _rows(first)
-    ents = [e for e in rows if e != "BSEG"]
+    ents = list(rows)
     data, summary = ct.build(ct.from_staging(_staging(ents)), DDIC, prefill={e: rows[e] for e in ents},
                              marker=ct.marker_of(pack, basis="staging", migration_object="SYNTHETIC_FINANCE"))
     paired = {table: s["entity"] for table, s in summary["sheets"].items()}
@@ -344,7 +344,7 @@ def test_reconcile_totals_by_company_code_account_and_currency():
     by = {(r["module"], r["record_key"]): r for r in out["records"]}
     assert by[("BSID", f"BUKRS={CC}|HKONT={AR}|WAERS=USD")]["diff_fields"] == []
     assert by[("BSIK", f"BUKRS={CC}|HKONT={AP}|WAERS=EUR")]["diff_fields"] == ["DMBTR"]
-    assert by[("BSEG", f"BUKRS={CC}|HKONT={EQUITY}|WAERS=EUR")]["found"] is False
+    assert by[("BSIS", f"BUKRS={CC}|HKONT={EQUITY}|WAERS=EUR")]["found"] is False
     assert out["summary"]["by_entity"]["BSIK"]["expected_local"] == -400.0
     assert out["undo"]["items"] == [] and fm.NO_TOTALS_TABLE in out["undo"]["notes"]
     assert ("BSIS", "BUKRS IN ('S100') AND BUDAT = '20261231'") in conn.reads
@@ -356,3 +356,11 @@ def test_reconcile_totals_by_company_code_account_and_currency():
 def test_s4_cloud_ships_no_finance_names():
     assert mp._target_file("s4hana_cloud")["entities"] == {}
     assert "s4hana_cloud" in fm.GAPS
+
+
+def test_the_pack_validates_against_the_offline_ddic_catalogue():
+    pack = _pack()
+    cat = mp.offline_catalogue(pack)
+    assert cat is not None and {"SKA1", "BSIS", "ANLC", "T012K"} <= set(cat["sets"])
+    v = mp.validate(pack, mp.source_fields_sap(DDIC, mp.source_tables(pack)), cat)
+    assert v["errors"] == [], v["errors"]

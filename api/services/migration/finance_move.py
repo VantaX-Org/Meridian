@@ -38,7 +38,7 @@ from sap.bapi_writeback import _norm
 TARGET = "sap_finance"
 MO = "SAP, Migration Objects for SAP S/4HANA (on-premise 1909) [MO]"
 PARTNERS = {"bp:customer": ("Customer", "p.70", "BSID"), "bp:supplier": ("Supplier", "p.233", "BSIK")}
-POSTINGS = ("BSIS", "BSID", "BSIK", "BSEG")
+POSTINGS = ("BSIS", "BSID", "BSIK")  # G/L balance rows are BSIS rows: one Cockpit object with the G/L items
 ITEM_TABLES = ("gl_open_item", "ar_open_item", "ap_open_item")
 AMOUNTS = ("WRBTR", "DMBTR", "DMBE2", "DMBE3")
 
@@ -354,9 +354,8 @@ def _tally(recs: Iterable[dict], account: str) -> dict[tuple, list[float]]:
 
 
 def reconcile_totals(conn: Any, rows: dict[str, list[dict]], key_date: str = "", tolerance: float = 0.005) -> dict:
-    """Totals reconciliation of the posting objects after the Cockpit's Execute: per entity (BSIS, BSID, BSIK,
-    and BSEG for the balances, read back from BSIS) and per company code, account (HKONT: the G/L or reconciliation
-    account) and currency, the expected count and signed sums in document and local currency against the target's
+    """Totals reconciliation of the posting objects after the Cockpit's Execute: per entity (BSIS, with the G/L
+    balances, BSID, BSIK) and per company code, account (HKONT: the G/L or reconciliation account) and currency, the expected count and signed sums in document and local currency against the target's
     open item index read over RFC (by company code, and by posting date ``key_date``, DATS, when given). The balance
     posting has one item per balance row; its count is compared too. Nothing is undoable (reversal postings only)."""
     plan = Plan()
@@ -365,7 +364,7 @@ def reconcile_totals(conn: Any, rows: dict[str, list[dict]], key_date: str = "",
         recs = rows.get(ent) or []
         if not recs:
             continue
-        table = "BSIS" if ent == "BSEG" else ent
+        table = ent
         where = _where("BUKRS", (r.get("BUKRS", "") for r in recs))
         if key_date:
             where += f" AND BUDAT = '{key_date.replace('-', '')}'"
@@ -391,6 +390,6 @@ def reconcile_totals(conn: Any, rows: dict[str, list[dict]], key_date: str = "",
                         "found_local": round(sum(v[2] for k, v in there.items() if k in want), 2)}
     out = plan.out("finance_totals")
     out["summary"]["by_entity"] = summary
-    if rows.get("BSEG"):
+    if rows.get("BSIS"):
         out["undo"]["notes"] = sorted({*out["undo"]["notes"], NO_TOTALS_TABLE})
     return out

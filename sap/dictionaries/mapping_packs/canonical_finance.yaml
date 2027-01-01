@@ -404,23 +404,24 @@ tables:
   gl_balance:
     description: >-
       G/L account balance at the migration key date, as the one-line posting the Cockpit's "FI - G/L account balance
-      and open/line item" object makes of it ([MO] p.111-114; the offsetting line is generated). The `sap` names are
-      the posting's document fields. The source's totals tables (GLT0, FAGLFLEXT) are not in Meridian's DDIC bundle,
+      and open/line item" object makes of it ([MO] p.111-114; the offsetting line is generated): the object that
+      also loads the G/L open items, so the `sap` names are those of the G/L item index (BSIS), where the posting
+      appears on an account with line item display. The source's totals tables (GLT0, FAGLFLEXT) are not in Meridian's DDIC bundle,
       so the source pack does not feed this table: the project supplies balances through its collection template
       (or a pack over its own totals extract), and finance_move.consistency checks them.
     keys: [company_code, gl_account, currency, profit_centre, segment]
     fields:
-      company_code: {type: string, sap: BSEG.BUKRS}
-      gl_account: {type: string, sap: BSEG.HKONT}
-      fiscal_year: {type: string, sap: BKPF.GJAHR}
-      period: {type: string, sap: BKPF.MONAT}
-      currency: {type: string, sap: BKPF.WAERS}
-      debit_credit: {type: string, sap: BSEG.SHKZG}
-      amount: {type: decimal, sap: BSEG.WRBTR}
-      amount_local: {type: decimal, sap: BSEG.DMBTR}
-      amount_local_2: {type: decimal, sap: BSEG.DMBE2}
-      cost_centre: {type: string, sap: BSEG.KOSTL}
-      profit_centre: {type: string, sap: BSEG.PRCTR}
-      segment: {type: string, sap: BSEG.SEGMENT}
-      business_area: {type: string, sap: BSEG.GSBER}
-      trading_partner: {type: string, sap: BSEG.VBUND}
+      company_code: {type: string, sap: BSIS.BUKRS}
+      gl_account: {type: string, sap: BSIS.HKONT}
+      fiscal_year: {type: string, sap: BSIS.GJAHR}
+      period: {type: string, sap: BSIS.MONAT}
+      currency: {type: string, sap: BSIS.WAERS}
+      debit_credit: {type: string, sap: BSIS.SHKZG}
+      amount: {type: decimal, sap: BSIS.WRBTR}
+      amount_local: {type: decimal, sap: BSIS.DMBTR}
+      amount_local_2: {type: decimal, sap: BSIS.DMBE2}
+      cost_centre: {type: string, sap: BSIS.KOSTL}
+      profit_centre: {type: string, sap: BSIS.PRCTR}
+      segment: {type: string, sap: BSIS.SEGMENT}
+      business_area: {type: string, sap: BSIS.GSBER}
+      trading_partner: {type: string, sap: BSIS.VBUND}
