@@ -54,7 +54,7 @@ import pandas as pd
 from sap.bapi_writeback import _norm, parse_key, read_current
 
 SAMPLE_CAP = 100
-PROPOSAL_SOURCE = "undo"  # remediation_items.ck_remediation_items_source gains it in migration 253
+PROPOSAL_SOURCE = "undo"  # remediation_items.ck_remediation_items_source gains it in migration 250
 UNDO_CHECK = "LOAD_UNDO"
 FLAG = "X"
 
