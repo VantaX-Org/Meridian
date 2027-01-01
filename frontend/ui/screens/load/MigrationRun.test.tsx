@@ -31,7 +31,7 @@ describe("MigrationRun", () => {
   it("checks, test-runs and loads into the staging tables", async () => {
     window.history.replaceState(null, "", "/load/runs/mig-0002?fixture=1&role=admin");
     renderScreen(<MigrationRun id="mig-0002" />);
-    fireEvent.click(await screen.findByRole("tab", { name: /Staging load/ }));
+    fireEvent.click(await screen.findByRole("tab", { name: /Target load/ }));
     expect(await screen.findByText("/MIGNOW/S_MARC")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Test run" }));
     expect((await screen.findAllByText("Checked")).length).toBe(2);
@@ -44,7 +44,7 @@ describe("MigrationRun", () => {
   it("disables staging load with a reason for a read-only role", async () => {
     window.history.replaceState(null, "", "/load/runs/mig-0002?fixture=1&role=viewer");
     renderScreen(<MigrationRun id="mig-0002" />);
-    fireEvent.click(await screen.findByRole("tab", { name: /Staging load/ }));
+    fireEvent.click(await screen.findByRole("tab", { name: /Target load/ }));
     const btn = await screen.findByRole("button", { name: "Load into staging" });
     expect(btn.hasAttribute("disabled")).toBe(true);
     expect(btn.parentElement?.getAttribute("title")).toMatch(/cannot load/);

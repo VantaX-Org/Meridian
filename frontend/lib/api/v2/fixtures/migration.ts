@@ -13,6 +13,7 @@ export const NONE_MIGRATION = Symbol("not a migration path");
 
 const ECC = "a1b2c3d4-0001-4000-8000-000000000001";
 const S4 = "a1b2c3d4-0002-4000-8000-000000000002";
+const S4C = "a1b2c3d4-0004-4000-8000-000000000004"; // fixtures/runs.ts S4C_ID: an S/4HANA Cloud target
 
 let runs = [
   {
@@ -33,6 +34,12 @@ let runs = [
     target_release: "s4hana", target_connected: true, modules: ["material_master"], status: "analysed",
     readiness_verdict: "conditional", readiness_score: 90.3, critical_count: 0, records_total: 12_000, records_blocked: 410,
     error_detail: null, created_at: "2026-07-21T07:00:00Z", completed_at: "2026-07-21T07:12:00Z",
+  },
+  {
+    id: "mig-0004", mode: "source_to_destination", source_system_id: ECC, dest_system_id: S4C, source_version_id: "v-mm",
+    target_release: "s4hana", target_connected: true, modules: ["business_partner"], status: "analysed",
+    readiness_verdict: "conditional", readiness_score: 88.0, critical_count: 0, records_total: 3, records_blocked: 0,
+    error_detail: null, created_at: "2026-08-03T07:00:00Z", completed_at: "2026-08-03T07:05:00Z",
   },
 ];
 
@@ -167,6 +174,8 @@ const loadApproval = (id: string) => {
 
 export function migrationRead(path: string, params: Record<string, unknown> = {}): unknown {
   if (path === "/migration/runs") return { runs };
+  const s4 = s4Read(path);
+  if (s4 !== NONE_MIGRATION) return s4;
   if (path === "/migration/load-order") {
     const want = String(params.modules ?? "").split(",").filter(Boolean);
     const all = [
@@ -225,6 +234,8 @@ const stagingRecon: Record<string, unknown> = {};
 
 export function migrationWrite(method: string, path: string, body: unknown): unknown {
   const b = (body ?? {}) as Record<string, unknown>;
+  const s4 = s4Write(method, path, b);
+  if (s4 !== NONE_MIGRATION) return s4;
   const pv = /^\/migration\/mapping-packs\/([^/]+)(\/validate)?$/.exec(path);
   if (pv && method === "POST" && pv[2]) return { valid: true, errors: [], warnings: [{ level: "warning", where: "maps hr_export to job", name: "hr_export.division", message: "the source profile has no such column: the field stays blank (source.absent_columns: blank)" }], checked: { source: Boolean(b.columns), target: Boolean(b.target_system_id) }, counts: { errors: 0, warnings: 1 } };
   if (pv && method === "PUT") return { pack: pv[1], version: 1, sha256: "f1x" };
@@ -353,4 +364,84 @@ export function fixtureSourceDryRun(pack: string) {
     profiles: { hr_export: { rows: 3, columns: ["employee_id", "effective_date", "department", "job_title"], date_cells_unparsed: 0, columns_missing: [] } },
     canonical_rows: { job: 3, person: 2 },
   };
+}
+
+// ── S/4HANA Cloud OData load (slices P2.1 to P2.5), shaped like api/routes/s4_load.py and sf_target_rules.py ──
+
+type S4Doc = { service: string; scenario: string | null; service_path: string | null; metadata_hash: string | null; fetched_at: string | null; version: string | null; sets: number; loadable_sets: number; value_lists_read: number | null; value_list_errors: Record<string, string> };
+const s4Docs: S4Doc[] = [
+  { service: "ZAPI_TEST_ITEM", scenario: "SAP_COM_0000", service_path: "/sap/opu/odata4/sap/zapi_test_item/0001", metadata_hash: "9c1e", fetched_at: "2026-08-03T07:10:00Z", version: "4.0", sets: 3, loadable_sets: 1, value_lists_read: null, value_list_errors: {} },
+];
+const s4Item = (id: string, name: string) => ({ ItemID: id, Name: name, Category: "A", Region: "R1" });
+const s4Recon: Record<string, unknown> = {};
+let s4Loaded: { entity_set: string; record_key: string; operation: string | null; status: string; http_code: number | null; message: string | null; target_key: string | null; updated_at: string | null }[] = [];
+
+function s4Read(path: string): unknown {
+  const d = /^\/systems\/([^/]+)\/service-documents$/.exec(path);
+  if (d) return d[1] === S4C ? s4Docs : [];
+  if (/^\/migration\/runs\/[^/]+\/s4-load\/records$/.test(path)) {
+    const counts: Record<string, number> = {};
+    for (const r of s4Loaded) counts[r.status] = (counts[r.status] ?? 0) + 1;
+    return { counts, records: s4Loaded };
+  }
+  return NONE_MIGRATION;
+}
+
+function s4Write(method: string, path: string, b: Record<string, unknown>): unknown {
+  const put = /^\/systems\/([^/]+)\/service-documents\/([^/]+)$/.exec(path);
+  if (method === "PUT" && put) {
+    const doc: S4Doc = { service: decodeURIComponent(put[2]), scenario: (b.scenario as string) || null, service_path: (b.service_path as string) || null, metadata_hash: b.edmx ? "f00d" : null, fetched_at: b.edmx ? new Date().toISOString() : null, version: b.edmx ? "4.0" : null, sets: b.edmx ? 1 : 0, loadable_sets: b.edmx ? 1 : 0, value_lists_read: null, value_list_errors: {} };
+    const i = s4Docs.findIndex((x) => x.service === doc.service);
+    if (i >= 0) s4Docs[i] = doc; else s4Docs.push(doc);
+    return doc;
+  }
+  if (method === "POST" && /^\/systems\/[^/]+\/service-documents\/refresh$/.test(path)) return { task_id: "t-s4-refresh", status: "queued" };
+  if (method === "POST" && /^\/systems\/[^/]+\/service-documents\/value-lists$/.test(path)) {
+    for (const x of s4Docs) { x.value_lists_read = 1; x.value_list_errors = {}; }
+    return { task_id: "t-s4-values", status: "queued" };
+  }
+  if (method === "POST" && new RegExp(`^/systems/${S4C}/target-rules$`).test(path)) {
+    return { summary: { rules: 14, by_family: { required: 3, max_length: 5, type: 3, enum: 1, value_list: 1, key_unique: 1 } }, gaps: ["field control Item.Note: dynamic (a path); mandatory or read-only per record is judged by the destination only"], params: {}, metadata_hash: "odata:9c1e", generated_at: new Date().toISOString() };
+  }
+  const m = /^\/migration\/runs\/([^/]+)\/s4-load(\/.*)?$/.exec(path);
+  if (method !== "POST" || !m) return NONE_MIGRATION;
+  const id = m[1];
+  const rest = m[2] ?? "";
+  if (rest === "/template/read") {
+    return {
+      records: { Item: [s4Item("I7", "Hydraulic hose"), s4Item("I8", "Seal kit"), { ItemID: "I9", Name: "Filter", Category: "Z", Region: "R1" }] },
+      sets: { Item: { sheet: "Item", rows: 3, cells: 10 } },
+      refused: [{ sheet: "Item", row: 6, field: "Name", reason: "The value holds the Excel error #REF!; type the value itself." }],
+      skipped: {}, ignored: {}, records_sha256: "7d2e4b9a1c3f5e7a9b1d3f5a7c9e1b3d5f7a9c1e3b5d7f9a1c3e5b7d9f1a3c5e",
+    };
+  }
+  const recs = (b.records ?? {}) as Record<string, Record<string, unknown>[]>;
+  const n = Object.values(recs).reduce((k, v) => k + v.length, 0);
+  if (rest === "") {
+    const sha = "7d2e4b9a1c3f5e7a9b1d3f5a7c9e1b3d5f7a9c1e3b5d7f9a1c3e5b7d9f1a3c5e";
+    // a blank Region breaks a required rule (blocking); a category outside the value list is a warning
+    const bad = (recs.Item ?? []).filter((r) => !r.Region).map((r) => `ItemID=${String(r.ItemID)}`);
+    const warn = (recs.Item ?? []).filter((r) => r.Region && r.Category === "Z").map((r) => `ItemID=${String(r.ItemID)}`);
+    filledChecks[id] = { sha256: sha, name: `OData records: Item ${n}`, at: new Date().toISOString(), tables: { Item: n }, ok: bad.length === 0, checks_failed: 0, target_errors: bad.length, target_warnings: warn.length };
+    return {
+      sets: { Item: { records: n, service: "ZAPI_TEST_ITEM", creatable: true, updatable: true, unknown_properties: [], errors: bad.length, warnings: warn.length } },
+      records: { Item: Object.fromEntries([
+        ...bad.map((k) => [k, [{ rule: "S4T-REQ-Item-Region", severity: "high", message: "Item.Region is required on insert by the destination and blank" }]]),
+        ...warn.map((k) => [k, [{ rule: "S4T-VL-Item-Category", severity: "medium", message: "Item.Category is not a value of CategoryVH.CategoryCode in the destination" }]]),
+      ]) },
+      not_run: {}, ok: bad.length === 0, records_sha256: sha, test_run: "SAP documents no test-run mode for the released OData APIs of S/4HANA Cloud Public Edition (gaps.md R10).",
+    };
+  }
+  if (rest === "/load") {
+    const w = filledChecks[id];
+    if (!(w && loadDecisions[`${id}|${w.sha256}`]?.decision === "approved")) return refuse("No one has approved these records yet. A second user approves the exact records after their dry run.");
+    const rows = Object.entries(recs).flatMap(([set, rs]) => rs.map((r, i) => ({ set, key: r.ItemID ? `ItemID=${String(r.ItemID)}` : `row:${i + 1}`, op: r.ItemID === "I7" ? "update" : "create", status: r.ItemID === "I7" ? "updated" : "created", http_code: r.ItemID === "I7" ? 204 : 201, message: "", target_key: r.ItemID ? `ItemID=${String(r.ItemID)}` : null })));
+    s4Loaded = rows.map((r) => ({ entity_set: r.set, record_key: r.key, operation: r.op, status: r.status, http_code: r.http_code, message: r.message, target_key: r.target_key, updated_at: new Date().toISOString() }));
+    return { status: "completed", sets: { Item: { created: rows.filter((r) => r.status === "created").length, updated: rows.filter((r) => r.status === "updated").length } }, records: rows, records_truncated: false };
+  }
+  if (rest === "/reconcile") {
+    s4Recon[id] = { summary: { records: n, found: n, missing: 0, records_with_diffs: 1, unreadable_tables: {} }, records: [{ record_key: "ItemID=I8", module: "Item", found: true, diff_fields: ["Name"] }], records_truncated: false, undo: { items: 0, not_undoable: n, reasons: ["An OData load into S/4HANA Cloud has no undo in Meridian yet."], notes: [] }, not_undoable: [], source: "odata", by: null, at: new Date().toISOString() };
+    return s4Recon[id];
+  }
+  return NONE_MIGRATION;
 }

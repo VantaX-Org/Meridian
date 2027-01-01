@@ -22,6 +22,8 @@ import { useEvidenceColumn } from "./EvidenceColumn";
 import { KeyMappingBlock } from "./KeyMappingBlock";
 import { ReconRecords, TargetWorkbook, ValueMapping } from "./RunExtras";
 import { CockpitLoad } from "./CockpitLoad";
+import { S4CloudLoad } from "./S4CloudLoad";
+import { getSystemsExtended } from "@/lib/api/v2/runs";
 import { modeLabel } from "./MigrationRuns";
 import { displayKey } from "@/lib/v2/work";
 import { useCrumbs, Flow } from "@/ui/screens/flow";
@@ -47,6 +49,9 @@ export function MigrationRun({ id }: { id: string }) {
   const extract = useMutation({ mutationFn: () => extractMigrationTarget(id), onSuccess: () => { toast(t("Target extraction started"), "info"); invalidateLoad(qc); }, onError: bad });
   const remove = useMutation({ mutationFn: () => deleteMigrationRun(id), onSuccess: () => { invalidateLoad(qc); router.push(href("/load/runs")); }, onError: bad });
   const dry = run?.mode === "s4_dry_run";
+  const fx = useFixture();
+  const systems = useQuery({ queryKey: ["v2", "systems", fx], queryFn: getSystemsExtended, staleTime: 30000, enabled: tab === "stage" });
+  const s4Cloud = (systems.data ?? []).some((x) => x.id === run?.dest_system_id && x.system_type === "s4hana_cloud");
 
   useAletheiaScope({
     key: `load/run/${id}`,
@@ -93,7 +98,7 @@ export function MigrationRun({ id }: { id: string }) {
           { id: "records", label: t("Records") },
           { id: "approval", label: t("Approval") },
           { id: "files", label: t("Load files") },
-          { id: "stage", label: t("Staging load") },
+          { id: "stage", label: t("Target load") },
           { id: "workbook", label: t("Target workbook") },
         ]} />
         <div id={`mx-run-panel-${tab}`} role="tabpanel">
@@ -105,7 +110,11 @@ export function MigrationRun({ id }: { id: string }) {
           {tab === "records" ? <Records id={id} /> : null}
           {tab === "approval" ? <Approval id={id} /> : null}
           {tab === "files" ? <Files id={id} dry={!!dry} /> : null}
-          {tab === "stage" ? <CockpitLoad id={id} /> : null}
+          {tab === "stage" ? (
+            <Gate loading={systems.isLoading} error={systems.isError} retry={() => void systems.refetch()} what={t("the target system")}>
+              {s4Cloud && run?.dest_system_id ? <S4CloudLoad id={id} systemId={run.dest_system_id} /> : <CockpitLoad id={id} />}
+            </Gate>
+          ) : null}
           {tab === "workbook" ? <TargetWorkbook versionId={run?.source_version_id ?? null} /> : null}
         </div>
       </Card>
