@@ -6,8 +6,9 @@ live values (sap.sf_target.target_values), so the same code serves any tenant an
 - **Sets.** Every set the destination marks ``sap:upsertable`` with at least one writable column: EC, FO, MDF and
   ``cust_`` objects, a country family's members one sheet each (PaymentInformationDetailV3<CTY>), in the load order
   the catalogue's references derive (load_plan.derived_order over sf_tables.references).
-- **Columns.** The set's keys, then its upsertable properties, in $metadata order; binary properties (files, slice
-  L12) and passwords are left out, as the target rules leave them out. Row 1 holds the property ids, row 2 their
+- **Columns.** The set's keys, then its upsertable properties, in $metadata order; passwords are left out. An
+  upsertable binary property (Attachment.fileContent, Photo.photo) is a "file to attach" column: each cell holds
+  the path of a file inside the zip uploaded with the workbook (sf_files.zip_files, slice L12). Row 1 holds the property ids, row 2 their
   labels, as SF's import templates do [R4]; data starts on row 3. An ``operation`` column is written only where
   the set's type declares one: SAP documents no MDF import layout in help.sap.com [R4], so no column is invented.
 - **Help sheet,** one row per column: label, required, type and format, maximum length, picklist, reference set
@@ -41,7 +42,9 @@ MAX_LIST = 5000  # ponytail: a longer value list gets no dropdown (the help name
 BLANK_ROWS = 500  # rows below the prefilled ones that carry the dropdowns
 _FORMATS = {"Edm.DateTime": "date, yyyy-mm-dd", "Edm.DateTimeOffset": "date and time, yyyy-mm-ddThh:mm:ssZ",
             "Edm.Boolean": "true or false", "Edm.Int16": "whole number", "Edm.Int32": "whole number",
-            "Edm.Int64": "whole number", "Edm.Byte": "whole number", "Edm.Time": "time, PThhHmmM"}
+            "Edm.Int64": "whole number", "Edm.Byte": "whole number", "Edm.Time": "time, PThhHmmM",
+            "Edm.Binary": "path of a file in the uploaded zip"}
+FILE_NOTE = "file to attach: the path of the file inside the zip uploaded with this workbook, as a.pdf or docs/a.pdf"
 HELP_COLUMNS = ["Sheet", "Entity set", "Column", "Label", "Required", "Type", "Format", "Max length", "Picklist",
                 "Reference set", "Values", "Example", "Note"]
 
@@ -51,12 +54,17 @@ def _type(cat: dict, s: str) -> dict:
 
 
 def columns(cat: dict, s: str) -> list[str]:
-    """The set's keys, then its upsertable properties, in $metadata order; no binary and no password."""
+    """The set's keys, then its upsertable properties, in $metadata order; no password. A binary one is a file
+    column (``file_columns``)."""
     t = _type(cat, s)
     props = t["properties"]
-    own = [p for p, v in props.items() if v["upsertable"] and p not in t["keys"]
-           and v["type"] != "Edm.Binary" and "password" not in p.lower()]
+    own = [p for p, v in props.items() if v["upsertable"] and p not in t["keys"] and "password" not in p.lower()]
     return [k for k in t["keys"] if k in props] + own
+
+
+def file_columns(cat: dict, s: str) -> list[str]:
+    """The set's upsertable binary properties: each cell names a file in the uploaded zip, not its content."""
+    return [p for p in columns(cat, s) if (_type(cat, s)["properties"].get(p) or {}).get("type") == "Edm.Binary"]
 
 
 def writable_sets(cat: dict, module: Optional[str] = None) -> list[str]:
@@ -219,6 +227,8 @@ def build(cat: dict, values: Optional[dict], sets: list[str], *, prefill: Option
                 note = f"{len(vals)} values: too many for a dropdown; see {ref} in the destination"
             elif kind:
                 note = "values not read from the destination yet"
+            if v["type"] == "Edm.Binary":
+                note = FILE_NOTE
             if h == "operation":
                 note = "leave blank to add or change; the destination's own operation codes apply"
             help_ws.append([sheet, s, h, v.get("label") or "", "yes" if h in required else "", v["type"], _format(v),

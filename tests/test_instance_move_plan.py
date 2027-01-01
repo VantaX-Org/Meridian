@@ -20,10 +20,11 @@ def test_sf_waves_follow_import_order():
     wave_of = {(s["table"], s["pass"]): s["wave"] for s in _steps(plan)}
     assert wave_of[("POSITION", 1)] == 3
     assert wave_of[("USERACCOUNT", 1)] == 4
-    assert wave_of[("PERINFO", 1)] == 5
-    assert wave_of[("EMPEMPLOYMENT", 1)] == 6
-    assert wave_of[("EMPJOBHIST", 1)] == wave_of[("EMPJOBHIST", 2)] == 7
-    assert wave_of[("COMPINFO", 1)] == 8
+    assert im.stage_of("Attachment") == 5  # files after their users, before any set links one (L12)
+    assert wave_of[("PERINFO", 1)] == 6
+    assert wave_of[("EMPEMPLOYMENT", 1)] == 7
+    assert wave_of[("EMPJOBHIST", 1)] == wave_of[("EMPJOBHIST", 2)] == 8
+    assert wave_of[("COMPINFO", 1)] == 9
     assert all(w == 1 for (t, _), w in wave_of.items() if t.startswith("FO"))
     assert [w["wave"] for w in plan["waves"]] == sorted(w["wave"] for w in plan["waves"])
     first, second = plan["waves"][0], plan["waves"][1]

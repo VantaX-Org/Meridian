@@ -57,7 +57,9 @@ def test_headers_equal_catalogue_names_with_labels_below():
         assert [c.value for c in ws[1]][-1] == st.STATUS
     job = [c.value for c in wb[summary["sets"]["EmpJob"]["sheet"]][1]]
     assert "endDate" not in job and "createdBy" not in job  # not upsertable
-    assert "cust_file" not in [c.value for c in wb[summary["sets"]["cust_Skill"]["sheet"]][1]]  # binary: L12
+    assert "cust_file" in [c.value for c in wb[summary["sets"]["cust_Skill"]["sheet"]][1]]  # a file column (L12)
+    assert st.file_columns(CAT, "cust_Skill") == ["cust_file"]
+    assert any(r[2] == "cust_file" and r[-1] == st.FILE_NOTE for r in wb[st.HELP].iter_rows(values_only=True))
 
 
 def test_picklist_and_reference_columns_get_list_validations_of_live_values():
@@ -141,7 +143,7 @@ def test_marker_names_pack_destination_and_columns_for_the_upload_back():
     assert got["version_id"] == "v1" and got["kind"] == "template" and got["layout"] == st.KIND
     assert got["metadata_hash"] == "h1" and '"id":"sf_to_sf"' in got["pack"]
     m = got["map"][summary["sets"]["cust_Skill"]["sheet"]]
-    assert m["set"] == "cust_Skill" and m["columns"] == ["externalCode", "cust_level"] and m["header_rows"] == 2
+    assert m["set"] == "cust_Skill" and m["columns"] == ["externalCode", "cust_level", "cust_file"] and m["header_rows"] == 2
 
 
 def test_cover_lists_sets_in_load_order():
