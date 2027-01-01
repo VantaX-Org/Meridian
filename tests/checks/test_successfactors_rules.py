@@ -17,7 +17,7 @@ EXPECTED_COUNTS = {
     # EC768 removed (679131b6b): PaymentInformationDetailV3 has one start date, nothing to compare.
     "employee_central": 1234,  # EC728-EC781 field sweep (less EC768), EC900-EC906 contact and job history, full-coverage field sweep
     "compensation": 232,  # COMP137 deleted; tombstoned, see tests/test_sf_comp_depth_rules.py DELETED
-    "recruiting_onboarding": 103,
+    "recruiting_onboarding": 116,  # L10a: REC108-REC120
     "learning_management": 95,  # batch 6: LMS092-LMS101
     "performance_goals": 105,  # batch 6: PERF091-PERF108
     "succession_planning": 109,  # batch 6: SUC092-SUC101, TrendData SUC102-SUC113
@@ -147,7 +147,7 @@ def test_total_sf_rule_count():
     for module_name in EXPECTED_COUNTS:
         rules = _load_rules(module_name)
         total += len(rules)
-    assert total == 2360, f"Expected 2360 total SF rules, got {total}"
+    assert total == 2373, f"Expected 2373 total SF rules, got {total}"
 
 
 # ---- Test 6: domain_value_check rules have valid_values_with_labels ----
