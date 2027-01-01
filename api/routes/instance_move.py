@@ -44,6 +44,9 @@ class PlanBody(BaseModel):
     sample: Optional[SampleBody] = None  # None: full move
     # countries whose person records are out of scope (latest EmpJob.countryOfCompany); never loaded
     exclude_countries: list[str] = Field(default_factory=lambda: list(im.EXCLUDED_COUNTRIES))
+    # entities whose first-pass upsert sends purgeType=full; every other upsert sends incremental. A full purge
+    # deletes each key's records the call does not carry; the plan lists that as a warning per entity.
+    full_purge: list[str] = Field(default_factory=list)
 
 
 class RunBody(BaseModel):
@@ -82,7 +85,8 @@ def _plan_out(row: dict) -> dict:
            "status": plan.get("status") or ("ready" if plan else "building")}
     out["sample"] = row.get("sample")
     out["exclude_countries"] = row.get("exclude_countries")
-    for k in ("reason", "config", "scope", "target_config"):
+    out["full_purge"] = row.get("full_purge") or []
+    for k in ("reason", "config", "scope", "target_config", "warnings"):
         if plan.get(k):
             out[k] = plan[k]
     pre = row.get("preflight") or {}
@@ -102,14 +106,15 @@ async def create_plan(body: PlanBody, request: Request, db: AsyncSession = Depen
         raise HTTPException(status_code=422, detail="Source and target are the same system.")
     pid = str(uuid.uuid4())
     await db.execute(text("""INSERT INTO move_plans (id, tenant_id, source_system_id, target_system_id, modules, mode,
-                                                     id_map_upload_id, created_by, sample, exclude_countries)
-                             VALUES (:id, :t, :s, :g, :m, :mode, :idm, :u, CAST(:smp AS jsonb), CAST(:exc AS jsonb))"""),
+                                                     id_map_upload_id, created_by, sample, exclude_countries, full_purge)
+                             VALUES (:id, :t, :s, :g, :m, :mode, :idm, :u, CAST(:smp AS jsonb), CAST(:exc AS jsonb),
+                                     CAST(:fp AS jsonb))"""),
                      {"id": pid, "t": str(tenant.id), "s": str(body.source_system_id), "g": str(body.target_system_id),
                       "m": body.modules, "mode": body.mode,
                       "idm": str(body.id_map_upload_id) if body.id_map_upload_id else None,
                       "u": current_user_id(request),
                       "smp": body.sample.model_dump_json() if body.sample else None,
-                      "exc": json.dumps(body.exclude_countries)})
+                      "exc": json.dumps(body.exclude_countries), "fp": json.dumps(body.full_purge)})
     await db.commit()
     await _queue_plan(db, tenant, body, pid)
     return _plan_out(await _one(db, "SELECT * FROM move_plans WHERE id = :i", i=pid))
@@ -291,7 +296,8 @@ def _run_out(row: dict) -> dict:
     return {"id": str(row["id"]), "plan_id": str(row["plan_id"]), "kind": row["kind"], "status": row["status"],
             "reason": row.get("reason"), "dry_run": row["dry_run"], "waves": rep.get("waves", []),
             "checkpoint": row.get("checkpoint"), "started_at": row.get("started_at"),
-            "finished_at": row.get("finished_at"), "cleansing": row.get("cleansing")}
+            "finished_at": row.get("finished_at"), "cleansing": row.get("cleansing"),
+            "dry_run_checks": rep.get("dry_run_checks")}
 
 
 @router.get("/runs/{run_id}", dependencies=[Depends(require_permission("view", scope=scope_from_path))])
@@ -303,7 +309,7 @@ async def get_run(run_id: uuid.UUID, db: AsyncSession = Depends(get_db), tenant:
     row["checkpoint"] = dict(cp) if cp else None
     out = _run_out(row)
     if row["status"] == "running" and not out["waves"]:
-        counts = (await db.execute(text("""SELECT entity, count(*) AS sent, count(*) FILTER (WHERE status IN ('ok', 'validated',
+        counts = (await db.execute(text("""SELECT entity, count(*) AS sent, count(*) FILTER (WHERE status IN ('ok', 'checked',
             'exported')) AS ok, count(*) FILTER (WHERE status = 'failed') AS failed FROM move_record_status
             WHERE run_id = :i GROUP BY entity ORDER BY entity"""), {"i": str(run_id)})).mappings().all()
         out["progress"] = [{**dict(c), "error_rate": round(c["failed"] / c["sent"], 4) if c["sent"] else 0.0} for c in counts]
@@ -377,18 +383,22 @@ class CleansingLogOut(BaseModel):
 
 
 _ERROR_COLS = [ColumnSpec("entity", "Entity"), ColumnSpec("pass", "Pass", "int"), ColumnSpec("record_key", "Record"),
-               ColumnSpec("http_code", "HTTP code", "int"), ColumnSpec("message", "Message")]
+               ColumnSpec("status", "Status"), ColumnSpec("http_code", "HTTP code", "int"),
+               ColumnSpec("message", "Message")]
 
 
 @router.get("/runs/{run_id}/errors", response_model=RunErrorsOut, dependencies=[Depends(require_permission("view", scope=scope_from_path))])
 async def run_errors(run_id: uuid.UUID, entity: Optional[str] = None, format: Literal["json", "csv"] = "json",
-                     db: AsyncSession = Depends(get_db), tenant: Tenant = Depends(get_tenant)):
+                     findings: bool = False, db: AsyncSession = Depends(get_db), tenant: Tenant = Depends(get_tenant)):
+    """Failed records with SF's (or, in a dry run, the checks') message per record. ``findings`` adds the records
+    that passed with a warning and the ones no check ran on."""
     await _rls(db, tenant)
     await _run_for_write(db, run_id)
     rows = [dict(r) for r in (await db.execute(text(
-        "SELECT entity, pass, record_key, http_code, message FROM move_record_status WHERE run_id = :i "
-        "AND status = 'failed' AND (CAST(:e AS text) IS NULL OR entity = :e) ORDER BY entity, pass, record_key"),
-        {"i": str(run_id), "e": entity})).mappings().all()]
+        "SELECT entity, pass, record_key, status, http_code, message FROM move_record_status WHERE run_id = :i "
+        "AND (status = 'failed' OR (CAST(:f AS boolean) AND (status = 'not_checked' OR COALESCE(message, '') <> '')))"
+        " AND (CAST(:e AS text) IS NULL OR entity = :e) ORDER BY entity, pass, record_key"),
+        {"i": str(run_id), "e": entity, "f": findings})).mappings().all()]
     if format == "csv":
         return csv_response(rows, _ERROR_COLS, "move-errors", str(run_id)[:8])
     return {"errors": rows, "total": len(rows)}

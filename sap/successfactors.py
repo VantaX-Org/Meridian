@@ -56,6 +56,10 @@ _RETRY_STATUS = (429, 500, 502, 503, 504)
 # Rows per server page (SF's customPageSize, at most 1000). 0 sends neither paging=snapshot nor customPageSize.
 PAGE_SIZE = int(os.getenv("MERIDIAN_SF_PAGE_SIZE", "1000"))
 UPSERT_CHUNK = 200
+# SAP SuccessFactors API Reference Guide (OData V2), 2H 2026: at most 1,000 records in one upsert payload (Access
+# Limits, p.263-264); purgeType values incremental (the default), full and record (MDF and User only) (p.161).
+UPSERT_MAX = 1000
+PURGE_TYPES = ("incremental", "full", "record")
 # LGN0014 account locked, LGN0015 wrong username or password, LGN0016 password expired, LGN0022 user inactive.
 _LOCKOUT_CODES = re.compile(r"LGN00(?:14|15|16|22)")
 
@@ -570,18 +574,28 @@ class SuccessFactorsConnector(CloudSAPConnector):
         self.metadata_etag = resp.headers.get("ETag")
         return resp.text
 
-    def upsert(self, entity: str, records: list[dict], purge_type: str | None = None,
-               chunk_size: int = UPSERT_CHUNK) -> list[dict]:
+    def upsert(self, entity: str, records: list[dict], purge_type: str = "incremental",
+               chunk_size: int = UPSERT_CHUNK, strict_isolate: bool | None = None) -> list[dict]:
         """Write ``records`` to ``entity`` through /odata/v2/upsert, ``chunk_size`` records per call.
 
-        Each record gets ``__metadata.uri`` set to the entity name when absent. ``purge_type="full"`` replaces
-        every effective-dated row of the person with the rows sent. Returns one status per record in the order
-        sent: {index, key, status: "ok"|"failed", http_code, message}. A chunk whose call fails outright marks
-        all its records failed with the masked error; transient errors are retried by ``_request_with_retry``."""
+        Every call sends an explicit ``purgeType`` (API guide p.161): with none, the EC upsert falls back to a full
+        purge on an entity that does not support incremental (p.663). ``full`` deletes every time slice of each
+        key and keeps only those in the call, so a full-purge write is never split: it raises when ``records``
+        does not fit one call. ``strict_isolate`` sends ``strictTransactionIsolate`` (p.163): true keeps one
+        record's failure from failing the rest of the call; None leaves SAP's default (false).
+
+        Each record gets ``__metadata.uri`` set to the entity name when absent. Returns one status per record in
+        the order sent: {index, key, status: "ok"|"failed", http_code, message}. A chunk whose call fails outright
+        marks all its records failed with the masked error; transient errors are retried by ``_request_with_retry``."""
+        if purge_type not in PURGE_TYPES:
+            raise ValueError(f"purgeType must be one of {PURGE_TYPES}, not {purge_type!r}")
+        if purge_type == "full" and len(records) > chunk_size:
+            raise ValueError("A full-purge upsert must go in one call: a second call would delete what the first "
+                             "wrote. Batch whole keys (instance_move.person_batches).")
         self._ensure_connected()
-        params = {"$format": "json"}
-        if purge_type:
-            params["purgeType"] = purge_type
+        params = {"$format": "json", "purgeType": purge_type}
+        if strict_isolate is not None:
+            params["strictTransactionIsolate"] = "true" if strict_isolate else "false"
         out: list[dict] = []
         for start in range(0, len(records), max(1, chunk_size)):
             chunk = [r if "__metadata" in r else {"__metadata": {"uri": entity}, **r}
