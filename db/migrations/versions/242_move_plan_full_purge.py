@@ -1,7 +1,7 @@
 """move_plans.full_purge: the entities a move plan loads with purgeType=full
 
-Revision ID: 241
-Revises: 240
+Revision ID: 242
+Revises: 241
 Create Date: 2027-01-01
 
 Every SuccessFactors upsert of a move sends purgeType incremental unless its plan lists the entity here. A full
@@ -12,8 +12,8 @@ from collections.abc import Sequence
 
 from alembic import op
 
-revision: str = "241"
-down_revision: str | None = "240"
+revision: str = "242"
+down_revision: str | None = "241"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
