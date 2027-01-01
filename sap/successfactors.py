@@ -648,6 +648,27 @@ class SuccessFactorsConnector(CloudSAPConnector):
         return {"status": "ok", "value": None if value is None else str(value).strip(), "http_code": resp.status_code,
                 "message": ""}
 
+    def insert(self, entity: str, payload: dict) -> dict:
+        """POST one record to ``entity`` (OData Insert, /odata/v2/<entity>): for a set whose key SF numbers itself
+        (SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, Goal_<plan> "Use Case 2: Create a goal"
+        p.2739-2740, GoalMilestone_<plan> p.2743-2744). Only from a live move behind its guards. Returns {status:
+        "ok"|"failed", value (the new record's id), http_code, message}; a refusal never raises."""
+        self._ensure_connected()
+        try:
+            resp = self._request_with_retry("POST", f"/odata/v2/{entity}", params={"$format": "json"},
+                                            json_body=payload, headers={"Content-Type": "application/json"})
+        except SAPConnectorError as exc:
+            cause = exc.__cause__
+            code = cause.response.status_code if isinstance(cause, httpx.HTTPStatusError) else None
+            return {"status": "failed", "value": None, "http_code": code, "message": self._mask(str(exc))[:500]}
+        try:
+            d = resp.json().get("d") or {}
+        except (ValueError, AttributeError):
+            d = {}
+        new = d.get("id") if isinstance(d, dict) else None
+        return {"status": "ok", "value": None if new is None else str(new), "http_code": resp.status_code,
+                "message": ""}
+
     def call_action(self, service: str, name: str, payload: dict) -> dict:
         """POST ``payload`` to the unbound OData V4 action ``name`` of ``service`` (a path under the API host, such as
         /odatav4/talent/succession/NominationService.svc/v1; SAP SuccessFactors API Reference Guide, 2H 2026, OData V4,
@@ -1245,7 +1266,7 @@ def legacy_picklist_options(options: list[dict], labels: list[dict]) -> list[dic
         if pl and o.get("externalCode") is not None:
             lab = by.get(oid, {})
             out.append({"picklist": pl, "optionId": oid, "externalCode": o["externalCode"],
-                        "label": pick_label(lab)[0], "labels": lab, "source": "legacy"})
+                        "label": pick_label(lab)[0], "labels": lab, "source": "legacy", "status": o.get("status")})
     return out
 
 

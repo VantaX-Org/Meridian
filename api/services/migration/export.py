@@ -290,7 +290,8 @@ def _import_value(v, prop: dict, date_format: str) -> str:
 
 
 def sf_import_files(cat: dict, steps: list[dict], *, rebase: Optional[dict[str, tuple[list, list]]] = None,
-                    rebase_file: str = "", date_format: str = "%Y-%m-%d") -> tuple[bytes, dict]:
+                    rebase_file: str = "", date_format: str = "%Y-%m-%d", rules: Optional[list[dict]] = None,
+                    values: Optional[dict] = None) -> tuple[bytes, dict]:
     """(zip, summary) of SuccessFactors import CSVs, one per move step, for a customer who loads through Admin
     Center instead of OData (gaps.md R3, R4).
 
@@ -302,12 +303,18 @@ def sf_import_files(cat: dict, steps: list[dict], *, rebase: Optional[dict[str, 
     ``operation`` column only where the template or the catalogue has one, left blank. Binary columns are left
     out (the file content loads through OData, slice L12). The purge type of each file is the step's: Full Purge
     when the plan chose purgeType full for it, else Incremental Load (workbook.LOAD_MODES). The cover states
-    it per file and that Validate Import File Data runs first. The summary holds counts and names, no values."""
+    it per file and that Validate Import File Data runs first. The summary holds counts and names, no values.
+
+    ``rules`` are the destination's target rules (sap.sf_target_rules.generate, with ``values`` its live values): each
+    file's rows are checked with them before it is written (sf_target_rules.step_findings, nothing sent), and the
+    file and the cover count the rows with an error or a warning. A row is never dropped: Validate Import File Data
+    and the customer decide; the counts say what to fix first."""
     import csv
 
     from api.services.migration.instance_move import person_of
     from api.services.migration.sf_templates import GENERATED, _type, columns, file_columns
     from api.services.migration.workbook import IMPORT_CONTROL, LOAD_MODES, learned_property
+    from sap.sf_target_rules import step_findings
 
     rebase = rebase or {}
     files: list[dict] = []
@@ -335,6 +342,7 @@ def sf_import_files(cat: dict, steps: list[dict], *, rebase: Optional[dict[str, 
                 w.writerow([_import_value(rec.get(prop_of[heads[i]]), props[prop_of[heads[i]]], date_format)
                             if heads[i] in prop_of else "" for i in keep])
             z.writestr(name, out.getvalue().encode("utf-8"))
+            checked = step_findings(cat, rules, ent, records, values) if rules and records else {}
             purge = LOAD_MODES["full" if s.get("purge_type") == "full" else "incremental"]
             files.append({
                 "file": name, "entity": ent, "pass": s.get("pass", 1), "import": import_kind(cat, ent),
@@ -343,7 +351,10 @@ def sf_import_files(cat: dict, steps: list[dict], *, rebase: Optional[dict[str, 
                 "rows": len(records), "people": len({person_of(k) for k, _ in records}), "columns": len(keep),
                 "binary_left_out": sorted(binary & set(heads)),
                 "headers_unfilled": [heads[i] for i in keep if heads[i] not in prop_of],
-                "not_in_headers": sorted(sent - set(prop_of.values()) - binary)})
+                "not_in_headers": sorted(sent - set(prop_of.values()) - binary),
+                "rows_with_errors": sum(any(sev == "error" for sev, _ in fs) for fs in checked.values()),
+                "rows_with_warnings": sum(not any(sev == "error" for sev, _ in fs) for fs in checked.values()),
+                "rules_checked": bool(rules)})
         cover = io.StringIO()
         w = csv.writer(cover, lineterminator="\r\n")
         w.writerow(["Topic", "Detail"])
@@ -355,10 +366,13 @@ def sf_import_files(cat: dict, steps: list[dict], *, rebase: Optional[dict[str, 
                              "format the tenant's import expects."])
         w.writerow([])
         w.writerow(["File", "Entity set", "Admin Center import", "Purge type", "Headers", "Rows", "People",
-                    "Columns", "Binary columns left out", "Headers left blank", "Sent properties with no column"])
+                    "Columns", "Binary columns left out", "Headers left blank", "Sent properties with no column",
+                    "Rows failing a target rule", "Rows with a target rule warning"])
         for f in files:
             w.writerow([f["file"], f["entity"], f["import"], f["purge_type"], f["basis"], f["rows"], f["people"],
                         f["columns"], ", ".join(f["binary_left_out"]), ", ".join(f["headers_unfilled"]),
-                        ", ".join(f["not_in_headers"])])
+                        ", ".join(f["not_in_headers"]),
+                        f["rows_with_errors"] if f["rules_checked"] else "not checked",
+                        f["rows_with_warnings"] if f["rules_checked"] else "not checked"])
         z.writestr(IMPORT_COVER, cover.getvalue().encode("utf-8"))
     return buf.getvalue(), {"files": files, "count": len(files), "rows": sum(f["rows"] for f in files)}

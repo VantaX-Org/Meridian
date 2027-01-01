@@ -1,6 +1,7 @@
 """Target rules: the checks a SuccessFactors destination applies to a load, generated from that destination's own
 catalogue (sap.successfactors.catalogue of its $metadata) and its live values (sap.sf_target.target_values), for
-every upsertable set and property. The same code gives every tenant its own rules: nothing here names a tenant's
+every upsertable set and property, and for every set that loads from an Admin Center import file instead
+(api.services.migration.move_order.import_only: its import columns, checked on the file's rows). The same code gives every tenant its own rules: nothing here names a tenant's
 set, field, picklist, code or country.
 
 Families, the check class each uses and what the constraint comes from:
@@ -163,16 +164,18 @@ def generate(cat: dict, params: dict | None = None, curated: dict | None = None)
     # a code SF copies several required fields from is a template of the record (EmpJob.position), not a parent
     per_via = Counter((f["set"], f["via"]) for ff in filled.values() for f in ff)
     copies = {k for k, n in per_via.items() if n > 1}
+    from api.services.migration.move_order import import_only, sent_props
     for s in sorted(cat["sets"]):
         meta = cat["sets"][s]
-        if not meta["upsertable"]:
+        if not meta["upsertable"] and not import_only(s, cat):
             continue
+        sent = sent_props(cat, s)  # an import file's columns, a goal insert's creatable properties
         t = cat["types"].get(meta["type"]) or {"keys": [], "properties": {}, "navigations": {}}
         keys, props, navs = t["keys"], t["properties"], t.get("navigations", {})
         module = module_for(meta["tags"])
         family = meta.get("family")
         csf = bool(family and re.fullmatch(r"[A-Z]{3}", family[1]))
-        writable = {p: v for p, v in props.items() if (v["upsertable"] or p in keys)
+        writable = {p: v for p, v in props.items() if ((v["upsertable"] if sent is None else p in sent) or p in keys)
                     and v["type"] != "Edm.Binary" and "password" not in p.lower()}
 
         def add(fam: str, prop: str, cls: str, msg: str, src: str, **body) -> None:

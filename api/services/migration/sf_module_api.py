@@ -52,7 +52,7 @@ import re
 from datetime import datetime, timezone
 from typing import Any, Optional
 
-from api.services.migration.move_order import V4_ACTIONS
+from api.services.migration.move_order import GOAL_INSERT, GOAL_OWNER, GOAL_SETS, V4_ACTIONS
 
 ONBOARDING = "ONBOARDING"  # ONB2Process.processType, [G] p.2502, p.2504
 START_STATUSES = ("OPEN", "NOT_STARTED")  # ONB2Process.processStatus still to run, [G] p.2502, p.2504
@@ -255,20 +255,25 @@ def nomination_rows(frames) -> int:
 CALLS = {"initiateOnboardingForUser": onboarding_call, "upsert": group_call, "upsertNomination": nomination_call}
 
 
+def _build(step: dict, rec: dict) -> tuple[Optional[dict], str, str]:
+    return goal_call(step, rec) if step["function"] == GOAL_INSERT else CALLS[step["function"]](rec)
+
+
 def send(step: dict, batch: list[tuple[str, dict]], connector, dry_run: bool) -> list[dict]:
     """One status per record of a ``module_api`` step: one function call per record on a live run, the payload
     check alone on a dry run (nothing is sent). ``exported``: the record goes to the archive file."""
     fn = step["function"]
-    build = CALLS[fn]
     out = []
     for key, rec in batch:
-        payload, kind, why = build(rec)
+        payload, kind, why = _build(step, rec)
         if kind == "archive":
             out.append({"key": key, "status": "exported", "http_code": None, "message": why})
         elif kind == "error":
             out.append({"key": key, "status": "failed", "http_code": None, "message": why})
         elif dry_run:
             out.append({"key": key, "status": "checked", "http_code": None, "message": f"{fn} would be called"})
+        elif fn == GOAL_INSERT:
+            out.append({"key": key, **_insert_goal(connector, step, rec, payload or {})})
         elif fn == "upsert":
             out.append({"key": key, **{k: v for k, v in _upsert_group(connector, payload or {}).items()
                                        if k in ("status", "http_code", "message")}})
@@ -298,7 +303,7 @@ def issues(step: dict, records: list[tuple[str, dict]]) -> list[dict]:
     a ``warning`` per record that goes to the archive file instead (offboarding, a finished process)."""
     out = []
     for key, rec in records:
-        _, kind, why = CALLS[step["function"]](rec)
+        _, kind, why = _build(step, rec)
         if kind != "call":
             out.append({"entity": step["entity"], "field": None, "records": [key],
                         "severity": "error" if kind == "error" else "warning", "reason": why})
@@ -314,8 +319,59 @@ def no_nulls(payloads: list[dict]) -> list[dict]:
 # no $batch ([G] p.2735, p.2742); DevGoal_<plan> takes Query, Insert, Replace, Merge, Upsert and Delete (p.3044). A
 # goal's ``name`` is "the only field that needs to be defined" (p.2736). SF numbers a new goal itself (the insert
 # answers its id, p.2740, p.3046) and a milestone points at its goal by ``objId`` (p.2743-2744).
-GOAL_SETS = ("Goal_*", "DevGoal_*")
-GOAL_OWNER = ("userId", "type")  # sent by SAP's own insert samples (p.2740, p.3046)
+def _milestone(step: dict) -> bool:
+    return step["entity"] != step.get("goal_set", step["entity"])
+
+
+def goal_call(step: dict, rec: dict) -> tuple[Optional[dict], str, str]:
+    """(payload, kind, why) of one goal or milestone insert (move_order.goal_insert): the record without its id,
+    which SF numbers itself ([G] p.2740, p.2744). A goal needs a name (p.2736) and its owner (userId, p.2740); a
+    milestone needs the id of its goal (objId, p.2744), rewritten when it is sent."""
+    payload = {k: v for k, v in rec.items() if k != "id" and v is not None and v != ""}
+    if _milestone(step):
+        if payload.get("objId") in (None, ""):
+            return None, "error", "a milestone needs objId, the id of its goal (API guide p.2743-2744)"
+        return payload, "call", ""
+    missing = [k for k in ("name", "userId") if payload.get(k) in (None, "")]
+    if missing:
+        return None, "error", (f"a goal insert needs {' and '.join(missing)}: name is the one field SAP requires "
+                               "(API guide p.2736) and userId is the goal's owner (p.2740)")
+    return payload, "call", ""
+
+
+def _held_goal(connector, entity: str, payload: dict) -> Optional[str]:
+    """The id of a goal of the same owner and name the target already holds (GET, $filter on userId and name)."""
+    q = {k: str(payload[k]).replace("'", "''") for k in ("userId", "name")}
+    df = connector.read_entity_set(entity, select=["id"], filter_expr=f"userId eq '{q['userId']}' and name eq '{q['name']}'")
+    return str(df["id"].iloc[0]) if len(df) and "id" in df else None
+
+
+def _insert_goal(connector, step: dict, rec: dict, payload: dict) -> dict:
+    """One Insert (connector.insert, [G] p.2739-2740, p.2743-2744). The new ids of a run's goals are kept on the
+    connector ({(goal set, source id): target id}), so a milestone's objId is sent as its goal's new id. A goal of the
+    same owner and name the target holds is not inserted again: its id is kept for its milestones.
+    ponytail: the id map lives for one run; a resumed run whose goal batches were checkpointed fails their milestones
+    (named per record). Persist the map with the checkpoints if resumes across runs matter."""
+    ids = vars(connector).setdefault("goal_ids", {})
+    ent, goals = step["entity"], step.get("goal_set", step["entity"])
+    if _milestone(step):
+        new = ids.get((goals, str(payload["objId"])))
+        if new is None:
+            return {"status": "failed", "http_code": None,
+                    "message": f"objId {payload['objId']}: its goal was not inserted in this run ({goals}), so its new "
+                               "id is not known; load the goals first"}
+        payload = {**payload, "objId": new}
+    else:
+        held = _held_goal(connector, ent, payload)
+        if held is not None:
+            ids[(goals, str(rec.get("id")))] = held
+            return {"status": "ok", "http_code": None,
+                    "message": f"the target already holds a goal of this owner and name (id {held}); not inserted again"}
+    r = connector.insert(ent, payload)
+    if r["status"] == "ok" and not _milestone(step):
+        ids[(goals, str(rec.get("id")))] = r.get("value")
+    return {"status": r["status"], "http_code": r.get("http_code"),
+            "message": r.get("message") or f"inserted as id {r.get('value')}"}
 
 
 def goal_issues(step: dict, records: list[tuple[str, dict]], cat: Optional[dict]) -> list[dict]:
@@ -333,9 +389,9 @@ def goal_issues(step: dict, records: list[tuple[str, dict]], cat: Optional[dict]
     s = (cat or {}).get("sets", {}).get(ent)
     props = ((cat or {}).get("types", {}).get(s["type"]) or {}).get("properties", {}) if s else {}
     fixed = [p for p in GOAL_OWNER if p in props and not props[p].get("upsertable", True)]
-    if fixed and records:
+    if fixed and records and step.get("method") != "module_api":  # a goal insert sets the owner (move_order)
         out.append({"entity": ent, "field": ", ".join(fixed), "records": [], "severity": "warning",
                     "reason": f"the target takes no {' or '.join(fixed)} on {ent} by upsert: a goal it does not hold yet "
                               "would load without its owner. SAP creates a goal by Insert, which answers the new id "
-                              "(API guide p.2739-2740); Meridian does not insert goals yet (gap)"})
+                              "(API guide p.2739-2740), which Meridian uses when the destination marks the owner creatable"})
     return out

@@ -120,9 +120,12 @@ def columns(cat: dict, s: str) -> list[str]:
     from api.services.migration.move_order import FUNCTION_OF, V4_ACTIONS
     if FUNCTION_OF.get(s) in V4_ACTIONS:  # a V4 action's sheet is its parameters, not the V2 set's properties
         return list(extra_columns(cat, s))
+    from api.services.migration.move_order import sent_props
     t = _type(cat, s)
     props = t["properties"]
-    own = [p for p, v in props.items() if v["upsertable"] and p not in t["keys"] and "password" not in p.lower()]
+    sent = sent_props(cat, s)  # an import file's or a goal insert's columns, where the upsert flags do not say
+    own = [p for p, v in props.items() if (v["upsertable"] if sent is None else p in sent) and p not in t["keys"]
+           and "password" not in p.lower()]
     return [k for k in t["keys"] if k in props] + own + [c for c in extra_columns(cat, s) if c not in props]
 
 
@@ -135,21 +138,29 @@ def file_columns(cat: dict, s: str) -> list[str]:
 
 
 def writable_sets(cat: dict, module: Optional[str] = None) -> list[str]:
-    """Upsertable sets with at least one column, of ``module`` (sf_tables.module_for) when given, by name. A set
+    """Upsertable sets with at least one column, of ``module`` (sf_tables.module_for) when given, by name, and the
+    sets that load from an Admin Center import file (move_order.import_only: their rows feed the L13 writer). A set
     the SAP guide routes to the archive file (move_order.DOC_ROUTES with no function import) gets no sheet: nothing
     collected for it would load."""
-    from api.services.migration.move_order import FUNCTION_OF, V4_ACTIONS, function_of, route_of
+    from api.services.migration.move_order import FUNCTION_OF, V4_ACTIONS, function_of, import_only, route_of
     from sap.sf_tables import module_for
     return sorted(s for s, m in cat["sets"].items()
-                  if (m["upsertable"] or function_of(s, cat) in V4_ACTIONS) and columns(cat, s)
+                  if (m["upsertable"] or function_of(s, cat) in V4_ACTIONS or import_only(s, cat)) and columns(cat, s)
                   and (module is None or module_for(m["tags"]) == module)
-                  and (s in FUNCTION_OF or route_of(s, cat) is None))
+                  and (s in FUNCTION_OF or function_of(s, cat) or import_only(s, cat) or route_of(s, cat) is None))
 
 
 def set_note(s: str, cat: dict) -> str:
     """What the cover says about how a set loads, when it is not a plain upsert (slice L10)."""
     from api.services.migration.instance_move import _RECRUITING, _match
-    from api.services.migration.move_order import FUNCTION_OF, route_of
+    from api.services.migration.move_order import FUNCTION_OF, goal_insert, route_of
+    if goal_insert(s, cat):
+        return (f"Loads through {route_of(s, cat)}. " + (
+            "A goal needs a name, the one field SAP requires (API guide p.2736), and its owner in userId and type. "
+            "The id column is the goal's id in the source: SF numbers the new goal itself, and a goal of the same "
+            "owner and name the target already holds is not inserted again." if _match(s, ("Goal_*", "DevGoal_*"))
+            else "objId is the source id of the goal the milestone belongs to: it is sent as the id that goal's "
+                 "insert answers, so load the goals first (API guide p.2743-2744)."))
     if route := route_of(s, cat):
         note = f"Loads through {route}."
         if s in SHAPED:

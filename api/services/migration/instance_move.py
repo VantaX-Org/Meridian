@@ -346,7 +346,7 @@ def build_move_plan(modules: Iterable[str], dictionary, frames=None, columns_of=
     wave comes from the catalogue's references and ``order_edges`` (a mapping pack's load_order), SF_MOVE_STAGES
     being the fallback (move_order.place), and a set the destination does not take on /upsert gets its route.
     Every SF step carries the ``reason`` for its wave."""
-    from api.services.migration.move_order import function_of, is_security, module_send, place, route_of
+    from api.services.migration.move_order import GOAL_INSERT, function_of, is_security, module_send, place, route_of
     from api.services.migration.move_policy import resolve
     policy = policy or resolve(None)
     security_warning = None
@@ -375,7 +375,9 @@ def build_move_plan(modules: Iterable[str], dictionary, frames=None, columns_of=
     elif held:
         security_warning = SECURITY_ON.format(", ".join(sorted({s["entity"] for s in held})))
     unplaced, learning = _learning(unplaced, frames, policy.get("learning_licensed", False))
-    placed = place([s["entity"] for s in sf + raw], cat, order_edges)
+    from api.services.migration.move_order import goal_edges, goal_of
+    ents = [s["entity"] for s in sf + raw]
+    placed = place(ents, cat, [*order_edges, *goal_edges(cat, ents)])
     for s in sf + raw:
         s.update(wave=placed[s["entity"]]["wave"], reason=placed[s["entity"]]["reason"])
         route = route_of(s["entity"], cat)
@@ -386,6 +388,8 @@ def build_move_plan(modules: Iterable[str], dictionary, frames=None, columns_of=
                 s.update(source_entity=s["entity"], entity=send, route=route)
             else:  # a built function import (L10b) is called, every other route's rows go to the archive file (L13)
                 s.update(method="module_api" if fn else "archive_only", route=route, **({"function": fn} if fn else {}))
+                if fn == GOAL_INSERT:  # the goal set whose inserted ids a milestone's objId takes
+                    s["goal_set"] = goal_of(s["entity"], cat)
         elif route:  # a form or an audit trail already goes to a file: the plan still names SAP's reason (L10e)
             s["route"] = route
         if s.get("function") == "upsertNomination":  # nominations come from the position and pool link tables
@@ -570,10 +574,15 @@ def _base_prop(p: str) -> str:
 
 
 def _read_only(cat: Optional[dict], entity: str) -> set[str]:
-    """Properties of ``entity`` the destination marks not upsertable (L1 catalogue flags); none without a catalogue."""
+    """Properties of ``entity`` the destination marks not upsertable (L1 catalogue flags); none without a catalogue.
+    A set whose route is not /upsert keeps what that route writes (move_order.sent_props: an import file's columns,
+    a goal insert's creatable properties)."""
+    from api.services.migration.move_order import sent_props
     s = (cat or {}).get("sets", {}).get(entity)
     t = cat["types"].get(s["type"]) if cat and s else None
-    return {p for p, d in ((t or {}).get("properties") or {}).items() if not d.get("upsertable", True)}
+    sent = sent_props(cat, entity) if t else None
+    return {p for p, d in ((t or {}).get("properties") or {}).items()
+            if (not d.get("upsertable", True) if sent is None else p not in sent)}
 
 
 # ── module routes (slice L10) ─────────────────────────────────────────────────
