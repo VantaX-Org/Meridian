@@ -24,6 +24,7 @@ from typing import Any, Callable, Iterable, Optional, Protocol
 import pandas as pd
 
 from api.services.migration.load_plan import OWNED_TABLES, build_plan, load_orders
+from sap.successfactors import UPSERT_MAX
 
 _EC = ("employee_central",)
 # (label, modules whose move extracts the stage's raw sets, entity sets in load order). A trailing * is a family the
@@ -105,6 +106,11 @@ _CHANGE_DOCS = ("CDHDR", "CDPOS")
 _PICKLIST = "PickListValueV2"
 _CLOUD_KEYS = {_PICKLIST: ["PickListV2_id", "externalCode"]}  # mirrors sap/config_loader._CLOUD_KEYS
 BATCH_PERSONS = 200
+# purgeType per step is data: incremental unless the plan lists the entity in ``full_purge`` (see build_move_plan).
+# SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, p.161: incremental is the default and replaces only the
+# slices sent; full deletes every time slice of the key and creates those sent. An EC upsert with no purgeType falls
+# back to a full purge on an entity that does not support incremental (p.663), so every call names one.
+PURGE_DEFAULT = "incremental"
 UPSERT_WORKERS = 4  # batches upserted at once within one step; steps and waves stay in order
 ERROR_THRESHOLD = 0.05
 SAMPLE_CAP = 100
@@ -244,7 +250,7 @@ def _sf_steps(module: str, dictionary, frames, unplaced: list, tables: Iterable[
         eff = _effective(tb, ent)
         rows, hist = _rows(frames, t)
         out.append({"module": module, "table": t, "entity": ent, "wave": stage_of(ent), "method": method_of(ent),
-                    "rows": rows, "history_rows": hist, "purge_type": "full" if eff else None, "effective": eff,
+                    "rows": rows, "history_rows": hist, "purge_type": PURGE_DEFAULT, "effective": eff,
                     "pass": 1, "fields": None, "_refs": refs, "_ref_props": refs,
                     # a reference to itself (parent division, manager) can only point at a record already loaded
                     "_late": sorted(p for p, r in refs.items() if r == ent)
@@ -262,7 +268,7 @@ def _second_passes(steps: list[dict], dictionary) -> list[dict]:
             continue
         props = entity_fields(dictionary.table(s["table"]), s["entity"])
         s["exclude"] = fields
-        late.append({**s, "pass": 2, "purge_type": None, "exclude": [],
+        late.append({**s, "pass": 2, "purge_type": PURGE_DEFAULT, "exclude": [],  # never full: keys + late refs only
                      "fields": list(dict.fromkeys([
                          *(props[p].name for p in _key_props(dictionary.table(s["table"]), s["entity"])),
                          *(props[p].name for p in fields), *([s["effective"]] if s.get("effective") else [])]))})
@@ -297,15 +303,18 @@ def _raw_steps(modules: list[str], covered: set[str], frames, unplaced: list) ->
                 df = frames.frames.get(RAW_PREFIX + ent) if frames is not None else None
                 out.append({"module": mod, "table": RAW_PREFIX + ent, "entity": ent, "wave": wave,
                             "method": method_of(ent), "rows": 0 if df is None else len(df), "history_rows": 0,
-                            "purge_type": None, "effective": None, "pass": 1, "fields": None, "raw": True})
+                            "purge_type": PURGE_DEFAULT, "effective": None, "pass": 1, "fields": None, "raw": True})
                 covered = covered | {ent}
     return out
 
 
 def build_move_plan(modules: Iterable[str], dictionary, frames=None, columns_of=None,
-                    config_lists: Optional[dict] = None, mode: str = "cleansed") -> dict:
+                    config_lists: Optional[dict] = None, mode: str = "cleansed", full_purge: Iterable[str] = ()) -> dict:
     """Waves of steps for ``modules``. ``config_lists`` is the result of ``config_diff`` (picklists and FO/MDF
-    lists), which adds one config step to wave 0 and narrows FO steps to the values the target lacks."""
+    lists), which adds one config step to wave 0 and narrows FO steps to the values the target lacks.
+
+    Every upsert step sends purgeType incremental, except the pass-1 upsert steps of the entities in ``full_purge``
+    (the plan's own choice), which send full; the plan then carries a warning naming what each full purge deletes."""
     modules = list(dict.fromkeys(modules))
     unplaced: list[dict] = []
     steps: list[dict] = []
@@ -340,11 +349,12 @@ def build_move_plan(modules: Iterable[str], dictionary, frames=None, columns_of=
                               "method": "archive_only" if t in _CHANGE_DOCS else
                               ("bapi" if o.module == "material_master" else "file_load"),
                               "rows": rows, "history_rows": hist, "purge_type": None, "pass": 1, "fields": None})
+    warnings = full_purge_warnings(steps, full_purge)
     loaded = {s["entity"] for s in steps}
     for name, v in sorted((config_lists or {}).items()):
         if name not in loaded and (v["create_values"] or (source_wins(name) and v["conflicts"])):  # lists with a data step are narrowed by config_filter
             steps.insert(0, {"module": "config", "table": None, "entity": name, "wave": 0, "method": "config_create",
-                             "rows": len(v["create_values"]), "history_rows": 0, "purge_type": None, "pass": 1,
+                             "rows": len(v["create_values"]), "history_rows": 0, "purge_type": PURGE_DEFAULT, "pass": 1,
                              "fields": None})
     waves: dict[int, list[dict]] = {}
     for s in steps:
@@ -356,10 +366,28 @@ def build_move_plan(modules: Iterable[str], dictionary, frames=None, columns_of=
             s["depends_on"] = prev
         prev = sorted({s["entity"] for s in waves[w]})
         out.append({"wave": w, "label": WAVE_LABELS.get(w, f"SAP load step {w - SAP_WAVE_BASE}"), "steps": waves[w]})
-    return {"modules": modules, "mode": mode, "waves": out, "unplaced": unplaced,
+    return {"modules": modules, "mode": mode, "waves": out, "unplaced": unplaced, "warnings": warnings,
             "not_reachable": [{"entity": e, "reason": why} for e, why in sorted(_unread(frames).items())
                               if any(_match(e, sets) for _, _, sets in SF_MOVE_STAGES)] if sf_modules else [],
             "config": {k: {n: v[n] for n in ("present", "create", "conflict")} for k, v in (config_lists or {}).items()}}
+
+
+def full_purge_warnings(steps: list[dict], full_purge: Iterable[str]) -> list[str]:
+    """Set purgeType full on the pass-1 upsert steps of ``full_purge`` and return what each one deletes. Pass 2
+    (keys and late references only) stays incremental: a full purge there would wipe every other field."""
+    chosen, out = set(full_purge), []
+    hit: set[str] = set()
+    for s in steps:
+        if s["entity"] in chosen and s["method"] == "upsert" and s.get("pass", 1) == 1:
+            s["purge_type"] = "full"
+            hit.add(s["entity"])
+    for e in sorted(hit):
+        out.append(f"purgeType=full on {e}: SuccessFactors deletes every {e} record (every time slice) of each key "
+                   f"this move sends and keeps only the records in the call. Records of {e} that exist only in "
+                   "the target are lost for those keys.")
+    for e in sorted(chosen - hit):
+        out.append(f"{e} is listed for a full purge but the plan has no pass-1 upsert step for it; ignored.")
+    return out
 
 
 def public_plan(plan: dict) -> dict:
@@ -486,26 +514,69 @@ def _fetch_blob(name: str) -> bytes:
     return download_file(settings.minio_bucket_uploads, name)
 
 
-def person_batches(step: dict, records: list[tuple[str, dict]], size: int = BATCH_PERSONS) -> list[list]:
-    """Batches of whole persons (every effective-dated row of one person in one call), at most ``size`` persons
-    per batch; records with no person go ``size`` to a batch."""
-    def person(key: str) -> str:
-        parts = dict(p.split("=", 1) for p in key.split("|") if "=" in p)
-        who = next((parts[c] for c in (*_PERSON_COLS, *_RAW_PERSON_PROPS) if c in parts), None)
-        # no person: one key's effective-dated records still travel together
-        return who or "|".join(f"{k}={v}" for k, v in parts.items() if k not in _HISTORY_PARTS) or key
+def person_of(key: str) -> str:
+    """The person (or, with none, the parent key) a record key belongs to: every effective-dated record of one
+    person shares it. ``USERID=u1|START_DATE=..`` -> ``u1``; a key with no person column drops its history parts."""
+    parts = dict(p.split("=", 1) for p in key.split("|") if "=" in p)
+    who = next((parts[c] for c in (*_PERSON_COLS, *_RAW_PERSON_PROPS) if c in parts), None)
+    return who or "|".join(f"{k}={v}" for k, v in parts.items() if k not in _HISTORY_PARTS) or key
+
+
+def person_batches(step: dict, records: list[tuple[str, dict]], size: int = BATCH_PERSONS,
+                   max_records: int = UPSERT_MAX) -> list[list]:
+    """Batches of whole persons: every record of one person (``person_of``) in one batch, at most ``size``
+    persons and ``max_records`` records (SAP's 1,000 per upsert, API guide p.263-264) per batch. Each batch is
+    sent as one call, so a full purge never deletes what an earlier call wrote for the same person.
+
+    A person with more than ``max_records`` records cannot fit one call. Their records, oldest first, get
+    batches of their own; ``batch_purges`` sends the first with the step's purge type and the rest incremental,
+    which adds the later slices without deleting the earlier ones (p.161)."""
     groups: dict[str, list] = {}
     for kr in records:
-        groups.setdefault(person(kr[0]), []).append(kr)
-    batches, cur = [], []
+        groups.setdefault(person_of(kr[0]), []).append(kr)
+    batches: list[list] = []
+    cur: list = []
+    people = 0
     for g in groups.values():
-        cur.append(g)
-        if len(cur) >= size:
-            batches.append([r for p in cur for r in p])
-            cur = []
+        if len(g) > max_records:
+            if cur:
+                batches.append(cur)
+                cur, people = [], 0
+            batches += [g[i:i + max_records] for i in range(0, len(g), max_records)]
+            continue
+        if cur and (len(cur) + len(g) > max_records or people >= size):
+            batches.append(cur)
+            cur, people = [], 0
+        cur += g
+        people += 1
     if cur:
-        batches.append([r for p in cur for r in p])
+        batches.append(cur)
     return batches
+
+
+def batch_purges(step: dict, batches: list[list]) -> list[str]:
+    """The purgeType of each batch: the step's (incremental unless the plan chose full), except that a batch
+    holding a person an earlier batch already wrote goes incremental, so it cannot purge that earlier call."""
+    pt = step.get("purge_type") or PURGE_DEFAULT
+    if pt != "full":
+        return [pt] * len(batches)
+    seen: set[str] = set()
+    out = []
+    for b in batches:
+        who = {person_of(k) for k, _ in b}
+        out.append("incremental" if who & seen else "full")
+        seen |= who
+    return out
+
+
+def whole_people(step: dict, batches: list[list], keys: set[str]) -> list[list]:
+    """``batches`` narrowed to the records of every person one of ``keys`` belongs to. A full-purge step resends
+    the whole person (a retry or delta of one slice under purgeType=full would delete the others); any other
+    step resends just ``keys``."""
+    if (step.get("purge_type") or PURGE_DEFAULT) == "full":
+        who = {person_of(k) for k in keys}
+        return [[kr for kr in b if person_of(kr[0]) in who] for b in batches]
+    return [[kr for kr in b if kr[0] in keys] for b in batches]
 
 
 # ── pilot sample and country scope ───────────────────────────────────────────
@@ -1408,15 +1479,115 @@ class MemoryStore:
         return self.stop
 
 
+NOT_CHECKED = "not_checked"
+OK_STATUSES = ("ok", "checked", "exported")  # a dry run's not_checked is neither ok nor failed
+NO_CHECK_MSG = "No check ran on this step. Nothing was sent."
+
+
+def _attach(found: dict[str, list], issue: dict, part: list[tuple[str, dict]]) -> None:
+    """Put ``issue`` on each record it names; an issue naming none (a missing entity, a property the target does
+    not have) goes on every record of ``part`` that carries its field, or on all of them when it names no field."""
+    fld = issue.get("field")
+    keys = issue.get("records") or [k for k, r in part if fld is None or fld in r or f"{fld}{BLOB_REF}" in r]
+    for k in keys:
+        found.setdefault(k, []).append((issue.get("severity", "error"), issue["reason"]))
+
+
+def dry_run_findings(steps: list[dict], dictionary, meta: Optional[dict] = None, config: Optional[dict] = None,
+                     rule_results: Iterable = (), meta_missing: Optional[str] = None) -> dict:
+    """Run every check Meridian holds on each record of ``steps`` and put them on the step as ``findings``
+    ({record key: [(severity, text)]}) for ``load``'s dry run. Nothing is sent to the target: SF OData V2 has no
+    upsert that checks without committing (API guide p.150-163 list no such parameter; the no-commit routes are
+    Import Employee Data's validate step, MDF import validate and ``?preview=true`` on the newer REST APIs).
+
+    * rules: each record a rule in ``rule_results`` still fails (warning: the record loads as it is);
+    * the target's $metadata (``meta``, parse_metadata): the entity, each property sent, required fields;
+    * references to picklists and FO/MDF lists against the target's codes plus the planned ones (``config``);
+    * Job Profile Builder labels, unique names and job code mappings.
+
+    Returns {"checks_run": [...], "not_run": [...]}. Key conflicts with target records need a read of every target
+    record and stay in the pre-flight."""
+    fails: dict[tuple, list[str]] = {}
+    n_rules = 0
+    for r in rule_results:
+        n_rules += 1
+        if r.passed or r.error:
+            continue
+        for k in r.failing_record_keys or []:
+            fails.setdefault((getattr(r, "grain", None), str(k)), []).append(f"rule {r.check_id} fails on {r.field}")
+    run = [f"rules ({n_rules} results)"] if n_rules else []
+    not_run = [] if n_rules else ["rules: no rule results for these objects"]
+    if meta is not None:
+        run += ["target $metadata: entity, properties, required fields", "Job Profile Builder checks"]
+    else:
+        not_run.append(f"target $metadata checks: {meta_missing or 'the target catalogue was not read'}")
+    if config:
+        run.append("references to picklists and foundation lists")
+    else:
+        not_run.append("reference checks: no pre-flight config diff yet; run the pre-flight first")
+    not_run.append("key conflicts with records already in the target: checked by the pre-flight, which reads them")
+    job_codes: Optional[set[str]] = None
+    for s in steps:
+        found: dict[str, list] = {}
+        recs = [kr for b in s.get("batches") or [] for kr in b]
+        tb = s.get("table")
+        for k, _ in recs:
+            for cand in {k, k.rsplit("|", 1)[0]}:
+                for grain in (tb, None):
+                    for m in fails.get((grain, cand), ()):
+                        found.setdefault(k, []).append(("warning", m))
+        # each check lists at most SAMPLE_CAP records per issue: check SAMPLE_CAP at a time so none is cut
+        for i in range(0, len(recs), SAMPLE_CAP):
+            part = recs[i:i + SAMPLE_CAP]
+            issues = metadata_issues(dict(s), part, meta) if meta is not None else []
+            if config and tb and not s.get("raw"):
+                issues += reference_issues(s, part, dictionary, config)
+            for x in issues:
+                _attach(found, x, part)
+        if meta is not None:
+            if s["entity"] == "FOJobCode":
+                job_codes = (job_codes or set()) | active_codes(recs)
+            for x in jpb_issues(s, recs, meta, job_codes):
+                _attach(found, x, recs)
+        s["findings"] = found
+    return {"checks_run": run, "not_run": not_run}
+
+
+def _dry_rows(step: dict, batch: list[tuple[str, dict]]) -> list[dict]:
+    """Per-record dry-run status: failed when a check found an error, checked otherwise (warnings in the message),
+    not_checked when no check ran on the step. Never "validated": only SuccessFactors can accept a record."""
+    found = step.get("findings")
+    if found is None:
+        return [{"key": k, "status": NOT_CHECKED, "http_code": None, "message": NO_CHECK_MSG} for k, _ in batch]
+    out = []
+    for k, _ in batch:
+        msgs = found.get(k, [])
+        out.append({"key": k, "status": "failed" if any(sev == "error" for sev, _ in msgs) else "checked",
+                    "http_code": None, "message": "; ".join(f"{sev}: {m}" for sev, m in msgs)[:2000]})
+    return out
+
+
+def _call_label(purge: str) -> str:
+    """What one upsert call sends. strictTransactionIsolate=true (API guide p.163: one record's failure does not
+    fail the others) on every call except a full purge, which sends false: isolated, a failed slice of a person
+    would be purged and not recreated, while with false the whole call fails and nothing of it is purged."""
+    return f"purgeType={purge}&strictTransactionIsolate={'false' if purge == 'full' else 'true'}"
+
+
 def load(plan_steps: list[dict], connector, store: Store, dry_run: bool = True, waves: Optional[set] = None,
          threshold: float = ERROR_THRESHOLD, only: Optional[set] = None,
          fetch: Callable[[str], bytes] = _fetch_blob, workers: int = UPSERT_WORKERS) -> dict:
-    """Send the steps' batches wave by wave. ``plan_steps`` carry ``batches`` (lists of (key, payload)).
+    """Send the steps' batches wave by wave. ``plan_steps`` carry ``batches`` (lists of (key, payload)); each
+    batch is one upsert call (``person_batches``: whole people, at most 1,000 records), with the purgeType of
+    ``batch_purges`` and the isolation of ``_call_label``. Each step's report counts its calls by what they send.
 
-    A dry run never touches the target and marks every record validated. A live run sends one ping first and
-    stops the whole move on any auth failure, sending nothing. A wave whose error rate passes ``threshold``
-    stops the run. Checkpointed batches are skipped (resume); ``only`` = {(entity, key)} resends just those
-    records (retry failed). Steps that are not upserts are marked exported: their rows go out as files."""
+    A dry run never touches the target: each record's status comes from the checks ``dry_run_findings`` put on
+    its step (failed, checked or not_checked), and the run never stops on the error rate, so every record is
+    reported. A live run sends one ping first and stops the whole move on any auth failure, sending nothing. A
+    wave whose error rate passes ``threshold`` stops the run. Checkpointed batches are skipped (resume); ``only``
+    = {(entity, key)} resends those records (retry failed), each with the whole person when the step purges in
+    full (``whole_people``); resending is idempotent because upsert replaces the same keys and slices. Steps that
+    are not upserts are marked exported: their rows go out as files."""
     report: dict[str, Any] = {"status": "completed", "reason": None, "waves": []}
     if not dry_run:
         why = auth_preflight(connector)
@@ -1432,23 +1603,25 @@ def load(plan_steps: list[dict], connector, store: Store, dry_run: bool = True, 
         for s in by_wave[w]:
             srep: dict[str, Any] = {"entity": s["entity"], "pass": s.get("pass", 1), "sent": 0, "ok": 0, "failed": 0, "error_rate": 0.0}
             wrep["steps"].append(srep)
-            todo = []
-            for b, batch in enumerate(s.get("batches") or []):
-                if only is not None:
-                    batch = [kr for kr in batch if (s["entity"], kr[0]) in only]
-                elif store.done(s["entity"], srep["pass"], b):
-                    continue
-                if batch:
-                    todo.append((b, batch))
-            live = not dry_run and s["method"] in ("upsert", "config_create")
+            batches = s.get("batches") or []
+            purges = batch_purges(s, batches)
+            if only is not None:
+                batches = whole_people(s, batches, {k for e, k in only if e == s["entity"]})
+            todo = [(b, batch) for b, batch in enumerate(batches)
+                    if batch and (only is not None or not store.done(s["entity"], srep["pass"], b))]
+            upsert = s["method"] in ("upsert", "config_create")
+            if upsert:
+                srep["calls"] = dict(Counter(_call_label(purges[b]) for b, _ in todo))
+            live = not dry_run and upsert
 
-            def send(item, s=s, live=live):
-                _, batch = item
+            def send(item, s=s, live=live, purges=purges):
+                b, batch = item
+                if dry_run:
+                    return _dry_rows(s, batch)
                 if not live:
-                    status = "validated" if dry_run else "exported"
-                    return [{"key": k, "status": status, "http_code": None, "message": ""} for k, _ in batch]
-                res = connector.upsert(s["entity"], with_blobs([r for _, r in batch], fetch),
-                                       purge_type=s.get("purge_type"))
+                    return [{"key": k, "status": "exported", "http_code": None, "message": ""} for k, _ in batch]
+                res = connector.upsert(s["entity"], with_blobs([r for _, r in batch], fetch), purge_type=purges[b],
+                                       chunk_size=max(1, len(batch)), strict_isolate=purges[b] != "full")
                 return [{**x, "key": batch[i][0]} for i, x in enumerate(res)]
             # ponytail: windows of `workers` batches in flight; the store is written only here, in batch order
             n = workers if live else 1
@@ -1465,11 +1638,11 @@ def load(plan_steps: list[dict], connector, store: Store, dry_run: bool = True, 
                         store.checkpoint(w, s["entity"], srep["pass"], b)
                         srep["sent"] += len(rows)
                         srep["failed"] += sum(r["status"] == "failed" for r in rows)
-                        srep["ok"] = srep["sent"] - srep["failed"]
+                        srep["ok"] += sum(r["status"] in OK_STATUSES for r in rows)
                         srep["error_rate"] = round(srep["failed"] / srep["sent"], 4)
             sent = sum(x["sent"] for x in wrep["steps"])
             failed = sum(x["failed"] for x in wrep["steps"])
-            if sent and failed / sent > threshold:
+            if not dry_run and sent and failed / sent > threshold:
                 wrep["status"] = report["status"] = "stopped_error_rate"
                 report["reason"] = f"wave {w} error rate {failed / sent:.1%} passed {threshold:.0%}"
                 return report

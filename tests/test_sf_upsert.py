@@ -42,7 +42,8 @@ def test_chunks_and_status_per_record():
     assert out[5]["message"] == "Field xField is required" and out[5]["http_code"] == 400
     sent = json.loads(calls[0].content)
     assert sent[0]["__metadata"] == {"uri": "TestEntity"} and sent[0]["k"] == "0"
-    assert calls[0].url.path == "/odata/v2/upsert" and "purgeType" not in calls[0].url.params
+    assert calls[0].url.path == "/odata/v2/upsert" and calls[0].url.params["purgeType"] == "incremental"
+    assert "strictTransactionIsolate" not in calls[0].url.params
 
 
 def test_purge_type_full_is_sent():
@@ -54,6 +55,31 @@ def test_purge_type_full_is_sent():
 
     _connector(handler).upsert("TestEntity", [{"k": "1"}], purge_type="full")
     assert seen == ["full"]
+
+
+def test_a_purge_type_is_always_sent_and_isolation_when_asked():
+    seen = []
+
+    def handler(request):
+        seen.append(dict(request.url.params))
+        return _ok(request)
+
+    c = _connector(handler)
+    c.upsert("TestEntity", [{"k": "1"}], strict_isolate=True)
+    c.upsert("TestEntity", [{"k": "1"}], purge_type="full", strict_isolate=False)
+    assert [(p["purgeType"], p["strictTransactionIsolate"]) for p in seen] == [("incremental", "true"), ("full", "false")]
+
+
+def test_full_purge_is_never_split_across_calls():
+    import pytest
+
+    calls = []
+    c = _connector(lambda r: calls.append(r) or _ok(r))
+    with pytest.raises(ValueError, match="one call"):
+        c.upsert("TestEntity", [{"k": str(i)} for i in range(5)], purge_type="full", chunk_size=4)
+    with pytest.raises(ValueError, match="purgeType"):
+        c.upsert("TestEntity", [{"k": "1"}], purge_type="fullPurgeX")
+    assert calls == []
 
 
 def test_transient_error_is_retried(monkeypatch):

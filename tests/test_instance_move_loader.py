@@ -20,7 +20,8 @@ class FakeConnector:
         self.pings += 1
         return True
 
-    def upsert(self, entity, records, purge_type=None):
+    def upsert(self, entity, records, purge_type="incremental", chunk_size=200, strict_isolate=None):
+        assert len(records) <= chunk_size  # the loader sends each batch as one call
         self.calls.append((entity, [r["toyId"] for r in records], purge_type))
         return [{"index": i, "key": r["toyId"], "status": "failed" if r["toyId"] in self.fail else "ok",
                  "http_code": 400 if r["toyId"] in self.fail else 200, "message": ""} for i, r in enumerate(records)]
@@ -32,11 +33,13 @@ def _steps(n=4, batch=2):
              "batches": [recs[i:i + batch] for i in range(0, n, batch)]}]
 
 
-def test_dry_run_is_default_and_sends_nothing():
+def test_dry_run_is_default_sends_nothing_and_never_says_validated():
     c, store = FakeConnector(), im.MemoryStore()
     rep = im.load(_steps(), c, store)
     assert rep["status"] == "completed" and c.calls == [] and c.pings == 0
-    assert {r["status"] for r in store.rows} == {"validated"} and len(store.rows) == 4
+    # no check ran on these steps: they are reported as not checked, never as validated
+    assert {r["status"] for r in store.rows} == {"not_checked"} and len(store.rows) == 4
+    assert rep["waves"][0]["steps"][0]["ok"] == 0
 
 
 def test_live_run_sends_batches_and_records_status():
@@ -52,14 +55,14 @@ def test_parallel_upserts_overlap_but_record_in_batch_order():
     live, peak, lock = [0], [0], threading.Lock()
 
     class Slow(FakeConnector):
-        def upsert(self, entity, records, purge_type=None):
+        def upsert(self, entity, records, purge_type="incremental", chunk_size=200, strict_isolate=None):
             with lock:
                 live[0] += 1
                 peak[0] = max(peak[0], live[0])
             time.sleep(0.05)
             with lock:
                 live[0] -= 1
-            return super().upsert(entity, records, purge_type)
+            return super().upsert(entity, records, purge_type, chunk_size, strict_isolate)
     store = im.MemoryStore()
     rep = im.load(_steps(n=16, batch=2), Slow(), store, dry_run=False, workers=4)
     assert rep["status"] == "completed" and peak[0] > 1
@@ -83,8 +86,9 @@ def test_resume_skips_checkpointed_batches():
 def test_retry_sends_only_failed_records():
     store = im.MemoryStore()
     c = FakeConnector()
-    im.load(_steps(), c, store, dry_run=False, only={("ToyEntity", "toyId=T3")})
-    assert c.calls == [("ToyEntity", ["T3"], "full")]
+    step = {**_steps()[0], "purge_type": "incremental"}
+    im.load([step], c, store, dry_run=False, only={("ToyEntity", "toyId=T3")})
+    assert c.calls == [("ToyEntity", ["T3"], "incremental")]
 
 
 def test_non_upsert_steps_are_exported_not_sent():
