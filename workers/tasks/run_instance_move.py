@@ -213,12 +213,18 @@ def _steps(plan: dict, ctx: dict, config: dict) -> list[dict]:
     for w in plan["plan"].get("waves", []):
         for s in w["steps"]:
             s = dict(s)
-            if s.get("raw"):
+            if s.get("source_entity") and s["method"] == "upsert":  # a module route (L10): ExternalTimeData
+                recs, held = im.module_records(s, ctx["frames"], _id_map(plan))
+                s["batches"], s["held_back"] = im.person_batches(s, recs), held
+            elif s.get("raw"):
                 recs = im.raw_records(s, ctx["frames"], _id_map(plan))
+                if s["method"] == "upsert":
+                    recs, s["held_back"] = im.route_filter(s, recs)
                 s["batches"] = (im.person_batches(s, recs) if s["method"] == "upsert"
                                 else [recs[i:i + 1000] for i in range(0, len(recs), 1000)])
             elif s["method"] == "upsert":
                 recs = im.config_filter(s, im.step_records(s, ctx["frames"], ctx["dictionary"], _id_map(plan)), config)
+                recs, s["held_back"] = im.route_filter(s, recs)
                 s["batches"] = im.person_batches(s, recs)
             elif s["method"] == "config_create":
                 s["batches"] = [im.config_records(s["entity"], config)] if s["entity"] in config else []
@@ -523,10 +529,13 @@ def reconcile_move(self, tenant_id: str, recon_id: str) -> str:
             for s in _steps(plan, ctx, config):
                 if s["method"] != "upsert" or s.get("pass", 1) != 1:
                     continue
-                keys = im._key_props(ctx["dictionary"].table(s["table"]), s["entity"])
+                keys = (["externalCode"] if s.get("source_entity") else
+                        im._key_props(ctx["dictionary"].table(s["table"]), s["entity"]))
                 src = [r for b in s["batches"] for _, r in b]
                 result["entities"].append(im.reconcile_entity(
                     s["entity"], src, conn.read_entity_set(s["entity"]).to_dict("records"), keys))
+                if s["entity"] == "TimeAccount" and src:  # balances per account type, GET only ([G] p.797)
+                    result["balances"] = im.read_balances(conn, src, ctx["frames"])
             failed = session.execute(text("""SELECT count(DISTINCT s.record_key) FROM move_record_status s
                 JOIN move_runs r ON r.id = s.run_id WHERE r.plan_id = :p AND r.dry_run = false AND s.status = 'failed'"""),
                 {"p": str(plan_id)}).scalar() or 0

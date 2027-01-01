@@ -20,7 +20,14 @@ MODULE_API: tuple[tuple[tuple[str, ...], str], ...] = (
     (("NominationTarget", "Successor", "TalentPool"),
      "module API: NominationService upsertNomination (OData V4, isPoolNomination for talent pools), [G] p.3137"),
     (("ONB2Process",), "module API: initiateOnboardingForUser (an ONB2Process insert does not start onboarding), [G]"),
-    (("EmployeeTimeSheet*",), "module API: ExternalTimeData (EmployeeTimeSheet is query only), [G]"),
+    (("EmployeeTimeSheet*", "TimeRecording"),
+     "module API: ExternalTimeData upsert (EmployeeTimeSheet and TimeRecording are query only), [G] 6.7.4.16.2.1 "
+     "p.1574-1576, 6.7.4.16.2.6 p.1593"),
+)
+# A route Meridian sends itself: the set's records go to this entity on /upsert instead, when the destination
+# has it upsertable ([G] p.1575: "must be used every time a customer wants to import external time data").
+MODULE_SEND: tuple[tuple[tuple[str, ...], str], ...] = (
+    (("EmployeeTimeSheet*", "TimeRecording"), "ExternalTimeData"),
 )
 # An MDF object (the catalogue gives it the MDF system properties) goes in through Import and Export Data
 # (KBA 2163074, https://userapps.support.sap.com/sap/support/knowledge/en/2163074: MDF and FO imports).
@@ -45,6 +52,14 @@ def route_of(entity: str, cat: Optional[dict]) -> Optional[str]:
     if any(p.startswith(MDF_MARKER) for p in props):
         return MDF_IMPORT
     return ARCHIVE
+
+
+def module_send(entity: str, cat: Optional[dict]) -> Optional[str]:
+    """The entity a module route writes ``entity``'s records to, when the destination takes it on /upsert."""
+    for patterns, target in MODULE_SEND:
+        if _match(entity, patterns) and ((cat or {}).get("sets", {}).get(target) or {}).get("upsertable"):
+            return target
+    return None
 
 
 def _floor(entity: str, cat: Optional[dict]) -> tuple[int, str]:
