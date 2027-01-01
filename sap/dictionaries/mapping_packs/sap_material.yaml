@@ -1,0 +1,267 @@
+# SAP material master (ECC 6.0 or S/4HANA on-premise) to the canonical material model (slice M2). Author: NXT Jidoku.
+#
+# Every table and field name is in Meridian's SAP standard DDIC bundle (sap/dictionaries/ecc6/tables) and is checked
+# against it (mapping_packs.validate; tests/test_material_move.py). The maps are the inverse of the `sap` column of
+# canonical_material.yaml, one map per source table.
+#
+# Codes stay as the source holds them. Material type (T134), industry sector (T137), units (T006), plants (T001W),
+# valuation classes (T025), material groups (T023), sales organisations (TVKO), distribution channels (TVTW) and
+# storage locations (T001L) are customer configuration: this pack ships no value map for them. A project that renames
+# a code adds a target-side map keyed by the destination structure (MARA.MTART: {old: new}); the destination's own
+# configuration rows then check every value (targets/sap_material.yaml config_codes) and a value neither the map nor
+# the configuration knows is reported (unmapped_target_values), never guessed.
+#
+# Classification: KSSK and AUSP rows of the class types in the parameter material_class_types whose object is the
+# material itself (MAFID O). The default is 001, the class type SAP delivers for the material master (object table
+# MARA); a project whose materials are classified in another class type sets its own. Class and characteristic
+# internal numbers (CLINT, ATINN) are the source's own: the names (KLAH.CLASS, CABN.ATNAM) are derived onto the
+# assignment and value rows, and the destination resolves them to its own numbers.
+#
+# Long texts (canonical material_text) are not in any table field (SAPscript, READ_TEXT): not mapped here, a gap.
+
+pack: sap_material
+version: 1
+title: SAP material master to the canonical material model
+canonical: material
+source:
+  type: sap
+  dictionary: ecc6
+  modules: [material_master]
+target: sap_material
+parameters:
+  material_class_types: ["001"]
+
+maps:
+  - to: material
+    from: MARA
+    fields:
+      material: MATNR
+      material_type: MTART
+      industry_sector: MBRSH
+      material_group: MATKL
+      base_unit: MEINS
+      purchase_unit: BSTME
+      old_material: BISMT
+      division: SPART
+      product_hierarchy: PRDHA
+      external_material_group: EXTWG
+      item_category_group: MTPOS_MARA
+      gross_weight: BRGEW
+      net_weight: NTGEW
+      weight_unit: GEWEI
+      volume: VOLUM
+      volume_unit: VOLEH
+      length: LAENG
+      width: BREIT
+      height: HOEHE
+      dimension_unit: MEABM
+      ean: EAN11
+      ean_category: NUMTP
+      transport_group: TRAGR
+      batch_managed: XCHPF
+      cross_plant_status: MSTAE
+      cross_distribution_status: MSTAV
+      manufacturer_part: MFRPN
+      manufacturer: MFRNR
+      configurable: KZKFG
+      qm_in_procurement: QMPUR
+      authorization_group: BEGRU
+      shelf_life_min_days: MHDRZ
+      shelf_life_total_days: MHDHB
+      deletion_flag: LVORM
+  - to: material_description
+    from: MAKT
+    fields:
+      material: MATNR
+      language: SPRAS
+      description: MAKTX
+  - to: material_uom
+    from: MARM
+    fields:
+      material: MATNR
+      unit: MEINH
+      numerator: UMREZ
+      denominator: UMREN
+      ean: EAN11
+      ean_category: NUMTP
+      length: LAENG
+      width: BREIT
+      height: HOEHE
+      dimension_unit: MEABM
+      volume: VOLUM
+      volume_unit: VOLEH
+      gross_weight: BRGEW
+      weight_unit: GEWEI
+  - to: material_ean
+    from: MEAN
+    fields:
+      material: MATNR
+      unit: MEINH
+      seq: LFNUM
+      ean: EAN11
+      ean_category: EANTP
+      is_main: HPEAN
+  - to: material_plant
+    from: MARC
+    fields:
+      material: MATNR
+      plant: WERKS
+      plant_status: MMSTA
+      abc_indicator: MAABC
+      purchasing_group: EKGRP
+      mrp_type: DISMM
+      mrp_controller: DISPO
+      mrp_group: DISGR
+      lot_size: DISLS
+      procurement_type: BESKZ
+      special_procurement: SOBSL
+      planned_delivery_days: PLIFZ
+      gr_processing_days: WEBAZ
+      inhouse_production_days: DZEIT
+      period_indicator: PERKZ
+      reorder_point: MINBE
+      safety_stock: EISBE
+      min_lot_size: BSTMI
+      max_lot_size: BSTMA
+      fixed_lot_size: BSTFE
+      rounding_value: BSTRF
+      max_stock: MABST
+      issue_storage_location: LGPRO
+      external_procurement_storage_location: LGFSB
+      availability_check: MTVFP
+      loading_group: LADGR
+      profit_centre: PRCTR
+      country_of_origin: HERKL
+      batch_managed: XCHPF
+      source_list_required: KORDB
+      repetitive_manufacturing: SAUFT
+      post_to_inspection_stock: INSMK
+      qm_control_key: SSQSS
+      qm_inspection_setup: QMATV
+      serial_profile: SERNP
+      valuation_category: BWTTY
+      deletion_flag: LVORM
+  - to: material_storage
+    from: MARD
+    fields:
+      material: MATNR
+      plant: WERKS
+      storage_location: LGORT
+      storage_bin: LGPBE
+      mrp_indicator: DISKZ
+      reorder_point: LMINB
+      replenishment_qty: LBSTF
+      deletion_flag: LVORM
+  - to: material_warehouse
+    from: MLGN
+    fields:
+      material: MATNR
+      warehouse_number: LGNUM
+      stock_removal_indicator: LTKZA
+      stock_placement_indicator: LTKZE
+      storage_section_indicator: LGBKZ
+      wm_unit: LVSME
+      loading_qty_1: LHMG1
+      loading_unit_1: LHME1
+      storage_unit_type_1: LETY1
+      special_movement: BSSKZ
+      bulk_storage: BLOCK
+      deletion_flag: LVORM
+  - to: material_sales
+    from: MVKE
+    fields:
+      material: MATNR
+      sales_org: VKORG
+      distribution_channel: VTWEG
+      sales_status: VMSTA
+      min_order_qty: AUMNG
+      min_delivery_qty: LFMNG
+      sales_unit: VRKME
+      item_category_group: MTPOS
+      delivering_plant: DWERK
+      product_hierarchy: PRODH
+      pricing_group: KONDM
+      account_assignment_group: KTGRM
+      material_group_1: MVGR1
+      material_group_2: MVGR2
+      material_group_3: MVGR3
+      material_group_4: MVGR4
+      material_group_5: MVGR5
+      cash_discount: SKTOF
+      deletion_flag: LVORM
+  - to: material_tax
+    from: MLAN
+    fields:
+      material: MATNR
+      country: ALAND
+      tax_class_1: TAXM1
+      tax_class_2: TAXM2
+      tax_class_3: TAXM3
+      tax_class_4: TAXM4
+      tax_class_5: TAXM5
+      tax_class_6: TAXM6
+      tax_class_7: TAXM7
+      tax_class_8: TAXM8
+      tax_class_9: TAXM9
+      tax_indicator_purchasing: TAXIM
+  - to: material_valuation
+    from: MBEW
+    fields:
+      material: MATNR
+      valuation_area: BWKEY
+      valuation_type: BWTAR
+      valuation_class: BKLAS
+      valuation_category: BWTTY
+      price_control: VPRSV
+      moving_price: VERPR
+      standard_price: STPRS
+      price_unit: PEINH
+      deletion_flag: LVORM
+  - to: class
+    from: KLAH
+    where: "KLART in @material_class_types"
+    fields:
+      class_id: CLINT
+      class_type: KLART
+      class_name: CLASS
+      status: STATU
+  - to: characteristic
+    from: CABN
+    latest: ADZHL
+    fields:
+      char_id: ATINN
+      name: ATNAM
+      data_type: ATFOR
+      length: ANZST
+      decimals: ANZDZ
+  - to: material_class
+    from: KSSK
+    where: "MAFID == 'O' and KLART in @material_class_types and LKENZ == ''"
+    fields:
+      material: OBJEK
+      class_type: KLART
+      class_id: CLINT
+  - to: material_characteristic
+    from: AUSP
+    where: "MAFID == 'O' and KLART in @material_class_types and LKENZ == ''"
+    fields:
+      material: OBJEK
+      class_type: KLART
+      char_id: ATINN
+      value_seq: ATZHL
+      value: ATWRT
+      value_from: ATFLV
+      value_to: ATFLB
+      unit: ATAWE
+
+value_maps: {}
+
+derive:
+  - set: material_class.class_name
+    from: [{lookup: class.class_name, match: {class_id: class_id}}]
+  - set: material_characteristic.char_name
+    from: [{lookup: characteristic.name, match: {char_id: char_id}}]
+
+defaults: {}
+history: {mode: none}
+merge_policy: {template: fill_blanks}

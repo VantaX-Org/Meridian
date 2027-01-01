@@ -21,6 +21,7 @@ source:
   type: sap
   dictionary: ecc6
   modules: [business_partner, sd_customer_master, accounts_payable]
+canonical: business_partner
 target: sap_master_data
 
 maps:

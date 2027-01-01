@@ -15,7 +15,7 @@ from api.services.migration.staging_load import StagingField
 from sap import ariba_load, cloud_layouts
 from sap.ddic import get_dictionary
 
-MODEL = "canonical_master_data"
+MODEL = "business_partner"
 
 
 def _df(cols: str, *rows: tuple) -> pd.DataFrame:
@@ -82,7 +82,6 @@ def _rows(res: dict, ent: str) -> list[dict]:
 @pytest.mark.parametrize("release", ["ecc6", "s4hana"])
 def test_every_target_table_and_field_is_in_the_ddic(release):
     d, tmap = get_dictionary(release), mp._target_file("sap_master_data")
-    assert tmap["model"] == MODEL
     for name, spec in tmap["entities"].items():
         t = d.table(spec.get("entity", name))
         assert t is not None, name
@@ -136,7 +135,7 @@ def test_ariba_target_names_are_documented_layout_columns():
 
 def test_api_business_partner_is_a_written_gap():
     tmap = mp._target_file("api_business_partner")
-    assert tmap["entities"] == {} and tmap["model"] == MODEL
+    assert tmap["entities"] == {}
     res = mp.apply(_pre("api_business_partner"), ECC, config=CONFIG)
     assert res["rows"] == {} and len(res["canonical"].data["business_partner"]) == 3
 

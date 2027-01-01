@@ -32,9 +32,10 @@ is in Meridian's bundle, so without the live read there is no layout: a written 
 (slice P1.1) on the file's rows, before the file is handed over. Meridian never writes to EWM: the customer uploads
 the file in the transaction.
 
-**Prefill** from the LE-WM source's LAGP rows through the SAP field table [SBUP] (BIN_FROM_LAGP). No mapping pack:
-the canonical model (sap/dictionaries/canonical) is HR only and has no warehouse table, so a target map for bins or
-quants would have nothing to read (a written gap).
+**Prefill** from the LE-WM source's LAGP rows through the SAP field table [SBUP] (BIN_FROM_LAGP). No mapping pack
+for bins or quants: no canonical model has a bin or quant table (a written gap). The material side is the canonical
+material model (slice M2, mapping_packs/canonical_material.yaml, material_warehouse from MLGN);
+material_move.load_order(ewm=True) places the Warehouse product after the material's plant data.
 """
 from __future__ import annotations
 

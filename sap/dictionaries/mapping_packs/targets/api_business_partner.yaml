@@ -1,4 +1,4 @@
-# Canonical master-data model (../canonical_master_data.yaml) to API_BUSINESS_PARTNER, the released OData service an
+# Canonical master-data model (../canonical_business_partner.yaml) to API_BUSINESS_PARTNER, the released OData service an
 # S/4HANA Cloud Public Edition destination (communication scenario SAP_COM_0008, gaps.md R10, KBA 2859009) and an
 # SAP BTP Business Partner destination (sap/btp.py) load through (slice M1). Author: NXT Jidoku.
 #
@@ -17,6 +17,5 @@
 # canonical model for this destination for the same reason.
 
 target: api_business_partner
-model: canonical_master_data
 version: 1
 entities: {}

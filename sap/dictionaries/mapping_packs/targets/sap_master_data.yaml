@@ -1,4 +1,4 @@
-# Canonical master-data model (../canonical_master_data.yaml) to an ECC 6.0 or S/4HANA on-premise destination:
+# Canonical master-data model (../canonical_business_partner.yaml) to an ECC 6.0 or S/4HANA on-premise destination:
 # business partner, customer and supplier, as the destination's DDIC tables name them (slice M1). Author: NXT Jidoku.
 #
 # Every entity is a DDIC table and every property a field of it in Meridian's ECC 6.0 DDIC bundle
@@ -39,7 +39,6 @@
 # rows of one address: the destination assigns its own.
 
 target: sap_master_data
-model: canonical_master_data
 version: 1
 date_format: dats
 catalogue: ddic              # validated against the destination release's DDIC bundle (mapping_packs.offline_catalogue)

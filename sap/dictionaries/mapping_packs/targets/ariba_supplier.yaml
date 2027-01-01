@@ -1,4 +1,4 @@
-# Canonical master-data model (../canonical_master_data.yaml) to SAP Ariba Supplier Management: the "Suppliers" and
+# Canonical master-data model (../canonical_business_partner.yaml) to SAP Ariba Supplier Management: the "Suppliers" and
 # "Supplier contacts" data imports (slice M1, on slice P4's sap/ariba_load.py). Author: NXT Jidoku.
 #
 # Every entity is a layout of sap/ariba_load.LAYOUTS and every property one of its columns, cited there to the SAP
@@ -18,7 +18,6 @@
 #   canonical field holds (KNVK carries no e-mail): the template collects them.
 
 target: ariba_supplier
-model: canonical_master_data
 version: 1
 catalogue: ariba
 

@@ -4,12 +4,14 @@
 
 - **The canonical model** is sap/dictionaries/mapping_packs/canonical_hr.yaml: interval tables keyed by person (or by
   org object) with ``valid_from``/``valid_to``. It names no target, so the S/4, ECC and other SAP targets reuse it.
-  A second model, canonical_master_data.yaml (slice M1), holds business partner, customer and supplier: a target
-  map names its model (``model``), and a pack maps into the model of its target (model_of). Its target maps:
-  sap_master_data (the ECC/S/4 DDIC tables the Migration Cockpit and the BAPIs take), ariba_supplier (the Ariba
-  supplier imports) and api_business_partner (a written gap: no offline $metadata). Its ``consistency`` rules (CVI
-  links, number assignment, roles) run on the canonical tables (consistency); its ``load_order`` gives the order of
-  the entities (entity_order); offline_catalogue checks a DDIC or Ariba target map without a system.
+  A pack names another model with ``canonical: <name>`` (canonical_<name>.yaml): ``material`` is the material master
+  (slice M2, sap_material.yaml into targets/sap_material.yaml; api/services/migration/material_move.py).
+  ``business_partner`` is business partner, customer and supplier (slice M1: ecc_customer_vendor.yaml before CVI,
+  sap_business_partner.yaml after it; targets sap_master_data (the ECC/S/4 DDIC tables the Migration Cockpit and the
+  BAPIs take), ariba_supplier (the Ariba supplier imports), api_business_partner (a written gap: no offline
+  $metadata)). A model's ``consistency`` rules (CVI links, number assignment, roles) run on its canonical tables
+  (consistency); a target map's ``load_order`` gives the order of its entities (entity_order); offline_catalogue
+  checks a DDIC or Ariba target map without a system.
 - **A pack** (sap/dictionaries/mapping_packs/<pack>.yaml, or a tenant's edited version in ``mapping_packs``,
   migration 244) maps one source shape into the canonical model:
 
@@ -74,19 +76,16 @@ class PackError(ValueError):
 # ── loading ──────────────────────────────────────────────────────────────────
 
 
-HR = "canonical_hr"
-
-
 @functools.lru_cache(maxsize=4)
-def canonical(model: str = HR) -> dict:
-    """A canonical model: {tables: {name: {keys, interval, fields: {name: {type, description}}}}}. ``canonical_hr``
-    (the default) or ``canonical_master_data`` (business partner, customer, supplier: slice M1)."""
-    return yaml.safe_load((ROOT / f"{model}.yaml").read_text())
+def canonical(name: str = "hr") -> dict:
+    """A canonical model, canonical_<name>.yaml: {tables: {name: {keys, interval, fields: {name: {type,
+    description}}}}}. The HR model by default; a pack names another with ``canonical`` (``material``)."""
+    return yaml.safe_load((ROOT / f"canonical_{name}.yaml").read_text())
 
 
 def model_of(pack: dict) -> str:
-    """The canonical model a pack maps into: the one its target map names (``model``), else the HR model."""
-    return str(_target_file(pack.get("target", "successfactors")).get("model") or HR)
+    """The canonical model a pack maps into (``canonical``, default ``hr``)."""
+    return str(pack.get("canonical") or "hr")
 
 
 @functools.lru_cache(maxsize=8)
@@ -566,7 +565,7 @@ def _eval(df: pd.DataFrame, expr: str, params: dict) -> pd.Series:
 class Canonical:
     """Canonical tables (strings, blank is "") with a same-shaped provenance frame each."""
 
-    def __init__(self, model: str = HR) -> None:
+    def __init__(self, model: str = "hr") -> None:
         self.name = model
         self.model = canonical(model)["tables"]
         self.data: dict[str, pd.DataFrame] = {}
@@ -1045,7 +1044,7 @@ def to_target(pack: dict, c: Canonical, cat: Optional[dict] = None,
         t = (cat["types"].get(cat["sets"][ent]["type"]) or {}) if cat else {}
         known = set(t.get("properties") or {}) | set(t.get("navigations") or {}) if cat else None
         props = {p: f for p, f in (spec.get("fields") or {}).items() if known is None or p in known}
-        as_text = _boolean_text(tmap, model_fields(spec["from"], c.model), props, t)
+        as_text = _boolean_text(tmap, model_fields(spec["from"], c.name), props, t)
         if not spec.get("family_member"):  # a country property other members hold is not a rejection
             fields["rejected"] += len(spec.get("fields") or {}) - len(props)
         df, pv = df.copy(), pv.copy()
@@ -1073,7 +1072,7 @@ def to_target(pack: dict, c: Canonical, cat: Optional[dict] = None,
         dp = date_props.setdefault(ent, set())
         for p in props:
             tb, fl = srcs.get(alias.get(p, p), ("", ""))
-            if (model_fields(tb, c.model).get(fl) or {}).get("type") == "date":
+            if (model_fields(tb, c.name).get(fl) or {}).get("type") == "date":
                 dp.add(p)
         if spec.get("time_constraint"):
             dating[ent] = (int(spec["time_constraint"]), list(spec.get("key") or []))
@@ -1138,9 +1137,8 @@ def to_target(pack: dict, c: Canonical, cat: Optional[dict] = None,
     return rows, report
 
 
-def model_fields(table: str, model: Optional[dict] = None) -> dict:
-    """A canonical table's fields: of ``model`` (a model's tables), else of the HR model."""
-    return ((model if model is not None else canonical()["tables"]).get(table) or {}).get("fields") or {}
+def model_fields(table: str, model: str = "hr") -> dict:
+    return (canonical(model)["tables"].get(table) or {}).get("fields") or {}
 
 
 def _boolean_text(tmap: dict, fields: dict, props: dict[str, str], t: dict) -> dict[str, dict[str, str]]:
@@ -1163,7 +1161,7 @@ def apply(pack: dict, sources: dict[str, pd.DataFrame], cat: Optional[dict] = No
     destination's configuration rows (to_target)."""
     c, report = to_canonical(pack, sources, templates, target_map(pack).get("defaults"), config)
     rows, counts = to_target(pack, c, cat, config)
-    model = c.model
+    model = canonical(model_of(pack))["tables"]
     return {"rows": rows, "canonical": c, "report": {**report, **counts, "canonical_without_source": sorted(
         t for t in model if not report["rows"].get(t))}}
 
@@ -1185,7 +1183,7 @@ def _joined(left: pd.DataFrame, right: Optional[pd.DataFrame], on: dict[str, str
 
 def consistency(c: Canonical, config: Optional[dict[str, list[dict]]] = None,
                 rules: Optional[list[dict]] = None) -> list[dict]:
-    """The canonical model's ``consistency`` rules (canonical_master_data.yaml: CVI links, the partner number the
+    """The canonical model's ``consistency`` rules (canonical_business_partner.yaml: CVI links, the partner number the
     destination's number assignment gives, roles, names) on the canonical tables: [{id, table, message, checked,
     failed, keys}], ``keys`` the first 20 failing record keys, no other value. A ``config`` rule whose configuration
     rows are not given is not run (``checked`` 0, ``not_run``)."""

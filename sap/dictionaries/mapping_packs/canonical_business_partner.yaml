@@ -20,10 +20,10 @@
 #                the supplier's (so a linked vendor's rows join its customer's partner).
 #
 # Types: string, date (ISO yyyy-mm-dd), decimal, integer, boolean ("true"/"false").
-# Used by api/services/migration/mapping_packs.py (canonical("canonical_master_data")); the consistency rules at the
+# Used by api/services/migration/mapping_packs.py (canonical("business_partner"); a pack names it with ``canonical: business_partner``); the consistency rules at the
 # end are evaluated by mapping_packs.consistency on the canonical tables before a load.
 
-model: canonical_master_data
+model: canonical_business_partner
 version: 1
 tables:
   # ── business partner: general data ───────────────────────────────────────

@@ -11,6 +11,11 @@
 #   slice, so mapping person or address rows onto it would be a guess.
 # - Every property name written here must resolve in the destination's stored $metadata (sap/s4_catalogue.merge).
 #   None is shipped because no document of a real released service is stored with Meridian to check one against.
+# - Material (slice M2): the canonical material model (../canonical_material.yaml) would feed the product API
+#   (API_PRODUCT_SRV), but no $metadata of it is stored with Meridian and SAP's published API reference could not be
+#   read for the slice, so no entity or property of it is named here (a written gap; material_move.py). A project
+#   pack with `canonical: material`, `target: s4hana_cloud` and its own `targets` is validated against the
+#   destination's stored service documents.
 #
 # A project pack fills S/4 entity sets with ``target: s4hana_cloud`` and its own ``targets`` ({EntitySet: {from,
 # fields}} as targets/successfactors.yaml), named as its destination's documents name them. mapping_packs.validate

@@ -81,7 +81,9 @@ def test_canonical_model_covers_every_area():
 
 
 def test_shipped_packs_are_the_three():
-    assert set(mp.shipped()) == {"generic_hr_csv", "sap_hcm_infotypes", "sf_to_sf", "spreadsheet_sf_import"}
+    assert set(mp.shipped()) == {"ecc_customer_vendor", "generic_hr_csv", "sap_business_partner", "sap_hcm_infotypes",
+                                 "sap_material", "sf_to_sf",
+                                 "spreadsheet_sf_import"}
 
 
 def test_hcm_pack_uses_only_ddic_names():
@@ -105,6 +107,8 @@ def test_sf_to_sf_is_the_inverse_of_the_target_map():
 def test_every_pack_validates_against_a_full_destination():
     cat = _catalogue_of_target_map()
     for pid, pack in mp.shipped().items():
+        if pack.get("target", "successfactors") != "successfactors":
+            continue  # an SAP target (sap_material, sap_master_data): checked against the DDIC in its own suite
         v = mp.validate(pack, None, cat)
         assert v["errors"] == [], (pid, v["errors"])
 

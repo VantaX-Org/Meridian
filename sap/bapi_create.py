@@ -16,7 +16,9 @@ One record at a time, through the connector's ``execute_bapi`` (sap/rfc.py), nev
 
 Objects:
   material          BAPI_MATERIAL_SAVEDATA: HEADDATA (MATERIAL, MATL_TYPE, IND_SECTOR and the view flags) and the
-                    client, plant, valuation, sales, description and unit structures of the write-back mapping. The
+                    client, plant, storage location, valuation, sales, description, unit and EAN structures of the
+                    write-back mapping, plus MATERIALLONGTEXT. ``material_calls`` turns a whole material master (the
+                    targets/sap_material.yaml rows) into one call per view record, basic data first. The
                     number is MARA.MATNR when given (external numbering), else BAPI_MATERIAL_GETINTNUMBER
                     (MATERIAL_TYPE, INDUSTRY_SECTOR, REQUIRED_NUMBERS = 1; table MATERIAL_NUMBER-MATERIAL). An internal
                     number is drawn before the simulation (the simulation needs one): a refused simulation leaves a
@@ -67,7 +69,23 @@ CVI_LINK = {"customer": ("CVI_CUST_LINK", "CUSTOMER", "KUNNR"), "vendor": ("CVI_
 # ── material ──────────────────────────────────────────────────────────────────
 # Key fields of the material's structures, read from the proposal (never sent as fields of their own).
 MATERIAL_KEYS = {"MARC.WERKS": "WERKS", "MBEW.BWKEY": "BWKEY", "MBEW.BWTAR": "BWTAR", "MVKE.VKORG": "VKORG",
-                 "MVKE.VTWEG": "VTWEG", "MARM.MEINH": "MEINH", "MAKT.SPRAS": "SPRAS"}
+                 "MVKE.VTWEG": "VTWEG", "MARM.MEINH": "MEINH", "MAKT.SPRAS": "SPRAS", "MARD.WERKS": "WERKS",
+                 "MARD.LGORT": "LGORT", "MEAN.MEINH": "MEINH"}
+# Material structures SAVEDATA does not carry here, and why (they go with the export load file / Cockpit object).
+MATERIAL_EXPORT_REASON = {
+    "MLAN": ("TAXCLASSIFICATIONS needs each slot's tax category (TAX_TYPE_n), which is the destination's TSTL "
+             "configuration and not in MLAN; the tax classification goes with the load file"),
+    "MLGN": "Warehouse number data (WAREHOUSENUMBERDATA) is not built in this path; it goes with the load file",
+    "KSSK": ("Classification is not part of BAPI_MATERIAL_SAVEDATA (SAP uses the classification BAPIs); it goes "
+             "with the load file"),
+    "AUSP": ("Classification is not part of BAPI_MATERIAL_SAVEDATA (SAP uses the classification BAPIs); it goes "
+             "with the load file"),
+}
+# One SAVEDATA call per view record, in this order (targets/sap_material.yaml load_order); MAKT and MARM rows go into
+# the basic-data call (MATERIALDESCRIPTION, UNITSOFMEASURE tables), so units load with the basic data.
+MATERIAL_VIEW_ORDER = ("MARC", "MARD", "MVKE", "MBEW", "MEAN")
+_HEAD_FROM_MARA = ("MARA.MATNR", "MARA.MTART", "MARA.MBRSH")
+LONGTEXT_LINE = 132  # BAPI_MLTX-TEXT_LINE
 MATERIAL_HEAD = {"MARA.MTART": "MATL_TYPE", "MARA.MBRSH": "IND_SECTOR"}
 MATERIAL_REQUIRED = ("MARA.MTART", "MARA.MBRSH", "MARA.MEINS", "MAKT.MAKTX", "MAKT.SPRAS")
 
@@ -146,9 +164,10 @@ def _up(f: str) -> str:
     return str(f).strip().upper()
 
 
-def plan_create(obj: str, payload: dict[str, Any]) -> CreatePlan:
+def plan_create(obj: str, payload: dict[str, Any], extend: bool = False) -> CreatePlan:
     """Which proposed fields the create path carries, which go with the export and why, what is missing. Never
-    contacts SAP."""
+    contacts SAP. ``extend`` (material): a further view of a material the basic-data call creates, so only its
+    header (number, type, industry sector) is required."""
     if obj not in OBJECTS:
         raise ValueError(f"unknown object {obj}")
     values = {_up(k): v for k, v in payload.items() if v not in (None, "")}
@@ -160,9 +179,11 @@ def plan_create(obj: str, payload: dict[str, Any]) -> CreatePlan:
             elif f in MATERIAL_HEAD or f == "MARA.MATNR" or f in MATERIAL.fields:
                 plan.fields[f] = v
             else:
-                plan.export.append({"field": f, "reason": f"No create mapping for {f} in {SAVEDATA}; it goes with "
-                                                          "the load file"})
-        plan.problems = [f"{f} is required to create a material" for f in MATERIAL_REQUIRED if f not in values]
+                plan.export.append({"field": f, "reason": MATERIAL_EXPORT_REASON.get(f.split(".")[0]) or
+                                    f"No create mapping for {f} in {SAVEDATA}; it goes with the load file"})
+        need = _HEAD_FROM_MARA if extend else MATERIAL_REQUIRED
+        plan.problems = [f"{f} is required to {'extend' if extend else 'create'} a material" for f in need
+                         if f not in values]
         return plan
     aliases = CVI_ALIASES.get(obj, {})
     for f, v in values.items():
@@ -213,6 +234,65 @@ def material_call(plan: CreatePlan, number: str) -> dict:
             head[hf] = str(plan.fields[f])
     head.setdefault("BASIC_VIEW", "X")
     return params
+
+
+def material_calls(rows: dict[str, list[dict]], texts: Optional[list[dict]] = None) -> dict[str, dict]:
+    """The SAVEDATA calls of each material from target-shaped rows ({DDIC table: [{field: value}]}, what
+    mapping_packs.to_target gives for targets/sap_material.yaml): {MATNR: {calls: [(view, params)], export, problems}}.
+
+    The first call creates the material from MARA with every MAKT row (MATERIALDESCRIPTION), every MARM row
+    (UNITSOFMEASURE/X) and the long texts (MATERIALLONGTEXT, ``texts``: canonical material_text rows, split into lines
+    of 132); then one call per plant, storage location, sales area, valuation area and further EAN
+    (MATERIAL_VIEW_ORDER), each with the header. A field no structure carries is listed under export with its reason.
+    Never contacts SAP; ``create`` does the verify, simulate and commit per call."""
+    by: dict[str, dict[str, list[dict]]] = {}
+    for table, recs in rows.items():
+        for r in recs:
+            m = str(r.get("MATNR") or r.get("OBJEK") or "").strip()  # classification rows name it OBJEK
+            if m:
+                by.setdefault(m, {}).setdefault(table, []).append(r)
+    out: dict[str, dict] = {}
+    for matnr, tabs in by.items():
+        mara = (tabs.get("MARA") or [{}])[0]
+        head = {f"MARA.{k}": mara[k] for k in ("MATNR", "MTART", "MBRSH") if mara.get(k)}
+
+        def payload(table: str, rec: dict) -> dict:
+            return {**head, **{f"{table}.{k}": v for k, v in rec.items() if k != "MATNR"}}
+
+        makt, marm = tabs.get("MAKT") or [], tabs.get("MARM") or []
+        basic = plan_create("material", {**payload("MARA", mara), **(payload("MAKT", makt[0]) if makt else {})})
+        entry: dict = {"calls": [], "export": list(basic.export), "problems": list(basic.problems)}
+        out[matnr] = entry
+        if basic.problems:
+            continue
+        params = material_call(basic, matnr)
+        for table, rec in [("MAKT", r) for r in makt[1:]] + [("MARM", r) for r in marm]:
+            extra = plan_create("material", payload(table, rec), extend=True)
+            entry["export"] += extra.export
+            for p, v in material_call(extra, matnr).items():
+                if isinstance(v, list):
+                    params.setdefault(p, []).extend(v)
+        for t in texts or []:
+            if str(t.get("material", "")).strip() != matnr or not t.get("text"):
+                continue
+            lines = [ln[i:i + LONGTEXT_LINE] or "" for ln in str(t["text"]).split("\n")
+                     for i in range(0, max(len(ln), 1), LONGTEXT_LINE)]
+            params.setdefault("MATERIALLONGTEXT", []).extend(
+                {"APPLOBJECT": "MATERIAL", "TEXT_NAME": matnr, "TEXT_ID": t.get("text_id", ""),
+                 "LANGU": t.get("language", ""), "TEXT_LINE": ln} for ln in lines)
+        entry["calls"].append(("basic", params))
+        for table in MATERIAL_VIEW_ORDER:
+            for rec in tabs.get(table) or []:
+                plan = plan_create("material", payload(table, rec), extend=True)
+                entry["export"] += plan.export
+                if plan.problems:
+                    entry["problems"] += plan.problems
+                elif set(plan.fields) - set(head):
+                    entry["calls"].append((table, material_call(plan, matnr)))
+        for table in sorted(set(tabs) - {"MARA", "MAKT", "MARM", *MATERIAL_VIEW_ORDER}):
+            for rec in tabs[table]:
+                entry["export"] += plan_create("material", payload(table, rec), extend=True).export
+    return out
 
 
 def bp_call(plan: CreatePlan, addressdata: bool = True) -> tuple[dict, dict]:
