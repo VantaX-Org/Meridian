@@ -9,7 +9,7 @@ from __future__ import annotations
 import datetime
 import json
 import uuid
-from typing import Literal, Optional
+from typing import Any, Literal, Optional
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile
 from pydantic import BaseModel, Field
@@ -91,10 +91,19 @@ async def _system(db: AsyncSession, sid) -> dict:
     return dict(row)
 
 
+async def _source(db: AsyncSession, plan: dict) -> dict:
+    """The plan's source system, or {} for a move from a profiled file or database (it has none)."""
+    return await _system(db, plan["source_system_id"]) if plan.get("source_system_id") else {}
+
+
+def _source_label(plan: dict) -> Optional[str]:
+    return str(plan["source_system_id"]) if plan.get("source_system_id") else None
+
+
 def _plan_out(row: dict) -> dict:
     plan = row.get("plan") or {}
     body = im.public_plan(plan) if plan.get("waves") else {"waves": [], "unplaced": plan.get("unplaced", [])}
-    out = {"id": str(row["id"]), "source": str(row["source_system_id"]), "target": str(row["target_system_id"]),
+    out = {"id": str(row["id"]), "source": _source_label(row), "target": str(row["target_system_id"]),
            "modules": list(row["modules"]), "mode": row["mode"], "waves": body["waves"], "unplaced": body["unplaced"],
            "status": plan.get("status") or ("ready" if plan else "building")}
     out["sample"] = row.get("sample")
@@ -102,6 +111,9 @@ def _plan_out(row: dict) -> dict:
     out["full_purge"] = row.get("full_purge") or []
     out["project"] = row.get("project")
     out["policy"] = row.get("policy")
+    if row.get("source_profile"):  # read settings and column names of a profiled source, no values
+        sp = row["source_profile"]
+        out["source_profile"] = json.loads(sp) if isinstance(sp, str) else sp
     for k in ("reason", "config", "scope", "target_config", "warnings", "mapping"):
         if plan.get(k):
             out[k] = plan[k]
@@ -176,6 +188,86 @@ async def _queue_plan(db: AsyncSession, tenant: Tenant, body: PlanBody, pid: str
     chain(run_extraction.si(str(tenant.id), str(body.source_system_id), modules, True, "both", None, False,
                             "Full history for move", vid, history="full"),
           plan_move.si(str(tenant.id), pid)).delay()
+
+
+class ProfiledPlanBody(BaseModel):
+    """A move from a source that is not a registered SAP system: a file (CSV, TSV, a workbook, a SQLite database)
+    sent with this body, or the tables of a registered read-only database connection, read under ``profiles``
+    (api/services/migration/source_profiles.py) and mapped by ``mapping_pack``."""
+    target_system_id: uuid.UUID
+    modules: list[str] = Field(min_length=1)
+    mapping_pack: PackRef
+    profiles: list[dict[str, Any]] = Field(min_length=1, max_length=50, description="One profile per source table")
+    connection_id: Optional[uuid.UUID] = Field(default=None, description="A registered database connection; none: "
+                                                                          "the file sent with the request")
+    mode: Literal["cleansed", "as_is"] = "as_is"
+    project: str = Field(default=mpol.DEFAULT_PROJECT, min_length=1, max_length=100)
+    exclude_countries: Optional[list[str]] = None
+    full_purge: list[str] = Field(default_factory=list)
+
+
+@router.post("/plans/profiled", dependencies=[Depends(rate_limit("upload", limit=30, window_s=60)),
+                                              Depends(require_permission("trigger_sync", scope=scope_from_path))])
+async def create_profiled_plan(request: Request, spec: str = Form(..., description="ProfiledPlanBody as JSON"),
+                               file: Optional[UploadFile] = File(None), db: AsyncSession = Depends(get_db),
+                               tenant: Tenant = Depends(get_tenant)) -> dict:
+    """A move plan whose source is a profiled file or database instead of a SAP system's full-history download.
+    The file is kept with the plan (move_plan_sources) so plan, pre-flight, load and reconcile read the same bytes;
+    a database is read through its connection (read-only session) each time. The plan is built at once; there is
+    nothing to download."""
+    import hashlib
+
+    from pydantic import ValidationError
+
+    from api.routes.migration import _read_workbook
+    from api.services.migration import mapping_packs as mp
+    from api.services.migration import source_profiles as sp
+    from workers.tasks.run_instance_move import plan_move
+
+    try:
+        body = ProfiledPlanBody.model_validate_json(spec)
+    except ValidationError as e:
+        raise HTTPException(status_code=422, detail=f"The plan spec is not valid: {e}") from None
+    if (file is None) == (body.connection_id is None):
+        raise HTTPException(status_code=422, detail="Send either a file or a database connection, not both or none.")
+    await _rls(db, tenant)
+    if body.connection_id is not None:  # reading a database connection is a systems action, as its dry run is
+        await require_scope(request, db, tenant, "manage_systems", scope_from_path(request))
+    await _system(db, body.target_system_id)
+    row = (await db.execute(text(mp.BODY_SQL), {"t": str(tenant.id), "p": body.mapping_pack.pack,
+                                                "v": body.mapping_pack.version})).first()
+    try:
+        mp.pick(row, body.mapping_pack.pack)
+    except mp.PackError:
+        raise HTTPException(status_code=422, detail="No such mapping pack.") from None
+    data, kind, name = b"", "connection", None
+    if file is not None:
+        data, name = await _read_workbook(file), (file.filename or "")[:255]
+        kind = "sqlite" if sp.is_sqlite(data) else "file"
+    policy = await _policy(db, tenant, body.project)
+    if body.exclude_countries is None:
+        body.exclude_countries = list(policy["exclude_countries"])
+    pid, sha = str(uuid.uuid4()), hashlib.sha256(data).hexdigest() if data else None
+    profile = {"kind": kind, "profiles": body.profiles, "file_name": name, "sha256": sha,
+               "connection_id": str(body.connection_id) if body.connection_id else None}
+    await db.execute(text("""INSERT INTO move_plans (id, tenant_id, source_system_id, target_system_id, modules, mode,
+                                                     created_by, exclude_countries, full_purge, mapping_pack, project,
+                                                     policy, source_profile)
+                             VALUES (:id, :t, NULL, :g, :m, :mode, :u, CAST(:exc AS jsonb), CAST(:fp AS jsonb), :mp,
+                                     :proj, CAST(:pol AS jsonb), :sp)"""),
+                     {"id": pid, "t": str(tenant.id), "g": str(body.target_system_id), "m": body.modules,
+                      "mode": body.mode, "u": current_user_id(request), "exc": json.dumps(body.exclude_countries),
+                      "fp": json.dumps(body.full_purge), "mp": body.mapping_pack.model_dump_json(),
+                      "proj": body.project, "pol": json.dumps(policy), "sp": json.dumps(profile)})
+    if data:
+        await db.execute(text("INSERT INTO move_plan_sources (plan_id, tenant_id, file_name, sha256, data, uploaded_by) "
+                              "VALUES (:p, :t, :f, :h, :d, :u)"),
+                         {"p": pid, "t": str(tenant.id), "f": name, "h": sha, "d": data, "u": current_user_id(request)})
+    await write_audit(db, tenant.id, request, "instance_move_profiled_plan", "move_plan", pid, None,
+                      {"kind": kind, "sha256": sha, "tables": len(body.profiles), "pack": body.mapping_pack.pack})
+    await db.commit()
+    plan_move.delay(str(tenant.id), pid)
+    return _plan_out(await _one(db, "SELECT * FROM move_plans WHERE id = :i", i=pid))
 
 
 class PolicyBody(BaseModel):
@@ -361,7 +453,7 @@ async def decide_live_approval(plan_id: uuid.UUID, body: ApprovalBody, request: 
 
 async def _start(db, request, tenant, plan_id, kind: str, dry_run: bool, waves=None, since=None, report=None) -> dict:
     plan = await _one(db, "SELECT * FROM move_plans WHERE id = :i", i=str(plan_id))
-    src, tgt = await _system(db, plan["source_system_id"]), await _system(db, plan["target_system_id"])
+    src, tgt = await _source(db, plan), await _system(db, plan["target_system_id"])
     why = im.check_safety(src, tgt, dry_run)
     if why:
         raise HTTPException(status_code=409, detail=why)
@@ -376,7 +468,7 @@ async def _start(db, request, tenant, plan_id, kind: str, dry_run: bool, waves=N
                       "since": since, "rep": json.dumps(report or {}), "u": current_user_id(request)})
     if not dry_run:
         await write_audit(db, tenant.id, request, f"instance_move_{kind}", "move_run", rid, None,
-                          {"plan_id": str(plan_id), "source": str(plan["source_system_id"]),
+                          {"plan_id": str(plan_id), "source": _source_label(plan),
                            "target": str(plan["target_system_id"]), "waves": waves, "since": str(since) if since else None})
     await db.commit()
     from workers.tasks.run_instance_move import run_move
@@ -447,8 +539,7 @@ async def resume_run(run_id: uuid.UUID, request: Request, db: AsyncSession = Dep
     if run["status"] not in ("stopped", "failed"):
         raise HTTPException(status_code=409, detail=f"Only a stopped or failed run can resume; this one is {run['status']}.")
     plan = await _one(db, "SELECT * FROM move_plans WHERE id = :i", i=str(run["plan_id"]))
-    why = im.check_safety(await _system(db, plan["source_system_id"]), await _system(db, plan["target_system_id"]),
-                          run["dry_run"])
+    why = im.check_safety(await _source(db, plan), await _system(db, plan["target_system_id"]), run["dry_run"])
     if why:
         raise HTTPException(status_code=409, detail=why)
     if not run["dry_run"]:
@@ -572,7 +663,8 @@ def _destination_rules(tenant_id: str, system_id: str) -> tuple[dict, dict | Non
     return cat, store.values_of(row[2], row[1]), row[1], generate(cat, params)["rules"]
 
 
-def _check_template(tenant_id: str, plan: dict, data: bytes, filename: str) -> dict:
+def _check_template(tenant_id: str, plan: dict, data: bytes, filename: str, zip_data: Optional[bytes] = None,
+                    put=None) -> dict:
     """A filled data-collection template read and checked for ``plan`` (blocking; run in a thread)."""
     from api.services import sf_roundtrip as rt
     from api.services.migration import sf_templates as st
@@ -593,7 +685,11 @@ def _check_template(tenant_id: str, plan: dict, data: bytes, filename: str) -> d
         raise HTTPException(status_code=422, detail=f"This template was made with the mapping pack {got.get('id')}, "
                             f"the move uses {want.get('pack')}.")
     cat, values, h, rules = _destination_rules(tenant_id, str(plan["target_system_id"]))
-    res = st.read_back(parsed["sheets"], marker["map"], cat, values, rules)
+    files = (zip_data, put, f"move-files/{tenant_id}/{plan['id']}/") if put is not None else None
+    try:
+        res = st.read_back(parsed["sheets"], marker["map"], cat, values, rules, files)
+    except ValueError as e:
+        raise HTTPException(status_code=422, detail=str(e)) from None
     res["notes"] = ([] if not marker.get("metadata_hash") or marker["metadata_hash"] == h else
                     ["The template was made from an earlier $metadata of the destination; it was checked against "
                      "the current one."]) + ([] if values else ["The destination's live values were not read: picklist "
@@ -606,6 +702,7 @@ def _summary(res: dict) -> dict:
     verdict = "fail" if res["refused"] else "warn" if res["warnings"] else "pass"
     return {"verdict": verdict, "sets": res["sets"], "skipped": res["skipped"], "ignored": res["ignored"],
             "rows": sum(len(r["rows"]) for r in res["records"].values()), "converted": res["converted"],
+            "files": res.get("files", 0),
             "rules": res["rules"], "notes": res["notes"], "refused_total": len(res["refused"]),
             "refused": res["refused"][:200], "warnings_total": len(res["warnings"]), "warnings": res["warnings"][:200]}
 
@@ -613,6 +710,8 @@ def _summary(res: dict) -> dict:
 @router.post("/plans/{plan_id}/templates", dependencies=[Depends(rate_limit("upload", limit=30, window_s=60)),
                                                          Depends(require_permission("upload", scope=scope_from_path))])
 async def upload_template(plan_id: uuid.UUID, request: Request, file: UploadFile = File(...),
+                          files: Optional[UploadFile] = File(None, description="A zip of the files the template's "
+                                                                             "file columns name"),
                           check_only: bool = Form(False), skip_flagged: bool = Form(False),
                           db: AsyncSession = Depends(get_db), tenant: Tenant = Depends(get_tenant)) -> dict:
     """A filled data-collection template (GET /migration/templates/{module}/collection) back into this move.
@@ -622,7 +721,12 @@ async def upload_template(plan_id: uuid.UUID, request: Request, file: UploadFile
     rule is refused with its sheet, row and column, and is never merged. A file with refused cells is refused
     whole unless ``skip_flagged``: then the rest is kept. ``check_only`` stores nothing. What is kept merges into
     the plan at its mapping stage under the pack's merge policy (new keys become new records; conflicts are listed
-    in the plan); the plan is built again, which voids an earlier live approval."""
+    in the plan); the plan is built again, which voids an earlier live approval.
+
+    ``files``: a zip sent with the workbook. A cell of a file column (an upsertable Edm.Binary, such as
+    Attachment.fileContent) names a path in it; the file goes to storage (sf_files.zip_files) and the record keeps
+    its reference, read back only when its batch is sent. A path the zip lacks is refused with its cell. Files are
+    stored only once the upload is accepted, never on ``check_only``."""
     import hashlib
 
     from starlette.concurrency import run_in_threadpool
@@ -636,7 +740,12 @@ async def upload_template(plan_id: uuid.UUID, request: Request, file: UploadFile
         raise HTTPException(status_code=422, detail="This move has no mapping pack. Template values merge at the "
                             "mapping stage: create the plan with a pack (sf_to_sf for another SF tenant).")
     data = await file.read(rt.MAX_UPLOAD_BYTES + 1)
-    res = await run_in_threadpool(_check_template, str(tenant.id), plan, data, file.filename or "")
+    zip_data = await files.read(rt.MAX_UPLOAD_BYTES + 1) if files is not None else None
+    if zip_data is not None and len(zip_data) > rt.MAX_UPLOAD_BYTES:
+        raise HTTPException(status_code=413, detail="The zip of files is too large.")
+    pending: dict[str, bytes] = {}  # stored only once the upload is accepted
+    res = await run_in_threadpool(_check_template, str(tenant.id), plan, data, file.filename or "", zip_data,
+                                  pending.__setitem__)
     out = _summary(res)
     if check_only:
         return out
@@ -647,6 +756,11 @@ async def upload_template(plan_id: uuid.UUID, request: Request, file: UploadFile
     if not res["records"]:
         raise HTTPException(status_code=422, detail={"error": "no_rows", "detail": "The file holds no row that can "
                             "be merged.", "fix": "Fill rows from row 3 of an entity sheet and upload again."})
+    if pending:
+        from api.config import settings
+        from api.services.storage import upload_file
+        for name, blob in pending.items():
+            await run_in_threadpool(upload_file, settings.minio_bucket_uploads, name, blob)
     uid, sha = str(uuid.uuid4()), hashlib.sha256(data).hexdigest()
     report = {k: v for k, v in out.items() if k not in ("refused", "warnings")}
     await db.execute(text("INSERT INTO sf_template_uploads (id, tenant_id, plan_id, file_name, sha256, uploaded_by, "

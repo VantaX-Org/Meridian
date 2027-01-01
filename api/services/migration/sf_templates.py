@@ -35,7 +35,7 @@ from __future__ import annotations
 import datetime as dt
 import io
 import json
-from typing import Any, Iterable, Optional
+from typing import Any, Callable, Iterable, Optional
 
 STATUS = "_meridian_status"
 FROM_SOURCE, TO_FILL = "from source", "to fill"
@@ -355,7 +355,8 @@ def _cell_value(v: str, prop: dict, option_ids: dict[str, str]) -> str:
     return option_ids.get(v, v)
 
 
-def read_back(sheets: list, maps: dict, cat: dict, values: Optional[dict], rules: list[dict]) -> dict:
+def read_back(sheets: list, maps: dict, cat: dict, values: Optional[dict], rules: list[dict],
+              files: Optional[tuple[Optional[bytes], Callable[[str, bytes], None], str]] = None) -> dict:
     """A filled data-collection template as destination rows, every cell checked. ``sheets`` and ``maps`` come from
     sf_roundtrip.read_upload (the marker's per-sheet {set, columns, header_rows}); ``rules`` are the destination's
     target rules (sap.sf_target_rules.generate), run with its live ``values``.
@@ -363,7 +364,12 @@ def read_back(sheets: list, maps: dict, cat: dict, values: Optional[dict], rules
     Returns {"records": {set: {keys, dates, rows: [[key, payload]]}}, "refused": [cell], "warnings": [cell],
     "sets": {set: {sheet, rows, cells, refused, warnings}}, "skipped": {sheet: why}, "ignored": {sheet: [headers]},
     "converted": n, "rules": {checked, not_run}}; a cell is {sheet, row, field, reason}, row as Excel numbers it.
-    Refused cells and the rows of refused key cells are not in ``records``."""
+    Refused cells and the rows of refused key cells are not in ``records``.
+
+    ``files`` is (the zip uploaded with the workbook or None, put(name, bytes), storage prefix): a set's file column
+    (file_columns) names a path in that zip, and sf_files.zip_files turns each such cell into ``<prop>@ref`` and
+    ``<prop>@bytes``. A path the zip lacks (or any path with no zip) and a file over the size limit are refused with
+    their cell. Without ``files`` a file column is read as text, as before."""
     from api.services import sf_roundtrip as rt
     from sap.sf_target_rules import dry_run
 
@@ -468,7 +474,40 @@ def read_back(sheets: list, maps: dict, cat: dict, values: Optional[dict], rules
             keys = [k for k in t["keys"] if k in t["properties"]]
             out["records"][s] = {"keys": keys, "dates": [k for k in keys if t["properties"][k]["type"] in _DATE_TYPES],
                                  "rows": rows_}
+    if files is not None:
+        _attach_files(out, cat, locs, files)
     for c in out["refused"]:
         if c["sheet"] in sheet_set:
             out["sets"][sheet_set[c["sheet"]]]["refused"] += 1
     return out
+
+
+def _attach_files(out: dict, cat: dict, locs: dict, files: tuple[Optional[bytes], Callable[[str, bytes], None], str]
+                  ) -> None:
+    """File-column cells of the read-back records to stored files (sf_files.zip_files), refusing cells it cannot."""
+    import zipfile
+
+    from api.services.migration.instance_move import BLOB_REF
+    from api.services.migration.sf_files import zip_files
+
+    data, put, prefix = files
+    if data is None:
+        buf = io.BytesIO()
+        zipfile.ZipFile(buf, "w").close()
+        data = buf.getvalue()
+    out["files"] = 0
+    for s, rec in out["records"].items():
+        cols = file_columns(cat, s)
+        rows = [p for _, p in rec["rows"]]
+        if not cols or not any(c in p for p in rows for c in cols):
+            continue
+        try:
+            issues = zip_files(rows, data, cols, put, f"{prefix}{s}/")
+        except zipfile.BadZipFile:
+            raise ValueError("The file sent with the template is not a zip archive.") from None
+        for i in issues:
+            key, payload = rec["rows"][i["row"]]
+            payload.pop(i["field"], None)  # a refused cell is never merged; the rest of the row is kept
+            sheet, row = locs[(s, key)]
+            out["refused"].append({"sheet": sheet, "row": row, "field": i["field"], "reason": f"The file {i['reason']}."})
+        out["files"] += sum(1 for p in rows for c in cols if c + BLOB_REF in p)
