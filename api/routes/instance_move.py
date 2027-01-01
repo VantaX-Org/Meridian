@@ -20,6 +20,7 @@ from api.deps import Tenant, get_db, get_tenant
 from api.middleware.licence import licensed_module
 from api.services.branded_xlsx import ColumnSpec, csv_response
 from api.services.migration import instance_move as im
+from api.services.migration import reconcile as rc
 from api.services.rbac import current_user_id, require_permission, require_scope, scope_from_path, write_audit
 
 router = APIRouter(prefix="/api/v1/migration/move", tags=["migration"], dependencies=[Depends(licensed_module())])
@@ -195,14 +196,15 @@ class ApprovalBody(BaseModel):
     comment: Optional[str] = Field(default=None, max_length=2000)
 
 
-async def _current_approval(db, tenant, plan: dict) -> Optional[dict]:
+async def _current_approval(db, tenant, plan: dict, h: Optional[str] = None) -> Optional[dict]:
+    """The decision bound to ``h``: the plan's current hash (a live load) or an undo's hash (an undo run)."""
     row = (await db.execute(text("SELECT decision, decided_by, decided_at, comment FROM move_plan_approvals "
                                  "WHERE plan_id = :p AND preflight_hash = :h AND tenant_id = :t"),
-                            {"p": str(plan["id"]), "h": im.plan_hash(plan), "t": str(tenant.id)})).mappings().first()
+                            {"p": str(plan["id"]), "h": h or im.plan_hash(plan), "t": str(tenant.id)})).mappings().first()
     return dict(row) if row else None
 
 
-async def _require_live_gates(db, request, tenant, plan: dict) -> None:
+async def _require_live_gates(db, request, tenant, plan: dict, approval_hash: Optional[str] = None) -> None:
     """A live run writes to the target: it needs the `apply` permission, the live write-back flag, a non-sandbox
     tenant and a second user's approval of this plan's current pre-flight (same gates as the staging load)."""
     from api.config import settings
@@ -214,7 +216,7 @@ async def _require_live_gates(db, request, tenant, plan: dict) -> None:
     if await held_back(db, tenant.id, "write_back", "instance_move", str(plan["id"])):
         await db.commit()  # keep the skip held_back recorded
         raise HTTPException(status_code=409, detail="Sandbox mode is on: nothing is written to SAP.")
-    refused = im.check_live_approval(await _current_approval(db, tenant, plan), current_user_id(request))
+    refused = im.check_live_approval(await _current_approval(db, tenant, plan, approval_hash), current_user_id(request))
     if refused:
         raise HTTPException(status_code=refused[0], detail=refused[1])
 
@@ -271,14 +273,15 @@ async def decide_live_approval(plan_id: uuid.UUID, body: ApprovalBody, request: 
     return {"plan_id": str(plan_id), "preflight_hash": h, "decision": body.decision, "decided_by": str(me)}
 
 
-async def _start(db, request, tenant, plan_id, kind: str, dry_run: bool, waves=None, since=None, report=None) -> dict:
+async def _start(db, request, tenant, plan_id, kind: str, dry_run: bool, waves=None, since=None, report=None,
+                 approval_hash: Optional[str] = None) -> dict:
     plan = await _one(db, "SELECT * FROM move_plans WHERE id = :i", i=str(plan_id))
     src, tgt = await _system(db, plan["source_system_id"]), await _system(db, plan["target_system_id"])
     why = im.check_safety(src, tgt, dry_run)
     if why:
         raise HTTPException(status_code=409, detail=why)
     if not dry_run:
-        await _require_live_gates(db, request, tenant, plan)
+        await _require_live_gates(db, request, tenant, plan, approval_hash)
     rid = str(uuid.uuid4())
     import json
     await db.execute(text("""INSERT INTO move_runs (id, tenant_id, plan_id, kind, dry_run, waves, since, report,
@@ -441,12 +444,15 @@ async def cleansing_log(run_id: uuid.UUID, format: Literal["json", "csv"] = "csv
 
 
 @router.post("/plans/{plan_id}/reconcile", dependencies=[Depends(require_permission("trigger_sync", scope=scope_from_path))])
-async def reconcile(plan_id: uuid.UUID, db: AsyncSession = Depends(get_db), tenant: Tenant = Depends(get_tenant)) -> dict:
+async def reconcile(plan_id: uuid.UUID, request: Request, db: AsyncSession = Depends(get_db),
+                    tenant: Tenant = Depends(get_tenant)) -> dict:
+    """Queue a reconciliation: GETs of the target only (api/services/migration/reconcile.py)."""
     await _rls(db, tenant)
     await _one(db, "SELECT id FROM move_plans WHERE id = :i", i=str(plan_id))
     rid = str(uuid.uuid4())
-    await db.execute(text("INSERT INTO move_reconciliations (id, tenant_id, plan_id) VALUES (:id, :t, :p)"),
-                     {"id": rid, "t": str(tenant.id), "p": str(plan_id)})
+    await db.execute(text("INSERT INTO move_reconciliations (id, tenant_id, plan_id, requested_by) "
+                          "VALUES (:id, :t, :p, :u)"),
+                     {"id": rid, "t": str(tenant.id), "p": str(plan_id), "u": current_user_id(request)})
     await db.commit()
     from workers.tasks.run_instance_move import reconcile_move
     reconcile_move.delay(str(tenant.id), rid)
@@ -459,5 +465,112 @@ async def get_reconciliation(recon_id: uuid.UUID, db: AsyncSession = Depends(get
     await _rls(db, tenant)
     row = await _one(db, "SELECT * FROM move_reconciliations WHERE id = :i", i=str(recon_id))
     res = row.get("result") or {}
+    undo = res.get("undo")
     return {"id": str(row["id"]), "plan_id": str(row["plan_id"]), "status": row["status"],
-            "entities": res.get("entities", []), "dqs": res.get("dqs"), "reason": res.get("reason")}
+            "entities": res.get("entities", []), "dqs": res.get("dqs"), "reason": res.get("reason"),
+            "undo": [rc.undo_counts(p) for p in undo["entities"]] if undo else None}
+
+
+_RECORD_COLS = [ColumnSpec("entity", "Entity"), ColumnSpec("record_key", "Record"), ColumnSpec("sf_key", "Target key"),
+                ColumnSpec("sent_status", "Load status"), ColumnSpec("http_code", "HTTP code", "int"),
+                ColumnSpec("message", "SuccessFactors message"), ColumnSpec("found", "Found in target"),
+                ColumnSpec("diff_fields", "Fields that differ")]
+
+
+class ReconRecordsOut(BaseModel):
+    records: list[dict]
+    total: int
+
+
+@router.get("/reconciliations/{recon_id}/records", response_model=ReconRecordsOut,
+            dependencies=[Depends(require_permission("view", scope=scope_from_path))])
+async def recon_records(recon_id: uuid.UUID, entity: Optional[str] = None, problems: bool = False,
+                        format: Literal["json", "csv"] = "json", db: AsyncSession = Depends(get_db),
+                        tenant: Tenant = Depends(get_tenant)):
+    """The per-record report: what was sent, SuccessFactors' answer, whether the re-read found it and which fields
+    differ. ``problems`` keeps the records that failed, were not found or differ."""
+    await _rls(db, tenant)
+    await _one(db, "SELECT id FROM move_reconciliations WHERE id = :i", i=str(recon_id))
+    rows = [dict(r) for r in (await db.execute(text(
+        "SELECT entity, record_key, sf_key, sent_status, http_code, message, found, diff_fields FROM move_recon_records "
+        "WHERE recon_id = :i AND (CAST(:e AS text) IS NULL OR entity = :e) AND (NOT CAST(:p AS boolean) OR NOT found "
+        "OR sent_status = 'failed' OR cardinality(diff_fields) > 0) ORDER BY entity, record_key"),
+        {"i": str(recon_id), "e": entity, "p": problems})).mappings().all()]
+    if format == "csv":
+        return csv_response([{**r, "found": "yes" if r["found"] else "no", "diff_fields": ", ".join(r["diff_fields"] or [])}
+                             for r in rows], _RECORD_COLS, "move-reconciliation", str(recon_id)[:8])
+    return {"records": rows, "total": len(rows)}
+
+
+async def _recon_undo(db, recon_id) -> tuple[dict, dict, str]:
+    """(reconciliation, its plan, the approval hash of its undo plan); 409 when it has none."""
+    row = await _one(db, "SELECT * FROM move_reconciliations WHERE id = :i", i=str(recon_id))
+    undo = (row.get("result") or {}).get("undo")
+    if row["status"] != "completed" or not undo:
+        raise HTTPException(status_code=409, detail="This reconciliation has no undo plan.")
+    plan = await _one(db, "SELECT * FROM move_plans WHERE id = :i", i=str(row["plan_id"]))
+    return row, plan, rc.undo_approval_hash(str(recon_id), undo["hash"])
+
+
+@router.get("/reconciliations/{recon_id}/undo-approval", dependencies=[Depends(require_permission("view", scope=scope_from_path))])
+async def get_undo_approval(recon_id: uuid.UUID, db: AsyncSession = Depends(get_db),
+                            tenant: Tenant = Depends(get_tenant)) -> dict:
+    """The four-eyes decision on this reconciliation's undo plan; the reconciliation's requester prepared it."""
+    await _rls(db, tenant)
+    row, plan, h = await _recon_undo(db, recon_id)
+    a = await _current_approval(db, tenant, plan, h)
+    ids = [str(x) for x in (row.get("requested_by"), a and a["decided_by"]) if x]
+    names = {str(r["id"]): r["label"] for r in (await db.execute(
+        text("SELECT id, coalesce(name, email) AS label FROM users WHERE id = ANY(CAST(:ids AS uuid[]))"),
+        {"ids": ids})).mappings()} if ids else {}
+    by = row.get("requested_by")
+    return {"plan_id": str(recon_id), "preflight_hash": h, "decision": a and a["decision"],
+            "decided_by": a and str(a["decided_by"]), "decided_by_label": a and names.get(str(a["decided_by"])),
+            "decided_at": a and a["decided_at"], "comment": a and a["comment"],
+            "prepared_by": str(by) if by else None, "prepared_by_label": names.get(str(by)) if by else None}
+
+
+@router.post("/reconciliations/{recon_id}/undo-approval", dependencies=[Depends(require_permission("approve", scope=scope_from_path))])
+async def decide_undo_approval(recon_id: uuid.UUID, body: ApprovalBody, request: Request,
+                               db: AsyncSession = Depends(get_db), tenant: Tenant = Depends(get_tenant)) -> dict:
+    """Four-eyes decision on undoing a load as this reconciliation planned it. Its requester can never decide it."""
+    from sqlalchemy.exc import IntegrityError
+
+    from api.routes.migration import check_load_decision
+
+    await _rls(db, tenant)
+    row, plan, h = await _recon_undo(db, recon_id)
+    me = current_user_id(request)
+    existing = await _current_approval(db, tenant, plan, h)
+    by = row.get("requested_by")
+    refused = check_load_decision(str(by) if by else None, str(me) if me else None, existing is not None,
+                                  body.decision, body.comment)
+    if refused:
+        raise HTTPException(status_code=refused[0], detail=refused[1])
+    try:
+        await db.execute(text("INSERT INTO move_plan_approvals (tenant_id, plan_id, preflight_hash, decision, "
+                              "decided_by, comment) VALUES (:t, :p, :h, :d, :u, :c)"),
+                         {"t": str(tenant.id), "p": str(plan["id"]), "h": h, "d": body.decision, "u": me,
+                          "c": (body.comment or "").strip() or None})
+    except IntegrityError:
+        await db.rollback()
+        raise HTTPException(status_code=409, detail="This undo already has a decision.")
+    await write_audit(db, tenant.id, request, f"instance_move_undo_{body.decision}", "move_reconciliation",
+                      str(recon_id), None, {"approval_hash": h, "decided_by": str(me), "prepared_by": str(by)})
+    await db.commit()
+    return {"plan_id": str(recon_id), "preflight_hash": h, "decision": body.decision, "decided_by": str(me)}
+
+
+class UndoBody(BaseModel):
+    dry_run: bool = True
+
+
+@router.post("/reconciliations/{recon_id}/undo", dependencies=[Depends(require_permission("trigger_sync", scope=scope_from_path))])
+async def start_undo(recon_id: uuid.UUID, body: UndoBody, request: Request, db: AsyncSession = Depends(get_db),
+                     tenant: Tenant = Depends(get_tenant)) -> dict:
+    """A new run (kind undo) that restores the before-image and deletes the keys the load added, as this
+    reconciliation's undo plan says. Live only behind the same gates as a load, with the undo's own approval."""
+    await _rls(db, tenant)
+    row, plan, h = await _recon_undo(db, recon_id)
+    return await _start(db, request, tenant, plan["id"], "undo", body.dry_run, report={"undo_of": str(recon_id)},
+                        approval_hash=h)
