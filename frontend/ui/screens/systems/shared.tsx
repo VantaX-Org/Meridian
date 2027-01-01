@@ -12,7 +12,7 @@ export const healthLabel = (h: string | undefined | null): string =>
 
 export const typeLabel = (s: string): string =>
   s === "ecc" ? t("SAP ECC") : s === "s4hana_onprem" ? t("SAP S/4HANA on premise") : s === "s4hana_cloud" ? t("SAP S/4HANA Cloud") : s === "successfactors" ? t("SAP SuccessFactors")
-    : s === "concur" ? t("SAP Concur") : s === "ariba" ? t("SAP Ariba") : s === "btp" ? t("SAP BTP") : s === "ewm" ? t("SAP EWM") : s;
+    : s === "concur" ? t("SAP Concur") : s === "ariba" ? t("SAP Ariba") : s === "btp" ? t("SAP BTP") : s === "ewm" ? t("SAP EWM") : s === "fieldglass" ? t("SAP Fieldglass") : s;
 
 export const envLabel = (e: string): string => (e === "PRD" ? t("Production") : e === "QAS" ? t("Quality") : e === "DEV" ? t("Development") : e);
 

@@ -46,7 +46,7 @@ if TYPE_CHECKING:
 logger = logging.getLogger("meridian.connectivity_manager")
 
 RFC_SYSTEM_TYPES = ("ecc", "s4hana_onprem", "ewm")
-CLOUD_SYSTEM_TYPES = ("successfactors", "concur", "ariba", "s4hana_cloud", "btp")
+CLOUD_SYSTEM_TYPES = ("successfactors", "concur", "ariba", "s4hana_cloud", "btp", "fieldglass")
 # SF source note marking an entity read for the relationship's related person (a dependent)
 RELATED = "@related"
 # Source rows above which a plain table read is streamed to storage one key range at a time.
@@ -299,6 +299,17 @@ def connect_sap_system(system_type: str, params: dict):
             client_id=params.get("client_id", ""),
             client_secret=params.get("client_secret", ""),
             token_url=params.get("token_url", ""),
+        ))
+        return connector
+
+    elif system_type == "fieldglass":  # REST connector resource; token from the base URL unless given (sap/fieldglass.py)
+        from sap.fieldglass import FieldglassConnector
+        connector = FieldglassConnector()
+        connector.connect(CloudConnectionParams(
+            base_url=params["base_url"], company_id=params.get("company_id", ""),
+            auth_type="oauth2_client_credentials", client_id=params.get("client_id", ""),
+            client_secret=params.get("client_secret", ""), token_url=params.get("token_url", ""),
+            api_key=params.get("api_key", ""),
         ))
         return connector
 

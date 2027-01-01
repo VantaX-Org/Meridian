@@ -46,11 +46,11 @@ from api.middleware.licence import licensed_module
 from api.routes.migration import _audit, _load_approval, _set_rls
 from api.routes.staging_load import StagingReconcileOut
 from api.services.rbac import current_user_id, require_permission, scope_from_path
+from sap.s4_target_rules import is_s4_cloud
 
 router = APIRouter(prefix="/api/v1/migration", tags=["migration"], dependencies=[Depends(licensed_module())])
 MAX_RECORDS = 50_000  # per call; ponytail: the load runs in the request, a worker task when loads outgrow it
 RECORD_CAP = 500
-S4 = "s4hana_cloud"
 
 
 class S4Records(BaseModel):
@@ -151,8 +151,8 @@ def _context(s: Any, tenant_id: str, run_id: uuid.UUID) -> tuple[Any, dict, dict
     from sap.s4_load import merged_values, service_paths
     run = _run(s, tenant_id, run_id)
     target = _system(s, run.dest_system_id)
-    if target.get("system_type") != S4:
-        raise HTTPException(status_code=422, detail="The run's target is not an S/4HANA Cloud system.")
+    if not is_s4_cloud(target.get("system_type")):
+        raise HTTPException(status_code=422, detail="The run's target is not an S/4HANA Cloud or SAP BTP system.")
     p = {"t": tenant_id, "s": str(run.dest_system_id)}
     docs = [d for d in s4docs.documents(s.execute(s4docs.SELECT_SQL, p).fetchall()) if d["edmx"]]
     if not docs:
@@ -362,8 +362,8 @@ def _documents(s: Any, tenant_id: str, run_id: uuid.UUID) -> tuple[Any, list[dic
     from api.services import s4_service_documents as s4docs
     from sap.s4_load import merged_values
     run = _run(s, tenant_id, run_id)
-    if _system(s, run.dest_system_id).get("system_type") != S4:
-        raise HTTPException(status_code=422, detail="The run's target is not an S/4HANA Cloud system.")
+    if not is_s4_cloud(_system(s, run.dest_system_id).get("system_type")):
+        raise HTTPException(status_code=422, detail="The run's target is not an S/4HANA Cloud or SAP BTP system.")
     p = {"t": tenant_id, "s": str(run.dest_system_id)}
     docs = [d for d in s4docs.documents(s.execute(s4docs.SELECT_SQL, p).fetchall()) if d["edmx"]]
     if not docs:

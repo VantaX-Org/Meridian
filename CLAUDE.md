@@ -197,6 +197,7 @@ df = conn.read_entity_set("EmpEmployment", select=["userId", "startDate"])
 | SuccessFactors | `sap/successfactors.py` | OData V2 | OAuth 2.0 SAML bearer (X.509 key, or SF /oauth/idp); Basic (being retired by SAP) |
 | Concur | `sap/concur.py` | REST v4 | OAuth 2.0 |
 | Ariba | `sap/ariba.py` | REST | OAuth 2.0 + API Key |
+| Fieldglass (load target) | `sap/fieldglass.py` | REST connector upload/download (CSV) | OAuth 2.0 client credentials + application key |
 
 Connector is chosen by `sap_systems.system_type` (ABAP systems always use RFC via the SAP NW RFC SDK).
 

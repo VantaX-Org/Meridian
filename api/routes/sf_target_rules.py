@@ -168,14 +168,14 @@ async def dry_run_target_rules(system_id: str, body: DryRunBody, db: AsyncSessio
     await _system(db, tenant, system_id)
     if sum(len(v) for v in body.records.values()) > MAX_RECORDS:
         raise HTTPException(status_code=413, detail=f"At most {MAX_RECORDS} records per call")
-    from sap import ddic_target_rules
+    from sap import ddic_target_rules, s4_target_rules
     got = await _stored(db, tenant, system_id)
     if not got["rules"]:
         raise HTTPException(status_code=409, detail="No target rules yet: generate them first")
     st = await _system_type(db, system_id)
     cat: Optional[dict] = None
     values: Optional[dict] = None
-    if st == "s4hana_cloud":
+    if s4_target_rules.is_s4_cloud(st):
         cat, h = await _s4_catalogue(db, tenant, system_id)
         values = await _s4_values(db, tenant, system_id)  # read by POST .../service-documents/value-lists
         key_of = {s: (cat["sets"].get(s) or {}).get("keys") or [] for s in body.records}
@@ -229,8 +229,9 @@ def _doc_out(d: dict) -> dict:
 
 async def _s4_system(db: AsyncSession, tenant: Tenant, system_id: str) -> None:
     await _system(db, tenant, system_id)
-    if await _system_type(db, system_id) != "s4hana_cloud":
-        raise HTTPException(status_code=422, detail="Service documents are for S/4HANA Cloud systems")
+    from sap.s4_target_rules import is_s4_cloud
+    if not is_s4_cloud(await _system_type(db, system_id)):
+        raise HTTPException(status_code=422, detail="Service documents are for S/4HANA Cloud and SAP BTP systems")
 
 
 @router.get("/systems/{system_id}/service-documents", response_model=list[ServiceDocumentOut])

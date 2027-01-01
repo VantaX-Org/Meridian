@@ -7,6 +7,7 @@ import logging
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
+from sap.s4_target_rules import is_s4_cloud
 from workers.celery_app import celery_app
 from workers.db import get_sync_engine
 
@@ -24,11 +25,11 @@ def run_s4_catalogue(self, tenant_id: str, system_id: str) -> dict:
         session.execute(text("SET app.tenant_id = :tid"), {"tid": str(tenant_id)})
         manager = ConnectivityManager(session, tenant_id)
         system = manager._load_system(system_id)
-        if system.system_type != "s4hana_cloud":
-            return {"status": "skipped", "reason": f"{system.system_type} is not S/4HANA Cloud"}
+        if not is_s4_cloud(system.system_type):
+            return {"status": "skipped", "reason": f"{system.system_type} is not S/4HANA Cloud or SAP BTP"}
         params = manager._build_connection_params(system)
         try:
-            conn = connect_sap_system("s4hana_cloud", params)
+            conn = connect_sap_system(system.system_type, params)
         finally:
             for k in ("password", "client_secret", "api_key"):
                 params.pop(k, None)
@@ -52,11 +53,11 @@ def run_s4_value_lists(self, tenant_id: str, system_id: str) -> dict:
         session.execute(text("SET app.tenant_id = :tid"), {"tid": str(tenant_id)})
         manager = ConnectivityManager(session, tenant_id)
         system = manager._load_system(system_id)
-        if system.system_type != "s4hana_cloud":
-            return {"status": "skipped", "reason": f"{system.system_type} is not S/4HANA Cloud"}
+        if not is_s4_cloud(system.system_type):
+            return {"status": "skipped", "reason": f"{system.system_type} is not S/4HANA Cloud or SAP BTP"}
         params = manager._build_connection_params(system)
         try:
-            conn = connect_sap_system("s4hana_cloud", params)
+            conn = connect_sap_system(system.system_type, params)
         finally:
             for k in ("password", "client_secret", "api_key"):
                 params.pop(k, None)
