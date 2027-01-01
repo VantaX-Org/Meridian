@@ -15,10 +15,10 @@ export const methods = (): Record<MoveMethod, { label: string; description: stri
   archive_only: { label: t("Archive only"), description: t("Kept as history in the archive, not loaded.") },
 });
 
-interface Row { key: string; wave: number; label: string; module: string; entity: string; method: MoveMethod; rows: number; history_rows: number; depends_on: string[] }
+interface Row { key: string; wave: number; label: string; module: string; entity: string; method: MoveMethod; rows: number; history_rows: number; depends_on: string[]; reason: string; route: string }
 
 export const flatten = (p: MovePlan): Row[] =>
-  p.waves.flatMap((w) => w.steps.map((s) => ({ key: `${w.wave}:${s.entity}`, wave: w.wave, label: w.label, module: s.module, entity: s.entity, method: s.method, rows: s.rows, history_rows: s.history_rows, depends_on: s.depends_on })));
+  p.waves.flatMap((w) => w.steps.map((s) => ({ key: `${w.wave}:${s.entity}`, wave: w.wave, label: w.label, module: s.module, entity: s.entity, method: s.method, rows: s.rows, history_rows: s.history_rows, depends_on: s.depends_on, reason: s.reason ?? "", route: s.route ?? "" })));
 
 const num = (n: number) => formatInt(n);
 
@@ -26,6 +26,8 @@ const cols = (mods: Map<string, string>): Column<Row>[] => [
   { key: "wave", label: t("Wave"), render: (r) => `${r.wave} ${r.label}`, sort: (r) => r.wave },
   { key: "entity", label: t("Entity"), render: (r) => <FieldChip code={r.entity} description={humanize(r.module)} />, sort: (r) => r.entity },
   { key: "method", label: t("Method"), render: (r) => { const m = methods()[r.method]; return m ? <FieldChip code={m.label} description={m.description} /> : <FieldChip code={r.method} />; } },
+  { key: "reason", label: t("Why this wave"), render: (r) => (r.reason ? <span className="mx-muted">{r.reason}</span> : null) },
+  { key: "route", label: t("Route"), render: (r) => (r.route ? <FieldChip code={r.route} description={t("The target does not take this set on upsert")} /> : null), sort: (r) => r.route },
   { key: "rows", label: t("Rows"), align: "end", render: (r) => <span className="mx-num">{num(r.rows)}</span>, sort: (r) => r.rows },
   { key: "history_rows", label: t("History rows"), align: "end", render: (r) => <span className="mx-num">{num(r.history_rows)}</span>, sort: (r) => r.history_rows },
   { key: "depends_on", label: t("Waits for"), render: (r) => <>{r.depends_on.map((d) => <FieldChip key={d} code={d} description={mods.has(d) ? humanize(mods.get(d) as string) : undefined} />)}</> },

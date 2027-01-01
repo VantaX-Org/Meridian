@@ -20,6 +20,7 @@ from api.deps import Tenant, get_db, get_tenant
 from api.middleware.licence import licensed_module
 from api.services.branded_xlsx import ColumnSpec, csv_response
 from api.services.migration import instance_move as im
+from api.services.migration import move_policy as mpol
 from api.services.rbac import current_user_id, require_permission, require_scope, scope_from_path, write_audit
 
 router = APIRouter(prefix="/api/v1/migration/move", tags=["migration"], dependencies=[Depends(licensed_module())])
@@ -30,7 +31,8 @@ class SampleBody(BaseModel):
     """Pilot: person data for ``per_cell`` users per (country, pay-grade band, status) cell plus their managers."""
     per_cell: int = Field(default=im.PILOT_PER_CELL, ge=1)
     closure_cap: int = Field(default=im.PILOT_CLOSURE_CAP, ge=0)
-    active_status: list[str] = Field(default_factory=lambda: list(im.ACTIVE_STATUS), min_length=1)
+    # EmpJob.emplStatus codes counted as active; None: the project's policy active_status
+    active_status: Optional[list[str]] = Field(default=None, min_length=1)
 
 
 class PackRef(BaseModel):
@@ -48,8 +50,11 @@ class PlanBody(BaseModel):
     # A move always carries every record ever held; "full" is the only value and the default.
     history: Literal["full"] = "full"
     sample: Optional[SampleBody] = None  # None: full move
-    # countries whose person records are out of scope (latest EmpJob.countryOfCompany); never loaded
-    exclude_countries: list[str] = Field(default_factory=lambda: list(im.EXCLUDED_COUNTRIES))
+    # the move project whose policy (move_policies) the plan copies when it is made
+    project: str = Field(default=mpol.DEFAULT_PROJECT, min_length=1, max_length=100)
+    # countries whose person records are out of scope (latest EmpJob.countryOfCompany); never loaded.
+    # None: the project's policy exclude_countries
+    exclude_countries: Optional[list[str]] = None
     # entities whose first-pass upsert sends purgeType=full; every other upsert sends incremental. A full purge
     # deletes each key's records the call does not carry; the plan lists that as a warning per entity.
     full_purge: list[str] = Field(default_factory=list)
@@ -94,6 +99,8 @@ def _plan_out(row: dict) -> dict:
     out["sample"] = row.get("sample")
     out["exclude_countries"] = row.get("exclude_countries")
     out["full_purge"] = row.get("full_purge") or []
+    out["project"] = row.get("project")
+    out["policy"] = row.get("policy")
     for k in ("reason", "config", "scope", "target_config", "warnings", "mapping"):
         if plan.get(k):
             out[k] = plan[k]
@@ -112,19 +119,28 @@ async def create_plan(body: PlanBody, request: Request, db: AsyncSession = Depen
     src, tgt = await _system(db, body.source_system_id), await _system(db, body.target_system_id)
     if im.same_system(src, tgt):
         raise HTTPException(status_code=422, detail="Source and target are the same system.")
+    policy = await _policy(db, tenant, body.project)
+    if body.exclude_countries is None:
+        body.exclude_countries = list(policy["exclude_countries"])
+    if body.sample and body.sample.active_status is None:
+        if not policy["active_status"]:
+            raise HTTPException(status_code=422, detail="A pilot needs the status codes that count as active: set "
+                                                        "them in the project's policy first.")
+        body.sample.active_status = list(policy["active_status"])
     pid = str(uuid.uuid4())
     await db.execute(text("""INSERT INTO move_plans (id, tenant_id, source_system_id, target_system_id, modules, mode,
                                                      id_map_upload_id, created_by, sample, exclude_countries, full_purge,
-                                                     mapping_pack)
+                                                     mapping_pack, project, policy)
                              VALUES (:id, :t, :s, :g, :m, :mode, :idm, :u, CAST(:smp AS jsonb), CAST(:exc AS jsonb),
-                                     CAST(:fp AS jsonb), :mp)"""),
+                                     CAST(:fp AS jsonb), :mp, :proj, CAST(:pol AS jsonb))"""),
                      {"id": pid, "t": str(tenant.id), "s": str(body.source_system_id), "g": str(body.target_system_id),
                       "m": body.modules, "mode": body.mode,
                       "idm": str(body.id_map_upload_id) if body.id_map_upload_id else None,
                       "u": current_user_id(request),
                       "smp": body.sample.model_dump_json() if body.sample else None,
                       "exc": json.dumps(body.exclude_countries), "fp": json.dumps(body.full_purge),
-                      "mp": body.mapping_pack.model_dump_json() if body.mapping_pack else None})
+                      "mp": body.mapping_pack.model_dump_json() if body.mapping_pack else None,
+                      "proj": body.project, "pol": json.dumps(policy)})
     await db.commit()
     await _queue_plan(db, tenant, body, pid)
     return _plan_out(await _one(db, "SELECT * FROM move_plans WHERE id = :i", i=pid))
@@ -159,6 +175,77 @@ async def _queue_plan(db: AsyncSession, tenant: Tenant, body: PlanBody, pid: str
     chain(run_extraction.si(str(tenant.id), str(body.source_system_id), modules, True, "both", None, False,
                             "Full history for move", vid, history="full"),
           plan_move.si(str(tenant.id), pid)).delay()
+
+
+class PolicyBody(BaseModel):
+    """A move project's policy (api/services/migration/move_policy.py). Every field is the project's decision."""
+    exclude_countries: list[str] = Field(default_factory=list, description="countries whose people never load")
+    active_status: list[str] = Field(default_factory=list, description="EmpJob.emplStatus codes a pilot counts active")
+    decisions: list[Literal["D1", "D2", "D3", "D5"]] = Field(default_factory=list, description="move defaults applied")
+    not_in_source: list[str] = Field(default_factory=list, description="entities the source has no set for (D7)")
+    source_wins_stages: list[str] = Field(default_factory=list,
+                                          description="stages whose source values replace target values (D8)")
+    jpb_labels: dict[str, str] = Field(default_factory=lambda: dict(mpol.DEFAULTS["jpb_labels"]),
+                                       description="label property per Job Profile Builder entity")
+    first_record: dict[str, list[str]] = Field(default_factory=dict,
+                                               description="picklist id to the values a first record may hold")
+
+
+class PolicyOut(BaseModel):
+    project: str
+    policy: dict
+    stored: bool
+    updated_by: Optional[str] = None
+    updated_at: Optional[datetime.datetime] = None
+    stages: list[str] = Field(description="the stage labels source_wins_stages may name")
+
+
+def _policy_out(project: str, row) -> dict:
+    return {"project": project, "policy": mpol.resolve(row[1] if row else None), "stored": row is not None,
+            "updated_by": row[2] if row else None, "updated_at": row[3] if row else None,
+            "stages": [label for label, _, _ in im.SF_MOVE_STAGES]}
+
+
+async def _policy(db: AsyncSession, tenant: Tenant, project: str) -> dict:
+    row = (await db.execute(text(mpol.SELECT_SQL), {"t": str(tenant.id), "p": project})).first()
+    return mpol.resolve(row[1] if row else None)
+
+
+@router.get("/policies", response_model=list[PolicyOut],
+            dependencies=[Depends(require_permission("view", scope=scope_from_path))])
+async def list_policies(db: AsyncSession = Depends(get_db), tenant: Tenant = Depends(get_tenant)) -> list[dict]:
+    """Every stored project policy of the tenant."""
+    await _rls(db, tenant)
+    return [_policy_out(r[0], r) for r in (await db.execute(text(mpol.LIST_SQL), {"t": str(tenant.id)})).fetchall()]
+
+
+@router.get("/policies/{project}", response_model=PolicyOut,
+            dependencies=[Depends(require_permission("view", scope=scope_from_path))])
+async def get_policy(project: str, db: AsyncSession = Depends(get_db), tenant: Tenant = Depends(get_tenant)) -> dict:
+    """The project's policy in force; a project with none stored gets the SAP standard defaults."""
+    await _rls(db, tenant)
+    return _policy_out(project, (await db.execute(text(mpol.SELECT_SQL), {"t": str(tenant.id), "p": project})).first())
+
+
+@router.put("/policies/{project}", response_model=PolicyOut,
+            dependencies=[Depends(require_permission("trigger_sync", scope=scope_from_path))])
+async def put_policy(project: str, body: PolicyBody, request: Request, db: AsyncSession = Depends(get_db),
+                     tenant: Tenant = Depends(get_tenant)) -> dict:
+    """Store the project's policy. Plans already made keep the policy they copied; new plans take this one."""
+    if not 0 < len(project) <= 100:
+        raise HTTPException(status_code=422, detail="A project name has 1 to 100 characters.")
+    stages = {label for label, _, _ in im.SF_MOVE_STAGES}
+    bad = sorted(set(body.source_wins_stages) - stages)
+    if bad:
+        raise HTTPException(status_code=422, detail=f"Unknown stage(s): {', '.join(bad)}")
+    await _rls(db, tenant)
+    before = await _policy(db, tenant, project)
+    after = body.model_dump()
+    await db.execute(text(mpol.UPSERT_SQL), {"t": str(tenant.id), "p": project, "b": json.dumps(after),
+                                             "u": current_user_id(request)})
+    await write_audit(db, tenant.id, request, "move_policy.save", "move_policy", project, before, after)
+    await db.commit()
+    return _policy_out(project, (await db.execute(text(mpol.SELECT_SQL), {"t": str(tenant.id), "p": project})).first())
 
 
 @router.get("/plans", dependencies=[Depends(require_permission("view", scope=scope_from_path))])

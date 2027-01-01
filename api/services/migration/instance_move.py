@@ -226,11 +226,10 @@ def _order(steps: list[dict], rank: dict[str, int]) -> list[dict]:
     return out
 
 
-# D7: dictionary tables whose entity the source metadata does not have; PayScaleType/Area load instead
-NOT_IN_SOURCE = {"FOPayScaleType", "FOPayScaleArea", "PerSocialAccount", "BenefitEnrollment"}
-
-
-def _sf_steps(module: str, dictionary, frames, unplaced: list, tables: Iterable[str] = ()) -> list[dict]:
+def _sf_steps(module: str, dictionary, frames, unplaced: list, tables: Iterable[str] = (),
+              not_in_source: Iterable[str] = ()) -> list[dict]:
+    """``not_in_source``: the project's D7 list (move_policy): entities the source has no set for."""
+    not_in_source = set(not_in_source)
     out = []
     for t in tables:
         tb = dictionary.table(t)
@@ -239,8 +238,8 @@ def _sf_steps(module: str, dictionary, frames, unplaced: list, tables: Iterable[
             continue
         # a table generated from the tenant's $metadata (sap/sf_tables.py) is named after its entity set
         ent, why = (tb.name, "") if tb.provenance == "generated:successfactors" else table_entity(tb)
-        if ent in NOT_IN_SOURCE:
-            ent, why = None, f"{ent} is not an entity set on the source tenant (D7)"
+        if ent in not_in_source:
+            ent, why = None, f"{ent} is not an entity set on the source tenant (project policy not_in_source, D7)"
         if ent is None:
             unplaced.append({"module": module, "table": t, "reason": why})
             continue
@@ -311,12 +310,22 @@ def _raw_steps(modules: list[str], covered: set[str], frames, unplaced: list) ->
 
 
 def build_move_plan(modules: Iterable[str], dictionary, frames=None, columns_of=None,
-                    config_lists: Optional[dict] = None, mode: str = "cleansed", full_purge: Iterable[str] = ()) -> dict:
+                    config_lists: Optional[dict] = None, mode: str = "cleansed", full_purge: Iterable[str] = (),
+                    policy: Optional[dict] = None, cat: Optional[dict] = None,
+                    order_edges: Iterable[dict] = ()) -> dict:
     """Waves of steps for ``modules``. ``config_lists`` is the result of ``config_diff`` (picklists and FO/MDF
     lists), which adds one config step to wave 0 and narrows FO steps to the values the target lacks.
 
     Every upsert step sends purgeType incremental, except the pass-1 upsert steps of the entities in ``full_purge``
-    (the plan's own choice), which send full; the plan then carries a warning naming what each full purge deletes."""
+    (the plan's own choice), which send full; the plan then carries a warning naming what each full purge deletes.
+
+    ``policy`` is the project's (move_policy.resolve). ``cat`` is the destination catalogue: with it each SF step's
+    wave comes from the catalogue's references and ``order_edges`` (a mapping pack's load_order), SF_MOVE_STAGES
+    being the fallback (move_order.place), and a set the destination does not take on /upsert gets its route.
+    Every SF step carries the ``reason`` for its wave."""
+    from api.services.migration.move_order import place, route_of
+    from api.services.migration.move_policy import resolve
+    policy = policy or resolve(None)
     modules = list(dict.fromkeys(modules))
     unplaced: list[dict] = []
     steps: list[dict] = []
@@ -329,16 +338,23 @@ def build_move_plan(modules: Iterable[str], dictionary, frames=None, columns_of=
         first = dictionary.table(OWNED_TABLES[m][0]) if OWNED_TABLES.get(m) else None
         if _is_sf(first):
             sf_modules.append(m)
-            sf.extend(_sf_steps(m, dictionary, frames, unplaced, orders.get(m, ())))
+            sf.extend(_sf_steps(m, dictionary, frames, unplaced, orders.get(m, ()), policy["not_in_source"]))
         else:
             sap_modules.append(m)
+    raw = _raw_steps(sf_modules, {s["entity"] for s in sf}, frames, unplaced)
+    placed = place([s["entity"] for s in sf + raw], cat, order_edges)
+    for s in sf + raw:
+        s.update(wave=placed[s["entity"]]["wave"], reason=placed[s["entity"]]["reason"])
+        route = route_of(s["entity"], cat)
+        if route and s["method"] == "upsert":  # never sent to /upsert; its rows go to the archive file until the
+            s.update(method="archive_only", route=route)  # route it names is built (module API, SF import: L10, L13)
     by_wave: dict[int, list[dict]] = {}
     for s in sf:
         by_wave.setdefault(s["wave"], []).append(s)
     for w in sorted(by_wave):
         ordered = _order(by_wave[w], rank)
         steps += ordered + _second_passes(ordered, dictionary)  # pass 2 runs once the whole wave is in
-    steps += _raw_steps(sf_modules, {s["entity"] for s in sf}, frames, unplaced)
+    steps += sorted(raw, key=lambda s: (s["wave"], placed[s["entity"]]["rank"]))
     if sap_modules:
         from checks.runner import get_required_columns
         lp = build_plan(sap_modules, dictionary, columns_of or get_required_columns)
@@ -354,7 +370,7 @@ def build_move_plan(modules: Iterable[str], dictionary, frames=None, columns_of=
     warnings = full_purge_warnings(steps, full_purge)
     loaded = {s["entity"] for s in steps}
     for name, v in sorted((config_lists or {}).items()):
-        if name not in loaded and (v["create_values"] or (source_wins(name) and v["conflicts"])):  # lists with a data step are narrowed by config_filter
+        if name not in loaded and (v["create_values"] or (v.get("source_wins") and v["conflicts"])):  # lists with a data step are narrowed by config_filter
             steps.insert(0, {"module": "config", "table": None, "entity": name, "wave": 0, "method": "config_create",
                              "rows": len(v["create_values"]), "history_rows": 0, "purge_type": PURGE_DEFAULT, "pass": 1,
                              "fields": None})
@@ -394,7 +410,7 @@ def full_purge_warnings(steps: list[dict], full_purge: Iterable[str]) -> list[st
 
 def public_plan(plan: dict) -> dict:
     """The plan as the API returns it (internal step fields dropped)."""
-    keep = ("module", "entity", "method", "rows", "history_rows", "purge_type", "depends_on", "raw")
+    keep = ("module", "entity", "method", "rows", "history_rows", "purge_type", "depends_on", "raw", "reason", "route")
     return {**plan, "waves": [{"wave": w["wave"], "label": w["label"],
                                "steps": [{k: s.get(k) for k in keep} for s in w["steps"]]} for w in plan["waves"]]}
 
@@ -585,8 +601,6 @@ def whole_people(step: dict, batches: list[list], keys: set[str]) -> list[list]:
 
 PILOT_PER_CELL = 10
 PILOT_CLOSURE_CAP = 1000  # D8: full manager chain; a pilot with a deep manager chain needed about 280 (cap 200 cut it)
-EXCLUDED_COUNTRIES = ("ZMB",)  # out of scope: no country rules in the target tenant
-ACTIVE_STATUS = ("A", "U", "P", "S")  # EmpJob.emplStatus codes the EC rule pack treats as active
 _MANAGER_REFS = ("EmpJob.managerId", "EmpJobRelationships.relUserId")
 OUT_OF_SAMPLE = "manager outside pilot sample"
 OUT_OF_SCOPE = "manager in an excluded country"
@@ -715,12 +729,13 @@ _USER_IDS = ("User.userId", "EmpEmployment.userId", "EmpJob.userId")
 
 
 def move_scope(frames, dictionary, sample: Optional[dict] = None,
-               exclude_countries: Iterable[str] = EXCLUDED_COUNTRIES) -> dict:
+               exclude_countries: Iterable[str] = ()) -> dict:
     """Which users a move loads. Users whose latest country is excluded never load. Without ``sample`` every
     other user loads (full move); with one, ``per_cell`` users per (country, band, status) cell by userId,
     plus every person they reference in any history row (managerId, relUserId of any relationship type),
     transitively, at most ``closure_cap`` added. The report lists what the cap cut, references to excluded
-    users and references to IDs found in no frame (never guessed)."""
+    users and references to IDs found in no frame (never guessed). ``exclude_countries`` and the sample's
+    ``active_status`` come from the project's policy (move_policy); a pilot without active status codes is refused."""
     people = _people(frames, dictionary)
     excl = {str(c) for c in exclude_countries or ()}
     excluded = Counter(p["country"] for p in people.values() if p["country"] in excl)
@@ -733,7 +748,10 @@ def move_scope(frames, dictionary, sample: Optional[dict] = None,
         return scope
     per_cell = int(sample.get("per_cell", PILOT_PER_CELL))
     cap = int(sample.get("closure_cap", PILOT_CLOSURE_CAP))
-    active = {str(a) for a in sample.get("active_status", ACTIVE_STATUS)}
+    active = {str(a) for a in sample.get("active_status") or ()}
+    if not active:
+        raise ValueError("A pilot needs the EmpJob.emplStatus codes that count as active: set active_status in "
+                         "the project's policy.")
     cells: dict[str, list[str]] = {}
     for u, p in sorted(people.items()):
         if u in out_users:
@@ -1044,18 +1062,20 @@ def _d5(frames, dictionary, review: list) -> dict:
     return rep
 
 
-def apply_defaults(frames, dictionary, scope: dict) -> tuple[Any, list[dict], dict]:
-    """The agreed move defaults on the (scoped) frames. Returns (frames, needs_review, summary per decision).
-    D1 user accounts, D2 duplicate addresses, D3 manager flags (history loads as is), D5 pay scale check.
-    D4 (locale kept) and D7 (stage list) need no row change; D6 has no attachment data in the extract."""
+def apply_defaults(frames, dictionary, scope: dict, decisions: Iterable[str] = ()) -> tuple[Any, list[dict], dict]:
+    """The move defaults the project's policy names (``decisions``, move_policy) on the (scoped) frames. Returns
+    (frames, needs_review, summary per decision). D1 user accounts, D2 duplicate addresses, D3 manager flags
+    (history loads as is), D5 pay scale check. None applies unless the policy names it."""
+    decisions = set(decisions)
     people = _people(frames, dictionary)
     known = set(scope.get("known") or ()) | set(people) | _values(frames, dictionary, _USER_IDS)
     review: list[dict] = []
     changed: dict[str, pd.DataFrame] = {}
-    summary = {"D1": _d1(frames, dictionary, people, review, changed),
-               "D2": _d2(frames, dictionary, review, changed),
-               "D3": _d3(frames, dictionary, people, known, review),
-               "D5": _d5(frames, dictionary, review)}
+    run = {"D1": lambda: _d1(frames, dictionary, people, review, changed),
+           "D2": lambda: _d2(frames, dictionary, review, changed),
+           "D3": lambda: _d3(frames, dictionary, people, known, review),
+           "D5": lambda: _d5(frames, dictionary, review)}
+    summary: dict[str, Any] = {d: f() for d, f in run.items() if d in decisions}
     summary["needs_review"] = dict(Counter(r["decision"] for r in review))
     return _replace(frames, changed), review, summary
 
@@ -1076,13 +1096,14 @@ def _list_keys(name: str, dictionary=None) -> list[str]:
 
 
 def config_diff(source_lists: dict[str, list[dict]], target_lists: dict[str, list[dict]],
-                dictionary=None) -> dict[str, dict]:
+                dictionary=None, source_wins_stages: Iterable[str] = ()) -> dict[str, dict]:
     """Per list: values already in the target, matched by external code (present, listed in mapped), values to
     create (create) and values whose label or status differ in the target (conflict). Conflicts are skipped,
-    except in source-wins stages (D8: Foundation, Job architecture, Position), where the source replaces them.
-    Nothing in the target is deleted."""
+    except in the project's source-wins stages (policy source_wins_stages, D8), where the source replaces them;
+    each list carries ``source_wins``. Nothing in the target is deleted."""
     out = {}
     for name, rows in source_lists.items():
+        wins = source_wins(name, source_wins_stages)
         keys = _list_keys(name, dictionary)
         tgt = {tuple(str(r.get(k)) for k in keys): r for r in target_lists.get(name) or []}
         present, create, conflict = [], [], []
@@ -1097,23 +1118,21 @@ def config_diff(source_lists: dict[str, list[dict]], target_lists: dict[str, lis
             if not diff:
                 present.append(r)
             else:  # source-wins lists (D8) keep the source row so a config-only step can upsert it
-                conflict.append({"key": dict(zip(keys, k)), "differs": diff, **({"row": r} if source_wins(name) else {})})
+                conflict.append({"key": dict(zip(keys, k)), "differs": diff, **({"row": r} if wins else {})})
         out[name] = {"present": len(present), "create": len(create), "conflict": len(conflict),
                      "mapped": [{c: r.get(c) for c in keys} for r in present], "create_values": create,
-                     "conflicts": conflict, "keys": keys,
+                     "conflicts": conflict, "keys": keys, "source_wins": wins,
                      "target_keys": sorted(list(k) for k in tgt),
                      "target_codes": sorted([list(k) for k in tgt] + [[str(r.get(c)) for c in keys] for r in create])}
     return out
 
 
-SOURCE_WINS_STAGES = ("Foundation", "Job architecture", "Position")  # D8: base data comes from the source
-
-
-def source_wins(entity: str) -> bool:
-    """True when the source record replaces a differing target record with the same key (D8). Picklists
-    and everything else keep create-only: a value the target already holds is never changed."""
+def source_wins(entity: str, stages: Iterable[str] = ()) -> bool:
+    """True when the source record replaces a differing target record with the same key: the entity's stage is
+    one of the project's source-wins ``stages`` (policy source_wins_stages, D8). Otherwise create-only: a value
+    the target already holds is never changed."""
     w = stage_of(entity)
-    return w < len(SF_MOVE_STAGES) and SF_MOVE_STAGES[w][0] in SOURCE_WINS_STAGES
+    return w < len(SF_MOVE_STAGES) and SF_MOVE_STAGES[w][0] in set(stages)
 
 
 def config_filter(step: dict, records: list[tuple[str, dict]], config: dict) -> list[tuple[str, dict]]:
@@ -1125,7 +1144,7 @@ def config_filter(step: dict, records: list[tuple[str, dict]], config: dict) -> 
     if not c:
         return records
     have = {tuple(k) for k in c["target_keys"]}
-    if source_wins(step["entity"]):
+    if c.get("source_wins"):
         have -= {tuple(str(x["key"].get(k)) for k in c["keys"]) for x in c.get("conflicts") or ()}
     return [(k, r) for k, r in records if tuple(str(r.get(x)) for x in c["keys"]) not in have]
 
@@ -1135,14 +1154,14 @@ def overwrites(config: dict) -> list[dict]:
     value before the change and the source value after it."""
     return [{"entity": name, "key": x["key"],
              "fields": {f: {"target_before": t, "source": s} for f, (s, t) in sorted(x["differs"].items())}}
-            for name, c in sorted(config.items()) if source_wins(name) for x in c.get("conflicts") or ()]
+            for name, c in sorted(config.items()) if c.get("source_wins") for x in c.get("conflicts") or ()]
 
 
 def config_records(name: str, config: dict) -> list[tuple[str, dict]]:
     """(key, payload) for the values of one list the target lacks, plus, in a source-wins stage (D8), the
     source rows that replace differing target values."""
     c = config[name]
-    rows = list(c["create_values"]) + [x["row"] for x in c.get("conflicts") or () if source_wins(name) and "row" in x]
+    rows = list(c["create_values"]) + [x["row"] for x in c.get("conflicts") or () if c.get("source_wins") and "row" in x]
     return [("|".join(f"{k}={r.get(k)}" for k in c["keys"]), {p: v for p, v in r.items() if p != "__metadata"})
             for r in rows]
 
@@ -1214,6 +1233,7 @@ def metadata_issues(step: dict, records: list[tuple[str, dict]], meta: dict) -> 
     out = []
     if not m["upsertable"]:
         step["method"] = "archive_only"
+        step.setdefault("route", "archive file")
         out.append({"entity": ent, "field": None, "records": [], "severity": "warning",
                     "reason": f"the target does not accept upserts on {ent}; its rows go to the archive file"})
         return out
@@ -1246,8 +1266,6 @@ def metadata_issues(step: dict, records: list[tuple[str, dict]], meta: dict) -> 
     return out
 
 
-# Job Profile Builder objects with translatable labels, and the label property each is listed by.
-JPB_LABELS = {"FamilyEntity": "name", "RoleEntity": "name", "JobProfile": "name", "JobDescTemplate": "title"}
 _LOCALE_SUFFIX = re.compile(r"_[a-z]{2}_[A-Z]{2}$")
 
 
@@ -1262,17 +1280,22 @@ def active_codes(records: list[tuple[str, dict]]) -> set[str]:
 
 
 def jpb_issues(step: dict, records: list[tuple[str, dict]], meta: dict,
-               job_codes: Optional[set[str]] = None) -> list[dict]:
+               job_codes: Optional[set[str]] = None, labels: Optional[dict[str, str]] = None) -> list[dict]:
     """Errors that make a Job Profile Builder load fail or leave it unusable, found before the load:
 
     * a label left empty in a locale the target switched on (its $metadata has ``<label>_<locale>``): the
       object is hidden in that language and saving a job code mapping fails to sync;
     * two active job profiles with one name in a locale (SuccessFactors needs a unique name per locale);
     * a job code mapped to more than one role, or to a job code that is not active (``job_codes``, the
-      active FOJobCode codes this move holds; None skips that check)."""
+      active FOJobCode codes this move holds; None skips that check).
+
+    ``labels``: the label property per JPB entity (the project's policy jpb_labels; default the SAP standard)."""
     ent, out = step["entity"], []
     rows = [(k, r) for k, r in records if _active(r)]
-    label = JPB_LABELS.get(ent)
+    if labels is None:
+        from api.services.migration.move_policy import DEFAULTS
+        labels = DEFAULTS["jpb_labels"]
+    label = labels.get(ent)
     if label:
         locales = sorted(p for p in (meta.get(ent) or {}).get("properties", {})
                          if p.startswith(f"{label}_") and _LOCALE_SUFFIX.search(p))

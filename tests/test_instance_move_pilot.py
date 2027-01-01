@@ -8,6 +8,10 @@ from checks.frames import TableFrames
 from sap.ddic import get_dictionary
 
 D = get_dictionary("s4hana")
+ACT = ["A", "U", "P", "S"]  # a project's active status codes (synthetic policy)
+ALL = ("D1", "D2", "D3", "D5")  # a project that applies every move default
+WINS = ("Foundation", "Job architecture", "Position")  # a project whose base data comes from the source
+OUT = ["QQQ"]  # a project's excluded country (QQQ: ISO 3166 user-assigned, no real country)
 
 
 def _job(rows):
@@ -54,22 +58,22 @@ def _population():
     rows += [("T1", "2021-01-01", 1, "C2", "NAM", "T", "M1"),
              ("M1", "2019-01-01", 1, "G", "ZAF", "A", "M2"), ("M2", "2019-01-01", 1, "H", "ZAF", "A", "M3"),
              ("M3", "2019-01-01", 1, "H", "ZAF", "A", None),
-             ("Y1", "2019-01-01", 1, "B", "ZMB", "A", None), ("Y2", "2019-01-01", 1, "B", "ZMB", "A", "M1"),
+             ("Y1", "2019-01-01", 1, "B", "QQQ", "A", None), ("Y2", "2019-01-01", 1, "B", "QQQ", "A", "M1"),
              ("U1", "2019-01-01", 1, None, "BWA", "A", "Y1")]
     return rows
 
 
 def test_sample_is_stratified_deterministic_and_closes_over_managers():
     f = _frames(_population(), rel_rows=[("Z00", "M3")])
-    s = im.move_scope(f, D, {"per_cell": 10})
-    assert s == im.move_scope(f, D, {"per_cell": 10})
+    s = im.move_scope(f, D, {"active_status": ACT, "per_cell": 10}, OUT)
+    assert s == im.move_scope(f, D, {"active_status": ACT, "per_cell": 10}, OUT)
     assert s["cells"]["ZAF|A|active"] == 10
     assert s["cells"]["NAM|C|terminated/other"] == 1 and s["cells"]["BWA|UNGRADED|active"] == 1
-    assert not any(c.startswith("ZMB") for c in s["cells"])
+    assert not any(c.startswith("QQQ") for c in s["cells"])
     assert [u for u in s["keep"] if u.startswith("Z")] == [f"Z{i:02d}" for i in range(10)]
     # M1/M2/M3 are cells of their own already; closure adds nothing new there
     assert set(s["keep"]) >= {"M1", "M2", "M3", "T1", "U1"} and "Y1" not in s["keep"]
-    one = im.move_scope(f, D, {"per_cell": 1})
+    one = im.move_scope(f, D, {"active_status": ACT, "per_cell": 1})
     assert "Z00" in one["keep"] and "Z05" not in one["keep"]
     assert set(one["closure_added"]) <= {"M1", "M2", "M3"}
 
@@ -78,15 +82,15 @@ def test_closure_cap_and_transitive_chain():
     rows = [("A1", "2020-01-01", 1, "A", "ZAF", "A", "B1"), ("B1", "2020-01-01", 1, "A", "ZAF", "A", "C1"),
             ("C1", "2020-01-01", 1, "A", "ZAF", "A", "D1"), ("D1", "2020-01-01", 1, "A", "ZAF", "A", None)]
     f = _frames(rows)
-    assert im.move_scope(f, D, {"per_cell": 1})["closure_added"] == ["B1", "C1", "D1"]
-    assert im.move_scope(f, D, {"per_cell": 1, "closure_cap": 2})["closure_added"] == ["B1", "C1"]
+    assert im.move_scope(f, D, {"active_status": ACT, "per_cell": 1})["closure_added"] == ["B1", "C1", "D1"]
+    assert im.move_scope(f, D, {"active_status": ACT, "per_cell": 1, "closure_cap": 2})["closure_added"] == ["B1", "C1"]
 
 
 def test_apply_keeps_history_blanks_outside_managers_and_keeps_foundation():
     rows = [("A1", "2020-01-01", 1, "A", "ZAF", "A", "B1"), ("A1", "2021-01-01", 1, "A", "ZAF", "A", "B1"),
             ("B1", "2020-01-01", 1, "A", "ZAF", "A", "C1"), ("C1", "2020-01-01", 1, "A", "ZAF", "A", None)]
     f = _frames(rows)
-    s = im.move_scope(f, D, {"per_cell": 1, "closure_cap": 1})
+    s = im.move_scope(f, D, {"active_status": ACT, "per_cell": 1, "closure_cap": 1})
     assert s["keep"] == ["A1", "B1"]
     out, rep = im.apply_scope(f, D, s)
     job = out.frames["EMPJOBHIST"]
@@ -98,17 +102,17 @@ def test_apply_keeps_history_blanks_outside_managers_and_keeps_foundation():
     assert len(f.frames["EMPJOBHIST"]) == 4  # input untouched
 
 
-def test_zmb_is_excluded_at_selection_with_one_count_line_and_no_review():
+def test_an_excluded_country_is_excluded_at_selection_with_one_count_line_and_no_review():
     f = _frames(_population())
-    s = im.move_scope(f, D)  # full move, default exclusion
-    assert s["excluded_lines"] == ["ZMB excluded (out of scope): 2 users"] and s["keep"] is None
+    s = im.move_scope(f, D, None, OUT)  # full move, the project excludes one country
+    assert s["excluded_lines"] == ["QQQ excluded (out of scope): 2 users"] and s["keep"] is None
     out, rep = im.apply_scope(f, D, s)
     assert not out.frames["EMPJOBHIST"]["EMPJOBHIST.USERID"].isin(["Y1", "Y2"]).any()
     assert not any(r["record_key"].startswith(("Y1", "Y2")) for r in rep["needs_review"])
     assert {r["reason"] for r in rep["needs_review"]} == {im.OUT_OF_SCOPE}  # U1 pointed at Y1
     assert rep["users"] == len(s["known"]) - 2
-    p = im.move_scope(f, D, {"per_cell": 10})
-    assert "Y1" not in p["keep"] and "Y2" not in p["keep"] and p["excluded"] == {"ZMB": 2}
+    p = im.move_scope(f, D, {"active_status": ACT, "per_cell": 10}, OUT)
+    assert "Y1" not in p["keep"] and "Y2" not in p["keep"] and p["excluded"] == {"QQQ": 2}
 
 
 def test_no_sample_and_no_exclusion_changes_nothing():
@@ -117,10 +121,10 @@ def test_no_sample_and_no_exclusion_changes_nothing():
     assert out is f and rep["needs_review"] == [] and rep["excluded_lines"] == []
 
 
-def test_plan_body_defaults_full_move_with_zmb_excluded():
+def test_plan_body_defaults_full_move_with_policy_exclusion():
     b = route.PlanBody(source_system_id="00000000-0000-0000-0000-000000000001",
                        target_system_id="00000000-0000-0000-0000-000000000002", modules=["employee_central"])
-    assert b.sample is None and b.exclude_countries == ["ZMB"]
+    assert b.sample is None and b.exclude_countries is None and b.project == "default"  # None: from the policy
     b = route.PlanBody(source_system_id="00000000-0000-0000-0000-000000000001",
                        target_system_id="00000000-0000-0000-0000-000000000002", modules=["employee_central"],
                        sample={"per_cell": 5})
@@ -146,14 +150,14 @@ def test_config_diff_against_a_fake_target_maps_creates_and_flags_conflicts():
 def test_closure_reports_cut_excluded_and_not_found_refs():
     rows = [("A1", "2020-01-01", 1, "AA", "ZAF", "A", "B1"), ("A1", "2021-01-01", 1, "AA", "ZAF", "A", "GONE"),
             ("B1", "2019-01-01", 1, "G", "ZAF", "T", "C1"), ("C1", "2019-01-01", 1, "H", "NAM", "A", "NO_MANAGER"),
-            ("Y1", "2019-01-01", 1, "B", "ZMB", "A", None)]
+            ("Y1", "2019-01-01", 1, "B", "QQQ", "A", None)]
     f = _frames(rows, rel_rows=[("A1", "Y1")])
-    sc = im.move_scope(f, D, {"per_cell": 1, "closure_cap": 1})
+    sc = im.move_scope(f, D, {"active_status": ACT, "per_cell": 1, "closure_cap": 1}, OUT)
     assert sc["keep"] == ["A1", "B1", "C1"] or "C1" in sc["cut_by_cap"]
     assert sc["refs_not_found"] == ["GONE"] and sc["refs_to_excluded"] == ["Y1"]
     assert "NO_MANAGER" not in sc["keep"] + sc["cut_by_cap"] + sc["refs_not_found"]
     # the sample already holds A1, B1 (terminated cell) and C1; with every cell sampled nothing is cut
-    sc = im.move_scope(f, D, {"per_cell": 10, "closure_cap": 0})
+    sc = im.move_scope(f, D, {"active_status": ACT, "per_cell": 10, "closure_cap": 0}, OUT)
     assert sc["cut_by_cap"] == [] and sc["by_country"] == {"NAM": 1, "ZAF": 2}
 
 
@@ -172,7 +176,7 @@ def _people_frames(extra: dict):
 
 def test_defaults_d1_user_accounts():
     f = _people_frames({})
-    out, review, s = im.apply_defaults(f, D, im.move_scope(f, D))
+    out, review, s = im.apply_defaults(f, D, im.move_scope(f, D), ALL)
     u = out.frames["USERACCOUNT"].set_index("USERACCOUNT.USER_ID")
     assert u.loc["A2", "USERACCOUNT.USERNAME"] == "A2"  # blank username = user ID
     assert "SVC" not in u.index and s["D1"]["left_out"] == ["SVC"]  # no employment: left out, listed
@@ -186,7 +190,7 @@ def test_defaults_d1_user_accounts():
 
 def test_defaults_d1_without_employment_changes_nothing():
     f = TableFrames({"USERACCOUNT": pd.DataFrame({"USERACCOUNT.USER_ID": ["S1"], "USERACCOUNT.USERNAME": ["s"]})})
-    out, review, s = im.apply_defaults(f, D, im.move_scope(f, D))
+    out, review, s = im.apply_defaults(f, D, im.move_scope(f, D), ALL)
     assert out is f and review == [] and "skipped" in s["D1"]
 
 
@@ -197,7 +201,7 @@ def test_defaults_d2_duplicate_addresses():
             ("P2", "home2", "2018-10-01", "Other")]  # home2 is its own type
     addr = pd.DataFrame([dict(zip([f"PERADDRESS.{c}" for c in cols], r)) for r in rows])
     f = TableFrames({"PERADDRESS": addr})
-    out, review, s = im.apply_defaults(f, D, im.move_scope(f, D))
+    out, review, s = im.apply_defaults(f, D, im.move_scope(f, D), ALL)
     a = out.frames["PERADDRESS"]
     assert len(a) == 3 and s["D2"] == {"identical_dropped": 1, "conflicts": 1, "rows_dropped": 1}
     assert set(a["PERADDRESS.CITY"]) == {"Joburg", "New", "Other"}  # latest (last) row wins
@@ -213,7 +217,7 @@ def test_defaults_d3_flags_only_and_d5_payscale():
                         "EMPJOBRELATIONSHIPS.RELATED_USER_ID": ["T1", "T1", "A1"]})
     pst = pd.DataFrame({"SFRAW_PayScaleType.code": ["ZAF/01"], "__raw_key__": ["code=ZAF/01|country=ZAF"]})
     f = _people_frames({"EMPJOBRELATIONSHIPS": rel, "SFRAW_PayScaleType": pst})
-    out, review, s = im.apply_defaults(f, D, im.move_scope(f, D))
+    out, review, s = im.apply_defaults(f, D, im.move_scope(f, D), ALL)
     d3 = sorted((r["record_key"], r["reason"]) for r in review if r["decision"] == "D3" and r["table"] == "EmpJob")
     assert d3 == [("A1", im.D3_TERMINATED), ("A2", im.D3_NO_MANAGER), ("A3", im.D3_NOT_FOUND)]
     assert s["D3"]["manager_ids_not_found"] == {"X9": 1}
@@ -230,8 +234,10 @@ def test_source_wins_for_foundation_create_only_for_picklists():
     tgt = [{"externalCode": "W0", "name": "ZA - Monthly"}, {"externalCode": "W1", "name": "Same"}]
     pl_src = [{"PickListV2_id": "toy", "externalCode": "X", "label": "Source"}]
     pl_tgt = [{"PickListV2_id": "toy", "externalCode": "X", "label": "Target"}]
-    cfg = im.config_diff({"FOPayGroup": src, "PickListValueV2": pl_src}, {"FOPayGroup": tgt, "PickListValueV2": pl_tgt})
-    assert im.source_wins("FOPayGroup") and not im.source_wins("PickListValueV2")
+    cfg = im.config_diff({"FOPayGroup": src, "PickListValueV2": pl_src}, {"FOPayGroup": tgt, "PickListValueV2": pl_tgt},
+                         source_wins_stages=WINS)
+    assert im.source_wins("FOPayGroup", WINS) and not im.source_wins("PickListValueV2", WINS)
+    assert not im.source_wins("FOPayGroup")  # SAP standard: create-only unless the project's policy says so
     kept = im.config_filter({"entity": "FOPayGroup"}, [(r["externalCode"], r) for r in src], cfg)
     assert [k for k, _ in kept] == ["W0", "W9"]  # conflict upserts, identical drops
     assert im.config_filter({"entity": "PickListValueV2"}, [("X", pl_src[0])], cfg) == []
@@ -246,7 +252,7 @@ def test_default_cap_closes_full_manager_chain_and_relationships():
     rows = [(f"P{i}", "2020-01-01", 1, "A", "ZAF", "A", f"P{i + 1}" if i < 6 else None) for i in range(7)]
     f = _frames(rows, rel_rows=[("P0", "R1"), ("P3", "R1")])
     f.frames["EMPJOBHIST"] = pd.concat([f.frames["EMPJOBHIST"], _job([("R1", "2020-01-01", 1, "H", "NAM", "A", "P6")])])
-    s = im.move_scope(f, D, {"per_cell": 1})
+    s = im.move_scope(f, D, {"active_status": ACT, "per_cell": 1})
     assert s["closure_cap"] == im.PILOT_CLOSURE_CAP >= 1000
     assert set(s["keep"]) == {f"P{i}" for i in range(7)} | {"R1"}
     assert s["cut_by_cap"] == [] and s["refs_not_found"] == []
