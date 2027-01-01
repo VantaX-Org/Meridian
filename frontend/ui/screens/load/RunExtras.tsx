@@ -261,6 +261,7 @@ export function StagingLoad({ id, filled = null, migrationObject, move, onLoaded
       <Gate loading={dry.isLoading} error={dry.isError} retry={() => void dry.refetch()} what={t("the staging checks")}>
         {rep ? (
           <>
+            {blocked ? <p role="status" className="mx-muted">{rep.move?.consistency?.errors ? t("The pack's consistency checks block the load: {n, plural, one {# record fails} other {# records fail}}. Fix them in the source and run the checks again.", { n: rep.move.consistency.errors }) : t("Fix the checks below first.")}</p> : null}
             <dl className="mx-tiles">
               <StatTile label={t("Tables checked")} value={formatInt(rep.checks.length)} note={`${t("Ready")}: ${formatInt(rep.checks.filter((c) => c.ok).length)}`} />
               <StatTile label={t("Rows written")} value={formatInt(written)} note={results.length ? `${t("Tables")}: ${formatInt(results.length)}` : t("Nothing loaded yet")} />
@@ -328,7 +329,7 @@ function MoveFindings({ move }: { move: MoveCheck }) {
     <>
       {move.missing_prerequisites.length ? (
         <div role="alert" className="mx-muted">
-          <p>{t("{n, plural, one {# prerequisite is} other {# prerequisites are}} not loaded into this target yet. Load them first, or the Cockpit's Execute fails on the missing records.", { n: move.missing_prerequisites.length })}</p>
+          <p>{t("{n, plural, one {# prerequisite is not loaded into this target yet. Load it first} other {# prerequisites are not loaded into this target yet. Load them first}}, or the Cockpit's Execute fails on the missing records.", { n: move.missing_prerequisites.length })}</p>
           <ul>{move.missing_prerequisites.map((p) => <li key={p.objects.join("|")}><strong>{p.names.join(", ")}</strong> {p.via}</li>)}</ul>
         </div>
       ) : null}
@@ -343,7 +344,7 @@ function MoveFindings({ move }: { move: MoveCheck }) {
               { key: "r", label: t("Check"), render: (f) => <FieldChip code={f.id} description={f.message} /> },
               { key: "s", label: t("Blocks the load"), render: (f) => (f.level === "error" ? t("Yes") : t("No")) },
               { key: "n", label: t("Records"), align: "end", sort: (f) => f.failed, render: (f) => formatInt(f.failed) },
-              { key: "k", label: t("First keys"), render: (f) => <code className="mx-code">{f.keys.slice(0, 3).join(", ")}</code> },
+              { key: "k", label: t("First keys"), render: (f) => <><code className="mx-code">{f.keys[0] ?? ""}</code>{f.keys.length > 1 ? <span className="mx-muted"> {t("+{n} more", { n: f.keys.length - 1 })}</span> : null}</> },
             ]}
           />
         ) : <p className="mx-muted">{t("The pack's consistency checks pass.")}</p>}

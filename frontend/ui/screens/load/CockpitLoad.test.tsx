@@ -75,7 +75,7 @@ describe("CockpitLoad", () => {
     fireEvent.change(packSel, { target: { value: "sap_finance" } });
     fireEvent.change(screen.getByLabelText("Object of the pack"), { target: { value: "ar_open_item" } });
     // the load order warns: the open items come before the Customer object is in this target
-    expect(await screen.findByText(/FI - Accounts receivable open item is loaded before 1 prerequisite: Customer/)).toBeTruthy();
+    expect(await screen.findByText(/FI - Accounts receivable open item needs 1 object loaded first: Customer/)).toBeTruthy();
     expect(screen.getByRole("group", { name: "Load order of the pack's objects" })).toBeTruthy();
     expect(screen.getByText("What this pack does not move")).toBeTruthy();
     expect(screen.getByText("house_bank")).toBeTruthy();
@@ -83,8 +83,12 @@ describe("CockpitLoad", () => {
     expect(await screen.findByText("not_balanced")).toBeTruthy();
     expect(screen.getByText(/1 prerequisite is not loaded into this target yet/)).toBeTruthy();
     await waitFor(() => expect((screen.getByRole("button", { name: "Load into staging" }) as HTMLButtonElement).disabled).toBe(true));
+    // the reason the load is held is said on the screen, not only in a tooltip
+    expect(screen.getByText(/The pack's consistency checks block the load: 1 record fails/)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Reconcile the load" }));
     expect(await screen.findByText("The target's own tables differ from what the pack sent.")).toBeTruthy();
+    // a reconcile does not mark the load done: nothing was written to staging
+    expect(screen.getAllByText("Check and load")[0].closest("li")?.getAttribute("data-state")).not.toBe("done");
     expect(screen.getByText("BUKRS=1000|HKONT=0000140000|WAERS=EUR")).toBeTruthy();
   });
 

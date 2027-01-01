@@ -17,7 +17,7 @@ describe("load common", () => {
   it("Gate shows the error with a retry, and the body when loaded", () => {
     let n = 0;
     const { rerender } = render(<Gate loading={false} error retry={() => { n += 1; }} what="the plan"><p>body</p></Gate>);
-    expect(screen.getByText("the plan could not be loaded")).toBeTruthy();
+    expect(screen.getByText("The plan could not be loaded")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     expect(n).toBe(1);
     rerender(<Gate loading={false} error={false} what="the plan"><p>body</p></Gate>);
