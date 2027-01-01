@@ -1,0 +1,51 @@
+# Canonical HR model (../canonical_hr.yaml) to SAP HCM personnel administration infotypes, for an ECC 6.0 or
+# S/4HANA on-premise target (slice P1.2).
+#
+# The inverse of the plain field maps of the sap_hcm_infotypes source pack: every table and field name here is
+# one that pack reads and that Meridian's ECC 6.0 DDIC bundle (sap/dictionaries/ecc6/tables) holds; a test checks
+# each against the bundle. The rows these entities produce are infotype-shaped (PA0001, PA0002, ...). They are not
+# written to the infotype tables: they go into the Migration Cockpit's staging tables, whose fields are read from the
+# target (api/services/migration/staging_load.py discover); staging_load.suggest pairs each entity with the
+# staging table sharing the most field names, and the route's ``tables`` overrides the pairing.
+#
+# Left out, for the HCM pack slice (P1.4): fields the source pack fills from constants, subtype filters or
+# repeated columns (PA0105 communication, PA0041 dates, PA0008 wage type slots, OM objects HRP1000/HRP1001,
+# PA0002 birth data kept in ``person``). Values pass through as canonical values: a project that needs SAP codes
+# back (gender, marital status, action types) puts value maps keyed <infotype table>.<field> in its pack.
+
+target: sap_hcm
+version: 1
+entities:
+  PA0002:
+    from: person_name
+    fields: {PERNR: person_id, BEGDA: valid_from, ENDDA: valid_to, VORNA: first_name, NACHN: last_name, MIDNM: middle_name, NACH2: second_last_name, RUFNM: preferred_name, INITS: initials, ANRED: salutation, GESCH: gender, NATIO: nationality, FAMST: marital_status, FAMDT: marital_status_since, SPRSL: native_language}
+  PA0185:
+    from: national_id
+    fields: {PERNR: person_id, ICTYP: id_type, ICNUM: id_number, ISCOT: country}
+  PA0006:
+    from: address
+    fields: {PERNR: person_id, SUBTY: address_type, BEGDA: valid_from, ENDDA: valid_to, STRAS: address1, HSNMR: address2, LOCAT: address3, ORT01: city, PSTLZ: postal_code, STATE: state, COUNC: county, LAND1: country}
+  PA0021:
+    from: dependant
+    fields: {PERNR: person_id, BEGDA: valid_from, ENDDA: valid_to, FAMSA: relationship, FAVOR: first_name, FANAM: last_name, FGBDT: birth_date, FASEX: gender, FANAT: country}
+  PA0000:
+    from: employment_event
+    fields: {PERNR: person_id, BEGDA: valid_from, ENDDA: valid_to, MASSN: event, MASSG: event_reason, STAT2: employment_status}
+  PA0001:
+    from: job
+    fields: {PERNR: person_id, BEGDA: valid_from, ENDDA: valid_to, BUKRS: legal_entity, WERKS: location, KOSTL: cost_centre, ORGEH: department, PLANS: position, STELL: job_code, PERSG: employee_class, PERSK: employment_type, ABKRS: pay_group}
+  PA0007:
+    from: working_time
+    fields: {PERNR: person_id, BEGDA: valid_from, ENDDA: valid_to, SCHKZ: work_schedule, EMPCT: fte, WOSTD: standard_hours, WKWDY: working_days_per_week}
+  PA0008:
+    from: pay_scale
+    fields: {PERNR: person_id, BEGDA: valid_from, ENDDA: valid_to, TRFAR: pay_scale_type, TRFGB: pay_scale_area, TRFGR: pay_scale_group, TRFST: pay_scale_level, WAERS: currency}
+  PA0014:
+    from: pay_recurring
+    fields: {PERNR: person_id, BEGDA: valid_from, ENDDA: valid_to, LGART: pay_component, BETRG: amount, WAERS: currency, ANZHL: units}
+  PA0015:
+    from: pay_non_recurring
+    fields: {PERNR: person_id, LGART: pay_component, BETRG: amount, WAERS: currency, BEGDA: pay_date, ANZHL: units}
+  PA0009:
+    from: payment_info
+    fields: {PERNR: person_id, BEGDA: valid_from, ENDDA: valid_to, SUBTY: line, ZLSCH: payment_method, BANKS: bank_country, BANKL: bank, BANKN: account_number, IBAN: iban, SWIFT: swift, EMFTX: account_owner, WAERS: currency, BETRG: amount, ZWECK: purpose}
