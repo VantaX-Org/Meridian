@@ -259,3 +259,117 @@ def counts(result: dict) -> dict:
     u = result["undo"]
     return {"items": len(u["items"]), "not_undoable": sum(x["count"] for x in u["not_undoable"]),
             "reasons": [x["reason"] for x in u["not_undoable"]], "notes": u["notes"]}
+
+
+# ── EWM: bins and quants (slice P3.3) ────────────────────────────────────────
+
+EWM_UPLOAD = ("Loaded by SAP's own upload in the EWM target (transaction /SCWM/SBUP or /SCWM/SRTUP, or a Migration "
+              "Cockpit object): Meridian writes nothing to EWM and no remote-enabled reversal of either is "
+              "documented. Stock is reversed in SAP only by a posting, which Meridian does not make.")
+PRODUCT_GAP = ("/SCWM/AQUA names the product by MATID, a GUID. Meridian's dictionary holds no table that turns it "
+               "into the material number, so without a product map the quants are compared per bin, batch and unit "
+               "with the products summed.")
+
+
+def _where_lgnum(lgnum: str) -> str:
+    return "LGNUM = '" + lgnum.replace("'", "''") + "'"
+
+
+def _qty(v: Any) -> float:
+    """An RFC_READ_TABLE or source quantity: trailing minus sign, thousands commas."""
+    s = str("" if v is None else v).strip().replace(",", "")
+    if s.endswith("-"):
+        s = "-" + s[:-1]
+    try:
+        return float(s) if s else 0.0
+    except ValueError:
+        return 0.0
+
+
+def reconcile_bins(conn: Any, lgnum: str, expected: pd.DataFrame, compare: list[str]) -> dict:
+    """Per-bin reconciliation of a bin load: /SCWM/LAGP read over RFC_READ_TABLE for the EWM warehouse ``lgnum``,
+    each expected bin (LGPLA) found or missing, the ``compare`` fields (those of /SCWM/LAGP the load carried)
+    compared. The summary adds per storage type the bins expected, found, missing, and the bins EWM holds that the
+    load did not carry (``extra``). Nothing is undoable (EWM_UPLOAD)."""
+    from api.services.migration.ewm_load import LAGP
+
+    cols = list(dict.fromkeys(["LGPLA", "LGTYP", *[c for c in compare if c in expected.columns]]))
+    got = conn.read_table_full(LAGP, cols, ["LGNUM", "LGPLA"], where=_where_lgnum(lgnum))
+    there = {str(r["LGPLA"]).strip(): r for r in got.to_dict(orient="records")}
+    plan = Plan()
+    by_type: dict[str, Counter] = {}
+    seen: set[str] = set()
+    for r in expected.to_dict(orient="records"):
+        bin_ = str(r.get("LGPLA") or "").strip()
+        if not bin_ or bin_ in seen:
+            continue
+        seen.add(bin_)
+        hit = there.get(bin_)
+        c = by_type.setdefault(str(r.get("LGTYP") or "").strip(), Counter())
+        c["expected"] += 1
+        c["found" if hit is not None else "missing"] += 1
+        plan.rows.append({"record_key": f"LGNUM={lgnum}|LGPLA={bin_}", "module": LAGP, "sent_status": "uploaded",
+                          "found": hit is not None, "unreadable_fields": [],
+                          "diff_fields": sorted(f for f in cols if f != "LGPLA" and hit is not None and f in r
+                                                and _norm(r[f]) != _norm(hit.get(f)))})
+        plan.stick(EWM_UPLOAD, f"{LAGP}#{bin_}")
+    for bin_, row in there.items():
+        if bin_ not in seen:
+            by_type.setdefault(str(row.get("LGTYP") or "").strip(), Counter())["extra"] += 1
+    out = plan.out("ewm_bins")
+    out["summary"]["by_storage_type"] = {t: {k: c[k] for k in ("expected", "found", "missing", "extra")}
+                                         for t, c in sorted(by_type.items())}
+    return out
+
+
+def reconcile_quants(conn: Any, lgnum: str, expected: pd.DataFrame,
+                     products: Optional[dict[str, str]] = None) -> dict:
+    """Per bin, product and batch reconciliation of a stock load: /SCWM/AQUA read over RFC_READ_TABLE for ``lgnum``
+    (LGPLA, MATID, CHARG, QUAN, UNIT), quants summed per key and compared in count and quantity with ``expected``
+    (ewm_load.expected_quants: LGPLA, MATNR, CHARG, QUAN, UNIT). ``products`` {MATID: material number}, when the
+    project has it, puts the product in the key; without it the products are summed per bin (PRODUCT_GAP)."""
+    from api.services.migration.ewm_load import AQUA
+
+    got = conn.read_table_full(AQUA, ["LGPLA", "MATID", "CHARG", "QUAN", "UNIT"], ["LGPLA", "MATID", "CHARG"],
+                               where=_where_lgnum(lgnum))
+    with_product = bool(products)
+
+    def key(bin_: Any, product: Any, charg: Any, unit: Any) -> str:
+        parts = [f"LGPLA={str(bin_ or '').strip()}"]
+        if with_product:
+            parts.append(f"MATNR={str(product or '').strip().lstrip('0')}")
+        return "|".join(parts + [f"CHARG={str(charg or '').strip()}", f"UNIT={str(unit or '').strip()}"])
+
+    def tally(rows: list[tuple[str, float]]) -> dict[str, list[float]]:
+        out: dict[str, list[float]] = {}
+        for k, q in rows:
+            t = out.setdefault(k, [0, 0.0])
+            t[0] += 1
+            t[1] += q
+        return out
+
+    there = tally([(key(r["LGPLA"], (products or {}).get(str(r["MATID"]).strip(), r["MATID"]), r["CHARG"],
+                        r["UNIT"]), _qty(r["QUAN"])) for r in got.to_dict(orient="records")])
+    want = tally([(key(r.get("LGPLA"), r.get("MATNR"), r.get("CHARG"), r.get("UNIT")), _qty(r.get("QUAN")))
+                  for r in expected.to_dict(orient="records")])
+    plan = Plan()
+    bins: dict[str, Counter] = {}
+    for k, (n, q) in sorted(want.items()):
+        hit = there.get(k)
+        diffs = [] if hit is None else [f for f, a, b in (("QUANTS", n, hit[0]), ("QUAN", q, hit[1]))
+                                        if abs(a - b) > 1e-9]
+        plan.rows.append({"record_key": k, "module": AQUA, "sent_status": "uploaded", "found": hit is not None,
+                          "unreadable_fields": [], "diff_fields": diffs, "expected_quants": n, "expected_qty": q,
+                          "found_quants": hit[0] if hit else 0, "found_qty": hit[1] if hit else 0.0})
+        plan.stick(EWM_UPLOAD, f"{AQUA}#{k}")
+        b = bins.setdefault(k.split("|", 1)[0], Counter())
+        b["keys"] += 1
+        b["off"] += bool(hit is None or diffs)
+    out = plan.out("ewm_quants")
+    if not with_product:
+        out["undo"]["notes"] = sorted({*out["undo"]["notes"], PRODUCT_GAP})
+    out["summary"].update({
+        "bins": len(bins), "bins_with_diffs": sum(1 for b in bins.values() if b["off"]),
+        "extra": sum(1 for k in there if k not in want),
+        "expected_qty": sum(q for _, q in want.values()), "found_qty": sum(q for _, q in there.values())})
+    return out

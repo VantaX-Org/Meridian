@@ -127,13 +127,15 @@ def target_rules(dictionary: Dictionary, tables: set[str]) -> dict[str, dict[str
 
 def build(sheets: list[Sheet], dictionary: Dictionary, *, prefill: Optional[dict[str, list[dict]]] = None,
           config: Optional[dict[str, list[dict]]] = None, ddic: Optional[dict[str, str]] = None,
-          marker: Optional[dict] = None) -> tuple[bytes, dict]:
+          marker: Optional[dict] = None, cover_text: Optional[dict[str, str]] = None) -> tuple[bytes, dict]:
     """(xlsx bytes, summary) of the collection workbook for ``sheets`` (from_template or from_staging).
 
     ``prefill`` is {entity: [record]} keyed by DDIC field names; ``config`` the destination's configuration rows
     {table: [row]} (ddic_target_rules.config_rows; None: no check-table dropdowns); ``ddic`` {structure or sheet: DDIC table}
     names a column's table when its structure is not one; ``marker`` is written to the hidden _meridian sheet
-    ({version_id, module, basis, migration_object, pack, template_file}). The summary counts, with no values."""
+    ({version_id, module, basis, migration_object, pack, template_file}); ``cover_text`` replaces cover rows by their
+    topic (Template, Load, ...) for a load file that is not a Cockpit template (slice P3.2, ewm_load). The summary
+    counts, with no values."""
     from openpyxl import Workbook
     from openpyxl.styles import Font
     from openpyxl.utils import get_column_letter
@@ -234,7 +236,7 @@ def build(sheets: list[Sheet], dictionary: Dictionary, *, prefill: Optional[dict
                           "Values, Simulate and Execute there (SAP: Migration Cockpit, staging tables)."),
                  ("Status", f"{STATUS}: '{FROM_SOURCE}' when the source gave every required value, "
                             f"'{TO_FILL}' when a required cell is blank.")]:
-        cover.append([k, v])
+        cover.append([k, (cover_text or {}).get(k, v)])
     cover.append([])
     cover.append(["Sheet", "Structure", "Columns", "Required columns", "Prefilled rows", "Required cells blank",
                   "Dropdowns", "Columns in the DDIC"])
