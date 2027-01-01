@@ -14477,6 +14477,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "OData upsert": "OData-Upsert",
   "File load": "Dateiladen",
   "Archive only": "Nur archivieren",
+  "Module API": "Modul-API",
+  "Calls the SAP function the module documents for each record, such as starting an onboarding.": "Ruft für jeden Datensatz die SAP-Funktion auf, die das Modul dokumentiert, etwa den Start eines Onboardings.",
   "History rows": "Historienzeilen",
   "the plan": "der Plan",
   "{n} not placed in any wave": "{n} keiner Welle zugeordnet",

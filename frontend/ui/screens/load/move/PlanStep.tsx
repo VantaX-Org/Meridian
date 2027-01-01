@@ -13,6 +13,7 @@ export const methods = (): Record<MoveMethod, { label: string; description: stri
   bapi: { label: t("BAPI"), description: t("Posts each record through the standard SAP function.") },
   file_load: { label: t("File load"), description: t("Writes a load file in the target format.") },
   archive_only: { label: t("Archive only"), description: t("Kept as history in the archive, not loaded.") },
+  module_api: { label: t("Module API"), description: t("Calls the SAP function the module documents for each record, such as starting an onboarding.") },
 });
 
 interface Row { key: string; wave: number; label: string; module: string; entity: string; method: MoveMethod; rows: number; history_rows: number; depends_on: string[]; reason: string; route: string }

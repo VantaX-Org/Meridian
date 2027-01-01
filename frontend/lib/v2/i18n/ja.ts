@@ -14477,6 +14477,8 @@ export const ja: Readonly<Record<MessageKey, string>> = {
   "OData upsert": "OData アップサート",
   "File load": "ファイルロード",
   "Archive only": "アーカイブのみ",
+  "Module API": "モジュール API",
+  "Calls the SAP function the module documents for each record, such as starting an onboarding.": "レコードごとに、モジュールが文書化している SAP の関数を呼び出します（例：オンボーディングの開始）。",
   "History rows": "履歴行",
   "the plan": "計画",
   "{n} not placed in any wave": "{n} 件はどのウェーブにも未配置",

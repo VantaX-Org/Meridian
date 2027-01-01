@@ -11,7 +11,7 @@ import { t } from "@/lib/v2/i18n";
 const BASE = "/api/v1/migration/move";
 
 export type MoveMode = "cleansed" | "as_is";
-export type MoveMethod = "upsert" | "config_create" | "bapi" | "file_load" | "archive_only";
+export type MoveMethod = "upsert" | "config_create" | "bapi" | "file_load" | "archive_only" | "module_api";
 export type Severity = "error" | "warning";
 
 /** `reason`: why the step sits in its wave (the destination catalogue, a mapping pack edge, or the stage fallback). `route`: where a set the destination does not take on upsert goes instead. */
