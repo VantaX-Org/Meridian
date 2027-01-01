@@ -193,7 +193,8 @@ def test_sap_hcm_target_map_names_are_in_the_ddic_and_the_model():
 
     tmap = mp._target_file("sap_hcm")
     d, model = get_dictionary("ecc6"), mp.canonical()["tables"]
-    for ent, spec in tmap["entities"].items():
+    for name, spec in tmap["entities"].items():
+        ent = spec.get("entity", name)
         assert d.table(ent) is not None, ent
         assert set(spec["fields"]) <= set(d.table(ent).fields), ent
         assert set(spec["fields"].values()) <= set(model[spec["from"]]["fields"]), ent

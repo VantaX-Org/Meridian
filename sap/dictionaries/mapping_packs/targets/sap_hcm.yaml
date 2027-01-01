@@ -1,51 +1,230 @@
-# Canonical HR model (../canonical_hr.yaml) to SAP HCM personnel administration infotypes, for an ECC 6.0 or
-# S/4HANA on-premise target (slice P1.2).
+# Canonical HR model (../canonical_hr.yaml) to SAP HCM personnel administration infotypes and OM objects, for an
+# ECC 6.0 or S/4HANA on-premise target (slices P1.2, P1.4).
 #
-# The inverse of the plain field maps of the sap_hcm_infotypes source pack: every table and field name here is
-# one that pack reads and that Meridian's ECC 6.0 DDIC bundle (sap/dictionaries/ecc6/tables) holds; a test checks
-# each against the bundle. The rows these entities produce are infotype-shaped (PA0001, PA0002, ...). They are not
-# written to the infotype tables: they go into the Migration Cockpit's staging tables, whose fields are read from the
-# target (api/services/migration/staging_load.py discover); staging_load.suggest pairs each entity with the
-# staging table sharing the most field names, and the route's ``tables`` overrides the pairing.
+# The inverse of the sap_hcm_infotypes source pack: every table and field name here is one that Meridian's ECC 6.0
+# DDIC bundle (sap/dictionaries/ecc6/tables) holds; a test checks each against the bundle. The rows are
+# infotype-shaped (PA0001, HRP1000, ...). They are not written to the infotype tables: they go into the Migration
+# Cockpit's staging tables, whose fields are read from the target (api/services/migration/staging_load.py
+# discover); staging_load.suggest pairs each entity with the staging table sharing the most field names.
 #
-# Left out, for the HCM pack slice (P1.4): fields the source pack fills from constants, subtype filters or
-# repeated columns (PA0105 communication, PA0041 dates, PA0008 wage type slots, OM objects HRP1000/HRP1001,
-# PA0002 birth data kept in ``person``). Values pass through as canonical values: a project that needs SAP codes
-# back (gender, marital status, action types) puts value maps keyed <infotype table>.<field> in its pack.
+# Keys (mapping_packs.to_target):
+#   entity:     the table the rows go to, when several canonical tables feed one (PA0105 from email and phone)
+#   values:     constants (OM object types and relation codes, the SAP standard ones the source pack reads)
+#   lookup:     {field: {lookup: table.field, match: {...}}} from another canonical table, as of the row's start;
+#               fills only what ``fields`` leaves blank
+#   slots:      repeated pairs (PA0008 LGA01/BET01/ANZ01 ..., PA0041 DAR01/DAT01 ...) from the rows of another
+#               canonical table in force at the row's start; ``cut`` first cuts the rows at those rows' changes
+#   time_constraint, key: SAP effective dating (history_split.sap_intervals): per key, one record a day (the last),
+#               no overlap (ENDDA clipped to the day before the next BEGDA), an open end 99991231, adjacent equal
+#               records joined; with 1, gaps are counted. The SAP standard delivery (T582A); a project whose T582A
+#               or T591A differs overrides the entity in its pack's ``targets``.
+#   prepare:    canonical tables a SuccessFactors-shaped source leaves empty (the events, working time and pay scale
+#               live on its job rows; its dates on the employment), filled from the tables it does fill, only when
+#               the table has no rows. The same map format as a pack's maps, read from canonical tables.
+#   value_maps: canonical value to SAP code, keyed <infotype table>.<field>. The pack's own forward maps, inverted,
+#               come first (a project's T529A/T530/T548Y rows work both ways); then these, the inverse of the
+#               sap_hcm_infotypes pack's standard maps (a test holds them equal).
+#   config_codes: fields whose codes are customer configuration (T529A actions, T530 reasons, T501 groups,
+#               T512Z wage types): a value no map covers is mapped only when it is a code of the destination's own
+#               configuration rows (config_snapshots), or the text of one in a text table a project names; any
+#               other is reported, never guessed.
+#   parameters_from_config: pack parameters read from the configuration rows when the pack does not set them.
+#
+# Not mapped (no canonical field holds them): PLVAR (the plan version is the Cockpit project's), SEQNR, OBJPS,
+# PA0008 EIN/OPK per slot, PA0002 GBDEP, HRP1001 PROZT.
 
 target: sap_hcm
-version: 1
+version: 2
+date_format: dats            # dates in their DDIC form YYYYMMDD, an open end 99991231
+invert_source_maps: sap      # an SAP source pack's forward value maps, inverted, come first (value_maps below)
+
+parameters:
+  basic_pay: []              # wage types held in IT0008 slots; the rest of the recurring pay goes to IT0014
+parameters_from_config:
+  basic_pay: {table: T512Z, column: LGART, where: "INFTY == '0008'"}   # wage types permitted in infotype 0008
+
+prepare:
+  - {to: employment_event, from: job, where: "event != ''",
+     fields: {person_id: person_id, valid_from: valid_from, event: event, event_reason: event_reason, employment_status: employment_status}}
+  - {to: working_time, from: job,
+     fields: {person_id: person_id, valid_from: valid_from, valid_to: valid_to, fte: fte, standard_hours: standard_hours, working_days_per_week: working_days_per_week}}
+  - {to: pay_scale, from: job,
+     fields: {person_id: person_id, valid_from: valid_from, valid_to: valid_to, pay_scale_type: pay_scale_type, pay_scale_area: pay_scale_area, pay_scale_group: pay_scale_group, pay_scale_level: pay_scale_level}}
+  - {to: employment_date, from: employment, fields: {person_id: person_id, date_type: {value: original_start}, date: original_start_date}}
+  - {to: employment_date, from: employment, fields: {person_id: person_id, date_type: {value: seniority}, date: seniority_date}}
+  - {to: employment_date, from: employment, fields: {person_id: person_id, date_type: {value: service}, date: service_date}}
+  - {to: employment_date, from: employment, fields: {person_id: person_id, date_type: {value: professional_service}, date: professional_service_date}}
+
+value_maps:
+  PA0002.GESCH: {M: "1", F: "2"}                   # domain GESCH fixed values
+  PA0021.FASEX: {M: "1", F: "2"}
+  PA0000.STAT2: {withdrawn: "0", inactive: "1", retired: "2", active: "3"}   # domain STAT2 fixed values
+  PA0002.NATIO: "@iso_alpha2"                      # T005 is ISO 3166 alpha-2
+  PA0002.GBLND: "@iso_alpha2"
+  PA0021.FANAT: "@iso_alpha2"
+  PA0006.LAND1: "@iso_alpha2"
+  PA0185.ISCOT: "@iso_alpha2"
+  PA0009.BANKS: "@iso_alpha2"
+
+config_codes:
+  PA0000.MASSN: {table: T529A, column: MASSN}
+  PA0000.MASSG: {table: T530, column: MASSG}
+  PA0001.PERSG: {table: T501, column: PERSG}
+  PA0008.LGA: {table: T512Z, column: LGART}
+  PA0014.LGART: {table: T512Z, column: LGART}
+  PA0015.LGART: {table: T512Z, column: LGART}
+
 entities:
   PA0002:
     from: person_name
+    time_constraint: 1
+    key: [PERNR]
     fields: {PERNR: person_id, BEGDA: valid_from, ENDDA: valid_to, VORNA: first_name, NACHN: last_name, MIDNM: middle_name, NACH2: second_last_name, RUFNM: preferred_name, INITS: initials, ANRED: salutation, GESCH: gender, NATIO: nationality, FAMST: marital_status, FAMDT: marital_status_since, SPRSL: native_language}
+    lookup:
+      GBDAT: {lookup: person.birth_date, match: {person_id: person_id}}
+      GBLND: {lookup: person.birth_country, match: {person_id: person_id}}
+      GBORT: {lookup: person.birth_place, match: {person_id: person_id}}
   PA0185:
     from: national_id
-    fields: {PERNR: person_id, ICTYP: id_type, ICNUM: id_number, ISCOT: country}
+    time_constraint: 2
+    key: [PERNR, SUBTY]
+    fields: {PERNR: person_id, SUBTY: id_type, ICTYP: id_type, ICNUM: id_number, ISCOT: country}
+    lookup:
+      BEGDA: {lookup: employment.hire_date, match: {person_id: person_id}}
+  PA0105:
+    from: email
+    time_constraint: 2
+    key: [PERNR, SUBTY]
+    fields: {PERNR: person_id, SUBTY: email_type, USRTY: email_type, USRID_LONG: email}
+    lookup:
+      BEGDA: {lookup: employment.hire_date, match: {person_id: person_id}}
+  PA0105_phone:
+    entity: PA0105
+    from: phone
+    time_constraint: 2
+    key: [PERNR, SUBTY]
+    fields: {PERNR: person_id, SUBTY: phone_type, USRTY: phone_type, USRID: phone_number}
+    lookup:
+      BEGDA: {lookup: employment.hire_date, match: {person_id: person_id}}
   PA0006:
     from: address
+    time_constraint: 2
+    key: [PERNR, SUBTY]
     fields: {PERNR: person_id, SUBTY: address_type, BEGDA: valid_from, ENDDA: valid_to, STRAS: address1, HSNMR: address2, LOCAT: address3, ORT01: city, PSTLZ: postal_code, STATE: state, COUNC: county, LAND1: country}
   PA0021:
     from: dependant
     fields: {PERNR: person_id, BEGDA: valid_from, ENDDA: valid_to, FAMSA: relationship, FAVOR: first_name, FANAM: last_name, FGBDT: birth_date, FASEX: gender, FANAT: country}
   PA0000:
     from: employment_event
+    time_constraint: 1
+    key: [PERNR]
     fields: {PERNR: person_id, BEGDA: valid_from, ENDDA: valid_to, MASSN: event, MASSG: event_reason, STAT2: employment_status}
+  PA0041:
+    from: employment
+    time_constraint: 2
+    key: [PERNR]
+    fields: {PERNR: person_id, BEGDA: hire_date}
+    slots: {from: employment_date, match: {person_id: person_id}, count: 12, width: 2, fields: {DAR: date_type, DAT: date}}
   PA0001:
     from: job
+    time_constraint: 1
+    key: [PERNR]
     fields: {PERNR: person_id, BEGDA: valid_from, ENDDA: valid_to, BUKRS: legal_entity, WERKS: location, KOSTL: cost_centre, ORGEH: department, PLANS: position, STELL: job_code, PERSG: employee_class, PERSK: employment_type, ABKRS: pay_group}
   PA0007:
     from: working_time
+    time_constraint: 1
+    key: [PERNR]
     fields: {PERNR: person_id, BEGDA: valid_from, ENDDA: valid_to, SCHKZ: work_schedule, EMPCT: fte, WOSTD: standard_hours, WKWDY: working_days_per_week}
   PA0008:
     from: pay_scale
+    time_constraint: 1
+    key: [PERNR]
     fields: {PERNR: person_id, BEGDA: valid_from, ENDDA: valid_to, TRFAR: pay_scale_type, TRFGB: pay_scale_area, TRFGR: pay_scale_group, TRFST: pay_scale_level, WAERS: currency}
+    lookup:
+      WAERS: {lookup: pay_recurring.currency, match: {person_id: person_id}, where: "pay_component in @basic_pay"}
+    slots: {from: pay_recurring, match: {person_id: person_id}, where: "pay_component in @basic_pay", cut: true,
+            count: 40, width: 2, fields: {LGA: pay_component, BET: amount, ANZ: units}}
   PA0014:
     from: pay_recurring
+    where: "pay_component not in @basic_pay"
     fields: {PERNR: person_id, BEGDA: valid_from, ENDDA: valid_to, LGART: pay_component, BETRG: amount, WAERS: currency, ANZHL: units}
   PA0015:
     from: pay_non_recurring
     fields: {PERNR: person_id, LGART: pay_component, BETRG: amount, WAERS: currency, BEGDA: pay_date, ANZHL: units}
   PA0009:
     from: payment_info
+    time_constraint: 2
+    key: [PERNR, SUBTY]
     fields: {PERNR: person_id, BEGDA: valid_from, ENDDA: valid_to, SUBTY: line, ZLSCH: payment_method, BANKS: bank_country, BANKL: bank, BANKN: account_number, IBAN: iban, SWIFT: swift, EMFTX: account_owner, WAERS: currency, BETRG: amount, ZWECK: purpose}
+
+  # ── OM objects (HRP1000) and relations (HRP1001), the SAP standard T778V codes the source pack reads:
+  # O organisational unit, S position, C job; A002 reports to, A003 belongs to, B007 is described by, A008 holder,
+  # A011 cost centre assignment. A relation of one kind holds one object at a time in the canonical model ──
+  HRP1000:
+    from: org_unit
+    where: "org_type == 'department'"
+    time_constraint: 1
+    key: [OTYPE, OBJID]
+    values: {OTYPE: O}
+    fields: {OBJID: org_id, BEGDA: valid_from, ENDDA: valid_to, STEXT: name, SHORT: short_name}
+  HRP1000_position:
+    entity: HRP1000
+    from: position
+    time_constraint: 1
+    key: [OTYPE, OBJID]
+    values: {OTYPE: S}
+    fields: {OBJID: position_id, BEGDA: valid_from, ENDDA: valid_to, STEXT: name}
+  HRP1000_job:
+    entity: HRP1000
+    from: job_code
+    time_constraint: 1
+    key: [OTYPE, OBJID]
+    values: {OTYPE: C}
+    fields: {OBJID: job_code, BEGDA: valid_from, ENDDA: valid_to, STEXT: name}
+  HRP1001:
+    from: org_unit
+    where: "org_type == 'department' and parent_id != ''"
+    time_constraint: 2
+    key: [OTYPE, OBJID, RSIGN, RELAT]
+    values: {OTYPE: O, RSIGN: A, RELAT: "002", SCLAS: O}
+    fields: {OBJID: org_id, BEGDA: valid_from, ENDDA: valid_to, SOBID: parent_id}
+  HRP1001_cost_centre:
+    entity: HRP1001
+    from: org_unit
+    where: "org_type == 'department' and cost_centre != ''"
+    time_constraint: 2
+    key: [OTYPE, OBJID, RSIGN, RELAT]
+    values: {OTYPE: O, RSIGN: A, RELAT: "011", SCLAS: K}
+    fields: {OBJID: org_id, BEGDA: valid_from, ENDDA: valid_to, SOBID: cost_centre}
+  HRP1001_department:
+    entity: HRP1001
+    from: position
+    where: "department != ''"
+    time_constraint: 2
+    key: [OTYPE, OBJID, RSIGN, RELAT]
+    values: {OTYPE: S, RSIGN: A, RELAT: "003", SCLAS: O}
+    fields: {OBJID: position_id, BEGDA: valid_from, ENDDA: valid_to, SOBID: department}
+  HRP1001_job:
+    entity: HRP1001
+    from: position
+    where: "job_code != ''"
+    time_constraint: 2
+    key: [OTYPE, OBJID, RSIGN, RELAT]
+    values: {OTYPE: S, RSIGN: B, RELAT: "007", SCLAS: C}
+    fields: {OBJID: position_id, BEGDA: valid_from, ENDDA: valid_to, SOBID: job_code}
+  HRP1001_parent:
+    entity: HRP1001
+    from: position
+    where: "parent_position_id != ''"
+    time_constraint: 2
+    key: [OTYPE, OBJID, RSIGN, RELAT]
+    values: {OTYPE: S, RSIGN: A, RELAT: "002", SCLAS: S}
+    fields: {OBJID: position_id, BEGDA: valid_from, ENDDA: valid_to, SOBID: parent_position_id}
+  HRP1001_holder:
+    entity: HRP1001
+    from: position
+    where: "incumbent != ''"
+    time_constraint: 2
+    key: [OTYPE, OBJID, RSIGN, RELAT]
+    values: {OTYPE: S, RSIGN: A, RELAT: "008", SCLAS: P}
+    fields: {OBJID: position_id, BEGDA: valid_from, ENDDA: valid_to, SOBID: incumbent}

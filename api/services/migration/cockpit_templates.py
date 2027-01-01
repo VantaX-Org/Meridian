@@ -85,11 +85,13 @@ def from_staging(tables: dict[str, list[StagingField]]) -> list[Sheet]:
     return out
 
 
-def prefill_rows(pack: dict, sources: dict[str, pd.DataFrame]) -> tuple[dict[str, list[dict]], dict]:
-    """({entity: [record]}, the pack's apply report) through the mapping pack; only what it maps is there."""
+def prefill_rows(pack: dict, sources: dict[str, pd.DataFrame],
+                 config: Optional[dict[str, list[dict]]] = None) -> tuple[dict[str, list[dict]], dict]:
+    """({entity: [record]}, the pack's apply report) through the mapping pack; only what it maps is there.
+    ``config``: the destination's configuration rows, for the codes the target map reads from them."""
     from api.services.migration import mapping_packs as mp
 
-    res = mp.apply(pack, sources)
+    res = mp.apply(pack, sources, config=config)
     return {ent: [rec for _, rec, _ in recs] for ent, recs in res["rows"].items()}, res["report"]
 
 

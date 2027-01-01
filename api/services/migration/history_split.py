@@ -207,3 +207,49 @@ def collapse(df: pd.DataFrame, by: str, start: str, seq: str) -> pd.DataFrame:
     df = df.assign(__s__=pd.to_numeric(df[seq], errors="coerce")).sort_values([by, start, "__s__"], kind="stable")
     ends = df.groupby(by, sort=False)[start].transform(lambda s: pd.Series(close(s.tolist()), index=s.index))
     return df.drop(columns="__s__").assign(valid_from=df[start], valid_to=ends)
+
+
+def sap_intervals(recs: list[tuple[str, dict, dict]], key: list[str], constraint: int, begin: str = "BEGDA",
+                  end: str = "ENDDA") -> tuple[list[tuple[str, dict, dict]], dict]:
+    """Effective-dated rows (ISO dates) as SAP infotype records, the other way from ``slices`` (slice P1.4): per
+    ``key``, one record a day (the day's last: SAP keeps one record of a time-constraint 1 or 2 infotype a day),
+    ENDDA the record's own end clipped to the day before the next BEGDA (no overlap), an open end 9999-12-31, and a
+    record equal to the one before it and adjacent joined to it. ``recs``: (key, record, provenance) in order, the
+    same-day ones in seq order. Constraint 1 counts the gaps (SAP wants none; filling one would invent a record)."""
+    out: list[tuple[str, dict, dict]] = []
+    n = {"rows_in": len(recs), "same_day": 0, "clipped": 0, "joined": 0, "gaps": 0}
+    groups: dict[tuple, list[tuple[str, dict, dict]]] = {}
+    for item in recs:
+        groups.setdefault(tuple(item[1].get(k, "") for k in key), []).append(item)
+    for items in groups.values():
+        dated = sorted((x for x in items if x[1].get(begin)), key=lambda x: x[1][begin])
+        out.extend(x for x in items if not x[1].get(begin))  # nothing to date it by: kept as it is
+        days: dict[str, tuple[str, dict, dict]] = {}
+        for x in dated:
+            n["same_day"] += x[1][begin] in days
+            days[x[1][begin]] = x
+        kept = [(k, dict(r), dict(p)) for k, r, p in days.values()]
+        for i, (_, r, p) in enumerate(kept):
+            own = r.get(end) or OPEN_END
+            nxt = _day(kept[i + 1][1][begin], -1) if i + 1 < len(kept) else OPEN_END
+            if r.get(end) and nxt < own:  # an explicit end past the next start: an overlap
+                n["clipped"] += 1
+            if min(own, nxt) != r.get(end):
+                r[end], p[end] = min(own, nxt), TAG
+        prev: Optional[tuple[str, dict, dict]] = None
+        for x in kept:
+            r = x[1]
+            if prev is not None:
+                same = {k: v for k, v in prev[1].items() if k not in (begin, end)} == \
+                       {k: v for k, v in r.items() if k not in (begin, end)}
+                after = _after(prev[1][end])
+                if same and after == r[begin]:
+                    prev[1][end], prev[2][end] = r[end], TAG
+                    n["joined"] += 1
+                    continue
+                if constraint == 1 and after is not None and after < r[begin]:
+                    n["gaps"] += 1
+            out.append(x)
+            prev = x
+    n["rows_out"] = len(out)
+    return out, n
