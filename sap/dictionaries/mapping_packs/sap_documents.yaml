@@ -1,0 +1,131 @@
+# SAP purchasing and sales documents and their pricing and sourcing master data (ECC 6.0 or S/4HANA on-premise) to
+# the canonical documents model (slice M4). Author: NXT Jidoku.
+#
+# Every table and field name is in Meridian's SAP standard DDIC bundle (sap/dictionaries/ecc6/tables) and is checked
+# against it (mapping_packs.validate; tests/test_documents_move.py). The maps are the inverse of the `sap` column of
+# canonical_documents.yaml, one map per source table; the condition tables (A004 ... A305) and the header business
+# data (VBKD item 000000) and statuses (VBUK, VBUP) merge into the rows already there.
+#
+# The `where` filters drop what is deleted at the source (EINA/EINE/EKKO/EKPO/EKAB LOEKZ, KONP LOEVM_KO) and keep the
+# document categories of the parameters, whose values are the DDIC domains' fixed values (EBSTYP: F order, K
+# contract, L scheduling agreement; VBTYP: C order, G contract), not customer codes. Whether a document is still
+# open is decided afterwards over several tables (api/services/migration/documents_move.open_documents;
+# canonical_documents.yaml says how), with the parameters cutover_date and open_basis.
+#
+# S/4HANA source: VBUK and VBUP are not filled there (the statuses moved to VBAK/VBAP); the merge maps then find no
+# rows and the open quantity alone decides. The rest of the names are the same in the S/4HANA bundle (a test checks).
+#
+# Codes stay as the source holds them. Document types (T161, TVAK), purchasing and sales organisations (T024E,
+# TVKO), item categories (T163, TVAP), schedule line categories (TVEP), partner functions (TPAR) and condition types
+# (T685) are customer configuration: this pack ships no value map for them. A project that renames a code adds a
+# target-side map keyed by the destination structure (EKKO.BSART: {old: new}); the destination's configuration rows
+# then check every value (targets/sap_documents.yaml config_codes).
+
+pack: sap_documents
+version: 1
+title: SAP open purchasing and sales documents to the canonical documents model
+canonical: documents
+source:
+  type: sap
+  dictionary: ecc6
+  modules: [mm_purchasing, sd_sales_orders]
+target: sap_documents
+parameters:
+  purchase_categories: [F, K, L]
+  sales_categories: [C, G]
+  cutover_date: ""           # ISO date; blank is the day of the run (documents_move.open_documents)
+  open_basis: delivery       # or invoice
+
+maps:
+  - to: info_record
+    from: EINA
+    where: "LOEKZ == ''"
+    fields: {info_record: INFNR, supplier: LIFNR, material: MATNR, material_group: MATKL, short_text: TXZ01, order_unit: MEINS, numerator: UMREZ, denominator: UMREN, supplier_material: IDNLF, manufacturer: MFRNR, deletion_flag: LOEKZ}
+  - to: info_record_org
+    from: EINE
+    where: "LOEKZ == ''"
+    fields: {info_record: INFNR, purchasing_org: EKORG, category: ESOKZ, plant: WERKS, purchasing_group: EKGRP, currency: WAERS, net_price: NETPR, price_unit: PEINH, order_price_unit: BPRME, planned_delivery_days: APLFZ, min_qty: MINBM, standard_qty: NORBM, overdelivery_tolerance: UEBTO, underdelivery_tolerance: UNTTO, unlimited_overdelivery: UEBTK, tax_code: MWSKZ, incoterms: INCO1, incoterms_place: INCO2, gr_based_iv: WEBRE, confirmation_control: BSTAE, deletion_flag: LOEKZ}
+  - to: source_list
+    from: EORD
+    fields: {material: MATNR, plant: WERKS, seq: ZEORD, valid_from: VDATU, valid_to: BDATU, supplier: LIFNR, fixed: FLIFN, agreement: EBELN, agreement_item: EBELP, procurement_plant: RESWK, blocked: NOTKZ, purchasing_org: EKORG, mrp_usage: AUTET, order_unit: MEINS}
+
+  - to: condition_record
+    from: KONH
+    fields: {condition_record: KNUMH, application: KAPPL, usage: KVEWE, condition_table: KOTABNR, condition_type: KSCHL, valid_from: DATAB, valid_to: DATBI}
+  - {to: condition_record, from: A004, merge: true, fields: {condition_record: KNUMH, sales_org: VKORG, distribution_channel: VTWEG, material: MATNR}}
+  - {to: condition_record, from: A005, merge: true, fields: {condition_record: KNUMH, sales_org: VKORG, distribution_channel: VTWEG, customer: KUNNR, material: MATNR}}
+  - {to: condition_record, from: A304, merge: true, fields: {condition_record: KNUMH, sales_org: VKORG, distribution_channel: VTWEG, material: MATNR, release_status: KFRST}}
+  - {to: condition_record, from: A305, merge: true, fields: {condition_record: KNUMH, sales_org: VKORG, distribution_channel: VTWEG, customer: KUNNR, material: MATNR, release_status: KFRST}}
+  - {to: condition_record, from: A016, merge: true, fields: {condition_record: KNUMH, contract: EVRTN, contract_item: EVRTP}}
+  - {to: condition_record, from: A017, merge: true, fields: {condition_record: KNUMH, supplier: LIFNR, material: MATNR, purchasing_org: EKORG, plant: WERKS, info_record_category: ESOKZ}}
+  - {to: condition_record, from: A018, merge: true, fields: {condition_record: KNUMH, supplier: LIFNR, material: MATNR, purchasing_org: EKORG, info_record_category: ESOKZ}}
+  - to: condition_item
+    from: KONP
+    where: "LOEVM_KO == ''"
+    fields: {condition_record: KNUMH, seq: KOPOS, application: KAPPL, condition_type: KSCHL, rate: KBETR, rate_unit: KONWA, pricing_unit: KPEIN, condition_unit: KMEIN, calculation_type: KRECH, scale_type: STFKZ, payment_terms: ZTERM, deletion_flag: LOEVM_KO}
+
+  - to: customer_material
+    from: KNMT
+    fields: {sales_org: VKORG, distribution_channel: VTWEG, customer: KUNNR, material: MATNR, customer_material: KDMAT, description: POSTX, min_delivery_qty: MINLF, sales_unit: MEINS, plant: WERKS, delivery_priority: LPRIO, partial_delivery: KZTLF, overdelivery_tolerance: UEBTO, underdelivery_tolerance: UNTTO, unlimited_overdelivery: UEBTK}
+
+  - to: purchase_document
+    from: EKKO
+    where: "BSTYP in @purchase_categories and LOEKZ == ''"
+    fields: {document: EBELN, category: BSTYP, document_type: BSART, company_code: BUKRS, purchasing_org: EKORG, purchasing_group: EKGRP, supplier: LIFNR, supplying_plant: RESWK, currency: WAERS, exchange_rate: WKURS, fixed_exchange_rate: KUFIX, document_date: BEDAT, valid_from: KDATB, valid_to: KDATE, target_value: KTWRT, payment_terms: ZTERM, incoterms: INCO1, incoterms_place: INCO2, your_reference: IHREZ, our_reference: UNSEZ, language: SPRAS, deletion_flag: LOEKZ}
+  - to: purchase_item
+    from: EKPO
+    where: "LOEKZ == ''"
+    fields: {document: EBELN, item: EBELP, item_category: PSTYP, account_assignment_category: KNTTP, material: MATNR, short_text: TXZ01, material_group: MATKL, company_code: BUKRS, plant: WERKS, storage_location: LGORT, quantity: MENGE, order_unit: MEINS, target_quantity: KTMNG, net_price: NETPR, price_unit: PEINH, order_price_unit: BPRME, net_value: NETWR, tax_code: MWSKZ, info_record: INFNR, supplier_material: IDNLF, contract: KONNR, contract_item: KTPNR, requisition: BANFN, requisition_item: BNFPO, tracking_number: BEDNR, gr_expected: WEPOS, ir_expected: REPOS, gr_based_iv: WEBRE, overdelivery_tolerance: UEBTO, underdelivery_tolerance: UNTTO, unlimited_overdelivery: UEBTK, incoterms: INCO1, incoterms_place: INCO2, delivery_complete: ELIKZ, final_invoice: EREKZ, deletion_flag: LOEKZ}
+  - to: purchase_schedule_line
+    from: EKET
+    fields: {document: EBELN, item: EBELP, schedule_line: ETENR, delivery_date: EINDT, quantity: MENGE, received_quantity: WEMNG, issued_quantity: WAMNG, requisition: BANFN, requisition_item: BNFPO, batch: CHARG}
+  - to: purchase_account_assignment
+    from: EKKN
+    where: "LOEKZ == ''"
+    fields: {document: EBELN, item: EBELP, seq: ZEKKN, quantity: MENGE, percentage: VPROZ, gl_account: SAKTO, business_area: GSBER, cost_center: KOSTL, controlling_area: KOKRS, order: AUFNR, asset: ANLN1, asset_sub: ANLN2, wbs_element: PS_PSP_PNR, network: NPLNR, profit_center: PRCTR, sales_order: VBELN, sales_order_item: VBELP, deletion_flag: LOEKZ}
+  - to: purchase_history
+    from: EKBE
+    where: "VGABE == '2'"
+    fields: {document: EBELN, item: EBELP, account_seq: ZEKKN, event_type: VGABE, year: GJAHR, reference: BELNR, reference_item: BUZEI, quantity: MENGE, debit_credit: SHKZG}
+  - to: contract_release
+    from: EKAB
+    where: "LOEKZ == ''"
+    fields: {contract: KONNR, contract_item: KTPNR, document: EBELN, item: EBELP, quantity: MENGE, value: NETWR, deletion_flag: LOEKZ}
+
+  - to: sales_document
+    from: VBAK
+    where: "VBTYP in @sales_categories"
+    fields: {document: VBELN, category: VBTYP, document_type: AUART, sales_org: VKORG, distribution_channel: VTWEG, division: SPART, sales_office: VKBUR, sales_group: VKGRP, sold_to: KUNNR, document_date: AUDAT, requested_delivery_date: VDATU, currency: WAERK, net_value: NETWR, customer_po: BSTNK, customer_po_date: BSTDK, order_reason: AUGRU, delivery_block: LIFSK, billing_block: FAKSK, valid_from: GUEBG, valid_to: GUEEN, your_reference: IHREZ}
+  - {to: sales_document, from: VBUK, merge: true, fields: {document: VBELN, overall_status: GBSTK}}
+  - {to: sales_document, from: VBKD, merge: true, where: "POSNR == '000000'", fields: {document: VBELN, payment_terms: ZTERM, incoterms: INCO1, incoterms_place: INCO2, pricing_date: PRSDT}}
+  - to: sales_item
+    from: VBAP
+    fields: {document: VBELN, item: POSNR, material: MATNR, description: ARKTX, item_category: PSTYV, higher_item: UEPOS, rejection_reason: ABGRU, quantity: KWMENG, target_quantity: ZMENG, sales_unit: VRKME, plant: WERKS, storage_location: LGORT, shipping_point: VSTEL, route: ROUTE, net_price: NETPR, pricing_unit: KPEIN, pricing_uom: KMEIN, net_value: NETWR, currency: WAERK, customer_material: KDMAT, reference_document: VGBEL, reference_item: VGPOS, batch: CHARG, profit_center: PRCTR}
+  - {to: sales_item, from: VBUP, merge: true, fields: {document: VBELN, item: POSNR, overall_status: GBSTA, delivery_status: LFSTA}}
+  - to: sales_schedule_line
+    from: VBEP
+    fields: {document: VBELN, item: POSNR, schedule_line: ETENR, category: ETTYP, date: EDATU, quantity: WMENG, confirmed_quantity: BMENG, sales_unit: VRKME, delivery_block: LIFSP}
+  - to: sales_partner
+    from: VBPA
+    fields: {document: VBELN, item: POSNR, partner_function: PARVW, customer: KUNNR, supplier: LIFNR, personnel: PERNR, contact: PARNR}
+  - to: delivery_item
+    from: LIPS
+    fields: {delivery: VBELN, item: POSNR, reference_document: VGBEL, reference_item: VGPOS, reference_category: VGTYP, quantity: LFIMG, sales_unit: VRKME}
+
+value_maps: {}
+
+derive:
+  # a file source without the category: the destination's own document type says it (T161 BSTYP of the BSART;
+  # TVAK VBTYP of the AUART); an ambiguous setting derives nothing
+  - set: purchase_document.category
+    from: [{config: T161, match: {document_type: BSART}, take: BSTYP}]
+  - set: sales_document.category
+    from: [{config: TVAK, match: {document_type: AUART}, take: VBTYP}]
+  - set: purchase_item.company_code
+    from: [{lookup: purchase_document.company_code, match: {document: document}}]
+  - set: sales_item.currency
+    from: [{lookup: sales_document.currency, match: {document: document}}]
+
+defaults: {}
+history: {mode: none}
+merge_policy: {template: fill_blanks}
