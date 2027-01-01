@@ -824,6 +824,27 @@ async def accept_reconciliation(
 class LoadApprovalIn(BaseModel):
     decision: Literal["approved", "rejected"]
     comment: Optional[str] = Field(default=None, max_length=2000)
+    # set to decide on the run's last dry-run filled workbook (migration_runs.staging_filled) rather than the run
+    workbook_sha256: Optional[str] = Field(default=None, pattern=r"^[0-9a-f]{64}$")
+
+
+class WorkbookApprovalOut(BaseModel):
+    """The run's last dry-run filled workbook (migration_runs.staging_filled) and the decision bound to its bytes."""
+    sha256: str
+    name: str
+    uploaded_by: Optional[uuid.UUID] = None
+    uploaded_by_label: Optional[str] = None
+    uploaded_at: datetime.datetime
+    tables: dict[str, int] = Field(default_factory=dict)
+    ok: bool = False
+    checks_failed: int = 0
+    target_errors: int = 0
+    target_warnings: int = 0
+    decision: Optional[Literal["approved", "rejected"]] = None
+    decided_by: Optional[uuid.UUID] = None
+    decided_by_label: Optional[str] = None
+    decided_at: Optional[datetime.datetime] = None
+    comment: Optional[str] = None
 
 
 class LoadApprovalOut(BaseModel):
@@ -836,6 +857,8 @@ class LoadApprovalOut(BaseModel):
     decided_by_label: Optional[str] = None
     decided_at: Optional[datetime.datetime] = None
     comment: Optional[str] = None
+    # the approval above covers the run's cleaned tables only; a filled workbook needs its own (this)
+    workbook: Optional[WorkbookApprovalOut] = None
 
 
 def check_load_decision(preparer: Optional[str], approver: Optional[str], existing: bool,
@@ -852,22 +875,57 @@ def check_load_decision(preparer: Optional[str], approver: Optional[str], existi
     return None
 
 
+def check_workbook_approval(wb: Optional[dict], sha256: str, starter: Optional[str]) -> Optional[tuple[int, str]]:
+    """Four-eyes rule for loading a filled workbook: (status, detail) when refused, else None. ``wb`` is the run's
+    last dry-run workbook with the decision bound to its sha256 (WorkbookApprovalOut); ``sha256`` is the file sent.
+    The run's own approval never covers a workbook: the approval names the bytes, as move_plan_approvals does."""
+    from api.services.migration.instance_move import check_live_approval
+
+    if not wb or wb["sha256"] != sha256:
+        last = f" The last one checked is {wb['name']} ({wb['sha256'][:12]})." if wb else ""
+        return 409, (f"This workbook ({sha256[:12]}) is not the one checked and approved for this run.{last} "
+                     "Run the dry run on it and have a second user approve that file.")
+    if not wb.get("decision"):
+        return 409, (f"No one has approved the workbook {wb['name']} ({sha256[:12]}) yet. A second user approves "
+                     "the file after its dry run; the run's approval does not cover a workbook.")
+    if wb.get("decided_at") and wb["decided_at"] < wb["uploaded_at"]:
+        return 409, (f"The approval of {wb['name']} predates its last upload. A second user approves it again.")
+    return check_live_approval({"decision": wb["decision"], "decided_by": wb["decided_by"]}, starter)
+
+
+_APPROVAL_SQL = ("SELECT a.decision, a.decided_by, a.decided_at, a.comment, coalesce(u.name, u.email) AS label "
+                 "FROM load_approvals a JOIN users u ON u.id = a.decided_by WHERE a.run_id = :r AND a.tenant_id = :t "
+                 "AND coalesce(a.workbook_sha256, '') = coalesce(CAST(:w AS text), '')")
+
+
 async def _load_approval(db: AsyncSession, tenant: Tenant, run_id: uuid.UUID) -> LoadApprovalOut:
     run = (await db.execute(text(
-        "SELECT r.requested_by, r.created_at, coalesce(u.name, u.email) AS label FROM migration_runs r "
+        "SELECT r.requested_by, r.created_at, r.staging_filled, coalesce(u.name, u.email) AS label FROM migration_runs r "
         "LEFT JOIN users u ON u.id = r.requested_by WHERE r.id = :r AND r.tenant_id = :t"),
         {"r": run_id, "t": str(tenant.id)})).mappings().first()
     if run is None:
         raise HTTPException(status_code=404, detail="Migration run not found.")
-    a = (await db.execute(text(
-        "SELECT a.decision, a.decided_by, a.decided_at, a.comment, coalesce(u.name, u.email) AS label "
-        "FROM load_approvals a JOIN users u ON u.id = a.decided_by WHERE a.run_id = :r AND a.tenant_id = :t"),
-        {"r": run_id, "t": str(tenant.id)})).mappings().first()
+    p = {"r": run_id, "t": str(tenant.id), "w": None}
+    a = (await db.execute(text(_APPROVAL_SQL), p)).mappings().first()
+    wb = None
+    if run["staging_filled"]:
+        f = run["staging_filled"]
+        w = (await db.execute(text(_APPROVAL_SQL), {**p, "w": f["sha256"]})).mappings().first()
+        by = f.get("by")
+        by_label = (await db.execute(text("SELECT coalesce(name, email) FROM users WHERE id = CAST(:u AS uuid)"),
+                                     {"u": by})).scalar() if by else None
+        wb = WorkbookApprovalOut(
+            sha256=f["sha256"], name=f["name"], uploaded_by=by, uploaded_by_label=by_label, uploaded_at=f["at"],
+            tables=f.get("tables") or {}, ok=bool(f.get("ok")), checks_failed=f.get("checks_failed", 0),
+            target_errors=f.get("target_errors", 0), target_warnings=f.get("target_warnings", 0),
+            decision=w["decision"] if w else None, decided_by=w["decided_by"] if w else None,
+            decided_by_label=w["label"] if w else None, decided_at=w["decided_at"] if w else None,
+            comment=w["comment"] if w else None)
     return LoadApprovalOut(
         run_id=run_id, prepared_by=run["requested_by"], prepared_by_label=run["label"], prepared_at=run["created_at"],
         decision=a["decision"] if a else None, decided_by=a["decided_by"] if a else None,
         decided_by_label=a["label"] if a else None, decided_at=a["decided_at"] if a else None,
-        comment=a["comment"] if a else None)
+        comment=a["comment"] if a else None, workbook=wb)
 
 
 @router.get("/runs/{run_id}/load-approval", response_model=LoadApprovalOut)
@@ -891,25 +949,37 @@ async def decide_load_approval(
     tenant: Tenant = Depends(get_tenant),
     _role: str = Depends(require_permission("approve", scope=scope_from_path)),
 ):
-    """Four-eyes decision on a load, held on the server. The preparer can never decide; one decision per run."""
+    """Four-eyes decision on a load, held on the server. The preparer can never decide; one decision per run. With
+    ``workbook_sha256`` the decision is on the run's last dry-run filled workbook, those exact bytes: the user who
+    sent that workbook can never decide it, and one decision per workbook."""
     await _set_rls(db, tenant.id)
     cur = await _load_approval(db, tenant, run_id)
     me = current_user_id(request)
-    refused = check_load_decision(str(cur.prepared_by) if cur.prepared_by else None, str(me) if me else None,
-                                  cur.decision is not None, body.decision, body.comment)
+    wb = cur.workbook
+    if body.workbook_sha256:
+        if wb is None or wb.sha256 != body.workbook_sha256:
+            raise HTTPException(status_code=409, detail="That workbook is not the last one checked on this run: "
+                                                        "reload the page and decide on the workbook shown.")
+        preparer, existing = wb.uploaded_by, wb.decision is not None
+    else:
+        preparer, existing = cur.prepared_by, cur.decision is not None
+    refused = check_load_decision(str(preparer) if preparer else None, str(me) if me else None,
+                                  existing, body.decision, body.comment)
     if refused:
         raise HTTPException(status_code=refused[0], detail=refused[1])
     try:
         await db.execute(text(
-            "INSERT INTO load_approvals (tenant_id, run_id, decision, decided_by, comment) "
-            "VALUES (:t, :r, :d, :u, :c)"),
-            {"t": str(tenant.id), "r": run_id, "d": body.decision, "u": me, "c": (body.comment or "").strip() or None})
+            "INSERT INTO load_approvals (tenant_id, run_id, decision, decided_by, comment, workbook_sha256) "
+            "VALUES (:t, :r, :d, :u, :c, :w)"),
+            {"t": str(tenant.id), "r": run_id, "d": body.decision, "u": me, "c": (body.comment or "").strip() or None,
+             "w": body.workbook_sha256})
     except IntegrityError:
         await db.rollback()
         raise HTTPException(status_code=409, detail="This load already has a decision.")
     await _audit(db, tenant, request, f"load_{body.decision}", run_id, 200,
-                 {"decision": body.decision, "decided_by": str(me), "prepared_by": str(cur.prepared_by),
-                  "comment": (body.comment or "").strip() or None})
+                 {"decision": body.decision, "decided_by": str(me), "prepared_by": str(preparer),
+                  "comment": (body.comment or "").strip() or None, "workbook_sha256": body.workbook_sha256,
+                  "workbook": wb.name if body.workbook_sha256 and wb else None})
     await db.commit()
     return await _load_approval(db, tenant, run_id)
 

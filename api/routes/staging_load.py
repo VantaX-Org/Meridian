@@ -27,6 +27,8 @@ POST /api/v1/migration/runs/{run_id}/staging/target-rules
 POST /api/v1/migration/runs/{run_id}/staging/filled[/load]
                                                    a filled collection workbook of this run, dry run or test run / load,
                                                    through the same checks and guards as the run's cleaned tables.
+                                                   The dry run keeps the workbook's sha256 on the run; a real load
+                                                   needs an approval that names those bytes (check_workbook_approval).
 POST|GET /api/v1/migration/runs/{run_id}/staging/reconcile
                                                    slice P1.5's read-back of the staging tables after a load, kept on
                                                    the run (migration_runs.staging_reconcile).
@@ -38,6 +40,7 @@ The service (api/services/migration/staging_load.py) states the function module 
 """
 from __future__ import annotations
 
+import hashlib
 import uuid
 from typing import Optional
 
@@ -242,12 +245,17 @@ async def _guarded(db: AsyncSession, tenant: Tenant, request: Request, run_id: u
         await db.commit()
         return {"status": "skipped", "reason": "sandbox"}
     if not testrun:
+        from api.routes.migration import check_workbook_approval
         from api.services.migration.instance_move import check_live_approval
 
         a = await _load_approval(db, tenant, run_id)
-        me = current_user_id(request)
-        refused = check_live_approval({"decision": a.decision, "decided_by": a.decided_by} if a.decision else None,
-                                      str(me) if me else None)
+        me = str(current_user_id(request) or "") or None
+        if filled:  # the approval must name these bytes; the run's approval never covers a workbook
+            refused = check_workbook_approval(a.workbook.model_dump() if a.workbook else None,
+                                              hashlib.sha256(filled[0]).hexdigest(), me)
+        else:
+            refused = check_live_approval({"decision": a.decision, "decided_by": a.decided_by} if a.decision else None,
+                                          me)
         if refused:
             raise HTTPException(status_code=refused[0], detail=refused[1])
     out = await run_in_threadpool(_work, str(tenant.id), run_id, migration_object, tables,
@@ -255,6 +263,7 @@ async def _guarded(db: AsyncSession, tenant: Tenant, request: Request, run_id: u
     await run_in_threadpool(_store_log, str(tenant.id), run_id, out["results"])
     await _audit(db, tenant, request, "staging_testrun" if testrun else "staging_load", run_id, 200,
                  {"by": str(current_user_id(request)), "migration_object": migration_object, "source": out["source"],
+                  "workbook_sha256": hashlib.sha256(filled[0]).hexdigest() if filled else None,
                   "results": [{k: r.get(k) for k in ("table", "status", "rows", "reason")} for r in out["results"]]})
     await db.commit()
     return out
@@ -277,9 +286,26 @@ async def _filled_upload(filled: UploadFile) -> tuple[bytes, str]:
     return await _read_workbook(filled), filled.filename or "filled.xlsx"
 
 
+def _workbook_record(data: bytes, name: str, by: Optional[str], out: dict, prev: Optional[dict]) -> dict:
+    """What migration_runs.staging_filled keeps of a filled workbook's dry run, for its approver: the sha256 of the
+    bytes, the name, who sent it and when, rows per table and the findings counts; never a field value. A re-check of
+    the same bytes keeps the first upload's time, so an approval given in between still stands."""
+    from datetime import datetime, timezone
+
+    sha = hashlib.sha256(data).hexdigest()
+    checks = out.get("checks") or []
+    return {"sha256": sha, "name": name[:200], "by": by,
+            "at": prev["at"] if prev and prev.get("sha256") == sha else datetime.now(timezone.utc).isoformat(),
+            "tables": {c["table"]: int(c.get("rows") or 0) for c in checks}, "ok": bool(out.get("ok")),
+            "checks_failed": sum(1 for c in checks if not c.get("ok")),
+            "target_errors": sum(int(c.get("target_errors") or 0) for c in checks),
+            "target_warnings": sum(int(c.get("target_warnings") or 0) for c in checks)}
+
+
 @router.post("/runs/{run_id}/staging/filled")
 async def staging_filled_dry_run(
     run_id: uuid.UUID,
+    request: Request,
     filled: UploadFile = File(...),
     migration_object: Optional[str] = Form(None, max_length=120),
     db: AsyncSession = Depends(get_db),
@@ -287,10 +313,23 @@ async def staging_filled_dry_run(
     _role: str = Depends(require_permission("export", scope=scope_from_path)),
 ):
     """Dry run of a filled collection workbook of this run: the staging checks and the target rules on its rows,
-    in place of the run's cleaned tables. Writes nothing."""
+    in place of the run's cleaned tables. Writes nothing to the target. Keeps the workbook's sha256 and counts on the
+    run (``workbook``): the file a second user approves, and the only one that load approval lets through."""
+    import json
+
     f = await _filled_upload(filled)
     await _set_rls(db, tenant.id)
-    return await run_in_threadpool(_work, str(tenant.id), run_id, migration_object, {}, "dry", f)
+    out = await run_in_threadpool(_work, str(tenant.id), run_id, migration_object, {}, "dry", f)
+    prev = (await db.execute(text("SELECT staging_filled FROM migration_runs WHERE id = :r AND tenant_id = :t"),
+                             {"r": run_id, "t": str(tenant.id)})).scalar()
+    me = current_user_id(request)
+    rec = _workbook_record(f[0], f[1], str(me) if me else None, out, prev)
+    await db.execute(text("UPDATE migration_runs SET staging_filled = CAST(:j AS jsonb) WHERE id = :r AND tenant_id = :t"),
+                     {"j": json.dumps(rec), "r": run_id, "t": str(tenant.id)})
+    await _audit(db, tenant, request, "staging_filled_check", run_id, 200,
+                 {k: rec[k] for k in ("sha256", "name", "ok", "checks_failed", "target_errors")})
+    await db.commit()
+    return {**out, "workbook": rec}
 
 
 @router.post("/runs/{run_id}/staging/filled/load")
@@ -304,8 +343,9 @@ async def staging_filled_load(
     tenant: Tenant = Depends(get_tenant),
     _role: str = Depends(require_permission("apply", scope=scope_from_path)),
 ):
-    """A filled collection workbook of this run into the staging tables (or a test run), behind the same guards and
-    the same four-eyes approval of the run as the load of its cleaned tables."""
+    """A filled collection workbook of this run into the staging tables (or a test run), behind the same guards as
+    the load of its cleaned tables. A real load needs a second user's approval of this workbook's bytes (its sha256,
+    kept by the dry run); the run's own approval does not cover it."""
     f = await _filled_upload(filled)
     return await _guarded(db, tenant, request, run_id, testrun, migration_object, {}, f)
 
