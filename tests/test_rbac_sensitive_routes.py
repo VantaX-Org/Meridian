@@ -64,6 +64,13 @@ SENSITIVE: list[tuple[str, str, str]] = [
     ("POST", "/api/v1/migration/runs/{run_id}/ewm/file/check", "export"),
     ("POST", "/api/v1/migration/runs/{run_id}/ewm/file", "export"),
     ("POST", "/api/v1/migration/runs/{run_id}/ewm/reconcile", "apply"),
+    # the Migration Cockpit staging load and its move join-up (pack, object, consistency, read-back)
+    ("POST", "/api/v1/migration/runs/{run_id}/staging/load", "apply"),
+    ("POST", "/api/v1/migration/runs/{run_id}/staging/filled/load", "apply"),
+    ("POST", "/api/v1/migration/runs/{run_id}/staging/filled", "export"),
+    ("POST", "/api/v1/migration/runs/{run_id}/staging/template", "export"),
+    ("POST", "/api/v1/migration/runs/{run_id}/staging/reconcile", "apply"),
+    ("PUT", "/api/v1/migration/mapping-packs/{pack_id}", "manage_rules"),
     # Fieldglass upload files, upload and read-back (phase P4)
     ("PUT", "/api/v1/systems/{system_id}/fieldglass/connectors/{obj}", "manage_systems"),
     ("POST", "/api/v1/systems/{system_id}/fieldglass/target-rules", "manage_systems"),
@@ -224,8 +231,8 @@ TENANT_B = uuid.uuid4()
 
 def _app(monkeypatch: pytest.MonkeyPatch, tenant: list[uuid.UUID]) -> TestClient:
     from api.routes import (admin_tools, api_keys, auth_oidc, cloud_load, ewm_load, fieldglass_load, grid_export,
-                            licence, report_library, retention, roles, sandbox, scim_admin, stewardship,
-                            subject_requests, upload, users, work)
+                            licence, mapping_packs, report_library, retention, roles, sandbox, scim_admin,
+                            staging_load, stewardship, subject_requests, upload, users, work)
 
     monkeypatch.setenv("MERIDIAN_DEV_ROLE_HEADER", "1")
 
@@ -237,7 +244,8 @@ def _app(monkeypatch: pytest.MonkeyPatch, tenant: list[uuid.UUID]) -> TestClient
     for router in (users.router, roles.router, api_keys.router, auth_oidc.admin_router, licence.router,
                    sandbox.router, scim_admin.router, retention.router, admin_tools.router, upload.router,
                    work.router, grid_export.router, report_library.router, stewardship.router, subject_requests.router,
-                   ewm_load.router, fieldglass_load.router, cloud_load.router):
+                   ewm_load.router, fieldglass_load.router, cloud_load.router, staging_load.router,
+                   mapping_packs.router):
         app.include_router(router)
 
     async def _db():

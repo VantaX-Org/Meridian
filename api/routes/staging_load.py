@@ -61,6 +61,10 @@ router = APIRouter(prefix="/api/v1/migration", tags=["migration"], dependencies=
 
 class StagingLoadIn(BaseModel):
     migration_object: Optional[str] = Field(None, max_length=120)
+    # the SAP move slices (M1-M5): the mapping pack whose consistency checks also judge the load, and the object of
+    # its target map being loaded (move_join.OBJECTS), for the load order
+    pack: Optional[str] = Field(None, max_length=120)
+    move_object: Optional[str] = Field(None, max_length=120)
     # load table -> staging table; omitted tables use the suggestion
     tables: dict[str, str] = Field(default_factory=dict)
     testrun: bool = True
@@ -81,11 +85,71 @@ class StagingReportOut(BaseModel):
     source: Optional[str] = None
 
 
+class MoveReconcileRowOut(BaseModel):
+    entity: str
+    key: str
+    found: Optional[bool] = None
+    diff: list[str]
+
+
+class MoveReconcilePartOut(BaseModel):
+    """One read-back of a move slice (move_join.reconcile): per-record masters or totals."""
+    name: str
+    kind: str
+    records: int
+    found: int
+    missing: int
+    differ: int
+    unreadable: dict[str, str]
+    rows: list[MoveReconcileRowOut]
+    notes: list[str]
+
+
+class MoveReconcileOut(BaseModel):
+    pack: str
+    target: str
+    parts: list[MoveReconcilePartOut]
+    ok: bool
+
+
 class StagingReconcileOut(ReconcileOut):
-    """Slice P1.5's staging read-back as kept on the run: what was loaded, by whom and when."""
+    """Slice P1.5's staging read-back as kept on the run: what was loaded, by whom and when; with a move slice's pack,
+    the slice's read-back of what the Cockpit's Execute created in the target (``move``)."""
     source: str
     by: Optional[str] = None
     at: str
+    move: Optional[MoveReconcileOut] = None
+    move_note: Optional[str] = None
+
+
+class MovePrerequisiteOut(BaseModel):
+    objects: list[str] = Field(description="target:key of the objects any one of which carries the prerequisite")
+    names: list[str] = Field(description="Their Migration Cockpit object names")
+    entity: str
+    via: str
+
+
+class MoveObjectOut(BaseModel):
+    ref: str
+    target: str
+    key: str
+    name: str
+    slice: str
+    wave: int
+    prerequisites: list[MovePrerequisiteOut]
+    missing: list[MovePrerequisiteOut]
+
+
+class MoveOrderOut(BaseModel):
+    """The cross-object load order of a move slice's pack, with what Meridian already loaded into staging for the
+    run's target (``loaded``) and the prerequisites the chosen object still misses."""
+    pack: str
+    target: str
+    objects: list[MoveObjectOut]
+    entities: list[str]
+    loaded: list[str]
+    object: Optional[str] = None
+    missing: list[MovePrerequisiteOut] = []
 
 
 class StagingReconcileResultOut(BaseModel):
@@ -140,10 +204,63 @@ def _target_rules(s, tenant_id: str, system_id: str, pick: dict, tables: dict, s
     return out
 
 
+def _loaded(s, tenant_id: str, dest_system_id: Any) -> set[str]:
+    """The move objects ("target:key") Meridian has loaded into the staging tables of this target, from any run: the
+    audit of each real staging load that wrote a table (_guarded)."""
+    if not dest_system_id:
+        return set()
+    got = s.execute(text(
+        "SELECT DISTINCT a.after_json->>'move_object' FROM audit_log a JOIN migration_runs r "
+        "ON CAST(r.id AS text) = a.entity_id AND r.tenant_id = a.tenant_id "
+        "WHERE a.tenant_id = :t AND a.action = 'staging_load' AND r.dest_system_id = :d "
+        "AND a.after_json->>'written' = 'true' AND a.after_json->>'move_object' IS NOT NULL"),
+        {"t": tenant_id, "d": str(dest_system_id)}).fetchall()
+    return {r[0] for r in got if r[0]}
+
+
+def _move_ref(pack: dict, move_object: Optional[str]) -> Optional[str]:
+    """"target:key" of the chosen object of the pack's target map; 422 for an object of another target map."""
+    from api.services.migration import move_join as mj
+
+    if not move_object:
+        return None
+    target = mj.target_of(pack)
+    if move_object not in mj.objects(target):
+        raise HTTPException(status_code=422, detail=f"{move_object} is not a migration object of the pack's target "
+                                                    f"map ({target}).")
+    return f"{target}:{move_object}"
+
+
+def _move_checks(s, tenant_id: str, run, pack_id: str, move_object: Optional[str], filled: bool) -> dict:
+    """The move slice's part of a dry run: the pack's consistency checks on its canonical model, made from the run's
+    cleaned tables with the target's configuration rows (move_join.findings), and the prerequisites the chosen
+    object misses in the target's staging loads so far (move_join.object_order). A filled workbook holds target
+    rows, not the source tables the pack reads: its consistency is not run (``consistency`` null)."""
+    from api.services.migration import mapping_packs as mp
+    from api.services.migration import move_join as mj
+    from api.services.migration.export import load_run_tables
+    from sap import ddic_target_rules
+
+    pack = _pack(s, tenant_id, pack_id)
+    ref = _move_ref(pack, move_object)
+    cons = None
+    if not filled:
+        tables = load_run_tables(s, run)[0]
+        config = ddic_target_rules.config_rows(s, str(run.dest_system_id)) if run.dest_system_id else {}
+        res = mp.apply(pack, {t: tables[t] for t in mp.source_tables(pack) if t in tables}, config=config)
+        cons = mj.findings(pack, res["canonical"], config)
+    order = mj.object_order(pack, _loaded(s, tenant_id, run.dest_system_id))
+    missing: list[dict] = next((o["missing"] for o in (order or {}).get("objects", []) if o["ref"] == ref), [])
+    return {"pack": pack_id, "target": mj.target_of(pack), "object": ref, "consistency": cons,
+            "consistency_source": "filled" if filled else "run", "missing_prerequisites": missing}
+
+
 def _work(tenant_id: str, run_id: uuid.UUID, migration_object: Optional[str], chosen: dict[str, str],
-          mode: str, filled: Optional[tuple[bytes, str]] = None) -> dict:
+          mode: str, filled: Optional[tuple[bytes, str]] = None, pack_id: Optional[str] = None,
+          move_object: Optional[str] = None) -> dict:
     """mode: dry (validate only), test (IV_TESTRUN), load (validate, test-run, then write). ``filled``: a filled
-    collection workbook of this run (slice P1.3) loaded in place of the run's cleaned tables."""
+    collection workbook of this run (slice P1.3) loaded in place of the run's cleaned tables. ``pack_id``: a move
+    slice's pack (M1-M5): its consistency errors block the test run and the load as the target rules' do."""
     from api.config import settings
     from api.services.golden_writeback import connect_system
     from api.services.migration import staging_load as sl
@@ -192,6 +309,10 @@ def _work(tenant_id: str, run_id: uuid.UUID, migration_object: Optional[str], ch
                    "target_rules": {k: v for k, v in tr.items() if k != "tables"},
                    "source": "filled" if filled else "run",
                    "function": settings.staging_load_function or None, "results": []}
+            if pack_id:
+                out["move"] = _move_checks(s, tenant_id, run, pack_id, move_object, bool(filled))
+                cons = out["move"]["consistency"]
+                out["ok"] = out["ok"] and not (cons and cons["errors"])
             if mode == "dry" or not out["ok"]:
                 return out
             writer: sl.StagingWriter = sl.FunctionModuleWriter(conn, settings.staging_load_function)
@@ -249,15 +370,20 @@ async def staging_dry_run(
     db: AsyncSession = Depends(get_db),
     tenant: Tenant = Depends(get_tenant),
     _role: str = Depends(require_permission("export", scope=scope_from_path)),
+    pack: Optional[str] = Query(None, max_length=120),
+    move_object: Optional[str] = Query(None, max_length=120),
 ):
-    """Dry run: reads the staging metadata from the target and validates the run's load tables. Writes nothing."""
+    """Dry run: reads the staging metadata from the target and validates the run's load tables. Writes nothing.
+    With a move slice's ``pack``, its consistency checks run too (``move``), and with ``move_object`` the
+    prerequisites that object still misses are listed."""
     await _set_rls(db, tenant.id)
-    return await run_in_threadpool(_work, str(tenant.id), run_id, migration_object, {}, "dry")
+    return await run_in_threadpool(_work, str(tenant.id), run_id, migration_object, {}, "dry", None, pack, move_object)
 
 
 async def _guarded(db: AsyncSession, tenant: Tenant, request: Request, run_id: uuid.UUID, testrun: bool,
                    migration_object: Optional[str], tables: dict[str, str],
-                   filled: Optional[tuple[bytes, str]] = None) -> dict:
+                   filled: Optional[tuple[bytes, str]] = None, pack: Optional[str] = None,
+                   move_object: Optional[str] = None) -> dict:
     """A test run or load behind every guard: the server flag, the load function, the sandbox and, for a real load,
     the run's four-eyes approval; then the worker, which adds check_safety, the PRD refusal and auth_preflight."""
     from api.config import settings
@@ -286,10 +412,13 @@ async def _guarded(db: AsyncSession, tenant: Tenant, request: Request, run_id: u
         if refused:
             raise HTTPException(status_code=refused[0], detail=refused[1])
     out = await run_in_threadpool(_work, str(tenant.id), run_id, migration_object, tables,
-                                  "test" if testrun else "load", filled)
+                                  "test" if testrun else "load", filled, pack, move_object)
     await run_in_threadpool(_store_log, str(tenant.id), run_id, out["results"])
+    move = out.get("move") or {}
     await _audit(db, tenant, request, "staging_testrun" if testrun else "staging_load", run_id, 200,
                  {"by": str(current_user_id(request)), "migration_object": migration_object, "source": out["source"],
+                  "pack": pack, "move_object": move.get("object"),
+                  "written": any(r.get("status") == "written" for r in out["results"]),
                   "workbook_sha256": hashlib.sha256(filled[0]).hexdigest() if filled else None,
                   "results": [{k: r.get(k) for k in ("table", "status", "rows", "reason")} for r in out["results"]]})
     await db.commit()
@@ -306,7 +435,8 @@ async def staging_load(
     _role: str = Depends(require_permission("apply", scope=scope_from_path)),
 ):
     """Explicit load into the staging tables (or a test run). Gated by the server flag, the sandbox and four eyes."""
-    return await _guarded(db, tenant, request, run_id, body.testrun, body.migration_object, body.tables)
+    return await _guarded(db, tenant, request, run_id, body.testrun, body.migration_object, body.tables, None,
+                          body.pack, body.move_object)
 
 
 async def _filled_upload(filled: UploadFile) -> tuple[bytes, str]:
@@ -338,6 +468,8 @@ async def staging_filled_dry_run(
     db: AsyncSession = Depends(get_db),
     tenant: Tenant = Depends(get_tenant),
     _role: str = Depends(require_permission("export", scope=scope_from_path)),
+    pack: Optional[str] = Form(None, max_length=120),
+    move_object: Optional[str] = Form(None, max_length=120),
 ):
     """Dry run of a filled collection workbook of this run: the staging checks and the target rules on its rows,
     in place of the run's cleaned tables. Writes nothing to the target. Keeps the workbook's sha256 and counts on the
@@ -346,7 +478,7 @@ async def staging_filled_dry_run(
 
     f = await _filled_upload(filled)
     await _set_rls(db, tenant.id)
-    out = await run_in_threadpool(_work, str(tenant.id), run_id, migration_object, {}, "dry", f)
+    out = await run_in_threadpool(_work, str(tenant.id), run_id, migration_object, {}, "dry", f, pack, move_object)
     prev = (await db.execute(text("SELECT staging_filled FROM migration_runs WHERE id = :r AND tenant_id = :t"),
                              {"r": run_id, "t": str(tenant.id)})).scalar()
     me = current_user_id(request)
@@ -369,12 +501,14 @@ async def staging_filled_load(
     db: AsyncSession = Depends(get_db),
     tenant: Tenant = Depends(get_tenant),
     _role: str = Depends(require_permission("apply", scope=scope_from_path)),
+    pack: Optional[str] = Form(None, max_length=120),
+    move_object: Optional[str] = Form(None, max_length=120),
 ):
     """A filled collection workbook of this run into the staging tables (or a test run), behind the same guards as
     the load of its cleaned tables. A real load needs a second user's approval of this workbook's bytes (its sha256,
     kept by the dry run); the run's own approval does not cover it."""
     f = await _filled_upload(filled)
-    return await _guarded(db, tenant, request, run_id, testrun, migration_object, {}, f)
+    return await _guarded(db, tenant, request, run_id, testrun, migration_object, {}, f, pack, move_object)
 
 
 XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
@@ -415,10 +549,13 @@ def _pack(s, tenant_id: str, pack_id: str) -> dict:
 
 
 def _template_work(tenant_id: str, run_id: uuid.UUID, migration_object: Optional[str],
-                   template: Optional[tuple[bytes, str]], pack_id: Optional[str] = None) -> tuple[bytes, dict]:
+                   template: Optional[tuple[bytes, str]], pack_id: Optional[str] = None,
+                   move_object: Optional[str] = None) -> tuple[bytes, dict]:
     """The collection workbook (cockpit_templates.build). The prefill: the run's cleaned tables through the chosen
     mapping pack (cockpit_templates.prefill_rows, with the target's configuration rows, so a target map's codes
-    and slots apply), else the cleaned tables as they are."""
+    and slots apply), else the cleaned tables as they are. With ``move_object`` (a move slice's object,
+    move_join.OBJECTS) only that object's entities and rows are prefilled, so no table pairs with another
+    object's staging table."""
     from api.services.migration import cockpit_templates as ct
     from api.services.migration import mapping_packs as mp
     from api.services.migration.export import load_run_tables
@@ -430,6 +567,9 @@ def _template_work(tenant_id: str, run_id: uuid.UUID, migration_object: Optional
         run = _run(s, tenant_id, run_id, need_target=False)
         tables, dictionary = load_run_tables(s, run)
         pack = _pack(s, tenant_id, pack_id) if pack_id else None
+        if move_object and not pack:
+            raise HTTPException(status_code=422, detail="Choose the mapping pack of the migration object.")
+        ref = _move_ref(pack, move_object) if pack else None
         if template:
             try:
                 sheets = ct.from_template(*template)
@@ -445,6 +585,10 @@ def _template_work(tenant_id: str, run_id: uuid.UUID, migration_object: Optional
     if pack:
         sources = {t: tables[t] for t in mp.source_tables(pack) if t in tables}
         prefill, _ = ct.prefill_rows(pack, sources, config)
+        if ref:
+            from api.services.migration import move_join as mj
+
+            prefill = mj.restrict(prefill, *ref.split(":"))
     else:
         prefill = {t: df.to_dict(orient="records") for t, df in tables.items()}
     marker = ct.marker_of(pack, version_id=str(run_id), basis="template" if template else "staging",
@@ -458,19 +602,22 @@ async def staging_template(
     request: Request,
     template: Optional[UploadFile] = File(None),
     migration_object: Optional[str] = Form(None, max_length=120),
-    pack: Optional[str] = Form(None, max_length=120),
     db: AsyncSession = Depends(get_db),
     tenant: Tenant = Depends(get_tenant),
     _role: str = Depends(require_permission("export", scope=scope_from_path)),
+    pack: Optional[str] = Form(None, max_length=120),
+    move_object: Optional[str] = Form(None, max_length=120),
 ):
     """The data-collection workbook of a Migration Cockpit object: the layout of the sent Cockpit template, else of
     the object's staging tables read from the target; prefilled through the mapping ``pack`` when one is chosen.
     Writes nothing to any system."""
     tpl = (await _read_workbook(template), template.filename or "template.xml") if template else None
     await _set_rls(db, tenant.id)
-    content, summary = await run_in_threadpool(_template_work, str(tenant.id), run_id, migration_object, tpl, pack)
+    content, summary = await run_in_threadpool(_template_work, str(tenant.id), run_id, migration_object, tpl, pack,
+                                               move_object)
     await _audit(db, tenant, request, "staging_template", run_id, 200,
                  {"migration_object": migration_object, "basis": "template" if tpl else "staging", "pack": pack,
+                  "move_object": move_object,
                   "sheets": len(summary["sheets"]), "prefilled_rows": summary["prefilled_rows"]})
     await db.commit()
     return Response(content, media_type=XLSX,
@@ -568,9 +715,39 @@ async def staging_cockpit_file(
                     headers={"Content-Disposition": f"attachment; filename={stem}_filled.{ext}"})
 
 
-def _reconcile_work(tenant_id: str, run_id: uuid.UUID, filled: Optional[tuple[bytes, str]], by: Optional[str]) -> dict:
+def _move_reconcile(s, tenant_id: str, run, pack_id: str) -> tuple[Optional[dict], Optional[str]]:
+    """(the move slice's read-back, a note when there is none): the run's cleaned tables through the pack to the
+    target map's rows, read back from the target's own tables after the Cockpit's Execute (move_join.reconcile)."""
+    from api.routes import sap_load_reconcile as slr
+    from api.services.migration import mapping_packs as mp
+    from api.services.migration import move_join as mj
+    from api.services.migration.export import load_run_tables
+    from sap import ddic_target_rules
+
+    pack = _pack(s, tenant_id, pack_id)
+    if mj.target_of(pack) not in mj.OBJECTS:
+        return None, "The pack's target map has no move read-back."
+    if not run.dest_system_id:
+        return None, "The run has no target system."
+    tables = load_run_tables(s, run)[0]
+    config = ddic_target_rules.config_rows(s, str(run.dest_system_id))
+    rows = mp.apply(pack, {t: tables[t] for t in mp.source_tables(pack) if t in tables}, config=config)["rows"]
+    release = s.execute(text("SELECT system_type FROM sap_systems WHERE tenant_id = :t AND id = :s"),
+                        {"t": tenant_id, "s": str(run.dest_system_id)}).scalar() or "ecc6"
+    conn = slr._connect(s, tenant_id, str(run.dest_system_id))
+    try:
+        got = mj.reconcile(pack, conn, rows, release)
+    finally:
+        if hasattr(conn, "close"):
+            conn.close()
+    return ({"pack": pack_id, **got} if got else None), None
+
+
+def _reconcile_work(tenant_id: str, run_id: uuid.UUID, filled: Optional[tuple[bytes, str]], by: Optional[str],
+                    pack_id: Optional[str] = None) -> dict:
     """Slice P1.5's staging reconciliation of what was loaded (the run's cleaned tables, or the filled workbook),
-    stored on the run (migration_runs.staging_reconcile) so the screen shows it again."""
+    stored on the run (migration_runs.staging_reconcile) so the screen shows it again. With a move slice's
+    ``pack_id``, the slice's read-back of the target's own tables too (``move``; from the run's cleaned tables)."""
     import json
     from datetime import datetime, timezone
 
@@ -578,11 +755,13 @@ def _reconcile_work(tenant_id: str, run_id: uuid.UUID, filled: Optional[tuple[by
     from workers.db import get_sync_engine, tenant_session
 
     with tenant_session(get_sync_engine(), tenant_id) as s:
-        _run(s, tenant_id, run_id)
+        run = _run(s, tenant_id, run_id)
         tables = _filled_tables(run_id, filled) if filled else None
         res = slr._staging(s, tenant_id, str(run_id), tables)
         out = {**slr._public(res), "source": "filled" if filled else "run", "by": by,
                "at": datetime.now(timezone.utc).isoformat()}
+        if pack_id:
+            out["move"], out["move_note"] = _move_reconcile(s, tenant_id, run, pack_id)
         s.execute(text("UPDATE migration_runs SET staging_reconcile = CAST(:j AS jsonb) WHERE id = :r AND tenant_id = :t"),
                   {"j": json.dumps(out, default=str), "r": run_id, "t": tenant_id})
         s.commit()
@@ -597,13 +776,16 @@ async def staging_reconcile(
     db: AsyncSession = Depends(get_db),
     tenant: Tenant = Depends(get_tenant),
     _role: str = Depends(require_permission("apply", scope=scope_from_path)),
+    pack: Optional[str] = Form(None, max_length=120),
 ):
     """After a staging load: read the staging tables back by their DDIC key and compare each record with what was
-    sent (send the filled workbook when that was loaded). Reads only; the result is kept on the run."""
+    sent (send the filled workbook when that was loaded). With a move slice's ``pack``, also the slice's read-back
+    of the target's own tables after the Cockpit's Execute (totals for finance and documents, masters otherwise).
+    Reads only; the result is kept on the run."""
     f = await _filled_upload(filled) if filled else None
     await _set_rls(db, tenant.id)
     me = current_user_id(request)
-    out = await run_in_threadpool(_reconcile_work, str(tenant.id), run_id, f, str(me) if me else None)
+    out = await run_in_threadpool(_reconcile_work, str(tenant.id), run_id, f, str(me) if me else None, pack)
     await _audit(db, tenant, request, "staging_reconcile", run_id, 200,
                  {"source": out["source"], **{k: out["summary"].get(k) for k in ("records", "found", "missing")}})
     await db.commit()
@@ -624,3 +806,37 @@ async def staging_reconcile_result(
     if row is None:
         raise HTTPException(status_code=404, detail="Run not found.")
     return {"result": row[0]}
+
+
+def _order_work(tenant_id: str, run_id: uuid.UUID, pack_id: str, move_object: Optional[str]) -> dict:
+    from api.services.migration import move_join as mj
+    from workers.db import get_sync_engine, tenant_session
+
+    with tenant_session(get_sync_engine(), tenant_id) as s:
+        run = s.execute(text("SELECT id, dest_system_id FROM migration_runs WHERE id = :r AND tenant_id = :t"),
+                        {"r": run_id, "t": tenant_id}).fetchone()
+        if run is None:
+            raise HTTPException(status_code=404, detail="Run not found.")
+        pack = _pack(s, tenant_id, pack_id)
+        ref = _move_ref(pack, move_object)
+        got = mj.object_order(pack, _loaded(s, tenant_id, run.dest_system_id))
+    if got is None:
+        raise HTTPException(status_code=409, detail="The pack's target map is not one of the SAP move slices.")
+    missing: list[dict] = next((o["missing"] for o in got["objects"] if o["ref"] == ref), [])
+    return {"pack": pack_id, **got, "object": ref, "missing": missing}
+
+
+@router.get("/runs/{run_id}/staging/move-order", response_model=MoveOrderOut)
+async def staging_move_order(
+    run_id: uuid.UUID,
+    pack: str = Query(..., max_length=120),
+    db: AsyncSession = Depends(get_db),
+    tenant: Tenant = Depends(get_tenant),
+    _role: str = Depends(require_permission("view", scope=scope_from_path)),
+    move_object: Optional[str] = Query(None, max_length=120),
+):
+    """The cross-object load order of a move slice's pack (the slice's load_order lifted to its Migration Cockpit
+    objects, with the other slices' objects it needs), the objects Meridian has loaded into the staging tables of
+    the run's target so far, and the prerequisites ``move_object`` still misses. Reads Meridian only."""
+    await _set_rls(db, tenant.id)
+    return await run_in_threadpool(_order_work, str(tenant.id), run_id, pack, move_object)

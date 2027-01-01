@@ -180,7 +180,7 @@ async def test_the_dry_run_keeps_the_workbook_sha_and_counts(monkeypatch):
     a = _filled_for(rid, A_ROWS)
     db = _Db()
     out = await route.staging_filled_dry_run(rid, _req(PREP), UploadFile(io.BytesIO(a[0]), filename="a.xlsx"),
-                                             None, db, SimpleNamespace(id=uuid.uuid4()), "x")
+                                             None, db, SimpleNamespace(id=uuid.uuid4()), "x", None, None)
     rec = out["workbook"]
     assert rec["sha256"] == hashlib.sha256(a[0]).hexdigest() and rec["name"] == "a.xlsx" and rec["by"] == PREP
     assert rec["tables"] == {out["checks"][0]["table"]: 2} and rec["ok"] and rec["checks_failed"] == 0
