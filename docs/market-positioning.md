@@ -11,7 +11,7 @@ scrutiny.
 | **19,052 validation rules** | `checks/rules/**/*.yaml`, counted now (17,563 hand-authored + 1,489 DDIC-derived); machine-checked against the tree by `tests/checks/test_claim_hygiene.py` — these numbers cannot go stale silently |
 | 17,563 hand-authored + 1,489 DDIC-derived | `checks/rules/<cat>/<module>.yaml` + `<module>.generated.yaml` |
 | **45 modules** | the packs on disk |
-| **27 check classes** | `checks/runner.py::REGISTRY` |
+| **28 check classes** | `checks/runner.py::REGISTRY` |
 | **6 DQS dimensions** (DAMA DMBOK) | `api/services/scoring.py::DEFAULT_WEIGHTS` |
 | every rule **proved** to fail ≥1 and pass ≥1 record | `tests/checks/test_rule_proofs.py` — 20,727 cases |
 | every rule field **resolves** in the SAP dictionary | `tests/checks/test_rule_integrity.py` — 4,033 cases |

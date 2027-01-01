@@ -568,6 +568,8 @@ from api.routes.system_overrides import router as system_overrides_router
 app.include_router(system_overrides_router)
 from api.routes.mapping_packs import router as mapping_packs_router
 app.include_router(mapping_packs_router)
+from api.routes.sf_target_rules import router as sf_target_rules_router
+app.include_router(sf_target_rules_router)
 app.include_router(master_records_router)
 app.include_router(merge_explain_router)
 app.include_router(match_depth_router)

@@ -13,12 +13,14 @@ SAP objects follow the DDIC load plan (``load_plan.build_plan``) as waves ``SAP_
 """
 from __future__ import annotations
 
+import functools
 import hashlib
 import json
 import re
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
+from pathlib import Path
 from typing import Any, Callable, Iterable, Optional, Protocol
 
 import pandas as pd
@@ -833,6 +835,7 @@ D3_TERMINATED = "active user's current manager is terminated"
 D3_NO_MANAGER = "active user has NO_MANAGER"
 D3_NOT_FOUND = "manager ID not found in the source"
 D3_REL_TERMINATED = "current relationship of an active user points at a terminated user"
+D3_NO_JOB_ON_DATE = "the manager has no job record on this job record's date"
 D5_MISSING = "pay scale code not in the source pay scale objects"
 _PAYSCALE = {"payScaleType": "PayScaleType", "payScaleArea": "PayScaleArea", "payScaleGroup": "PayScaleGroup",
              "payScaleLevel": "PayScaleLevel"}
@@ -948,17 +951,41 @@ def _d2(frames, dictionary, review: list, changed: dict) -> dict:
     return rep
 
 
+def _manager_without_job(users: pd.Series, managers: pd.Series, starts: pd.Series) -> list:
+    """Index labels of job records whose manager is a user of the same records with no job record in force on the
+    record's start date (in force from each of the manager's starts until the next). A manager the records do not
+    hold, a blank one or NO_MANAGER is out of scope (D3's other checks own them)."""
+    day = pd.to_datetime(starts, errors="coerce", utc=True).dt.tz_localize(None)
+    first = pd.Series(day.values, index=users.values).groupby(level=0).min()
+    have = set(first.index)
+    out = []
+    for i, mgr, d in zip(users.index, managers, day):
+        if mgr is None or mgr != mgr or mgr in ("", NO_MANAGER) or mgr not in have or pd.isna(d):
+            continue
+        if pd.isna(first[mgr]) or first[mgr] > d:
+            out.append(i)
+    return out
+
+
 def _d3(frames, dictionary, people: dict, known: set, review: list) -> dict:
     rep: dict[str, Any] = {"current_terminated_manager": 0, "current_no_manager": 0, "current_relationship_terminated": 0,
            "manager_ids_not_found": {}}
     terminated = {u for u, p in people.items() if p["status"] in TERMINATED_STATUS}
     is_active = lambda u: u in people and people[u]["status"] not in TERMINATED_STATUS  # noqa: E731
+    rep["history_manager_without_job"] = 0
     for n, pc in _with(frames, dictionary, "EmpJob.userId", "EmpJob.managerId"):
         df = _frame(frames, n)
         m = _strs(df[pc["EmpJob.managerId"]])
         miss = m[m.notna() & (m != "") & (m != NO_MANAGER) & ~m.isin(known)]
         for mid, cnt in miss.value_counts().items():
             rep["manager_ids_not_found"][str(mid)] = rep["manager_ids_not_found"].get(str(mid), 0) + int(cnt)
+        # every job record, history included: SF refuses a record whose manager has no job record on its date
+        if "EmpJob.startDate" in pc and pc["EmpJob.startDate"] in df.columns:
+            bad = _manager_without_job(_strs(df[pc["EmpJob.userId"]]), m, df[pc["EmpJob.startDate"]])
+            rk = _row_keys(df, n, dictionary) if bad else pd.Series(dtype="string")
+            for i in bad:
+                rep["history_manager_without_job"] += 1
+                review.append(_review("D3", "EmpJob", rk[i], "managerId", m[i], D3_NO_JOB_ON_DATE))
     for u, p in sorted(people.items()):
         mgr = p.get("manager")
         if not is_active(u) or not mgr:
@@ -1161,6 +1188,10 @@ def parse_metadata(xml: str) -> dict[str, dict]:
     for name, st in cat["sets"].items():
         if name in types:
             types[name].update({a: types[name][a] and st[a] for a in flags})
+    from sap.sf_target import fills
+    for f in fills(cat):  # required fields SF can fill on save from a code the record names (Position)
+        if f["set"] in types:
+            types[f["set"]].setdefault("fills", {}).setdefault(f["field"], []).append(f"{f['via']}:{f['code_set']}")
     return types
 
 
@@ -1194,13 +1225,24 @@ def metadata_issues(step: dict, records: list[tuple[str, dict]], meta: dict) -> 
         out.append({"entity": ent, "field": p, "records": [k for k, r in records if p in r][:SAMPLE_CAP],
                     "severity": "warning",
                     "reason": f"the target does not take {ent}.{p} on upsert (sap:upsertable=\"false\")"})
+    fills = m.get("fills") or {}
     for p, d in m["properties"].items():
-        if not d["required"]:
+        # a required field the target does not take on upsert is set by SF itself (EmpEmployment.endDate): a load
+        # cannot send it, so it is never demanded
+        if not d["required"] or not d.get("upsertable", True) or step.get("pass", 1) != 1:
             continue
-        missing = [k for k, r in records if p not in r]
-        if missing and step.get("pass", 1) == 1:
-            out.append({"entity": ent, "field": p, "records": missing[:SAMPLE_CAP], "severity": "error",
-                        "reason": f"{len(missing)} record(s) have no value for the required field {p}"})
+        via = [v.split(":") for v in fills.get(p, ())]
+        missing = [(k, r) for k, r in records if p not in r]
+        filled = [k for k, r in missing if any(v in r for v, _ in via)]
+        bare = [k for k, r in missing if not any(v in r for v, _ in via)]
+        if bare:
+            out.append({"entity": ent, "field": p, "records": bare[:SAMPLE_CAP], "severity": "error",
+                        "reason": f"{len(bare)} record(s) have no value for the required field {p}"})
+        if filled:
+            src = ", ".join(f"{c}.{p} of the record's {v}" for v, c in via)
+            out.append({"entity": ent, "field": p, "records": filled[:SAMPLE_CAP], "severity": "warning",
+                        "reason": f"loads with side effects: {len(filled)} record(s) send no {p}; SuccessFactors "
+                                  f"fills it on save from {src} when its configuration copies it"})
     return out
 
 
@@ -1493,28 +1535,50 @@ def _attach(found: dict[str, list], issue: dict, part: list[tuple[str, dict]]) -
         found.setdefault(k, []).append((issue.get("severity", "error"), issue["reason"]))
 
 
+@functools.lru_cache(maxsize=1)
+def load_blocking_rules() -> frozenset[str]:
+    """Ids of the SF YAML rules of authority ``sap_hard_constraint``: SuccessFactors refuses the record on save
+    (checks/migration_scenarios.py reads the authority the same way), so the dry run calls their failures errors."""
+    import yaml
+    root = Path(__file__).resolve().parents[3] / "checks" / "rules" / "successfactors"
+    loader = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
+    return frozenset(r["id"] for f in sorted(root.glob("*.yaml"))
+                     for r in (yaml.load(f.read_text(), Loader=loader) or {}).get("rules") or []
+                     if isinstance(r, dict) and r.get("id") and r.get("rule_authority") == "sap_hard_constraint")
+
+
 def dry_run_findings(steps: list[dict], dictionary, meta: Optional[dict] = None, config: Optional[dict] = None,
-                     rule_results: Iterable = (), meta_missing: Optional[str] = None) -> dict:
+                     rule_results: Iterable = (), meta_missing: Optional[str] = None,
+                     target: Optional[dict] = None) -> dict:
     """Run every check Meridian holds on each record of ``steps`` and put them on the step as ``findings``
     ({record key: [(severity, text)]}) for ``load``'s dry run. Nothing is sent to the target: SF OData V2 has no
     upsert that checks without committing (API guide p.150-163 list no such parameter; the no-commit routes are
     Import Employee Data's validate step, MDF import validate and ``?preview=true`` on the newer REST APIs).
 
-    * rules: each record a rule in ``rule_results`` still fails (warning: the record loads as it is);
+    * rules: each record a rule in ``rule_results`` still fails: an error when SuccessFactors enforces the rule on
+      save (``load_blocking_rules``), else a warning (the record loads as it is);
+    * target rules (``target``: {cat, values, rules}, sap/sf_target_rules.py): generated from the destination's own
+      catalogue and live values, on each record as it will be sent: required, length, type, picklist value active
+      (sf_target.active_values), code in force on the record's date (codes_on), event reason pairs, first record,
+      keys, dates, country families, manager in force; and the side effects SF applies on save that the catalogue
+      and the destination's values show (a required field filled from the record's position);
     * the target's $metadata (``meta``, parse_metadata): the entity, each property sent, required fields;
     * references to picklists and FO/MDF lists against the target's codes plus the planned ones (``config``);
     * Job Profile Builder labels, unique names and job code mappings.
 
     Returns {"checks_run": [...], "not_run": [...]}. Key conflicts with target records need a read of every target
     record and stay in the pre-flight."""
-    fails: dict[tuple, list[str]] = {}
+    fails: dict[tuple, list[tuple[str, str]]] = {}
     n_rules = 0
     for r in rule_results:
         n_rules += 1
         if r.passed or r.error:
             continue
+        hard = r.check_id in load_blocking_rules()
+        text_ = (f"rule {r.check_id} fails on {r.field}: SuccessFactors refuses it on save" if hard
+                 else f"rule {r.check_id} fails on {r.field}")
         for k in r.failing_record_keys or []:
-            fails.setdefault((getattr(r, "grain", None), str(k)), []).append(f"rule {r.check_id} fails on {r.field}")
+            fails.setdefault((getattr(r, "grain", None), str(k)), []).append(("error" if hard else "warning", text_))
     run = [f"rules ({n_rules} results)"] if n_rules else []
     not_run = [] if n_rules else ["rules: no rule results for these objects"]
     if meta is not None:
@@ -1526,6 +1590,10 @@ def dry_run_findings(steps: list[dict], dictionary, meta: Optional[dict] = None,
     else:
         not_run.append("reference checks: no pre-flight config diff yet; run the pre-flight first")
     not_run.append("key conflicts with records already in the target: checked by the pre-flight, which reads them")
+    if target and target.get("rules"):
+        run.append(f"target rules ({len(target['rules'])} from the destination's catalogue and live values)")
+    else:
+        not_run.append("target rules: the destination's catalogue was not read")
     job_codes: Optional[set[str]] = None
     for s in steps:
         found: dict[str, list] = {}
@@ -1534,8 +1602,8 @@ def dry_run_findings(steps: list[dict], dictionary, meta: Optional[dict] = None,
         for k, _ in recs:
             for cand in {k, k.rsplit("|", 1)[0]}:
                 for grain in (tb, None):
-                    for m in fails.get((grain, cand), ()):
-                        found.setdefault(k, []).append(("warning", m))
+                    for sev, m in fails.get((grain, cand), ()):
+                        found.setdefault(k, []).append((sev, m))
         # each check lists at most SAMPLE_CAP records per issue: check SAMPLE_CAP at a time so none is cut
         for i in range(0, len(recs), SAMPLE_CAP):
             part = recs[i:i + SAMPLE_CAP]
@@ -1544,6 +1612,11 @@ def dry_run_findings(steps: list[dict], dictionary, meta: Optional[dict] = None,
                 issues += reference_issues(s, part, dictionary, config)
             for x in issues:
                 _attach(found, x, part)
+        if target and target.get("rules") and recs:
+            from sap.sf_target_rules import step_findings
+            for k, fs in step_findings(target["cat"], target["rules"], s["entity"], recs,
+                                       target.get("values")).items():
+                found.setdefault(k, []).extend(fs)
         if meta is not None:
             if s["entity"] == "FOJobCode":
                 job_codes = (job_codes or set()) | active_codes(recs)

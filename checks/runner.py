@@ -43,6 +43,7 @@ from checks.types.all_children_check import AllChildrenCheck
 from checks.types.extension_delta import ExtensionDeltaCheck
 from checks.types.char_set_check import CharSetCheck
 from checks.types.contact_check import ContactCheck
+from checks.types.in_force_check import InForceCheck
 
 logger = logging.getLogger("meridian.checks")
 
@@ -162,6 +163,7 @@ REGISTRY: dict[str, type[BaseCheck]] = {
     "extension_delta": ExtensionDeltaCheck,
     "char_set_check": CharSetCheck,
     "contact_check": ContactCheck,
+    "in_force_check": InForceCheck,
 }
 
 # check types judging a group of rows together: only sound on a complete extract

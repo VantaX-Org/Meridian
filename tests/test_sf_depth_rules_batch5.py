@@ -69,9 +69,14 @@ def test_flags_only_the_bad_row(rid):
     assert fire(rid, CASES[rid]) == 1
 
 
+def test_any_country_not_a_fixed_list():
+    """The rule judges every legal entity country, not a fixed list of them."""
+    assert fire("EC1312", tables("EC1312", "ZMB", ["ZMB", "ZAF"])) == 1
+
+
 @pytest.mark.parametrize("rid,tbls", [
-    # ZMB is never flagged.
-    ("EC1312", tables("EC1312", "ZMB", ["ZAF", "ZAF"])),
+    # Any country: an employee whose pay scale area is of the legal entity's own country passes.
+    ("EC1312", tables("EC1312", "ZMB", ["ZMB", "ZMB"])),
     # Pay scale FO not extracted or without a country: nothing to compare, no flag.
     ("EC1313", tables("EC1313", "BWA", [None, None])),
     # Code points at no FO row: orphan checks own that, not the country rule.
