@@ -20,7 +20,8 @@ import { invalidateLoad, useRecon, useRecords, useRun } from "./hooks";
 import { ShadowLoad, MessageCode } from "./ShadowLoad";
 import { useEvidenceColumn } from "./EvidenceColumn";
 import { KeyMappingBlock } from "./KeyMappingBlock";
-import { ReconRecords, StagingLoad, TargetWorkbook, ValueMapping } from "./RunExtras";
+import { ReconRecords, TargetWorkbook, ValueMapping } from "./RunExtras";
+import { CockpitLoad } from "./CockpitLoad";
 import { modeLabel } from "./MigrationRuns";
 import { displayKey } from "@/lib/v2/work";
 import { useCrumbs, Flow } from "@/ui/screens/flow";
@@ -104,7 +105,7 @@ export function MigrationRun({ id }: { id: string }) {
           {tab === "records" ? <Records id={id} /> : null}
           {tab === "approval" ? <Approval id={id} /> : null}
           {tab === "files" ? <Files id={id} dry={!!dry} /> : null}
-          {tab === "stage" ? <StagingLoad id={id} /> : null}
+          {tab === "stage" ? <CockpitLoad id={id} /> : null}
           {tab === "workbook" ? <TargetWorkbook versionId={run?.source_version_id ?? null} /> : null}
         </div>
       </Card>

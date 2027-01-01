@@ -8,6 +8,9 @@
  *   GET    /migration/runs/{id}/findings        (the field-level gaps, filtered and paged)
  *   GET    /migration/runs/{id}/staging         (dry run of the staging load: checks per table, nothing written)
  *   POST   /migration/runs/{id}/staging/load    (test run or load into the target's Migration Cockpit staging tables)
+ *   POST   /migration/runs/{id}/staging/target-rules, /staging/template, /staging/filled, /staging/filled/load, /staging/reconcile
+ *   GET    /migration/runs/{id}/staging/reconcile  (the last staging reconciliation kept on the run)
+ *   POST   /sap-loads/staging/{id}/undo         (draft undo batch; refused with reasons when nothing can be undone)
  *   POST   /migration/runs/{id}/reconcile       (queue the post-load reconciliation against the target system)
  *   GET    /migration/runs/{id}/reconciliation  (its latest result: counts per table, three scores, stale flag)
  *   GET    /migration/runs/{id}/reconciliation/records  (missing, differing and unexpected records, paged)
@@ -37,6 +40,7 @@ import type { KeyMapping } from "./compare";
 import { v2Get, v2Send } from "./client";
 import { v2Download } from "./download";
 import { fixtureActive } from "./fixture";
+import { fixtureWrite } from "./fixtures";
 import { fixtureSniff, fixtureSourceDryRun, fixtureWorkbookReport } from "./fixtures/migration";
 
 const P = "/migration";
@@ -547,15 +551,56 @@ export const startReconciliation = (id: string) => v2Send<{ reconciliation_id: s
 export interface StagingCheck {
   table: string; staging_table: string; rows: number; ok: boolean; columns: string[]; unknown_columns: string[]; missing_keys: string[];
   blank_keys: Record<string, number>; too_long: Record<string, number>; tab_or_newline_values: number; rows_over_512: number;
+  target_errors?: number; target_warnings?: number; target_rules?: { rule: string; records: number; severity: string }[];
 }
 export interface StagingResult {
   table: string; status: "written" | "checked" | "error" | "refused" | "skipped"; reason?: string; rows?: number; messages?: { type: string | null; message: string | null }[];
 }
-export interface StagingReport { checks: StagingCheck[]; unmatched: string[]; ok: boolean; function: string | null; results: StagingResult[]; status?: string; reason?: string }
+export interface StagingReport {
+  checks: StagingCheck[]; unmatched: string[]; ok: boolean; function: string | null; results: StagingResult[]; status?: string; reason?: string;
+  /** The target's DDIC rules run on every record first: their count, how many could not run, and whether they are older than its DDIC. */
+  target_rules?: { rules: number; not_run?: number; stale?: boolean; note?: string };
+  source?: "run" | "filled";
+}
 /** Dry run: what the staging tables would refuse. Writes nothing. */
 export const getStagingDryRun = (id: string, migrationObject?: string) => v2Get<StagingReport>(`${run(id)}/staging`, migrationObject ? { migration_object: migrationObject } : {});
 /** Test run (testrun true) or the real load into the target's staging tables. */
 export const startStagingLoad = (id: string, body: { testrun: boolean; migration_object?: string; tables?: Record<string, string> }) => v2Send<StagingReport>("POST", `${run(id)}/staging/load`, body);
+/** Multipart POST on a run's staging routes; in fixture mode the in-memory fixture answers. */
+async function stagingPost<T>(id: string, rest: string, form: FormData): Promise<T> {
+  if (fixtureActive()) return fixtureWrite<T>("POST", `${run(id)}${rest}`, Object.fromEntries(form.entries()), {});
+  const { data } = await uploadApiClient.post<T>(`/api/v1${run(id)}${rest}`, form, { headers: { "Content-Type": "multipart/form-data" } });
+  return data;
+}
+const stagingForm = (parts: Record<string, File | string | boolean | null | undefined>) => {
+  const form = new FormData();
+  for (const [k, v] of Object.entries(parts)) if (v !== null && v !== undefined && v !== "") form.append(k, typeof v === "boolean" ? String(v) : v);
+  return form;
+};
+export interface StagingRulesOut { summary: Record<string, unknown>; gaps: string[]; system_id: string; staging_tables: number; mandatory: number }
+/** The target's DDIC rules, generated with the Cockpit object's staging tables and the template's mandatory fields. */
+export const generateStagingRules = (id: string, o: { template?: File | null; migrationObject?: string }) =>
+  stagingPost<StagingRulesOut>(id, "/staging/target-rules", stagingForm({ template: o.template, migration_object: o.migrationObject }));
+/** The collection workbook of the Cockpit object, prefilled through the chosen mapping pack. */
+export const downloadStagingTemplate = (id: string, o: { template?: File | null; pack?: string; migrationObject?: string }) =>
+  v2Download(`${run(id)}/staging/template`, undefined, `collection_${id}.xlsx`, "post", stagingForm({ template: o.template, pack: o.pack, migration_object: o.migrationObject }));
+/** Dry run of a filled collection workbook of this run. Writes nothing. */
+export const checkFilledStaging = (id: string, file: File, migrationObject?: string) =>
+  stagingPost<StagingReport>(id, "/staging/filled", stagingForm({ filled: file, migration_object: migrationObject }));
+/** A filled collection workbook into the staging tables (or a test run), with the run's load approval. */
+export const loadFilledStaging = (id: string, file: File, testrun: boolean, migrationObject?: string) =>
+  stagingPost<StagingReport>(id, "/staging/filled/load", stagingForm({ filled: file, testrun, migration_object: migrationObject }));
+export interface StagingReconcile {
+  summary: { records: number; found: number; missing: number; records_with_diffs: number; unreadable_tables?: Record<string, string> };
+  records: { record_key: string; module: string; found: boolean | null; diff_fields: string[] }[]; records_truncated: boolean;
+  undo: { items: number; not_undoable: number; reasons: string[]; notes: string[] };
+  source: "run" | "filled"; by: string | null; at: string;
+}
+/** The staging tables read back after a load; kept on the run. */
+export const reconcileStaging = (id: string, filled?: File | null) => stagingPost<StagingReconcile>(id, "/staging/reconcile", stagingForm({ filled }));
+export const getStagingReconcile = (id: string) => v2Get<{ result: StagingReconcile | null }>(`${run(id)}/staging/reconcile`);
+/** A draft write-back batch that undoes the load, for a second person to approve; refused with the reasons when nothing can be undone. */
+export const draftStagingUndo = (id: string) => v2Send<{ batch_id: string; items: number }>("POST", `/sap-loads/staging/${encodeURIComponent(id)}/undo`);
 export const getReconciliationRecords = (id: string, q: { table?: string; kind?: ReconKind; offset?: number; limit?: number; real_only?: boolean }) =>
   v2Get<ReconRecordsPage>(`${run(id)}/reconciliation/records`, { ...q, real_only: q.real_only ? "true" : undefined });
 export const exportReconciliation = (id: string) =>

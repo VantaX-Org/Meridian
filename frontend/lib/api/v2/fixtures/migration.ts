@@ -188,6 +188,7 @@ export function migrationRead(path: string, params: Record<string, unknown> = {}
       return { total: params.status === "load_fail" ? r.records_blocked : (r.records_total ?? 0) - (r.records_blocked ?? 0), rows };
     }
     if (rest === "/staging") return stagingReport([]);
+    if (rest === "/staging/reconcile") return { result: stagingRecon[r.id] ?? null };
     if (rest === "/load-approval") return loadApproval(r.id);
     if (rest === "/reconciliation") return r.id === "mig-0002" ? recon : r.id === "mig-0003" ? reconNoTarget : NONE_MIGRATION;
     if (rest === "/reconciliation/records" && r.id === "mig-0002") {
@@ -208,12 +209,13 @@ export function migrationRead(path: string, params: Record<string, unknown> = {}
 }
 
 const stagingChecks = [
-  { table: "MARA", staging_table: "/MIGNOW/S_MARA", rows: 4_020, ok: true, columns: ["MATNR", "MTART"], unknown_columns: [], missing_keys: [], blank_keys: {}, too_long: {}, tab_or_newline_values: 0, rows_over_512: 0 },
-  { table: "MARC", staging_table: "/MIGNOW/S_MARC", rows: 9_811, ok: true, columns: ["MATNR", "WERKS"], unknown_columns: [], missing_keys: [], blank_keys: {}, too_long: {}, tab_or_newline_values: 0, rows_over_512: 0 },
+  { table: "MARA", staging_table: "/MIGNOW/S_MARA", rows: 4_020, ok: true, columns: ["MATNR", "MTART"], unknown_columns: [], missing_keys: [], blank_keys: {}, too_long: {}, tab_or_newline_values: 0, rows_over_512: 0, target_errors: 0, target_warnings: 12, target_rules: [{ rule: "DDT-FIX-MARA-MTART", records: 12, severity: "medium" }] },
+  { table: "MARC", staging_table: "/MIGNOW/S_MARC", rows: 9_811, ok: true, columns: ["MATNR", "WERKS"], unknown_columns: [], missing_keys: [], blank_keys: {}, too_long: {}, tab_or_newline_values: 0, rows_over_512: 0, target_errors: 0, target_warnings: 0, target_rules: [] },
 ];
-function stagingReport(results: unknown[]) {
-  return { checks: stagingChecks, unmatched: [], ok: stagingChecks.every((c) => c.ok), function: "Z_MIG_STAGE_LOAD", results };
+function stagingReport(results: unknown[], source: "run" | "filled" = "run") {
+  return { checks: stagingChecks, unmatched: [], ok: stagingChecks.every((c) => c.ok), function: "Z_MIG_STAGE_LOAD", results, source, target_rules: { rules: 1_204, not_run: 3 } };
 }
+const stagingRecon: Record<string, unknown> = {};
 
 export function migrationWrite(method: string, path: string, body: unknown): unknown {
   const b = (body ?? {}) as Record<string, unknown>;
@@ -227,6 +229,20 @@ export function migrationWrite(method: string, path: string, body: unknown): unk
     const ok = stagingChecks.filter((c) => c.ok).map((c) => ({ table: c.staging_table, status: test ? "checked" : "written", rows: test ? 0 : c.rows, messages: [], validation: c }));
     return { ...stagingReport(ok), ok: stagingChecks.every((c) => c.ok) };
   }
+  const sr = /^\/migration\/runs\/([^/]+)\/staging\/(target-rules|filled|filled\/load|reconcile)$/.exec(path);
+  if (method === "POST" && sr) {
+    const filled = b.filled !== undefined;
+    if (sr[2] === "target-rules") return { summary: { rules: 1_204 }, gaps: [], system_id: ECC, staging_tables: 2, mandatory: b.template ? 6 : 0, params: {}, rules: [] };
+    if (sr[2] === "filled") return stagingReport([], "filled");
+    if (sr[2] === "filled/load") {
+      const test = b.testrun !== "false";
+      return stagingReport(stagingChecks.map((c) => ({ table: c.staging_table, status: test ? "checked" : "written", rows: test ? 0 : c.rows, messages: [] })), "filled");
+    }
+    const rows = stagingChecks.reduce((n, c) => n + c.rows, 0);
+    stagingRecon[sr[1]] = { summary: { records: rows, found: rows - 4, missing: 4, records_with_diffs: 0, unreadable_tables: {} }, records: [{ record_key: "MATNR=000000000000004711", module: "/MIGNOW/S_MARA", found: false, diff_fields: [] }], records_truncated: false, undo: { items: 0, not_undoable: rows, reasons: ["Loaded through the Migration Cockpit's staging tables."], notes: [] }, source: filled ? "filled" : "run", by: null, at: new Date().toISOString() };
+    return stagingRecon[sr[1]];
+  }
+  if (method === "POST" && /^\/sap-loads\/staging\/[^/]+\/undo$/.test(path)) return refuse("Nothing of this load can be undone through SAP.");
   const la = /^\/migration\/runs\/([^/]+)\/load-approval$/.exec(path);
   if (method === "POST" && la) {
     if (loadDecisions[la[1]]) return refuse("This load already has a decision.");

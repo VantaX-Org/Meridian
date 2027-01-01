@@ -6,7 +6,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { t } from "@/lib/v2/i18n";
 import { useFixture } from "@/lib/api/v2/fixture";
 import {
-  checkTargetWorkbook, exportTargetWorkbook, getReconciliationRecords, getStagingDryRun, startStagingLoad, getValueCandidates, getValueMap, saveValueMap,
+  checkFilledStaging, checkTargetWorkbook, exportTargetWorkbook, getReconciliationRecords, getStagingDryRun, loadFilledStaging, startStagingLoad, getValueCandidates, getValueMap, saveValueMap,
   type ReconKind, type ReconRecord, type StagingCheck, type StagingReport, type StagingResult, type ReconTable, type WorkbookFormat, type WorkbookHeldRow, type WorkbookReport,
 } from "@/lib/api/v2/migration";
 import { errorSentence } from "@/lib/api/v2/client";
@@ -207,20 +207,37 @@ const issues = (c: StagingCheck): string[] => [
   ...(c.rows_over_512 ? [t("{n} rows are wider than 512 characters", { n: c.rows_over_512 })] : []),
 ];
 
-/** Staging load into the target's Migration Cockpit tables: dry-run checks, test run, confirmed load, row counts, reconciliation. */
-export function StagingLoad({ id }: { id: string }) {
+/** What the target's own rules found on a table: errors block its load, warnings do not. */
+const targetCell = (c: StagingCheck): string =>
+  c.target_errors === undefined ? "" : [
+    c.target_errors ? t("{n, plural, one {# record fails} other {# records fail}}", { n: c.target_errors }) : "",
+    c.target_warnings ? t("{n, plural, one {# warning} other {# warnings}}", { n: c.target_warnings }) : "",
+  ].filter(Boolean).join("; ") || t("Pass");
+
+/** Staging load into the target's Migration Cockpit tables: dry-run checks (the staging tables and the target's own
+ * rules), test run, confirmed load, row counts. ``filled``: a filled collection workbook loaded in place of the run's
+ * cleaned tables, through the same checks and the same approval. */
+export function StagingLoad({ id, filled = null, migrationObject, onLoaded }: { id: string; filled?: File | null; migrationObject?: string; onLoaded?: () => void }) {
   const fx = useFixture();
   const qc = useQueryClient();
   const toast = useToast();
   const can = useCan()("apply");
   const [ask, setAsk] = useState(false);
   const [last, setLast] = useState<StagingReport | null>(null);
-  const dry = useQuery({ queryKey: ["load", fx, "staging", id], queryFn: () => getStagingDryRun(id), retry: false });
+  const fileKey = filled ? `${filled.name}|${filled.size}|${filled.lastModified}` : "";
+  const dry = useQuery({
+    queryKey: ["load", fx, "staging", id, migrationObject ?? "", fileKey],
+    queryFn: () => (filled ? checkFilledStaging(id, filled, migrationObject) : getStagingDryRun(id, migrationObject)), retry: false,
+  });
   const recon = useRecon(id);
   const bad = (e: unknown) => toast(errorSentence(e, t("The staging load failed")), "bad");
   const go = useMutation({
-    mutationFn: (testrun: boolean) => startStagingLoad(id, { testrun }),
-    onSuccess: (r, testrun) => { setLast(r); setAsk(false); toast(testrun ? t("Test run finished") : t("Staging load finished"), "info"); void qc.invalidateQueries({ queryKey: ["load", fx, "staging", id] }); invalidateLoad(qc); },
+    mutationFn: (testrun: boolean) => (filled ? loadFilledStaging(id, filled, testrun, migrationObject) : startStagingLoad(id, { testrun, migration_object: migrationObject })),
+    onSuccess: (r, testrun) => {
+      setLast(r); setAsk(false); toast(testrun ? t("Test run finished") : t("Staging load finished"), "info");
+      if (!testrun && r.results?.some((x) => x.status === "written")) onLoaded?.();
+      void qc.invalidateQueries({ queryKey: ["load", fx, "staging", id] }); invalidateLoad(qc);
+    },
     onError: (e) => { setAsk(false); bad(e); },
   });
   const rep = last ?? dry.data;
@@ -255,9 +272,26 @@ export function StagingLoad({ id }: { id: string }) {
                 { key: "t", label: t("Table"), render: (c) => <FieldChip code={c.table} /> },
                 { key: "s", label: t("Staging table"), render: (c) => <FieldChip code={c.staging_table} /> },
                 { key: "r", label: t("Rows"), align: "end", sort: (c) => c.rows, render: (c) => formatInt(c.rows) },
-                { key: "o", label: t("Check"), render: (c) => (c.ok ? t("Ready") : issues(c).join("; ") || t("Not ready")) },
+                { key: "g", label: t("Target rules"), render: (c) => targetCell(c) },
+                { key: "o", label: t("Check"), render: (c) => (c.ok ? t("Ready") : issues(c).join("; ") || (c.target_errors ? t("Fails the target's rules") : t("Not ready"))) },
               ]}
             />
+            {rep.target_rules && !rep.target_rules.rules ? <p className="mx-muted">{rep.target_rules.note ? t("No target rules yet: generate them for the target. The staging checks still run.") : null}</p> : null}
+            {rep.target_rules?.stale ? <p className="mx-muted">{t("The target rules are older than the target's dictionary: generate them again.")}</p> : null}
+            {rep.target_rules?.not_run ? <p className="mx-muted">{t("{n, plural, one {# target rule did not run} other {# target rules did not run}}: its check table is not read from the target yet (its configuration sync).", { n: rep.target_rules.not_run })}</p> : null}
+            {rep.checks.some((c) => c.target_rules?.length) ? (
+              <DataTable<{ table: string; rule: string; records: number; severity: string }>
+                label={t("Target rule findings")}
+                rows={rep.checks.flatMap((c) => (c.target_rules ?? []).map((x) => ({ ...x, table: c.table })))}
+                rowKey={(x) => `${x.table}|${x.rule}`}
+                columns={[
+                  { key: "t", label: t("Table"), render: (x) => <FieldChip code={x.table} /> },
+                  { key: "r", label: t("Rule"), render: (x) => <code className="mx-code">{x.rule}</code> },
+                  { key: "s", label: t("Blocks the load"), render: (x) => (x.severity === "high" ? t("Yes") : t("No")) },
+                  { key: "n", label: t("Records"), align: "end", sort: (x) => x.records, render: (x) => formatInt(x.records) },
+                ]}
+              />
+            ) : null}
             {results.length ? (
               <DataTable<StagingResult>
                 label={t("Load results")}
