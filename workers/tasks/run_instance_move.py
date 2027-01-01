@@ -220,6 +220,9 @@ def _steps(plan: dict, ctx: dict, config: dict) -> list[dict]:
             elif s["method"] == "upsert":
                 recs = im.config_filter(s, im.step_records(s, ctx["frames"], ctx["dictionary"], _id_map(plan)), config)
                 s["batches"] = im.person_batches(s, recs)
+            elif s["method"] == "module_api":  # one function call per record (sf_module_api); batches checkpoint
+                recs = im.step_records(s, ctx["frames"], ctx["dictionary"], _id_map(plan))
+                s["batches"] = [recs[i:i + im.API_BATCH] for i in range(0, len(recs), im.API_BATCH)]
             elif s["method"] == "config_create":
                 s["batches"] = [im.config_records(s["entity"], config)] if s["entity"] in config else []
             else:
@@ -344,11 +347,15 @@ def preflight_move(self, tenant_id: str, plan_id: str) -> str:
                                            policy=ctx["policy"], cat=catalogue(doc), order_edges=ctx["order_edges"])
                 meta = im.parse_metadata(doc)
                 steps = [s for s in _steps({**plan, "plan": built}, ctx, config)
-                         if s["method"] in ("upsert", "config_create")]
+                         if s["method"] in ("upsert", "config_create", "module_api")]
                 job_codes: set[str] | None = None  # FOJobCode loads in an earlier wave than the job code mappings
                 for i, s in enumerate(steps, 1):
                     recs = [kr for b in s["batches"] for kr in b]
                     _preflight_progress(session, tenant_id, plan_id, i, len(steps), s, len(recs), issues)
+                    if s["method"] == "module_api":  # a function call per record: only its parameters are checked
+                        from api.services.migration.sf_module_api import issues as api_issues
+                        issues += api_issues(s, recs)
+                        continue
                     issues += im.metadata_issues(s, recs, meta)
                     issues += im.reference_issues(s, recs, ctx["dictionary"], config)
                     if s["entity"] == "FOJobCode":

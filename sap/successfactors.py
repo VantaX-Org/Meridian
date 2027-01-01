@@ -614,6 +614,27 @@ class SuccessFactorsConnector(CloudSAPConnector):
                 out.append({"index": start + i, **row, "message": self._mask(row.get("message") or "")[:500]})
         return out
 
+    def call_function(self, name: str, payload: dict) -> dict:
+        """POST ``payload`` to the function import ``name`` (/odata/v2/<name>), which takes its parameters as the JSON
+        body (sap:support-payload; SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, initiateOnboardingForUser
+        p.2527-2528: "HTTP Method: POST ... Support Payload: true", sample payload on p.2528). One call per record; a
+        transient error is retried by ``_request_with_retry``. Returns {status: "ok"|"failed", value, http_code,
+        message}: ``value`` is the string the function returns (p.2528-2529: the new onboarding processId)."""
+        self._ensure_connected()
+        try:
+            resp = self._request_with_retry("POST", f"/odata/v2/{name}", params={"$format": "json"},
+                                            json_body=payload, headers={"Content-Type": "application/json"})
+        except SAPConnectorError as exc:
+            return {"status": "failed", "value": None, "http_code": None, "message": self._mask(str(exc))[:500]}
+        try:
+            body = resp.json()
+        except ValueError:
+            body = resp.text
+        d = body.get("d", body) if isinstance(body, dict) else body
+        value = d.get(name, next(iter(d.values()), None)) if isinstance(d, dict) else d
+        return {"status": "ok", "value": None if value is None else str(value).strip(), "http_code": resp.status_code,
+                "message": ""}
+
     # ------------------------------------------------------------------
     # Report reading
     # ------------------------------------------------------------------
@@ -1039,10 +1060,12 @@ def catalogue(edmx: str) -> dict:
     properties), picklists ({property: sap:picklist}), effective_dated, results_list, upsertable, creatable,
     updatable, deletable, last_modified: [property, Edm type] of the filterable last-change stamp, or None,
     family: [base, member] when the set is a member of a family below, else None}}.
+    ``functions``: {function import: {method (m:HttpMethod), payload (sap:support-payload: its parameters go in the
+    JSON body)}}.
     ``families``: {base: {member suffix: entity set}}: a base with at least two three-letter country members
     (``PaymentInformationDetailV3`` → ZAF, USA, ...) or any number of numbered plan members (``Goal_`` → 1, 2).
     A document that does not parse keeps its entity set names only (``<EntitySet Name=...>``), nothing more."""
-    out: dict = {"types": {}, "sets": {}, "families": {}}
+    out: dict = {"types": {}, "sets": {}, "families": {}, "functions": {}}
     try:
         root = ET.fromstring(edmx) if edmx else None
     except ET.ParseError:
@@ -1094,6 +1117,9 @@ def catalogue(edmx: str) -> dict:
             or {"effectiveStartDate", "effectiveEndDate"} <= set(props),
             "results_list": RESULTS_LIST_NOT_SUPPORTED not in tags, "last_modified": t.get("last_modified"),
             "family": None, **{a: _flag(el, a) for a in ("upsertable", "creatable", "updatable", "deletable")}}
+    out["functions"] = {el.get("Name", ""): {"method": _annotation(el, "HttpMethod"),
+                                             "payload": _annotation(el, "support-payload") == "true"}
+                        for el in root.iter() if _local(el.tag) == "FunctionImport"}
     countries: dict[str, dict[str, str]] = {}
     for name in sorted(out["sets"]):
         if m := _PLAN_MEMBER.match(name):

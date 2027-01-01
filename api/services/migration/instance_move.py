@@ -6,7 +6,8 @@ data dictionary (``Field.source`` is ``Entity.property``) or from the target's $
 
 SuccessFactors waves are ``SF_MOVE_STAGES`` (index = wave): picklists and MDF config, Foundation in check-table
 order, job architecture, Position, User, person, employment, job history (two passes), compensation and pay,
-cust_ MDF, time config, time data, PMGM and development, recruiting, onboarding, workflow history, attachments.
+cust_ MDF, time config, time data, PMGM and development, recruiting, onboarding, onboarding start through its
+function import (module_api), workflow history.
 Dictionary tables load through their mapped fields; every other set of a stage is a raw full-history copy
 (``SFRAW_<set>``, every property the tenant returns). Effective-dated rows load oldest first per key.
 SAP objects follow the DDIC load plan (``load_plan.build_plan``) as waves ``SAP_WAVE_BASE`` onwards.
@@ -80,8 +81,10 @@ SF_MOVE_STAGES: tuple[tuple[str, tuple[str, ...], tuple[str, ...]], ...] = (
         "JobApplicationAudit", "JobApplicationStatusAuditTrail", "JobReqFwdCandidates", "JobOffer",
         "JobOfferApprover", "OfferLetter")),
     ("Onboarding", ("recruiting_onboarding",), (
-        "ONB2Process", "ONB2ProcessTask", "ONB2ProcessTrigger", "ONB2ProcessUserTask", "OnboardingInfo",
-        "ONB2EquipmentActivity")),
+        "ONB2ProcessTask", "ONB2ProcessTrigger", "ONB2ProcessUserTask", "OnboardingInfo", "ONB2EquipmentActivity")),
+    # not an upsert: initiateOnboardingForUser starts each process once its EC records are in (slice L10b,
+    # move_order.DOC_ROUTES, sf_module_api)
+    ("Onboarding start (module API)", ("recruiting_onboarding",), ("ONB2Process",)),
     ("Workflow history", _EC, (
         "WfRequest", "WfRequestStep", "WfRequestComments", "WfRequestParticipator", "EMEvent", "EMEventAttribute",
         "EMMonitoredProcess", "TodoEntryV2")),
@@ -93,6 +96,7 @@ SF_HISTORY_IMPORT = ("FormAuditTrail", "JobApplicationAudit", "JobApplicationSta
                      "TodoEntryV2")
 SF_FILE_LOAD = ("FormHeader", "FormContent")  # forms are created by the form engine, not by OData upsert
 WAVE_LABELS = {i: label for i, (label, _, _) in enumerate(SF_MOVE_STAGES)}
+_RECRUITING = next(sets for label, _, sets in SF_MOVE_STAGES if label == "Recruiting")
 SAP_WAVE_BASE = len(SF_MOVE_STAGES)
 _OTHER_WAVE = next(i for i, (label, _, _) in enumerate(SF_MOVE_STAGES) if label == "PMGM and development")
 # an SF entity no stage names loads with PMGM and development
@@ -111,6 +115,7 @@ _CHANGE_DOCS = ("CDHDR", "CDPOS")
 _PICKLIST = "PickListValueV2"
 _CLOUD_KEYS = {_PICKLIST: ["PickListV2_id", "externalCode"]}  # mirrors sap/config_loader._CLOUD_KEYS
 BATCH_PERSONS = 200
+API_BATCH = 50  # records per checkpoint of a module_api step (one function call each)
 # purgeType per step is data: incremental unless the plan lists the entity in ``full_purge`` (see build_move_plan).
 # SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, p.161: incremental is the default and replaces only the
 # slices sent; full deletes every time slice of the key and creates those sent. An EC upsert with no purgeType falls
@@ -326,7 +331,7 @@ def build_move_plan(modules: Iterable[str], dictionary, frames=None, columns_of=
     wave comes from the catalogue's references and ``order_edges`` (a mapping pack's load_order), SF_MOVE_STAGES
     being the fallback (move_order.place), and a set the destination does not take on /upsert gets its route.
     Every SF step carries the ``reason`` for its wave."""
-    from api.services.migration.move_order import place, route_of
+    from api.services.migration.move_order import function_of, place, route_of
     from api.services.migration.move_policy import resolve
     policy = policy or resolve(None)
     modules = list(dict.fromkeys(modules))
@@ -349,8 +354,9 @@ def build_move_plan(modules: Iterable[str], dictionary, frames=None, columns_of=
     for s in sf + raw:
         s.update(wave=placed[s["entity"]]["wave"], reason=placed[s["entity"]]["reason"])
         route = route_of(s["entity"], cat)
-        if route and s["method"] == "upsert":  # never sent to /upsert; its rows go to the archive file until the
-            s.update(method="archive_only", route=route)  # route it names is built (module API, SF import: L10, L13)
+        if route and s["method"] == "upsert":  # never sent to /upsert: a built function import (L10b) is called,
+            fn = function_of(s["entity"], cat)  # every other route's rows go to the archive file (SF import: L13)
+            s.update(method="module_api" if fn else "archive_only", route=route, **({"function": fn} if fn else {}))
     by_wave: dict[int, list[dict]] = {}
     for s in sf:
         by_wave.setdefault(s["wave"], []).append(s)
@@ -413,7 +419,8 @@ def full_purge_warnings(steps: list[dict], full_purge: Iterable[str]) -> list[st
 
 def public_plan(plan: dict) -> dict:
     """The plan as the API returns it (internal step fields dropped)."""
-    keep = ("module", "entity", "method", "rows", "history_rows", "purge_type", "depends_on", "raw", "reason", "route")
+    keep = ("module", "entity", "method", "rows", "history_rows", "purge_type", "depends_on", "raw", "reason", "route",
+            "function")
     return {**plan, "waves": [{"wave": w["wave"], "label": w["label"],
                                "steps": [{k: s.get(k) for k in keep} for s in w["steps"]]} for w in plan["waves"]]}
 
@@ -433,7 +440,7 @@ def step_records(step: dict, frames, dictionary, id_map: Optional[dict] = None) 
     """(record key, SF payload) for each row of the step's table. Blank values are left out, dates become
     OData dates, and ``id_map`` (old id -> new id, identity when absent) rewrites keys, person ids and
     references to User or PerPerson."""
-    if step["method"] != "upsert":
+    if step["method"] not in ("upsert", "module_api"):
         return []
     tb = dictionary.table(step["table"])
     df = frames.plain(step["table"]) if frames is not None else None
@@ -498,6 +505,7 @@ def spool_blobs(prefix: str, prop: str, put: Callable[[str, bytes], None]) -> Ca
 
 
 FILE_BYTES = "@bytes"
+FILE_NAME = "@name"  # a template file's name in its zip (sf_files.zip_files): the inline attachment's fileName
 FILE_SETTING = "sf_file_content"  # tenant_settings key "sf_file_content.<system id>": true reads file content
 
 
@@ -1200,6 +1208,7 @@ def parse_metadata(xml: str) -> dict[str, dict]:
     flags = ("upsertable", "creatable", "updatable")
     types = {n: {"properties": {p: {a: d[a] for a in ("required", "upsertable", "max_length", "type")}
                                 for p, d in t["properties"].items()},
+                 "navigations": sorted(t.get("navigations") or ()),  # an inline file goes on one (sf_files)
                  **{a: t[a] for a in flags}} for n, t in cat["types"].items()}
     for name, st in cat["sets"].items():
         if name in types:
@@ -1234,8 +1243,8 @@ def metadata_issues(step: dict, records: list[tuple[str, dict]], meta: dict) -> 
         out.append({"entity": ent, "field": None, "records": [], "severity": "warning",
                     "reason": f"the target does not accept upserts on {ent}; its rows go to the archive file"})
         return out
-    sent = {p.removesuffix(BLOB_REF) for _, r in records for p in r if not p.endswith(FILE_BYTES)}
-    for p in sorted(sent - set(m["properties"]) - {"__metadata"}):
+    sent = {p.removesuffix(BLOB_REF) for _, r in records for p in r if not p.endswith((FILE_BYTES, FILE_NAME))}
+    for p in sorted(sent - set(m["properties"]) - set(m.get("navigations") or ()) - {"__metadata"}):
         out.append({"entity": ent, "field": p, "records": [], "severity": "error",
                     "reason": f"{ent}.{p} is not in the target's $metadata"})
     for p in sorted(sent & {p for p, d in m["properties"].items() if not d.get("upsertable", True)}):
@@ -1688,6 +1697,7 @@ def load(plan_steps: list[dict], connector, store: Store, dry_run: bool = True, 
         why = auth_preflight(connector)
         if why:
             return {**report, "status": "failed", "reason": why}
+    from api.services.migration import sf_module_api
     from api.services.migration.sf_files import FileLoad
     files = FileLoad(plan_steps, connector, fetch)  # attachments and photos (slice L12); used on live sends only
     by_wave: dict[int, list[dict]] = {}
@@ -1707,18 +1717,25 @@ def load(plan_steps: list[dict], connector, store: Store, dry_run: bool = True, 
             todo = [(b, batch) for b, batch in enumerate(batches)
                     if batch and (only is not None or not store.done(s["entity"], srep["pass"], b))]
             upsert = s["method"] in ("upsert", "config_create")
+            api = s["method"] == "module_api"
             if upsert:
                 srep["calls"] = dict(Counter(_call_label(purges[b]) for b, _ in todo))
-            live = not dry_run and upsert
+            if api:
+                srep["calls"] = {s["function"]: sum(len(b) for _, b in todo)}
+            live = not dry_run and (upsert or api)
 
-            def send(item, s=s, live=live, purges=purges):
+            def send(item, s=s, live=live, purges=purges, api=api):
                 b, batch = item
+                if api:  # one function call per record; the dry run checks each payload and sends nothing
+                    return sf_module_api.send(s, batch, connector, dry_run)
                 if dry_run:
                     return _dry_rows(s, batch)
                 if not live:
                     return [{"key": k, "status": "exported", "http_code": None, "message": ""} for k, _ in batch]
                 # a file the target refuses fails before the call, an attachment it holds is not sent again
                 rows, idx, payloads = files.prepare(s["entity"], batch)
+                if _match(s["entity"], _RECRUITING):  # a Recruiting set takes no null (sf_module_api.no_nulls)
+                    payloads = sf_module_api.no_nulls(payloads)
                 res = connector.upsert(s["entity"], payloads, purge_type=purges[b], chunk_size=max(1, len(payloads)),
                                        strict_isolate=purges[b] != "full") if payloads else []
                 files.sent(s["entity"], batch, idx, res)

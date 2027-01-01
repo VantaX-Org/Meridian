@@ -74,7 +74,7 @@ def test_sap_material_master_is_bapi_after_sf_waves():
 def test_public_plan_drops_internal_fields():
     s = im.public_plan(_sf_plan())["waves"][0]["steps"][0]
     assert set(s) == {"module", "entity", "method", "rows", "history_rows", "purge_type", "depends_on", "raw", "reason",
-                      "route"}
+                      "route", "function"}
 
 
 def test_config_list_adds_wave_zero_step():
