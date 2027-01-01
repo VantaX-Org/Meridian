@@ -17,7 +17,7 @@
     or ``Entity.property`` for the target side; ``"@iso_alpha3"`` is ISO 3166 alpha-2 to alpha-3;
   - ``defaults``: blanks only; ``derive``: ordered rules, each a list of sources tried in turn (``lookup`` of
     another canonical field on ``match`` pairs, as of the row's ``valid_from``, or ``expr``), blanks only;
-  - ``history`` (read by slice L4) and ``merge_policy`` (how template values meet source values);
+  - ``history`` (history_split: intervals or change rows to effective-dated rows) and ``merge_policy`` (how template values meet source values);
   - ``target`` names a shared target map (targets/<target>.yaml); ``targets`` overrides its entities.
 
 - **Validation** reports, never drops: a source field the source dictionary or profile lacks, a canonical name the
@@ -488,28 +488,37 @@ def _from_map(m: dict, src: pd.DataFrame, model: dict, params: dict, fmt: Option
 
 
 def _lookup(left: pd.DataFrame, right: pd.DataFrame, on: dict[str, str], field: str, where: Optional[str] = None,
-            agg: Optional[str] = None, shift_days: int = 0, params: Optional[dict] = None) -> pd.Series:
+            agg: Optional[str] = None, shift_days: int = 0, params: Optional[dict] = None,
+            same_day: bool = False) -> pd.Series:
     """For each left row, ``right.field`` where left[k] == right[v] for every on-pair: the right row in force at
     the left row's ``valid_from`` when both sides are intervals, else ``agg`` (min, max, first, last) over the
-    matches, else the first match. "" when nothing matches."""
+    matches, else the first match. With ``same_day`` only a right row starting on the left row's ``valid_from``
+    counts, the n-th of that day for a left row with ``seq`` n (history_split). "" when nothing matches."""
     out = pd.Series("", index=left.index, dtype=object)
     if right is None or not len(right) or not len(left) or field not in right.columns:
         return out
     if where:
         right = right[_eval(right, where, params or {}).astype(bool)]
-    right = right[right[field] != ""]
+    if not same_day:  # same_day counts every record of the day, blank or not, to find the n-th
+        right = right[right[field] != ""]
     lk, rk = list(on), [on[k] for k in on]
     if not lk or any(k not in left.columns for k in lk) or any(k not in right.columns for k in rk):
         return out
     r = pd.DataFrame({**{f"__k{i}": right[b] for i, b in enumerate(rk)}, "__v__": right[field],
-                      **{f"__r_{c}": right[c] for c in VALID if c in right.columns}})
+                      **{f"__r_{c}": right[c] for c in VALID if c in right.columns}, "__ro__": range(len(right))})
     lcols = left[lk].rename(columns={a: f"__k{i}" for i, a in enumerate(lk)}).assign(__i__=left.index)
     asof = agg is None and "valid_from" in left.columns and "__r_valid_from" in r.columns
     if asof:
         lcols["__at__"] = left["valid_from"]
+    if same_day:
+        lcols["__seq__"] = pd.to_numeric(left["seq"], errors="coerce").fillna(1) if "seq" in left.columns else 1
     lcols = lcols[(lcols[[f"__k{i}" for i in range(len(lk))]] != "").all(axis=1)]
     j = lcols.merge(r, on=[f"__k{i}" for i in range(len(lk))], how="inner")
-    if asof:
+    if asof and same_day:
+        j = j[j["__r_valid_from"] == j["__at__"]].sort_values(["__i__", "__ro__"], kind="stable")
+        j = j[j.groupby("__i__").cumcount() + 1 == j["__seq__"]]
+        got = j[j["__v__"] != ""].set_index("__i__")["__v__"]
+    elif asof:
         to = j.get("__r_valid_to", pd.Series("", index=j.index)).replace("", OPEN_END)
         j = j[(j["__r_valid_from"] <= j["__at__"]) & (j["__at__"] <= to)]
         j = j.sort_values("__r_valid_from", kind="stable").drop_duplicates("__i__", keep="last")
@@ -526,21 +535,28 @@ def _lookup(left: pd.DataFrame, right: pd.DataFrame, on: dict[str, str], field: 
     return out
 
 
-def _merge_map(c: Canonical, m: dict, d: pd.DataFrame, p: pd.DataFrame) -> int:
-    """Fill blanks of the rows already in ``m['to']`` from a merge map's rows, matched on the table keys; the
-    latest merge row by ``valid_from`` wins."""
+def _merge_map(c: Canonical, m: dict, d: pd.DataFrame, p: pd.DataFrame, split: bool = False) -> int:
+    """Fill blanks of the rows already in ``m['to']`` from a merge map's rows, matched on the table keys. With
+    ``split`` (history mode intervals) and intervals on both sides, the rows are first cut at each merge row's
+    start and end, and every piece takes the merge row in force (an org object at its relation changes);
+    otherwise the latest merge row by ``valid_from`` wins."""
+    from api.services.migration import history_split
+
     table = m["to"]
     cur = c.frame(table)
     keys = [k for k in c.model[table]["keys"] if k in d.columns and k not in VALID]
     if "valid_from" in d.columns:
         d = d.iloc[d["valid_from"].argsort(kind="stable")]
+    asof = split and bool(c.model[table].get("interval")) and "valid_from" in d.columns and len(cur) > 0
+    if asof:
+        c.data[table], c.prov[table] = history_split.cut(cur, c.prov[table], keys, d)
+        cur = c.data[table]
     n = 0
     for f in d.columns:
         if f in keys or f in VALID:
             continue
         tag = next((t for t in p[f] if t), f"{SOURCE}:{m['from']}")
-        # ponytail: the latest relation fills the object's rows; slice L4 splits the object at relation changes
-        n += c.fill(table, f, _lookup(cur, d, {k: k for k in keys}, f, agg="last"), tag)
+        n += c.fill(table, f, _lookup(cur, d, {k: k for k in keys}, f, agg=None if asof else "last"), tag)
     return n
 
 
@@ -600,7 +616,7 @@ def _derive(c: Canonical, rules: list[dict], params: dict) -> dict[str, int]:
             if "lookup" in s:
                 rt, _, rf = s["lookup"].partition(".")
                 vals = _lookup(left, c.data.get(rt), s.get("match") or {}, rf, s.get("where"), s.get("agg"),
-                               int(s.get("shift_days", 0)), params)
+                               int(s.get("shift_days", 0)), params, bool(s.get("same_day")))
                 tag = f"{DERIVED}:{s['lookup']}"
             else:
                 vals = _eval(left, s["expr"], params).astype(str).str.strip()
@@ -622,10 +638,13 @@ def to_canonical(pack: dict, sources: dict[str, pd.DataFrame], templates: Option
                  target_defaults: Optional[dict] = None) -> tuple[Canonical, dict]:
     """The canonical tables from ``sources`` ({source table: frame with bare column names}) and ``templates``.
     Order: maps, value maps, derive, defaults (the pack's over the target map's), templates, derive again."""
+    from api.services.migration import history_split
+
     c = Canonical()
     params = pack.get("parameters") or {}
     fmt = (pack.get("source") or {}).get("date_format")
     report: dict = {"maps": [], "missing_sources": []}
+    split = (pack.get("history") or {}).get("mode") == "intervals"
     for m in expand(pack):
         src = sources.get(m["from"])
         if src is None:
@@ -634,12 +653,13 @@ def to_canonical(pack: dict, sources: dict[str, pd.DataFrame], templates: Option
             continue
         d, p = _from_map(m, _strings(src), c.model, params, fmt)
         if m.get("merge"):
-            n = _merge_map(c, m, d, p)
+            n = _merge_map(c, m, d, p, split)
             report["maps"].append({"from": m["from"], "to": m["to"], "merged_cells": n})
         else:
             c.append(m["to"], d, p)
             report["maps"].append({"from": m["from"], "to": m["to"], "rows": len(d)})
     _value_maps(c, pack.get("value_maps") or {})
+    report["history"] = {"split": history_split.split(c, pack)}  # before derive: each slice derives as of its date
     rules = pack.get("derive") or []
     report["derived"] = _derive(c, rules, params)
     report["defaulted"] = _defaults(c, {**(target_defaults or {}), **(pack.get("defaults") or {})})
@@ -651,6 +671,7 @@ def to_canonical(pack: dict, sources: dict[str, pd.DataFrame], templates: Option
             report["derived"][k] = report["derived"].get(k, 0) + n
         for k, n in _defaults(c, {**(target_defaults or {}), **(pack.get("defaults") or {})}).items():
             report["defaulted"][k] = report["defaulted"].get(k, 0) + n
+    report["history"].update(history_split.finish(c, pack))
     report["unmapped_values"] = c.unmapped_values
     report["rows"] = {t: len(df) for t, df in c.data.items()}
     return c, report
