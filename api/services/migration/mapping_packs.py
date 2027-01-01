@@ -9,7 +9,9 @@
   ``business_partner`` is business partner, customer and supplier (slice M1: ecc_customer_vendor.yaml before CVI,
   sap_business_partner.yaml after it; targets sap_master_data (the ECC/S/4 DDIC tables the Migration Cockpit and the
   BAPIs take), ariba_supplier (the Ariba supplier imports), api_business_partner (a written gap: no offline
-  $metadata)). A model's ``consistency`` rules (CVI links, number assignment, roles) run on its canonical tables
+  $metadata)). ``documents`` is open purchasing and sales documents with their info records, source lists,
+  conditions and customer-material info (slice M4: sap_documents.yaml into targets/sap_documents.yaml); to_canonical
+  keeps open documents only (api/services/migration/documents_move.py). A model's ``consistency`` rules (CVI links, number assignment, roles) run on its canonical tables
   (consistency); a target map's ``load_order`` gives the order of its entities (entity_order); offline_catalogue
   checks a DDIC or Ariba target map without a system.
 - **A pack** (sap/dictionaries/mapping_packs/<pack>.yaml, or a tenant's edited version in ``mapping_packs``,
@@ -852,6 +854,10 @@ def to_canonical(pack: dict, sources: dict[str, pd.DataFrame], templates: Option
         for k, n in _defaults(c, {**(target_defaults or {}), **(pack.get("defaults") or {})}).items():
             report["defaulted"][k] = report["defaulted"].get(k, 0) + n
     report["history"].update(history_split.finish(c, pack))
+    if c.name == "documents":  # open documents only, derived over several tables (slice M4)
+        from api.services.migration.documents_move import open_documents
+
+        report["open"] = open_documents(c, params)
     report["unmapped_values"] = c.unmapped_values
     report["rows"] = {t: len(df) for t, df in c.data.items()}
     return c, report

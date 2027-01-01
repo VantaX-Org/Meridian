@@ -81,8 +81,8 @@ def test_canonical_model_covers_every_area():
 
 
 def test_shipped_packs_are_the_three():
-    assert set(mp.shipped()) == {"ecc_customer_vendor", "generic_hr_csv", "sap_business_partner", "sap_hcm_infotypes",
-                                 "sap_material", "sf_to_sf",
+    assert set(mp.shipped()) == {"ecc_customer_vendor", "generic_hr_csv", "sap_business_partner", "sap_documents",
+                                 "sap_hcm_infotypes", "sap_material", "sf_to_sf",
                                  "spreadsheet_sf_import"}
 
 
