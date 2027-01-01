@@ -78,6 +78,8 @@ def extra_columns(cat: dict, s: str) -> dict[str, str]:
     if FUNCTION_OF.get(s) == "initiateOnboardingForUser" and sf_module_api.ATS_PARAM not in _type(cat, s)["properties"]:
         out[sf_module_api.ATS_PARAM] = ("initiateOnboardingForUser parameter: the application id of the applicant "
                                         "tracking system, mandatory (API guide p.2528)")
+    if FUNCTION_OF.get(s) == "upsertNomination":  # the V4 action's parameters (slice L10e)
+        out.update(sf_module_api.NOMINATION_PARAMS)
     for n in inline_navs(cat, s):
         out[n] = FILE_NOTE + "; sent inline with the record as its attachment (API guide p.2955, p.2962)"
     if s in SHAPED:
@@ -92,6 +94,9 @@ def columns(cat: dict, s: str) -> list[str]:
     column (``file_columns``). Then its ``extra_columns``."""
     if s in SHAPED:
         return list(SHAPED[s][1])
+    from api.services.migration.move_order import FUNCTION_OF, V4_ACTIONS
+    if FUNCTION_OF.get(s) in V4_ACTIONS:  # a V4 action's sheet is its parameters, not the V2 set's properties
+        return list(extra_columns(cat, s))
     t = _type(cat, s)
     props = t["properties"]
     own = [p for p, v in props.items() if v["upsertable"] and p not in t["keys"] and "password" not in p.lower()]
@@ -110,9 +115,10 @@ def writable_sets(cat: dict, module: Optional[str] = None) -> list[str]:
     """Upsertable sets with at least one column, of ``module`` (sf_tables.module_for) when given, by name. A set
     the SAP guide routes to the archive file (move_order.DOC_ROUTES with no function import) gets no sheet: nothing
     collected for it would load."""
-    from api.services.migration.move_order import FUNCTION_OF, route_of
+    from api.services.migration.move_order import FUNCTION_OF, V4_ACTIONS, function_of, route_of
     from sap.sf_tables import module_for
-    return sorted(s for s, m in cat["sets"].items() if m["upsertable"] and columns(cat, s)
+    return sorted(s for s, m in cat["sets"].items()
+                  if (m["upsertable"] or function_of(s, cat) in V4_ACTIONS) and columns(cat, s)
                   and (module is None or module_for(m["tags"]) == module)
                   and (s in FUNCTION_OF or route_of(s, cat) is None))
 
@@ -130,7 +136,15 @@ def set_note(s: str, cat: dict) -> str:
             note += (" Only an onboarding still to run (processType ONBOARDING, processStatus OPEN or NOT_STARTED) "
                      "is started: userId is user, startDate is targetDate. Offboarding and finished processes go to "
                      "the archive file.")
+        if FUNCTION_OF.get(s) == "upsertNomination":
+            note += (" One row per nominee and target: the MDF position code, or the talent pool code with "
+                     "isPoolNomination true. Legacy position and role nominations are not taken (API guide p.3137).")
         return note
+    if _match(s, ("Goal_*", "DevGoal_*")):
+        return ("A goal needs a name, the one field SAP requires (API guide p.2736). SF numbers a new goal itself "
+                "(p.2740, p.3046): the id column names a goal the target already holds.")
+    if _match(s, ("GoalMilestone_*",)):
+        return "objId is the id of the goal the milestone belongs to (API guide p.2743-2744)."
     if _match(s, _RECRUITING):
         return ("Recruiting takes no blank value (API guide p.2955): a blank cell is never sent, so it cannot clear "
                 "a value in SuccessFactors. Candidate takes no delete either.")

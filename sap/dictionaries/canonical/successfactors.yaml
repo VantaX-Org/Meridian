@@ -548,6 +548,51 @@ tables:
       FORM_ORIGINATOR:    {source: FormHeader.formOriginator, type: STRING, length: 100, verify: true, description: User who launched the form}
       IS_RATED:           {source: FormHeader.isRated, type: BOOLEAN, verify: true, description: Form carries an overall rating}
 
+  # Slice L10e: development goals, goal milestones and talent pools. Properties as SAP's guide and the tenant's
+  # $metadata name them (SAP SuccessFactors API Reference Guide, OData V2, 2H 2026: DevGoal p.3043-3048, GoalMilestone
+  # p.2742-2746, Succession p.3062-3090). A family source (DevGoal_*) reads every plan the tenant has and stacks them.
+  DEVGOAL:
+    description: Development goals (DevGoal_<planId>, Career Development Planning); Query, Insert, Replace, Merge, Upsert, Delete (API guide p.3044)
+    source: DevGoal_*
+    keys: [GOAL_ID]
+    fields:
+      GOAL_ID:     {source: DevGoal_*.id, type: STRING, length: 38, description: "Development goal id; SF numbers a new goal (API guide p.3046)"}
+      USERID:      {source: DevGoal_*.userId, type: STRING, length: 100, description: Goal owner}
+      GOAL_NAME:   {source: DevGoal_*.name, type: STRING, length: 4000, description: Development goal name}
+      DESCRIPTION: {source: DevGoal_*.description, type: STRING, length: 4000, description: Description}
+      CATEGORY:    {source: DevGoal_*.category, type: STRING, length: 128, description: Goal category}
+      STATE:       {source: DevGoal_*.state, type: STRING, length: 128, description: Goal state (status)}
+      START_DATE:  {source: DevGoal_*.start, type: DATE, description: Goal start date}
+      DUE_DATE:    {source: DevGoal_*.due, type: DATE, description: Goal due date}
+      FLAG:        {source: DevGoal_*.flag, type: INTEGER, description: "0 public, 1 private (API guide p.3045-3046)"}
+      GOAL_TYPE:   {source: DevGoal_*.type, type: STRING, length: 32, description: "Goal type; development in SAP's sample (p.3046)"}
+      PLAN_ID:     {source: DevGoal_*.planId, type: INTEGER, description: Development goal plan (template) id}
+
+  GOALMILESTONE:
+    description: Goal milestones (GoalMilestone_<planId>); Query, Insert, Merge, Upsert, Replace, Delete (API guide p.2742)
+    source: GoalMilestone_*
+    keys: [MILESTONE_ID]
+    fields:
+      MILESTONE_ID: {source: GoalMilestone_*.id, type: STRING, length: 38, description: Milestone id}
+      GOAL_ID:      {source: GoalMilestone_*.objId, type: STRING, length: 38, description: "The goal the milestone belongs to (API guide p.2743-2744)"}
+      DESCRIPTION:  {source: GoalMilestone_*.description, type: STRING, length: 4000, description: Milestone description}
+      START_DATE:   {source: GoalMilestone_*.start, type: DATE, description: Milestone start}
+      DUE_DATE:     {source: GoalMilestone_*.due, type: DATE, description: Milestone due date}
+
+  TALENTPOOL:
+    description: Talent pools (MDF object TalentPool); members are nominations through NominationService (API guide OData V4 p.3136-3138)
+    source: TalentPool
+    keys: [CODE, START_DATE]
+    fields:
+      CODE:        {source: TalentPool.code, type: STRING, length: 128, description: "Talent pool code; the nominationTarget of a pool nomination"}
+      START_DATE:  {source: TalentPool.effectiveStartDate, type: DATE, description: Effective start date}
+      END_DATE:    {source: TalentPool.effectiveEndDate, type: DATE, description: Effective end date}
+      STATUS:      {source: TalentPool.effectiveStatus, type: STRING, length: 128, description: A active / I inactive}
+      NAME:        {source: TalentPool.name_defaultValue, type: STRING, length: 255, description: Talent pool name}
+      OWNER:       {source: TalentPool.owner, type: STRING, length: 100, description: Pool owner (user id)}
+      POOL_TYPE:   {source: TalentPool.type, type: STRING, length: 128, description: "Pool type (picklist TalentPoolType)"}
+      READINESS_ENABLED: {source: TalentPool.enableReadiness, type: BOOLEAN, description: Readiness is rated on this pool's nominations}
+
   SUCCESSIONCANDIDATE:
     description: Succession nominations
     source: NominationTarget / Successor

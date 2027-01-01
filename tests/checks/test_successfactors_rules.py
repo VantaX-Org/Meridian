@@ -19,8 +19,8 @@ EXPECTED_COUNTS = {
     "compensation": 232,  # COMP137 deleted; tombstoned, see tests/test_sf_comp_depth_rules.py DELETED
     "recruiting_onboarding": 116,  # L10a: REC108-REC120
     "learning_management": 95,  # batch 6: LMS092-LMS101
-    "performance_goals": 105,  # batch 6: PERF091-PERF108
-    "succession_planning": 109,  # batch 6: SUC092-SUC101, TrendData SUC102-SUC113
+    "performance_goals": 114,  # batch 6: PERF091-PERF108; L10e: PERF109-PERF117
+    "succession_planning": 116,  # batch 6: SUC092-SUC101, TrendData SUC102-SUC113; L10e: SUC114-SUC120
     "time_attendance": 101,  # batch 6: TIME092-TIME107
     "benefits": 115,  # L10f: BEN133-BEN137 benefit definitions
     "payroll_integration": 271,
@@ -147,7 +147,7 @@ def test_total_sf_rule_count():
     for module_name in EXPECTED_COUNTS:
         rules = _load_rules(module_name)
         total += len(rules)
-    assert total == 2391, f"Expected 2391 total SF rules, got {total}"
+    assert total == 2407, f"Expected 2407 total SF rules, got {total}"
 
 
 # ---- Test 6: domain_value_check rules have valid_values_with_labels ----

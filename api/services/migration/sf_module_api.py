@@ -30,12 +30,29 @@
 - **Recruiting no nulls.** "The current design of the Recruiting OData APIs doesn't allow you to update any
   property with a null value" (Candidate p.2955, JobOffer p.2993, JobReqFwdCandidates p.2923, question responses
   p.2929, background checks p.2931): a blank is never sent to a Recruiting set (``no_nulls``).
+- **Succession nominations (slice L10e).** Successor, NominationTarget and NomineeHistory are Query only in V2
+  (p.3088, p.3081, p.3068). The OData V4 service NominationService.svc (``/odatav4/talent/succession/
+  NominationService.svc/v1/``, p.3137) creates and updates successor nominations and talent pool nominations
+  (p.3136); it cannot manage nomination history (p.3136). ``upsertNomination`` is a POST (p.3137) with
+  ``nominationTarget``, ``userId``, ``readiness``, ``rank``, ``note`` and ``emergencyCover`` (sample payload p.3138);
+  a talent pool member adds ``isPoolNomination=true`` (p.3137). The parameter list and types (readiness Edm.Double,
+  rank Edm.Int32, isPoolNomination a Boolean parameter of the action) were read from the service's own $metadata on
+  a test tenant (GET only); the parameters go in the JSON body, as OData V4 sends an unbound action's parameters.
+  It answers ``{"action": "add"|"update", "value": true}`` (p.3138-3139). Errors, p.3137: 400 for an empty target
+  or user, an invalid readiness or rank; 404 for an unknown target or user; 501 when the nomination method is not
+  MDF position-based. So only MDF positions (NominationTarget.nominationType 5) and MDF talent pools (6) are sent;
+  a legacy position, role or legacy pool nomination goes to the archive file. The guide's sample does not say
+  which code ``nominationTarget`` carries: Meridian sends the position code, or the pool code for a pool, as the
+  extract reads them (Position__successorNav, TalentPool__successorNav: sap/sf_children link tables) or as a
+  template's ``nominationTarget`` column holds them (a written gap until a live call confirms it).
 """
 from __future__ import annotations
 
 import re
 from datetime import datetime, timezone
 from typing import Any, Optional
+
+from api.services.migration.move_order import V4_ACTIONS
 
 ONBOARDING = "ONBOARDING"  # ONB2Process.processType, [G] p.2502, p.2504
 START_STATUSES = ("OPEN", "NOT_STARTED")  # ONB2Process.processStatus still to run, [G] p.2502, p.2504
@@ -125,8 +142,6 @@ def member_issues(records: list[tuple[str, dict]], users: set[str]) -> list[dict
     return out
 
 
-CALLS = {"initiateOnboardingForUser": onboarding_call, "upsert": group_call}
-
 
 def _held_names(connector, name: str) -> bool:
     """The target already holds a group named ``name`` (GET DynamicGroup, filter on groupName, [G] p.357)."""
@@ -142,6 +157,102 @@ def _upsert_group(connector, payload: dict) -> dict:
                 "message": "the target already holds a group of this name; it is left as it is (create only)"}
     r = connector.upsert("DynamicGroup", [payload], purge_type="incremental", chunk_size=1, strict_isolate=True)[0]
     return {**r, "message": r.get("message") or ("group created" if r["status"] == "ok" else "")}
+# nominationType of NominationTarget: 5 an MDF (EC) position, 6 an MDF talent pool; the service is MDF only (p.3137)
+MDF_POSITION, MDF_POOL = "5", "6"
+# link tables of the extract (sap/sf_children: <Parent>__<navigation>, the parent key as <ParentType>_<key>):
+# {table: (column holding the target code, is a pool)}
+NOMINATION_LINKS = {"Position__successorNav": ("Position_code", False),
+                    "TalentPool__successorNav": ("TalentPool_code", True)}
+_TRUE = ("true", "1", "yes", "y", "x")
+# the template columns of a nomination: upsertNomination's parameters, as the service's $metadata names them
+NOMINATION_PARAMS = {
+    "nominationTarget": "upsertNomination parameter, mandatory: the MDF position code, or the talent pool code "
+                        "(API guide p.3137-3138)",
+    "isPoolNomination": "true for a talent pool member, blank for a position successor (API guide p.3137)",
+    "userId": "upsertNomination parameter, mandatory: the nominee's user id (API guide p.3138)",
+    "readiness": "readiness, a number as the target's readiness scale holds it (API guide p.3138)",
+    "rank": "rank of the nominee, a whole number (API guide p.3138)",
+    "note": "note on the nomination (API guide p.3138)",
+    "emergencyCover": "true when the nominee is the emergency cover (API guide p.3138)",
+}
+
+
+def _flag(v: Any) -> Optional[bool]:
+    if v is None or v == "" or (isinstance(v, float) and v != v):
+        return None
+    return v if isinstance(v, bool) else str(v).strip().lower() in _TRUE
+
+
+def _num(v: Any, kind: type) -> Any:
+    """``v`` as ``kind`` (float readiness, int rank), None when blank; a value that is not a number raises."""
+    if v is None or v == "" or (isinstance(v, float) and v != v):
+        return None
+    return kind(float(v)) if kind is int else kind(v)
+
+
+def nomination_call(rec: dict) -> tuple[Optional[dict], str, str]:
+    """(payload, kind, why) of one nomination: kind ``call`` with the upsertNomination payload, ``archive`` (not an
+    MDF position or MDF pool nomination, the service answers 501) or ``error`` (a parameter is blank or not a number).
+    The record is a Successor row with its target: ``nominationTarget`` (a template column) or the link table's
+    ``Position_code`` / ``TalentPool_code``; ``isPoolNomination`` or ``nominationType`` 6 marks a pool."""
+    ntype = str(rec.get("nominationType") or "").split(".")[0]
+    pool_code = rec.get("TalentPool_code")
+    target = rec.get("nominationTarget") or rec.get("Position_code") or pool_code
+    pool = bool(_flag(rec.get("isPoolNomination")) or pool_code or ntype == MDF_POOL)
+    if ntype and ntype not in (MDF_POSITION, MDF_POOL):
+        return None, "archive", (f"nominationType {ntype}: NominationService takes MDF position and MDF talent pool "
+                                 "nominations only (501, API guide p.3137); archived")
+    if rec.get("LegacyPositionEntity_positionId") not in (None, ""):
+        return None, "archive", "a legacy position nomination: NominationService is MDF only (501, p.3137); archived"
+    user = rec.get("nomineeUserId") or rec.get("userId")
+    missing = [k for k, v in (("nominationTarget", target), ("userId", user)) if v in (None, "")]
+    if missing:
+        return None, "error", (f"upsertNomination needs {', '.join(missing)} (400, API guide p.3137); fill it in the "
+                               "template")
+    try:
+        readiness, rank = _num(rec.get("readiness"), float), _num(rec.get("rank"), int)
+    except (TypeError, ValueError):
+        return None, "error", "readiness must be a number and rank a whole number (400, API guide p.3137)"
+    payload: dict[str, Any] = {"nominationTarget": str(target), "userId": str(user)}
+    for k, v in (("readiness", readiness), ("rank", rank), ("note", rec.get("note")),
+                 ("emergencyCover", _flag(rec.get("isEmergencyCover", rec.get("emergencyCover"))))):
+        if v is not None and v != "":
+            payload[k] = v
+    if pool:
+        payload["isPoolNomination"] = True
+    return payload, "call", ""
+
+
+def nomination_records(frames, id_map: Optional[dict] = None) -> list[tuple[str, dict]]:
+    """(key, nomination) for each successor the extract read under an MDF position or an MDF talent pool
+    (NOMINATION_LINKS), once per target and nominee: a position read with its history repeats its successors on
+    every time slice, the last one wins. ``id_map`` rewrites the nominee's user id (old id -> new id)."""
+    import pandas as pd
+
+    out: dict[str, dict] = {}
+    for table, (col, pool) in NOMINATION_LINKS.items():
+        df = frames.frames.get(table) if frames is not None else None
+        if df is None or not len(df):
+            continue
+        pre = table + "."
+        for row in df.rename(columns=lambda c: c[len(pre):] if c.startswith(pre) else c).to_dict("records"):
+            rec = {k: v for k, v in row.items() if not k.startswith("__") and not (isinstance(v, float) and pd.isna(v))}
+            user = rec.get("nomineeUserId")
+            if user not in (None, "") and id_map:
+                rec["nomineeUserId"] = id_map.get(str(user), user)
+            rec["nominationTarget"] = rec.get(col)
+            if pool:
+                rec["isPoolNomination"] = True
+            out[f"{table}|{rec.get(col)}|{rec.get('nomineeUserId')}"] = rec
+    return list(out.items())
+
+
+def nomination_rows(frames) -> int:
+    """How many successor rows the extract holds under an MDF position or pool (before de-duplication)."""
+    return sum(len(df) for t in NOMINATION_LINKS if frames is not None and (df := frames.frames.get(t)) is not None)
+
+
+CALLS = {"initiateOnboardingForUser": onboarding_call, "upsert": group_call, "upsertNomination": nomination_call}
 
 
 def send(step: dict, batch: list[tuple[str, dict]], connector, dry_run: bool) -> list[dict]:
@@ -162,6 +273,14 @@ def send(step: dict, batch: list[tuple[str, dict]], connector, dry_run: bool) ->
             out.append({"key": key, **{k: v for k, v in _upsert_group(connector, payload or {}).items()
                                        if k in ("status", "http_code", "message")}})
             continue
+        elif fn in V4_ACTIONS:  # an OData V4 action (NominationService): the answer says add or update
+            r = connector.call_action(V4_ACTIONS[fn], fn, payload)
+            if r["status"] == "ok" and r.get("value") is False:
+                r = {**r, "status": "failed", "message": f"{fn} answered false"}
+            elif r["status"] == "ok":
+                r = {**r, "message": f"{fn}: {r.get('action') or 'done'}"}
+            out.append({"key": key, "status": r["status"], "http_code": r.get("http_code"),
+                        "message": r.get("message") or ""})
         else:
             r = connector.call_function(fn, payload)
             if r["status"] != "ok" and ALREADY_OPEN in (r.get("message") or ""):
@@ -189,3 +308,34 @@ def issues(step: dict, records: list[tuple[str, dict]]) -> list[dict]:
 def no_nulls(payloads: list[dict]) -> list[dict]:
     """The payloads without a blank property: a Recruiting set takes no null ([G] p.2955, p.2993)."""
     return [{k: v for k, v in p.items() if v is not None and v != ""} for p in payloads]
+
+
+# Goals (slice L10e). Goal_<plan> and GoalMilestone_<plan> take Query, Insert, Merge, Replace, Upsert and Delete, with
+# no $batch ([G] p.2735, p.2742); DevGoal_<plan> takes Query, Insert, Replace, Merge, Upsert and Delete (p.3044). A
+# goal's ``name`` is "the only field that needs to be defined" (p.2736). SF numbers a new goal itself (the insert
+# answers its id, p.2740, p.3046) and a milestone points at its goal by ``objId`` (p.2743-2744).
+GOAL_SETS = ("Goal_*", "DevGoal_*")
+GOAL_OWNER = ("userId", "type")  # sent by SAP's own insert samples (p.2740, p.3046)
+
+
+def goal_issues(step: dict, records: list[tuple[str, dict]], cat: Optional[dict]) -> list[dict]:
+    """Pre-flight issues of a goal upsert step: an ``error`` per goal without a name (p.2736), and one ``warning``
+    when the destination's $metadata marks the goal owner not upsertable on the set, so /upsert cannot set it and a
+    goal new to the target would have no owner: SAP creates goals by Insert (p.2739-2740), not built (gap)."""
+    from api.services.migration.move_order import _match
+
+    ent = step["entity"]
+    if not _match(ent, GOAL_SETS):
+        return []
+    out = [{"entity": ent, "field": "name", "records": [k], "severity": "error",
+            "reason": "a goal needs a name, the one field SAP requires (API guide p.2736)"}
+           for k, r in records if r.get("name") in (None, "")]
+    s = (cat or {}).get("sets", {}).get(ent)
+    props = ((cat or {}).get("types", {}).get(s["type"]) or {}).get("properties", {}) if s else {}
+    fixed = [p for p in GOAL_OWNER if p in props and not props[p].get("upsertable", True)]
+    if fixed and records:
+        out.append({"entity": ent, "field": ", ".join(fixed), "records": [], "severity": "warning",
+                    "reason": f"the target takes no {' or '.join(fixed)} on {ent} by upsert: a goal it does not hold yet "
+                              "would load without its owner. SAP creates a goal by Insert, which answers the new id "
+                              "(API guide p.2739-2740); Meridian does not insert goals yet (gap)"})
+    return out

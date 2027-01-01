@@ -1801,3 +1801,139 @@ rules:
     __other__: Clear the sign-off date, or set the form status to completed if it was signed.
   record_fix_template: 'Review form {PMREVIEWRESULT.FORM_DATA_ID} for {PMREVIEWRESULT.USERID}: status {PMREVIEWRESULT.FORM_STATUS}
     with sign-off date {PMREVIEWRESULT.SIGNOFF_DATE}.'
+- id: PERF109
+  field: DEVGOAL.GOAL_NAME
+  check_class: null_check
+  severity: high
+  dimension: completeness
+  message: Development goal has no name
+  why_it_matters: The name is the one goal field SAP requires (SAP SuccessFactors API Reference Guide, OData V2, Goal_<id>
+    p.2736) and SAP's development goal insert sends it (DevGoal p.3046). A goal without a name cannot be created in the target
+    and means nothing on the development plan.
+  rule_authority: sap_hard_constraint
+  sap_impact: The development goal is refused on load or shows as an empty line on the employee's development plan.
+  fix_map:
+    __blank__: Enter the goal's name from the source plan, or drop the goal if it is an empty placeholder.
+  record_fix_template: 'Development goal {DEVGOAL.GOAL_ID} of user {DEVGOAL.USERID}: no name.'
+- id: PERF110
+  field: DEVGOAL.USERID
+  check_class: null_check
+  severity: high
+  dimension: completeness
+  message: Development goal has no owner
+  why_it_matters: 'A development goal belongs to one user: SAP''s insert sends userId (SAP SuccessFactors API Reference Guide,
+    OData V2, p.3046) and the plan is read per user (DevGoalPermission needs userId, p.3048). A goal without an owner belongs
+    to no plan.'
+  rule_authority: sap_hard_constraint
+  sap_impact: The goal loads to no one's development plan, or is refused.
+  fix_map:
+    __blank__: Set the owner from the source plan the goal came from.
+  record_fix_template: 'Development goal {DEVGOAL.GOAL_ID}: no owner.'
+- id: PERF111
+  field: DEVGOAL.USERID
+  check_class: exists_check
+  target_table: EMPEMPLOYMENT
+  target_fields:
+  - USERID
+  severity: medium
+  dimension: consistency
+  message: Development goal belongs to a user without employment
+  why_it_matters: A development goal is loaded after its owner exists in the target. An owner with no employment record is
+    not in the move, so the goal has no plan to go to.
+  rule_authority: best_practice
+  sap_impact: The goal is refused in the target because the user does not exist.
+  fix_map:
+    __other__: Bring the owner into the move, or leave the goal out.
+  record_fix_template: 'Development goal {DEVGOAL.GOAL_ID}: owner {DEVGOAL.USERID} has no employment record.'
+- id: PERF112
+  field: DEVGOAL.DUE_DATE
+  check_class: cross_field_check
+  fail_when: '`DEVGOAL.DUE_DATE` < `DEVGOAL.START_DATE`'
+  require_populated: true
+  severity: low
+  dimension: validity
+  message: Development goal is due before it starts
+  why_it_matters: A goal due before its start date has swapped or mis-carried dates; the plan's timeline and overdue alerts
+    use both.
+  rule_authority: best_practice
+  sap_impact: Overdue logic and plan timelines show a negative duration.
+  fix_map:
+    __other__: Check whether start and due were swapped and correct the dates.
+  record_fix_template: 'Development goal {DEVGOAL.GOAL_ID} of user {DEVGOAL.USERID}: due {DEVGOAL.DUE_DATE} is before start
+    {DEVGOAL.START_DATE}.'
+- id: PERF113
+  field: DEVGOAL.FLAG
+  check_class: domain_value_check
+  allowed_values:
+  - '0'
+  - '1'
+  valid_values_with_labels:
+    '0': Public goal
+    '1': Private goal
+  severity: low
+  dimension: validity
+  message: Development goal visibility flag is not 0 or 1
+  why_it_matters: flag marks a goal public (0) or private (1) (SAP SuccessFactors API Reference Guide, OData V2, Goal_<id>
+    p.2736; SAP's development goal sample sends 1, p.3046). Another value is not a visibility SF knows.
+  rule_authority: sap_hard_constraint
+  sap_impact: The goal is refused, or shown to the wrong people.
+  fix_map:
+    __other__: Set 0 (public) or 1 (private).
+  record_fix_template: 'Development goal {DEVGOAL.GOAL_ID}: flag ''{actual_value}'' is not 0 or 1.'
+- id: PERF114
+  field: GOALMILESTONE.GOAL_ID
+  check_class: null_check
+  severity: high
+  dimension: completeness
+  message: Goal milestone names no goal
+  why_it_matters: A milestone belongs to one goal through objId (SAP SuccessFactors API Reference Guide, OData V2, GoalMilestone_<id>
+    p.2743-2744). Without it the milestone has no goal to sit under.
+  rule_authority: sap_hard_constraint
+  sap_impact: The milestone is refused or orphaned in the target.
+  fix_map:
+    __blank__: Set objId to the id of the goal the milestone belongs to, or drop the milestone.
+  record_fix_template: 'Milestone {GOALMILESTONE.MILESTONE_ID}: no goal.'
+- id: PERF115
+  field: GOALMILESTONE.GOAL_ID
+  check_class: exists_check
+  target_table: GOALPLAN
+  target_fields:
+  - GOAL_ID
+  severity: high
+  dimension: consistency
+  message: Goal milestone points at a goal that is not in the move
+  why_it_matters: objId must name a goal (SAP SuccessFactors API Reference Guide, OData V2, p.2743-2744). A milestone whose
+    goal is missing cannot load, and SF numbers a goal new to the target itself (p.2740), so the milestone's goal must be
+    in the move.
+  rule_authority: sap_hard_constraint
+  sap_impact: The milestone is refused or attached to no goal.
+  fix_map:
+    __other__: Bring the goal into the move or drop the milestone.
+  record_fix_template: 'Milestone {GOALMILESTONE.MILESTONE_ID}: goal {GOALMILESTONE.GOAL_ID} is not in the extract.'
+- id: PERF116
+  field: GOALMILESTONE.DUE_DATE
+  check_class: cross_field_check
+  fail_when: '`GOALMILESTONE.DUE_DATE` < `GOALMILESTONE.START_DATE`'
+  require_populated: true
+  severity: low
+  dimension: validity
+  message: Goal milestone is due before it starts
+  why_it_matters: A milestone due before its start date has swapped dates; progress tracking on the goal uses both.
+  rule_authority: best_practice
+  sap_impact: Progress and overdue logic on the goal are wrong.
+  fix_map:
+    __other__: Correct the milestone's start or due date.
+  record_fix_template: 'Milestone {GOALMILESTONE.MILESTONE_ID}: due {GOALMILESTONE.DUE_DATE} is before start {GOALMILESTONE.START_DATE}.'
+- id: PERF117
+  field: GOALMILESTONE.DESCRIPTION
+  check_class: null_check
+  severity: medium
+  dimension: completeness
+  message: Goal milestone has no description
+  why_it_matters: The description is what a milestone says; SAP's milestone samples always send one (GoalMilestone_<id> p.2743-2745).
+    A blank milestone tells the owner nothing.
+  rule_authority: best_practice
+  sap_impact: An empty line shows under the goal.
+  fix_map:
+    __blank__: Enter the milestone's text from the source, or drop it.
+  record_fix_template: 'Milestone {GOALMILESTONE.MILESTONE_ID} of goal {GOALMILESTONE.GOAL_ID}: no description.'
