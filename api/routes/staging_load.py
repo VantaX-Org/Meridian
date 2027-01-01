@@ -12,6 +12,14 @@ POST /api/v1/migration/runs/{run_id}/staging/load  explicit load. ``testrun`` (t
                                                    the preparer and the one starting the load). It
                                                    validates and, when the function supports it, test-runs every
                                                    table first; any failure stops the load before the first write.
+POST /api/v1/migration/runs/{run_id}/staging/template
+                                                   slice P1.3: the data-collection workbook of a migration object, laid
+                                                   out as the project's Cockpit template when one is sent, else as the
+                                                   object's staging tables read from the target (read only, never a PRD
+                                                   system); help, DDIC dropdowns and the run's rows prefilled.
+POST /api/v1/migration/runs/{run_id}/staging/template/cockpit-file
+                                                   the filled workbook written into the Cockpit template, in its own
+                                                   format: the file the customer uploads in the Migration Cockpit.
 
 The service (api/services/migration/staging_load.py) states the function module interface and what is discovered.
 """
@@ -20,7 +28,7 @@ from __future__ import annotations
 import uuid
 from typing import Optional
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Request
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Request, Response, UploadFile
 from pydantic import BaseModel, Field
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -28,7 +36,7 @@ from starlette.concurrency import run_in_threadpool
 
 from api.deps import Tenant, get_db, get_tenant
 from api.middleware.licence import licensed_module
-from api.routes.migration import _audit, _load_approval, _set_rls
+from api.routes.migration import _audit, _load_approval, _read_workbook, _set_rls
 from api.services.rbac import current_user_id, require_permission, scope_from_path
 
 router = APIRouter(prefix="/api/v1/migration", tags=["migration"], dependencies=[Depends(licensed_module())])
@@ -191,3 +199,114 @@ async def staging_load(
                   "results": [{k: r.get(k) for k in ("table", "status", "rows", "reason")} for r in out["results"]]})
     await db.commit()
     return out
+
+
+XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+
+
+def _template_work(tenant_id: str, run_id: uuid.UUID, migration_object: Optional[str],
+                   template: Optional[tuple[bytes, str]]) -> tuple[bytes, dict]:
+    """The collection workbook (cockpit_templates.build) with the run's load tables as the prefill."""
+    from api.services.golden_writeback import connect_system
+    from api.services.migration import cockpit_templates as ct
+    from api.services.migration import staging_load as sl
+    from api.services.migration.export import load_run_tables
+    from api.services.migration.workbook_formats import WorkbookError
+    from sap import ddic_target_rules
+    from sap.base import SAPConnectorError
+    from workers.db import get_sync_engine, tenant_session
+
+    with tenant_session(get_sync_engine(), tenant_id) as s:
+        run = s.execute(text("SELECT * FROM migration_runs WHERE id = :r AND tenant_id = :t"),
+                        {"r": run_id, "t": tenant_id}).fetchone()
+        if run is None:
+            raise HTTPException(status_code=404, detail="Run not found.")
+        if run.status not in ("analysed", "exported"):
+            raise HTTPException(status_code=409, detail="The run has not finished analysing.")
+        tables, dictionary = load_run_tables(s, run)
+        if template:
+            try:
+                sheets = ct.from_template(*template)
+            except WorkbookError as e:
+                raise HTTPException(status_code=422, detail=str(e))
+        else:
+            if not run.dest_system_id:
+                raise HTTPException(status_code=409, detail="Send the Cockpit template, or give the run a target system.")
+            why = sl.target_refusal(_system(s, run.source_system_id), _system(s, run.dest_system_id), write=False)
+            if why:
+                raise HTTPException(status_code=409, detail=why)
+            conn = None
+            try:
+                conn = connect_system(s, tenant_id, str(run.dest_system_id))
+                if not hasattr(conn, "call"):
+                    raise HTTPException(status_code=409, detail="Staging tables need an RFC connection to the target.")
+                found = sl.discover(conn, migration_object)
+            except SAPConnectorError as e:
+                raise HTTPException(status_code=502, detail=f"Target system: {e}"[:300])
+            finally:
+                if conn is not None and hasattr(conn, "close"):
+                    conn.close()
+            if not found["tables"]:
+                raise HTTPException(status_code=409, detail="The target has no staging tables for this object.")
+            sheets = ct.from_staging(found["tables"])
+        # check-table codes from the configuration Meridian already synced for the target (no call to it)
+        config = ddic_target_rules.config_rows(s, str(run.dest_system_id)) if run.dest_system_id else {}
+    prefill = {t: df.to_dict(orient="records") for t, df in tables.items()}
+    marker = ct.marker_of(None, version_id=str(run_id), basis="template" if template else "staging",
+                          template_file=template[1] if template else None, migration_object=migration_object)
+    return ct.build(sheets, dictionary, prefill=prefill, config=config, marker=marker)
+
+
+@router.post("/runs/{run_id}/staging/template", response_class=Response)
+async def staging_template(
+    run_id: uuid.UUID,
+    request: Request,
+    template: Optional[UploadFile] = File(None),
+    migration_object: Optional[str] = Form(None, max_length=120),
+    db: AsyncSession = Depends(get_db),
+    tenant: Tenant = Depends(get_tenant),
+    _role: str = Depends(require_permission("export", scope=scope_from_path)),
+):
+    """The data-collection workbook of a Migration Cockpit object: the layout of the sent Cockpit template, else of
+    the object's staging tables read from the target. Writes nothing to any system."""
+    tpl = (await _read_workbook(template), template.filename or "template.xml") if template else None
+    await _set_rls(db, tenant.id)
+    content, summary = await run_in_threadpool(_template_work, str(tenant.id), run_id, migration_object, tpl)
+    await _audit(db, tenant, request, "staging_template", run_id, 200,
+                 {"migration_object": migration_object, "basis": "template" if tpl else "staging",
+                  "sheets": len(summary["sheets"]), "prefilled_rows": summary["prefilled_rows"]})
+    await db.commit()
+    return Response(content, media_type=XLSX,
+                    headers={"Content-Disposition": f"attachment; filename=collection_{run_id}.xlsx",
+                             "X-Meridian-Prefilled-Rows": str(summary["prefilled_rows"]),
+                             "X-Meridian-Required-Blank": str(summary["required_blank"])})
+
+
+@router.post("/runs/{run_id}/staging/template/cockpit-file", response_class=Response)
+async def staging_cockpit_file(
+    run_id: uuid.UUID,
+    filled: UploadFile = File(...),
+    template: UploadFile = File(...),
+    db: AsyncSession = Depends(get_db),
+    tenant: Tenant = Depends(get_tenant),
+    _role: str = Depends(require_permission("export", scope=scope_from_path)),
+):
+    """The filled collection workbook written into the project's Cockpit template, in the template's own format:
+    the file to upload in the Migration Cockpit. A formula or Excel error is refused with its cell."""
+    import re
+
+    from api.services import sf_roundtrip as rt
+    from api.services.migration import cockpit_templates as ct
+    from api.services.migration.workbook_formats import WorkbookError, media_type
+
+    data, tpl = await _read_workbook(filled), await _read_workbook(template)
+    name = template.filename or "template.xml"
+    try:
+        out, ext = await run_in_threadpool(ct.to_cockpit, data, tpl, name, filled.filename or "filled.xlsx")
+    except rt.InvalidValues as e:
+        raise HTTPException(status_code=422, detail={"message": str(e), "cells": e.rows[:200]})
+    except (rt.RoundTripError, WorkbookError) as e:
+        raise HTTPException(status_code=422, detail=str(e))
+    stem = re.sub(r"[^A-Za-z0-9._-]", "_", name.rsplit(".", 1)[0]) or "cockpit"
+    return Response(out, media_type=media_type(ext),
+                    headers={"Content-Disposition": f"attachment; filename={stem}_filled.{ext}"})
