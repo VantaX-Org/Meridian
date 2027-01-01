@@ -1,0 +1,13 @@
+# Canonical HR model (../canonical_hr.yaml) to an SAP BTP destination: the Business Partner OData API behind a BTP
+# destination (sap/btp.py, API_BUSINESS_PARTNER), loaded through the same path as S/4HANA Cloud (phase P4, P2's
+# catalogue, target rules, value lists, templates, load and reconcile). Author: NXT Jidoku.
+#
+# No entity is mapped here, for the reasons targets/s4hana_cloud.yaml gives: the canonical model holds HR tables
+# only and has no business partner, customer or supplier table, and no SAP document found maps an HR person onto
+# API_BUSINESS_PARTNER. A project pack fills the destination's sets with ``target: btp`` and its own ``targets``
+# ({EntitySet: {from, fields}}), named as the destination's stored $metadata names them; mapping_packs.validate checks
+# them against the merged catalogue of its service documents.
+
+target: btp
+version: 1
+entities: {}

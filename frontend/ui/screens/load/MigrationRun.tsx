@@ -23,6 +23,7 @@ import { KeyMappingBlock } from "./KeyMappingBlock";
 import { ReconRecords, TargetWorkbook, ValueMapping } from "./RunExtras";
 import { CockpitLoad } from "./CockpitLoad";
 import { S4CloudLoad } from "./S4CloudLoad";
+import { FieldglassLoad } from "./FieldglassLoad";
 import { getSystemsExtended } from "@/lib/api/v2/runs";
 import { modeLabel } from "./MigrationRuns";
 import { displayKey } from "@/lib/v2/work";
@@ -51,7 +52,7 @@ export function MigrationRun({ id }: { id: string }) {
   const dry = run?.mode === "s4_dry_run";
   const fx = useFixture();
   const systems = useQuery({ queryKey: ["v2", "systems", fx], queryFn: getSystemsExtended, staleTime: 30000, enabled: tab === "stage" });
-  const s4Cloud = (systems.data ?? []).some((x) => x.id === run?.dest_system_id && x.system_type === "s4hana_cloud");
+  const destType = (systems.data ?? []).find((x) => x.id === run?.dest_system_id)?.system_type;
 
   useAletheiaScope({
     key: `load/run/${id}`,
@@ -112,7 +113,8 @@ export function MigrationRun({ id }: { id: string }) {
           {tab === "files" ? <Files id={id} dry={!!dry} /> : null}
           {tab === "stage" ? (
             <Gate loading={systems.isLoading} error={systems.isError} retry={() => void systems.refetch()} what={t("the target system")}>
-              {s4Cloud && run?.dest_system_id ? <S4CloudLoad id={id} systemId={run.dest_system_id} /> : <CockpitLoad id={id} />}
+              {run?.dest_system_id && (destType === "s4hana_cloud" || destType === "btp") ? <S4CloudLoad id={id} systemId={run.dest_system_id} btp={destType === "btp"} />
+                : run?.dest_system_id && destType === "fieldglass" ? <FieldglassLoad id={id} systemId={run.dest_system_id} /> : <CockpitLoad id={id} />}
             </Gate>
           ) : null}
           {tab === "workbook" ? <TargetWorkbook versionId={run?.source_version_id ?? null} /> : null}

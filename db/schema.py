@@ -2746,6 +2746,45 @@ class S4LoadRecord(Base):
                       Index("ix_s4_load_records_run", "tenant_id", "run_id", "status"))
 
 
+class FieldglassConnector(Base):
+    """A Fieldglass system's own settings for one library connector (sap/fieldglass.py, migration 256): its upload
+    and download connector names, version type, Type header and downloaded template (header rows only)."""
+
+    __tablename__ = "fieldglass_connectors"
+
+    tenant_id = Column(UUID(as_uuid=True), ForeignKey("tenants.id"), nullable=False)
+    system_id = Column(UUID(as_uuid=True), ForeignKey("sap_systems.id", ondelete="CASCADE"), primary_key=True)
+    object = Column(Text, primary_key=True)
+    connector_name = Column(Text)
+    download_name = Column(Text)
+    version = Column(Text)
+    type_header = Column(Text)
+    template = Column(Text)
+    updated_at = Column(DateTime(timezone=True), nullable=False, server_default=text("now()"))
+
+
+class FieldglassUpload(Base):
+    """One upload file a migration run sent to Fieldglass (migration 256): object, sha256, records, status, HTTP
+    code, message. No field value."""
+
+    __tablename__ = "fieldglass_uploads"
+
+    id = Column(BigInteger, primary_key=True, autoincrement=True)
+    tenant_id = Column(UUID(as_uuid=True), ForeignKey("tenants.id"), nullable=False)
+    run_id = Column(UUID(as_uuid=True), ForeignKey("migration_runs.id", ondelete="CASCADE"), nullable=False)
+    object = Column(Text, nullable=False)
+    file_sha256 = Column(Text, nullable=False)
+    records = Column(Integer, nullable=False)
+    status = Column(Text, nullable=False)
+    http_code = Column(Integer)
+    message = Column(Text)
+    uploaded_at = Column(DateTime(timezone=True), nullable=False, server_default=text("now()"))
+
+    __table_args__ = (UniqueConstraint("run_id", "object", "file_sha256",
+                                       name="fieldglass_uploads_run_id_object_file_sha256_key"),
+                      Index("ix_fieldglass_uploads_run", "tenant_id", "run_id"))
+
+
 class DdicDomain(Base):
     __tablename__ = "ddic_domains"
 
