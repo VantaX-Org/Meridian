@@ -33,6 +33,12 @@ class SampleBody(BaseModel):
     active_status: list[str] = Field(default_factory=lambda: list(im.ACTIVE_STATUS), min_length=1)
 
 
+class PackRef(BaseModel):
+    """A mapping pack (api/services/migration/mapping_packs.py) by id; no version: the latest saved, else shipped."""
+    pack: str = Field(min_length=1, max_length=100)
+    version: Optional[int] = Field(default=None, ge=1)
+
+
 class PlanBody(BaseModel):
     source_system_id: uuid.UUID
     target_system_id: uuid.UUID
@@ -47,6 +53,8 @@ class PlanBody(BaseModel):
     # entities whose first-pass upsert sends purgeType=full; every other upsert sends incremental. A full purge
     # deletes each key's records the call does not carry; the plan lists that as a warning per entity.
     full_purge: list[str] = Field(default_factory=list)
+    # a mapping pack for a source of another shape (SAP HCM, a file, a renamed SF tenant); None: identity SF-to-SF
+    mapping_pack: Optional[PackRef] = None
 
 
 class RunBody(BaseModel):
@@ -86,7 +94,7 @@ def _plan_out(row: dict) -> dict:
     out["sample"] = row.get("sample")
     out["exclude_countries"] = row.get("exclude_countries")
     out["full_purge"] = row.get("full_purge") or []
-    for k in ("reason", "config", "scope", "target_config", "warnings"):
+    for k in ("reason", "config", "scope", "target_config", "warnings", "mapping"):
         if plan.get(k):
             out[k] = plan[k]
     pre = row.get("preflight") or {}
@@ -106,15 +114,17 @@ async def create_plan(body: PlanBody, request: Request, db: AsyncSession = Depen
         raise HTTPException(status_code=422, detail="Source and target are the same system.")
     pid = str(uuid.uuid4())
     await db.execute(text("""INSERT INTO move_plans (id, tenant_id, source_system_id, target_system_id, modules, mode,
-                                                     id_map_upload_id, created_by, sample, exclude_countries, full_purge)
+                                                     id_map_upload_id, created_by, sample, exclude_countries, full_purge,
+                                                     mapping_pack)
                              VALUES (:id, :t, :s, :g, :m, :mode, :idm, :u, CAST(:smp AS jsonb), CAST(:exc AS jsonb),
-                                     CAST(:fp AS jsonb))"""),
+                                     CAST(:fp AS jsonb), :mp)"""),
                      {"id": pid, "t": str(tenant.id), "s": str(body.source_system_id), "g": str(body.target_system_id),
                       "m": body.modules, "mode": body.mode,
                       "idm": str(body.id_map_upload_id) if body.id_map_upload_id else None,
                       "u": current_user_id(request),
                       "smp": body.sample.model_dump_json() if body.sample else None,
-                      "exc": json.dumps(body.exclude_countries), "fp": json.dumps(body.full_purge)})
+                      "exc": json.dumps(body.exclude_countries), "fp": json.dumps(body.full_purge),
+                      "mp": body.mapping_pack.model_dump_json() if body.mapping_pack else None})
     await db.commit()
     await _queue_plan(db, tenant, body, pid)
     return _plan_out(await _one(db, "SELECT * FROM move_plans WHERE id = :i", i=pid))
@@ -122,10 +132,19 @@ async def create_plan(body: PlanBody, request: Request, db: AsyncSession = Depen
 
 async def _queue_plan(db: AsyncSession, tenant: Tenant, body: PlanBody, pid: str) -> None:
     """Build the plan from a full-history download of the source; download it first when none covers the objects."""
+    from api.services.migration import mapping_packs as mp
     from workers.tasks.run_instance_move import FULL_HISTORY_SQL, plan_move
 
+    modules = body.modules
+    if body.mapping_pack:  # the pack's source modules are what the source must download (hcm for SAP HCM)
+        row = (await db.execute(text(mp.BODY_SQL), {"t": str(tenant.id), "p": body.mapping_pack.pack,
+                                                    "v": body.mapping_pack.version})).first()
+        try:
+            modules = mp.download_modules(mp.pick(row, body.mapping_pack.pack)[0], body.modules)
+        except mp.PackError:
+            raise HTTPException(status_code=422, detail="No such mapping pack.") from None
     have = (await db.execute(text(FULL_HISTORY_SQL), {"sid": str(body.source_system_id),
-                                                      "mods": json.dumps(body.modules)})).scalar()
+                                                      "mods": json.dumps(modules)})).scalar()
     if have:
         plan_move.delay(str(tenant.id), pid)
         return
@@ -135,9 +154,9 @@ async def _queue_plan(db: AsyncSession, tenant: Tenant, body: PlanBody, pid: str
 
     jobs.ensure_no_extraction(str(tenant.id), str(body.source_system_id))
     vid = str(uuid.uuid4())
-    jobs.start_job(str(tenant.id), f"dl-{vid}", "extraction", ", ".join(body.modules), status="queued",
-                   system_id=str(body.source_system_id), modules=body.modules, version_id=vid)
-    chain(run_extraction.si(str(tenant.id), str(body.source_system_id), body.modules, True, "both", None, False,
+    jobs.start_job(str(tenant.id), f"dl-{vid}", "extraction", ", ".join(modules), status="queued",
+                   system_id=str(body.source_system_id), modules=modules, version_id=vid)
+    chain(run_extraction.si(str(tenant.id), str(body.source_system_id), modules, True, "both", None, False,
                             "Full history for move", vid, history="full"),
           plan_move.si(str(tenant.id), pid)).delay()
 

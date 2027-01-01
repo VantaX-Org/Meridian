@@ -590,7 +590,7 @@ def _merge_templates(c: Canonical, templates: dict[str, pd.DataFrame], policy: s
 
 
 def _derive(c: Canonical, rules: list[dict], params: dict) -> dict[str, int]:
-    counts = {}
+    counts: dict[str, int] = {}
     for rule in rules:
         table, _, f = rule["set"].partition(".")
         if table not in c.data or not len(c.data[table]):
@@ -610,7 +610,7 @@ def _derive(c: Canonical, rules: list[dict], params: dict) -> dict[str, int]:
 
 
 def _defaults(c: Canonical, defaults: dict) -> dict[str, int]:
-    counts = {}
+    counts: dict[str, int] = {}
     for key, v in defaults.items():
         table, _, f = key.partition(".")
         if table in c.data and f in c.data[table].columns and len(c.data[table]):
@@ -678,7 +678,7 @@ def to_target(pack: dict, c: Canonical, cat: Optional[dict] = None) -> tuple[dic
     for name, spec in tmap["entities"].items():
         ent = resolve_entity(name, cat, params)
         df, pv = c.data.get(spec["from"]), c.prov.get(spec["from"])
-        if ent is None or df is None or not len(df):
+        if ent is None or df is None or pv is None or not len(df):
             continue
         if spec.get("where"):
             keep = _eval(df, spec["where"], params).astype(bool)
@@ -766,6 +766,25 @@ def load_for_plan(session, tenant_id: str, ref: Optional[str]) -> tuple[Optional
 
 
 # ── wiring into the move ─────────────────────────────────────────────────────
+
+
+def download_modules(pack: Optional[dict], modules: list[str]) -> list[str]:
+    """The source modules a move downloads: the pack's ``source.modules`` (hcm for an SAP HCM source), else the
+    plan's own (an SF source is downloaded by the SF modules it moves)."""
+    return list((pack or {}).get("source", {}).get("modules") or modules)
+
+
+def map_frames(pack: dict, frames, cat: Optional[dict] = None) -> dict:
+    """The move's mapping stage: the pack applied to the run's (cleansed) source frames, its rows written where
+    the move's steps read them (into_frames). The report keeps counts, names and provenance classes, no values."""
+    res = apply(pack, sources_from_frames(pack, frames), cat)
+    v = validate(pack, None, cat)
+    report = {k: x for k, x in res["report"].items()}
+    report["validation"] = {"valid": v["valid"], "counts": v["counts"], "errors": v["errors"][:50],
+                            "checked": v["checked"]}
+    report["frames"] = into_frames(frames, res["rows"])
+    report["pack"] = {"id": pack.get("pack"), "version": pack.get("version"), "sha256": sha256_of(pack)}
+    return report
 
 
 def sources_from_frames(pack: dict, frames) -> dict[str, pd.DataFrame]:

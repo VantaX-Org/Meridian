@@ -77,13 +77,16 @@ def _prepare(session: Session, engine, tid: str, plan: dict) -> dict:
     A move never loses history: the frames come from a full-history download of the source, never from the
     latest analysis (which holds the current records only). POST /plans queues that download when none exists.
     """
+    from api.services.migration import mapping_packs as mp
     from workers.tasks.run_simulation import _load, _run
 
-    version_id = full_history_version(session, plan["source_system_id"], plan["modules"])
+    pack, _ = mp.load_for_plan(session, tid, plan.get("mapping_pack"))
+    modules = mp.download_modules(pack, list(plan["modules"]))
+    version_id = full_history_version(session, plan["source_system_id"], modules)
     if not version_id:
         raise ValueError("The source system has no full-history download of these objects yet. "
                          "Create the plan again to start one.")
-    ctx = _load(session, engine, tid, version_id, list(plan["modules"]))
+    ctx = _load(session, engine, tid, version_id, modules)
     ctx["version_id"] = version_id
     ctx["dictionary"] = ctx["frames"].dictionary
     ctx["check"] = lambda f: _run(f, ctx["modules"], tid, ctx["run_kwargs"])
@@ -97,9 +100,20 @@ def _prepare(session: Session, engine, tid: str, plan: dict) -> dict:
         ctx["cleansing"] = im.cleanse(ctx["frames"], ctx["rules"], ctx["check"], _steward_fixes(session, tid),
                                       weights=ctx["weights"])
         ctx["frames"] = ctx["cleansing"]["frames"]
+    if pack:  # mapping stage: the cleansed source through the pack into the destination's shape (L3)
+        ctx["mapping"] = mp.map_frames(pack, ctx["frames"], _target_catalogue(session, tid, plan["target_system_id"]))
     ctx["frames"], review, ctx["scope"]["defaults"] = im.apply_defaults(ctx["frames"], ctx["dictionary"], scope)
     ctx["scope"]["needs_review"] += review
     return ctx
+
+
+def _target_catalogue(session: Session, tid: str, system_id) -> Optional[dict]:
+    """The destination's catalogue from its cache (the pre-flight fills it); None before the first pre-flight."""
+    from sap.successfactors import catalogue
+
+    edmx = session.execute(text("SELECT edmx FROM system_catalogue_cache WHERE tenant_id = :t AND system_id = :s"),
+                           {"t": tid, "s": str(system_id)}).scalar()
+    return catalogue(edmx) if edmx else None
 
 
 def _connect(session: Session, tid: str, system_id) -> tuple[Any, Optional[str]]:
@@ -215,6 +229,8 @@ def plan_move(self, tenant_id: str, plan_id: str) -> str:
             built = im.build_move_plan(plan["modules"], ctx["dictionary"], ctx["frames"], mode=plan["mode"],
                                        full_purge=plan.get("full_purge") or ())
             built["scope"] = ctx["scope"]
+            if ctx.get("mapping"):  # what the mapping pack did: counts, provenance classes, names
+                built["mapping"] = ctx["mapping"]
             # the target's config is read at pre-flight (the first step that connects); until then unverified
             built["target_config"] = {"status": "unverified", "reason": "compared at pre-flight"}
         except Exception as exc:  # noqa: BLE001 - stored for the caller, no trace
