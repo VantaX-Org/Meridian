@@ -1,0 +1,611 @@
+# Meridian canonical operations model: plant maintenance, production planning, quality management and project system
+# master data (slice M5). Author: NXT Jidoku.
+#
+# Target-agnostic, like canonical_material.yaml and canonical_finance.yaml: a source pack (sap_operations.yaml) maps
+# its own tables into these tables, and a target map (targets/sap_operations.yaml) maps them to the destination's
+# structures. One model for the four areas, because their objects name each other: an operation its work centre, a
+# production version its BOM and routing, a maintenance item its task list, a measuring point its equipment.
+#
+# Codes (equipment and functional location category, planning plant, BOM usage, work centre category, task list
+# type, control key, strategy, project profile, ...) are kept as the source holds them; a project maps them to the
+# destination's codes with value maps, checked against the destination's own configuration rows
+# (targets/sap_operations.yaml config_codes), never guessed.
+#
+# Each field names in `sap` the ECC 6.0 DDIC field it corresponds to (TABLE.FIELD); a test resolves every one in
+# Meridian's ECC 6.0 DDIC bundle (sap/dictionaries/ecc6/tables). `derived: true` marks a field the pack derives from
+# another canonical table (its `sap` is the field it takes, such as the work centre's name CRHD.ARBPL for the
+# source's internal work centre id). A table whose fields have no `sap` is not in the bundle and says why
+# (task_list_object: EAPL/TAPL; inspection_method_text: QMTT).
+#
+# Internal numbers (work centre OBJID, BOM STLNR, WBS PSPNR, location ILOAN, object numbers OBJNR, measuring point
+# POINT, maintenance item WAPOS) are the source's own. They tie the rows of one move together; the target assigns its
+# own, and the external names (work centre, functional location, equipment, project, WBS element) are derived onto
+# the rows that reference them, so a check or the destination can resolve them.
+# Types: string, date (ISO yyyy-mm-dd), decimal, integer, boolean ("true"/"false"; an SAP flag 'X' reads as true).
+# Used by api/services/migration/mapping_packs.py (a pack with `canonical: operations`) and
+# api/services/migration/operations_move.py.
+
+model: canonical_operations
+version: 1
+tables:
+  # ── plant maintenance ─────────────────────────────────────────────────────
+  functional_location:
+    description: "Functional location (Cockpit: PM - Functional location, [MO] p.103)"
+    keys: [functional_location]
+    fields:
+      functional_location: {type: string, sap: IFLOT.TPLNR}
+      category: {type: string, sap: IFLOT.FLTYP, description: Functional location category (T370F)}
+      structure_indicator: {type: string, sap: IFLOT.TPLKZ, description: Structure indicator (edit mask of the label)}
+      superior_functional_location: {type: string, sap: IFLOT.TPLMA}
+      reference_location: {type: string, sap: IFLOT.TRPNR}
+      object_type: {type: string, sap: IFLOT.EQART, description: Type of technical object (T370K)}
+      start_up_date: {type: date, sap: IFLOT.DATAB}
+      planning_plant: {type: string, sap: IFLOT.IWERK, description: Maintenance planning plant (T399I)}
+      planner_group: {type: string, sap: IFLOT.INGRP, description: Planner group (T024I)}
+      work_centre_id: {type: string, sap: IFLOT.LGWID, description: "Main work centre, the source's object id (CRHD.OBJID)"}
+      work_centre: {type: string, sap: CRHD.ARBPL, derived: true, description: Main work centre (derived from work_centre_id)}
+      installation_allowed: {type: boolean, sap: IFLOT.IEQUI}
+      single_installation: {type: boolean, sap: IFLOT.EINZL}
+      location_id: {type: string, sap: IFLOT.ILOAN, description: "Location and account assignment (ILOA), the source's number"}
+      object_number: {type: string, sap: IFLOT.OBJNR, description: "The source's object number: links measuring points (IMPTT.MPOBJ)"}
+      position: {type: string, sap: IFLOT.POSNR}
+      language: {type: string, sap: IFLOT.MLANG}
+      authorization_group: {type: string, sap: IFLOT.BEGRU}
+      inventory_number: {type: string, sap: IFLOT.INVNR}
+      size: {type: string, sap: IFLOT.GROES}
+      gross_weight: {type: decimal, sap: IFLOT.BRGEW}
+      weight_unit: {type: string, sap: IFLOT.GEWEI}
+      acquisition_value: {type: decimal, sap: IFLOT.ANSWT}
+      currency: {type: string, sap: IFLOT.WAERS}
+      acquisition_date: {type: date, sap: IFLOT.ANSDT}
+      manufacturer: {type: string, sap: IFLOT.HERST}
+      manufacturer_country: {type: string, sap: IFLOT.HERLD}
+      construction_year: {type: string, sap: IFLOT.BAUJJ}
+      construction_month: {type: string, sap: IFLOT.BAUMM}
+      model_number: {type: string, sap: IFLOT.TYPBZ}
+      manufacturer_serial: {type: string, sap: IFLOT.SERGE}
+      manufacturer_part: {type: string, sap: IFLOT.MAPAR}
+      construction_type: {type: string, sap: IFLOT.SUBMT}
+  functional_location_text:
+    description: Functional location descriptions per language
+    keys: [functional_location, language]
+    fields:
+      functional_location: {type: string, sap: IFLOTX.TPLNR}
+      language: {type: string, sap: IFLOTX.SPRAS}
+      description: {type: string, sap: IFLOTX.PLTXT}
+  location:
+    description: "Location and account assignment of a functional location or equipment (the Location and Organization data of both Cockpit objects, [MO] p.90, p.103)"
+    keys: [location_id]
+    fields:
+      location_id: {type: string, sap: ILOA.ILOAN}
+      functional_location: {type: string, sap: ILOA.TPLNR, description: The functional location an equipment is installed in}
+      maintenance_plant: {type: string, sap: ILOA.SWERK}
+      location: {type: string, sap: ILOA.STORT}
+      room: {type: string, sap: ILOA.MSGRP}
+      plant_section: {type: string, sap: ILOA.BEBER}
+      abc_indicator: {type: string, sap: ILOA.ABCKZ}
+      sort_field: {type: string, sap: ILOA.EQFNR}
+      company_code: {type: string, sap: ILOA.BUKRS}
+      business_area: {type: string, sap: ILOA.GSBER}
+      controlling_area: {type: string, sap: ILOA.KOKRS}
+      cost_centre: {type: string, sap: ILOA.KOSTL}
+      asset: {type: string, sap: ILOA.ANLNR}
+      asset_subnumber: {type: string, sap: ILOA.ANLUN}
+      wbs_element_id: {type: string, sap: ILOA.PROID}
+      standing_order: {type: string, sap: ILOA.DAUFN}
+      settlement_order: {type: string, sap: ILOA.AUFNR}
+      sales_organisation: {type: string, sap: ILOA.VKORG}
+      distribution_channel: {type: string, sap: ILOA.VTWEG}
+      division: {type: string, sap: ILOA.SPART}
+  # ── plant maintenance ─────────────────────────────────────────────────────
+  equipment:
+    description: "Equipment (Cockpit: PM - Equipment, [MO] p.90)"
+    keys: [equipment]
+    fields:
+      equipment: {type: string, sap: EQUI.EQUNR}
+      category: {type: string, sap: EQUI.EQTYP, description: Equipment category (T370T)}
+      object_type: {type: string, sap: EQUI.EQART, description: Type of technical object (T370K)}
+      authorization_group: {type: string, sap: EQUI.BEGRU}
+      inventory_number: {type: string, sap: EQUI.INVNR}
+      size: {type: string, sap: EQUI.GROES}
+      gross_weight: {type: decimal, sap: EQUI.BRGEW}
+      weight_unit: {type: string, sap: EQUI.GEWEI}
+      acquisition_date: {type: date, sap: EQUI.ANSDT}
+      acquisition_value: {type: decimal, sap: EQUI.ANSWT}
+      currency: {type: string, sap: EQUI.WAERS}
+      vendor: {type: string, sap: EQUI.ELIEF}
+      warranty_date: {type: date, sap: EQUI.GWLDT}
+      manufacturer: {type: string, sap: EQUI.HERST}
+      manufacturer_country: {type: string, sap: EQUI.HERLD}
+      model_number: {type: string, sap: EQUI.TYPBZ}
+      manufacturer_serial: {type: string, sap: EQUI.SERGE}
+      construction_year: {type: string, sap: EQUI.BAUJJ}
+      construction_month: {type: string, sap: EQUI.BAUMM}
+      start_up_date: {type: date, sap: EQUI.INBDT}
+      material: {type: string, sap: EQUI.MATNR}
+      serial_number: {type: string, sap: EQUI.SERNR}
+      object_number: {type: string, sap: EQUI.OBJNR, description: "The source's object number: links measuring points"}
+      language: {type: string, sap: EQUI.EQASP}
+  equipment_text:
+    description: Equipment descriptions per language
+    keys: [equipment, language]
+    fields:
+      equipment: {type: string, sap: EQKT.EQUNR}
+      language: {type: string, sap: EQKT.SPRAS}
+      description: {type: string, sap: EQKT.EQKTX}
+  equipment_time_segment:
+    description: "Equipment usage period: planning, structure and installation per validity"
+    keys: [equipment, date_to, segment]
+    fields:
+      equipment: {type: string, sap: EQUZ.EQUNR}
+      date_to: {type: date, sap: EQUZ.DATBI}
+      segment: {type: string, sap: EQUZ.EQLFN}
+      date_from: {type: date, sap: EQUZ.DATAB}
+      planning_plant: {type: string, sap: EQUZ.IWERK, description: Maintenance planning plant (T399I)}
+      planner_group: {type: string, sap: EQUZ.INGRP}
+      work_centre_id: {type: string, sap: EQUZ.GEWRK, description: "Main work centre, the source's object id"}
+      work_centre: {type: string, sap: CRHD.ARBPL, derived: true}
+      superior_equipment: {type: string, sap: EQUZ.HEQUI}
+      position: {type: string, sap: EQUZ.HEQNR}
+      technical_id: {type: string, sap: EQUZ.TIDNR}
+      location_id: {type: string, sap: EQUZ.ILOAN}
+      functional_location: {type: string, sap: ILOA.TPLNR, derived: true, description: The functional location the equipment is installed in (derived from its location)}
+  # ── plant maintenance ─────────────────────────────────────────────────────
+  measuring_point:
+    description: "Measuring point or counter (Cockpit: PM - Measuring point, [MO] p.77; only internal numbering)"
+    keys: [point]
+    fields:
+      point: {type: string, sap: IMPTT.POINT, description: "The source's number: the target numbers measuring points itself ([MO] p.77)"}
+      object_number: {type: string, sap: IMPTT.MPOBJ, description: "The source's object number of its equipment or functional location"}
+      equipment: {type: string, sap: EQUI.EQUNR, derived: true}
+      functional_location: {type: string, sap: IFLOT.TPLNR, derived: true}
+      position: {type: string, sap: IMPTT.PSORT}
+      description: {type: string, sap: IMPTT.PTTXT}
+      category: {type: string, sap: IMPTT.MPTYP}
+      characteristic_id: {type: string, sap: IMPTT.ATINN, description: "The source's internal characteristic number (CABN.ATINN); the characteristic must exist in the target ([MO] p.77)"}
+      decimals: {type: integer, sap: IMPTT.DECIM}
+      exponent: {type: integer, sap: IMPTT.EXPON}
+      target_value: {type: decimal, sap: IMPTT.DESIR}
+      lower_limit: {type: decimal, sap: IMPTT.MRMIN}
+      upper_limit: {type: decimal, sap: IMPTT.MRMAX}
+      unit: {type: string, sap: IMPTT.MRNGU}
+      counter: {type: boolean, sap: IMPTT.INDCT}
+      counter_reverse: {type: boolean, sap: IMPTT.INDRV}
+      counter_overflow: {type: decimal, sap: IMPTT.CJUMP}
+      annual_estimate: {type: decimal, sap: IMPTT.PYEAR}
+      catalog_type: {type: string, sap: IMPTT.CODCT}
+      code_group: {type: string, sap: IMPTT.CODGR}
+      valuation_code_sufficient: {type: boolean, sap: IMPTT.CDSUF}
+      inactive: {type: boolean, sap: IMPTT.INACT}
+      deletion_flag: {type: boolean, sap: IMPTT.LVORM}
+  maintenance_plan:
+    description: "Maintenance plan (Cockpit: PM - Maintenance plan, [MO] p.139)"
+    keys: [plan]
+    fields:
+      plan: {type: string, sap: MPLA.WARPL}
+      text: {type: string, sap: MPLA.WPTXT}
+      strategy: {type: string, sap: MPLA.STRAT, description: "Maintenance strategy (T351): blank is a single cycle plan ([MO] p.139)"}
+      category: {type: string, sap: MPLA.MPTYP}
+      scheduling_period: {type: string, sap: MPLA.ABRHO}
+      scheduling_unit: {type: string, sap: MPLA.HUNIT}
+      call_horizon: {type: string, sap: MPLA.HORIZ}
+      shift_late: {type: string, sap: MPLA.VSPOS}
+      shift_early: {type: string, sap: MPLA.VSNEG}
+      tolerance_late: {type: string, sap: MPLA.TOPOS}
+      tolerance_early: {type: string, sap: MPLA.TONEG}
+      cycle_factor: {type: decimal, sap: MPLA.SFAKT}
+      scheduling_indicator: {type: string, sap: MPLA.STICH}
+      start_date: {type: date, sap: MPLA.STADT}
+      start_counter: {type: string, sap: MPLA.SZAEH}
+      and_or: {type: string, sap: MPLA.ANDOR, description: Link of the cycles of a multiple counter plan}
+      factory_calendar: {type: string, sap: MPLA.FABKL}
+      call_confirm: {type: boolean, sap: MPLA.CALL_CONFIRM}
+      deletion_flag: {type: boolean, sap: MPLA.LVORM}
+  maintenance_plan_cycle:
+    description: "Cycles of a single cycle plan, with the counter of a performance-based one"
+    keys: [plan, seq]
+    fields:
+      plan: {type: string, sap: MMPT.WARPL}
+      seq: {type: string, sap: MMPT.NUMMER}
+      cycle: {type: decimal, sap: MMPT.ZYKL1}
+      unit: {type: string, sap: MMPT.ZEIEH}
+      text: {type: string, sap: MMPT.PAK_TEXT}
+      point: {type: string, sap: MMPT.POINT, description: Measuring point (counter) of a performance-based cycle}
+      offset: {type: decimal, sap: MMPT.OFFSET}
+      package: {type: string, sap: MMPT.ZAEHL}
+  maintenance_item:
+    description: "Maintenance item (Cockpit: PM - Maintenance item, [MO] p.137; the target numbers it)"
+    keys: [item]
+    fields:
+      item: {type: string, sap: MPOS.WAPOS, description: "The source's number: the target generates it ([MO] p.137)"}
+      plan: {type: string, sap: MPOS.WARPL}
+      strategy: {type: string, sap: MPOS.WSTRA}
+      text: {type: string, sap: MPOS.PSTXT}
+      equipment: {type: string, sap: MPOS.EQUNR}
+      functional_location: {type: string, sap: ILOA.TPLNR, derived: true}
+      task_list_type: {type: string, sap: MPOS.PLNTY}
+      task_list_group: {type: string, sap: MPOS.PLNNR}
+      task_list_counter: {type: string, sap: MPOS.PLNAL}
+      planner_group: {type: string, sap: MPOS.WPGRP}
+      work_centre_id: {type: string, sap: MPOS.GEWRK}
+      work_centre: {type: string, sap: CRHD.ARBPL, derived: true}
+      planning_plant: {type: string, sap: MPOS.IWERK}
+      location_id: {type: string, sap: MPOS.ILOAN}
+      order_type: {type: string, sap: MPOS.AUART}
+      activity_type: {type: string, sap: MPOS.ILART}
+      priority: {type: string, sap: MPOS.PRIOK}
+      business_area: {type: string, sap: MPOS.GSBER}
+      wbs_element_id: {type: string, sap: MPOS.PSPEL}
+      system_condition: {type: string, sap: MPOS.ANLZU}
+      category: {type: string, sap: MPOS.MITYP}
+  task_list_header:
+    description: "Task list header: maintenance task lists (Cockpit p.88, p.99, p.105), routings (p.206), inspection plans (p.121)"
+    keys: [task_list_type, group, counter]
+    fields:
+      task_list_type: {type: string, sap: PLKO.PLNTY, description: Task list type (TCA01)}
+      group: {type: string, sap: PLKO.PLNNR}
+      counter: {type: string, sap: PLKO.PLNAL}
+      valid_from: {type: date, sap: PLKO.DATUV}
+      description: {type: string, sap: PLKO.KTEXT}
+      usage: {type: string, sap: PLKO.VERWE}
+      plant: {type: string, sap: PLKO.WERKS}
+      status: {type: string, sap: PLKO.STATU}
+      unit: {type: string, sap: PLKO.PLNME}
+      lot_from: {type: decimal, sap: PLKO.LOSVN}
+      lot_to: {type: decimal, sap: PLKO.LOSBS}
+      planner_group: {type: string, sap: PLKO.VAGRP}
+      strategy: {type: string, sap: PLKO.STRAT}
+      planning_plant: {type: string, sap: PLKO.IWERK}
+      system_condition: {type: string, sap: PLKO.ANLZU}
+      assembly: {type: string, sap: PLKO.ISTRU}
+      work_centre_id: {type: string, sap: PLKO.ARBID}
+      work_centre: {type: string, sap: CRHD.ARBPL, derived: true}
+  task_list_object:
+    description: "The equipment or functional location of an equipment (E) or functional location (T) task list. The assignment tables (EAPL, TAPL) are not in Meridian's DDIC bundle: no field names one, the source pack cannot feed it, and the project's collection template supplies it"
+    keys: [task_list_type, group]
+    fields:
+      task_list_type: {type: string}
+      group: {type: string}
+      equipment: {type: string}
+      functional_location: {type: string}
+  task_list_sequence:
+    description: Which operations belong to which group counter (sequence)
+    keys: [task_list_type, group, counter, sequence, node]
+    fields:
+      task_list_type: {type: string, sap: PLAS.PLNTY}
+      group: {type: string, sap: PLAS.PLNNR}
+      counter: {type: string, sap: PLAS.PLNAL}
+      sequence: {type: string, sap: PLAS.PLNFL}
+      node: {type: string, sap: PLAS.PLNKN}
+  task_list_operation:
+    description: Task list operation
+    keys: [task_list_type, group, node]
+    fields:
+      task_list_type: {type: string, sap: PLPO.PLNTY}
+      group: {type: string, sap: PLPO.PLNNR}
+      node: {type: string, sap: PLPO.PLNKN}
+      valid_from: {type: date, sap: PLPO.DATUV}
+      operation: {type: string, sap: PLPO.VORNR}
+      control_key: {type: string, sap: PLPO.STEUS, description: Control key (T430)}
+      work_centre_id: {type: string, sap: PLPO.ARBID, description: "Work centre, the source's object id (CRHD.OBJID)"}
+      work_centre: {type: string, sap: CRHD.ARBPL, derived: true}
+      plant: {type: string, sap: PLPO.WERKS}
+      standard_text: {type: string, sap: PLPO.KTSCH}
+      text: {type: string, sap: PLPO.LTXA1}
+      base_quantity: {type: decimal, sap: PLPO.BMSCH}
+      unit: {type: string, sap: PLPO.MEINH}
+      activity_type_1: {type: string, sap: PLPO.LAR01}
+      unit_1: {type: string, sap: PLPO.VGE01}
+      standard_value_1: {type: decimal, sap: PLPO.VGW01}
+      activity_type_2: {type: string, sap: PLPO.LAR02}
+      unit_2: {type: string, sap: PLPO.VGE02}
+      standard_value_2: {type: decimal, sap: PLPO.VGW02}
+      activity_type_3: {type: string, sap: PLPO.LAR03}
+      unit_3: {type: string, sap: PLPO.VGE03}
+      standard_value_3: {type: decimal, sap: PLPO.VGW03}
+      work: {type: decimal, sap: PLPO.ARBEI}
+      work_unit: {type: string, sap: PLPO.ARBEH}
+      people: {type: integer, sap: PLPO.ANZZL}
+      duration: {type: decimal, sap: PLPO.DAUNO}
+      duration_unit: {type: string, sap: PLPO.DAUNE}
+  material_task_list:
+    description: "Material assignment of a routing or inspection plan (mandatory for both, [MO] p.121, p.206)"
+    keys: [material, plant, task_list_type, group, counter]
+    fields:
+      material: {type: string, sap: MAPL.MATNR}
+      plant: {type: string, sap: MAPL.WERKS}
+      task_list_type: {type: string, sap: MAPL.PLNTY}
+      group: {type: string, sap: MAPL.PLNNR}
+      counter: {type: string, sap: MAPL.PLNAL}
+      valid_from: {type: date, sap: MAPL.DATUV}
+  inspection_characteristic:
+    description: Inspection characteristic of an inspection plan operation
+    keys: [task_list_type, group, node, char_no]
+    fields:
+      task_list_type: {type: string, sap: PLMK.PLNTY}
+      group: {type: string, sap: PLMK.PLNNR}
+      node: {type: string, sap: PLMK.PLNKN}
+      char_no: {type: string, sap: PLMK.MERKNR}
+      valid_from: {type: date, sap: PLMK.GUELTIGAB}
+      mic: {type: string, sap: PLMK.VERWMERKM, description: Master inspection characteristic}
+      mic_plant: {type: string, sap: PLMK.QPMK_ZAEHL}
+      mic_version: {type: string, sap: PLMK.MKVERSION}
+      text: {type: string, sap: PLMK.KURZTEXT}
+      control_indicators: {type: string, sap: PLMK.STEUERKZ}
+      method: {type: string, sap: PLMK.PMETHODE}
+      method_plant: {type: string, sap: PLMK.QMTB_WERKS}
+      method_version: {type: string, sap: PLMK.PMTVERSION}
+      decimals: {type: integer, sap: PLMK.STELLEN}
+      unit: {type: string, sap: PLMK.MASSEINHSW}
+      target_value: {type: decimal, sap: PLMK.SOLLWERT}
+      upper_limit: {type: decimal, sap: PLMK.TOLERANZOB}
+      lower_limit: {type: decimal, sap: PLMK.TOLERANZUN}
+      sampling_procedure: {type: string, sap: PLMK.STICHPRVER}
+      selected_set: {type: string, sap: PLMK.AUSWMENGE1}
+  # ── production planning ───────────────────────────────────────────────────
+  bom_link:
+    description: "Material to BOM link (Cockpit: Material BOM, [MO] p.27)"
+    keys: [material, plant, usage, alternative]
+    fields:
+      material: {type: string, sap: MAST.MATNR}
+      plant: {type: string, sap: MAST.WERKS}
+      usage: {type: string, sap: MAST.STLAN, description: BOM usage (T416)}
+      bom_number: {type: string, sap: MAST.STLNR, description: "The source's BOM number: the target numbers BOMs itself"}
+      alternative: {type: string, sap: MAST.STLAL}
+      lot_from: {type: decimal, sap: MAST.LOSVN}
+      lot_to: {type: decimal, sap: MAST.LOSBS}
+  equipment_bom_link:
+    description: "Equipment to BOM link (Cockpit: PM - Equipment BOM, [MO] p.86)"
+    keys: [equipment, plant, usage, alternative]
+    fields:
+      equipment: {type: string, sap: EQST.EQUNR}
+      plant: {type: string, sap: EQST.WERKS}
+      usage: {type: string, sap: EQST.STLAN}
+      bom_number: {type: string, sap: EQST.STLNR}
+      alternative: {type: string, sap: EQST.STLAL}
+  bom_header:
+    description: "BOM header (category M material, E equipment)"
+    keys: [bom_category, bom_number, alternative]
+    fields:
+      bom_category: {type: string, sap: STKO.STLTY}
+      bom_number: {type: string, sap: STKO.STLNR}
+      alternative: {type: string, sap: STKO.STLAL}
+      valid_from: {type: date, sap: STKO.DATUV}
+      base_quantity: {type: decimal, sap: STKO.BMENG}
+      base_unit: {type: string, sap: STKO.BMEIN}
+      status: {type: string, sap: STKO.STLST}
+      text: {type: string, sap: STKO.STKTX}
+      laboratory: {type: string, sap: STKO.LABOR}
+  bom_item:
+    description: BOM item
+    keys: [bom_category, bom_number, node]
+    fields:
+      bom_category: {type: string, sap: STPO.STLTY}
+      bom_number: {type: string, sap: STPO.STLNR}
+      node: {type: string, sap: STPO.STLKN}
+      valid_from: {type: date, sap: STPO.DATUV}
+      alternative: {type: string, sap: STAS.STLAL, derived: true, description: The alternative the item belongs to (derived from the item selection)}
+      item: {type: string, sap: STPO.POSNR}
+      category: {type: string, sap: STPO.POSTP, description: "Item category: L stock, N non-stock, R variable size, T text, D document ([MO] p.27)"}
+      component: {type: string, sap: STPO.IDNRK}
+      quantity: {type: decimal, sap: STPO.MENGE}
+      unit: {type: string, sap: STPO.MEINS}
+      fixed_quantity: {type: boolean, sap: STPO.FMENG}
+      sort_string: {type: string, sap: STPO.SORTF}
+      scrap_percent: {type: decimal, sap: STPO.AUSCH}
+      costing_relevant: {type: boolean, sap: STPO.SANKA}
+      production_relevant: {type: boolean, sap: STPO.SANFE}
+      spare_part: {type: string, sap: STPO.ERSKZ}
+      text_1: {type: string, sap: STPO.POTX1}
+      text_2: {type: string, sap: STPO.POTX2}
+      issue_location: {type: string, sap: STPO.LGORT}
+  bom_item_selection:
+    description: Which items belong to which alternative
+    keys: [bom_category, bom_number, alternative, node]
+    fields:
+      bom_category: {type: string, sap: STAS.STLTY}
+      bom_number: {type: string, sap: STAS.STLNR}
+      alternative: {type: string, sap: STAS.STLAL}
+      node: {type: string, sap: STAS.STLKN}
+      valid_from: {type: date, sap: STAS.DATUV}
+  work_centre:
+    description: "Work centre (Cockpit: Work center/Resource, [MO] p.239)"
+    keys: [work_centre_id]
+    fields:
+      object_type: {type: string, sap: CRHD.OBJTY, description: "Object type: A work centre"}
+      work_centre_id: {type: string, sap: CRHD.OBJID, description: "The source's object id: the target numbers work centres itself"}
+      work_centre: {type: string, sap: CRHD.ARBPL}
+      plant: {type: string, sap: CRHD.WERKS}
+      category: {type: string, sap: CRHD.VERWE, description: Work centre category (TC30)}
+      date_from: {type: date, sap: CRHD.BEGDA}
+      date_to: {type: date, sap: CRHD.ENDDA}
+      person_responsible: {type: string, sap: CRHD.VERAN}
+      task_list_usage: {type: string, sap: CRHD.PLANV}
+      location: {type: string, sap: CRHD.STAND}
+      standard_value_key: {type: string, sap: CRHD.VGWTS}
+      control_key: {type: string, sap: CRHD.STEUS}
+      suitability: {type: string, sap: CRHD.QUALF}
+      capacity_id: {type: string, sap: CRHD.KAPID}
+      deletion_flag: {type: boolean, sap: CRHD.LVORM}
+  work_centre_text:
+    description: "Work centre description (the Cockpit stores it in the migrating user's logon language only, [MO] p.239)"
+    keys: [work_centre_id, language]
+    fields:
+      object_type: {type: string, sap: CRTX.OBJTY, description: "Object type: A work centre"}
+      work_centre_id: {type: string, sap: CRTX.OBJID}
+      language: {type: string, sap: CRTX.SPRAS}
+      description: {type: string, sap: CRTX.KTEXT}
+  work_centre_cost_centre:
+    description: "Work centre assignment to a cost centre (mandatory, [MO] p.239)"
+    keys: [work_centre_id, activity_set, date_to, activity_no]
+    fields:
+      object_type: {type: string, sap: CRCO.OBJTY, description: "Object type: A work centre"}
+      work_centre_id: {type: string, sap: CRCO.OBJID}
+      activity_set: {type: string, sap: CRCO.LASET}
+      date_to: {type: date, sap: CRCO.ENDDA}
+      activity_no: {type: string, sap: CRCO.LANUM}
+      date_from: {type: date, sap: CRCO.BEGDA}
+      controlling_area: {type: string, sap: CRCO.KOKRS}
+      cost_centre: {type: string, sap: CRCO.KOSTL}
+      activity_type: {type: string, sap: CRCO.LSTAR}
+      formula: {type: string, sap: CRCO.FORML}
+  production_version:
+    description: "Production version (Cockpit: Production version, [MO] p.189)"
+    keys: [material, plant, version]
+    fields:
+      material: {type: string, sap: MKAL.MATNR}
+      plant: {type: string, sap: MKAL.WERKS}
+      version: {type: string, sap: MKAL.VERID}
+      text: {type: string, sap: MKAL.TEXT1}
+      valid_from: {type: date, sap: MKAL.ADATU}
+      valid_to: {type: date, sap: MKAL.BDATU}
+      bom_alternative: {type: string, sap: MKAL.STLAL}
+      bom_usage: {type: string, sap: MKAL.STLAN}
+      task_list_type: {type: string, sap: MKAL.PLNTY}
+      task_list_group: {type: string, sap: MKAL.PLNNR}
+      task_list_counter: {type: string, sap: MKAL.ALNAL}
+      lot_from: {type: decimal, sap: MKAL.BSTMI}
+      lot_to: {type: decimal, sap: MKAL.BSTMA}
+      production_line: {type: string, sap: MKAL.MDV01}
+      repetitive: {type: boolean, sap: MKAL.SERKZ}
+      issue_location: {type: string, sap: MKAL.ELPRO}
+      receiving_location: {type: string, sap: MKAL.ALORT}
+      lock: {type: string, sap: MKAL.MKSP}
+  # ── quality management ────────────────────────────────────────────────────
+  inspection_method:
+    description: "Inspection method (Cockpit: QM - Inspection method, [MO] p.119; the Cockpit creates version 000001)"
+    keys: [plant, method, version]
+    fields:
+      plant: {type: string, sap: QMTB.WERKS}
+      method: {type: string, sap: QMTB.PMTNR}
+      version: {type: string, sap: QMTB.VERSION}
+      valid_from: {type: date, sap: QMTB.GUELTIGAB}
+      search_field: {type: string, sap: QMTB.SORTFELD}
+      status: {type: string, sap: QMTB.LOEKZ}
+      inspector_qualification: {type: string, sap: QMTB.PRFQL}
+  inspection_method_text:
+    description: "Inspection method short texts per language, mandatory in the Cockpit object ([MO] p.119). The text table (QMTT) is not in Meridian's DDIC bundle: no field names one, the source pack cannot feed it, and the project's collection template supplies it"
+    keys: [plant, method, version, language]
+    fields:
+      plant: {type: string}
+      method: {type: string}
+      version: {type: string}
+      language: {type: string}
+      text: {type: string}
+  master_inspection_characteristic:
+    description: "Master inspection characteristic (Cockpit: QM - Master inspection characteristic, [MO] p.170; version 000001)"
+    keys: [plant, mic, version]
+    fields:
+      plant: {type: string, sap: QPMK.ZAEHLER}
+      mic: {type: string, sap: QPMK.MKMNR}
+      version: {type: string, sap: QPMK.VERSION}
+      valid_from: {type: date, sap: QPMK.GUELTIGAB}
+      status: {type: string, sap: QPMK.LOEKZ}
+      control_indicators: {type: string, sap: QPMK.STEUERKZ}
+      search_field: {type: string, sap: QPMK.SORTFELD}
+      weighting: {type: string, sap: QPMK.MERKGEW}
+      decimals: {type: integer, sap: QPMK.STELLEN}
+      unit: {type: string, sap: QPMK.MASSEINHSW}
+      target_value: {type: decimal, sap: QPMK.SOLLWERT}
+      upper_limit: {type: decimal, sap: QPMK.TOLERANZOB}
+      lower_limit: {type: decimal, sap: QPMK.TOLERANZUN}
+      tolerance_key: {type: string, sap: QPMK.TOLERANZSL}
+      characteristic_id: {type: string, sap: QPMK.ATINN}
+  mic_text:
+    description: "Master inspection characteristic short texts (mandatory, [MO] p.170)"
+    keys: [plant, mic, version, language]
+    fields:
+      plant: {type: string, sap: QPMT.ZAEHLER}
+      mic: {type: string, sap: QPMT.MKMNR}
+      version: {type: string, sap: QPMT.VERSION}
+      language: {type: string, sap: QPMT.SPRACHE}
+      text: {type: string, sap: QPMT.KURZTEXT}
+  qm_info_record:
+    description: "Quality info record for material and supplier (the Cockpit has it only as a direct transfer object, [MO] p.13)"
+    keys: [material, counter]
+    fields:
+      material: {type: string, sap: QINF.MATNR}
+      counter: {type: string, sap: QINF.ZAEHL}
+      supplier: {type: string, sap: QINF.LIEFERANT}
+      plant: {type: string, sap: QINF.WERK}
+      release_until: {type: date, sap: QINF.FREI_DAT}
+      release_quantity_active: {type: boolean, sap: QINF.FREI_MGKZ}
+      release_quantity: {type: decimal, sap: QINF.FREI_MNG}
+      unit: {type: string, sap: QINF.ME}
+      block_reason: {type: string, sap: QINF.SPERRGRUND}
+      block_function: {type: string, sap: QINF.SPERRFKT}
+      qm_system: {type: string, sap: QINF.QSSYSFAM}
+      qm_system_valid_to: {type: date, sap: QINF.QSSYSDAT}
+      inspection_control: {type: string, sap: QINF.NOINSP}
+      revision: {type: string, sap: QINF.REVLV}
+  # ── project system ────────────────────────────────────────────────────────
+  project:
+    description: "Project definition (Cockpit: PS - Project, [MO] p.193)"
+    keys: [project]
+    fields:
+      project: {type: string, sap: PROJ.PSPID}
+      project_number: {type: string, sap: PROJ.PSPNR, description: "The source's internal number: the target numbers projects itself"}
+      description: {type: string, sap: PROJ.POST1}
+      profile: {type: string, sap: PROJ.PROFL, description: "Project profile (TCJ41, not in Meridian's DDIC bundle)"}
+      person_responsible: {type: string, sap: PROJ.VERNR, description: Person responsible (TCJ04)}
+      applicant: {type: string, sap: PROJ.ASTNR}
+      company_code: {type: string, sap: PROJ.VBUKR}
+      business_area: {type: string, sap: PROJ.VGSBR}
+      controlling_area: {type: string, sap: PROJ.VKOKR}
+      profit_centre: {type: string, sap: PROJ.PRCTR}
+      currency: {type: string, sap: PROJ.PWHIE}
+      start_date: {type: date, sap: PROJ.PLFAZ}
+      finish_date: {type: date, sap: PROJ.PLSEZ}
+      plant: {type: string, sap: PROJ.WERKS}
+      factory_calendar: {type: string, sap: PROJ.KALID}
+      network_profile: {type: string, sap: PROJ.VPROF}
+      budget_profile: {type: string, sap: PROJ.BPROF}
+      planning_profile: {type: string, sap: PROJ.PPROF}
+      status_profile: {type: string, sap: PROJ.STSPD}
+      object_class: {type: string, sap: PROJ.SCOPE}
+      location: {type: string, sap: PROJ.STORT}
+      deletion_flag: {type: boolean, sap: PROJ.LOEVM}
+  wbs_element:
+    description: "WBS element (Cockpit: PS - WBS element, [MO] p.237)"
+    keys: [wbs]
+    fields:
+      wbs: {type: string, sap: PRPS.POSID}
+      wbs_number: {type: string, sap: PRPS.PSPNR, description: "The source's internal number"}
+      project_number: {type: string, sap: PRPS.PSPHI, description: "The source's internal number of its project"}
+      project: {type: string, sap: PROJ.PSPID, derived: true}
+      parent_number: {type: string, sap: PRHI.UP, derived: true, description: "The source's internal number of the superior element (from the hierarchy)"}
+      parent_wbs: {type: string, sap: PRPS.POSID, derived: true, description: The superior WBS element (derived from the hierarchy)}
+      description: {type: string, sap: PRPS.POST1}
+      short_id: {type: string, sap: PRPS.POSKI}
+      level: {type: integer, sap: PRPS.STUFE}
+      person_responsible: {type: string, sap: PRPS.VERNR}
+      applicant: {type: string, sap: PRPS.ASTNR}
+      company_code: {type: string, sap: PRPS.PBUKR}
+      business_area: {type: string, sap: PRPS.PGSBR}
+      controlling_area: {type: string, sap: PRPS.PKOKR}
+      profit_centre: {type: string, sap: PRPS.PRCTR}
+      project_type: {type: string, sap: PRPS.PRART, description: Project type (TCJ1)}
+      planning_element: {type: boolean, sap: PRPS.PLAKZ}
+      account_assignment_element: {type: boolean, sap: PRPS.BELKZ}
+      billing_element: {type: boolean, sap: PRPS.FAKKZ}
+      requesting_cost_centre: {type: string, sap: PRPS.AKSTL}
+      responsible_cost_centre: {type: string, sap: PRPS.FKSTL}
+      plant: {type: string, sap: PRPS.WERKS}
+      factory_calendar: {type: string, sap: PRPS.FABKL}
+      priority: {type: string, sap: PRPS.PSPRI}
+      object_class: {type: string, sap: PRPS.SCOPE}
+      statistical: {type: boolean, sap: PRPS.XSTAT}
+      equipment: {type: string, sap: PRPS.EQUNR}
+      functional_location: {type: string, sap: PRPS.TPLNR}
+      location: {type: string, sap: PRPS.STORT}
+      deletion_flag: {type: boolean, sap: PRPS.LOEVM}
+  wbs_hierarchy:
+    description: "WBS hierarchy pointers, the source's internal numbers"
+    keys: [wbs_number]
+    fields:
+      wbs_number: {type: string, sap: PRHI.POSNR}
+      project_number: {type: string, sap: PRHI.PSPHI}
+      up: {type: string, sap: PRHI.UP}
+      down: {type: string, sap: PRHI.DOWN}
+      left: {type: string, sap: PRHI.LEFT}
+      right: {type: string, sap: PRHI.RIGHT}

@@ -21,6 +21,10 @@
 #   objects was not read for the slice, so no Cloud object, entity or property is named (finance_move.GAPS). A
 #   project pack with `canonical: finance`, `target: s4hana_cloud` and its own `targets` is validated against the
 #   destination's stored service documents.
+# - Operations (slice M5): the canonical operations model (../canonical_operations.yaml: plant maintenance,
+#   production planning, quality management, project system) has no S/4HANA Cloud target either, for the same reason
+#   (operations_move.GAPS). A project pack with `canonical: operations`, `target: s4hana_cloud` and its own `targets`
+#   is validated against the destination's stored service documents.
 #
 # A project pack fills S/4 entity sets with ``target: s4hana_cloud`` and its own ``targets`` ({EntitySet: {from,
 # fields}} as targets/successfactors.yaml), named as its destination's documents name them. mapping_packs.validate
