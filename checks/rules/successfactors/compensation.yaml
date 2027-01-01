@@ -3896,3 +3896,71 @@ rules:
       __blank__: Set the deduction date.
     record_fix_template: 'Employee {ONETIMEDEDUCTION.USERID}, one-time deduction {ONETIMEDEDUCTION.DEDUCTION_ID}: the deduction
       date is blank.'
+  # Slice LZ: curated rules for sets that held data but had only generated rules (sap_reference cites the API guide)
+  - id: COMP276
+    field: RECURRINGDEDUCTION_HEADER.USERID
+    check_class: null_check
+    severity: critical
+    dimension: completeness
+    message: Recurring deduction has no user
+    why_it_matters: userSysId is part of the key of the recurring deduction. Without it the deduction belongs to nobody.
+    rule_authority: sap_hard_constraint
+    sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, RecurringDeduction, p.709-710: one recurring deduction
+      per user and effective start date, its items under recurringItems'
+    sap_impact: The deduction is refused; the employee's net pay is wrong from the first payroll.
+    fix_map:
+      __blank__: Set the user the deduction belongs to.
+    record_fix_template: 'Recurring deduction from {RECURRINGDEDUCTION_HEADER.EFFECTIVE_DATE}: the user is blank.'
+  - id: COMP277
+    field: RECURRINGDEDUCTION_HEADER.USERID
+    check_class: exists_check
+    target_table: EMPEMPLOYMENT
+    target_fields:
+    - USERID
+    severity: high
+    dimension: consistency
+    message: Recurring deduction belongs to a user with no employment
+    why_it_matters: A recurring deduction is taken from an employee's gross pay. A user who is not loaded has no pay to take it from.
+    rule_authority: best_practice
+    sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, RecurringDeduction, p.709-710: one recurring deduction
+      per user and effective start date, its items under recurringItems'
+    sap_impact: The deduction is refused or never taken.
+    fix_map:
+      __other__: Load the employee first, or drop the deduction.
+    record_fix_template: 'Recurring deduction of {RECURRINGDEDUCTION_HEADER.USERID}: the user has no employment.'
+  - id: COMP278
+    field: RECURRINGDEDUCTION_HEADER.EFFECTIVE_DATE
+    fields:
+    - RECURRINGDEDUCTION_HEADER.USERID
+    - RECURRINGDEDUCTION_HEADER.EFFECTIVE_DATE
+    check_class: uniqueness_check
+    severity: high
+    dimension: uniqueness
+    message: Two recurring deductions share one user and start date
+    why_it_matters: userSysId and effectiveStartDate are the keys. Two headers with the same key overwrite each other on load and their
+      items merge.
+    rule_authority: sap_hard_constraint
+    sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, RecurringDeduction, p.709-710: one recurring deduction
+      per user and effective start date, its items under recurringItems'
+    sap_impact: One set of deductions is lost or merged into the other.
+    fix_map:
+      __other__: Merge the two headers or move one to its own start date.
+    record_fix_template: 'Recurring deduction of {RECURRINGDEDUCTION_HEADER.USERID} from {RECURRINGDEDUCTION_HEADER.EFFECTIVE_DATE}: more
+      than one.'
+  - id: COMP279
+    field: RECURRINGDEDUCTION_HEADER.EFFECTIVE_DATE
+    check_class: cross_field_check
+    fail_when: '`RECURRINGDEDUCTION_HEADER.EFFECTIVE_DATE` > `RECURRINGDEDUCTION_HEADER.END_DATE`'
+    require_populated: true
+    severity: medium
+    dimension: consistency
+    message: Recurring deduction starts after it ends
+    why_it_matters: The effective period of the deduction is reversed, so no payroll period falls inside it.
+    rule_authority: best_practice
+    sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, RecurringDeduction, p.709-710: one recurring deduction
+      per user and effective start date, its items under recurringItems'
+    sap_impact: The deduction is never taken.
+    fix_map:
+      __other__: Correct the start date of the deduction.
+    record_fix_template: 'Recurring deduction of {RECURRINGDEDUCTION_HEADER.USERID}: from {RECURRINGDEDUCTION_HEADER.EFFECTIVE_DATE} to
+      {RECURRINGDEDUCTION_HEADER.END_DATE}.'

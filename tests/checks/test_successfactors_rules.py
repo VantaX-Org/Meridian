@@ -15,13 +15,13 @@ EXPECTED_COUNTS = {
     # Fix round 3: EC380/EC381/EC443 tombstoned (append-only id contract: see
     # tests/test_sf_ec_depth_rules2.py DELETED), dropping the live count by 3.
     # EC768 removed (679131b6b): PaymentInformationDetailV3 has one start date, nothing to compare.
-    "employee_central": 1247,  # L10f: EC1344-EC1356 role-based permissions; EC728-EC781 field sweep (less EC768), EC900-EC906 contact and job history, full-coverage field sweep
-    "compensation": 243,  # COMP137 deleted; tombstoned, see tests/test_sf_comp_depth_rules.py DELETED; L10: COMP265-275
-    "recruiting_onboarding": 116,  # L10a: REC108-REC120
+    "employee_central": 1408,  # LZ: EC1357-EC1517 sets with data and generated rules only; L10f: EC1344-EC1356 role-based permissions; EC728-EC781 field sweep (less EC768), EC900-EC906 contact and job history, full-coverage field sweep
+    "compensation": 247,  # COMP137 deleted; tombstoned, see tests/test_sf_comp_depth_rules.py DELETED; L10: COMP265-275; LZ: COMP276-279
+    "recruiting_onboarding": 218,  # L10a: REC108-REC120; LZ: REC121-REC222
     "learning_management": 95,  # batch 6: LMS092-LMS101
     "performance_goals": 114,  # batch 6: PERF091-PERF108; L10e: PERF109-PERF117
-    "succession_planning": 116,  # batch 6: SUC092-SUC101, TrendData SUC102-SUC113; L10e: SUC114-SUC120
-    "time_attendance": 124,  # batch 6: TIME092-TIME107; L10: TIME108-130
+    "succession_planning": 120,  # batch 6: SUC092-SUC101, TrendData SUC102-SUC113; L10e: SUC114-SUC120; LZ: SUC121-SUC124
+    "time_attendance": 154,  # batch 6: TIME092-TIME107; L10: TIME108-130; LZ: TIME131-TIME160
     "benefits": 115,  # L10f: BEN133-BEN137 benefit definitions
     "payroll_integration": 282,  # L10: PAY228-238
 }
@@ -147,7 +147,7 @@ def test_total_sf_rule_count():
     for module_name in EXPECTED_COUNTS:
         rules = _load_rules(module_name)
         total += len(rules)
-    assert total == 2452, f"Expected 2452 total SF rules, got {total}"
+    assert total == 2753, f"Expected 2753 total SF rules, got {total}"
 
 
 # ---- Test 6: domain_value_check rules have valid_values_with_labels ----

@@ -441,7 +441,8 @@ def _entities(sheet: Sheet, dictionary: Dictionary) -> set[str]:
     if known:
         return known
     return {e for t in dictionary.tables.values() for f in t.fields.values() if f.source and "." in f.source
-            for e in [f.source.split(".")[0]] if _norm(e) == sheet.base}  # a source with no dot is a column, not an entity
+            for e in [f.source.split(".")[0]]  # a source with no dot is a column, not an entity
+            if _norm(e) in (sheet.base, _norm(sheet.name))}  # an entity whose own name ends in Data keeps it
 
 
 def _by_field(sheet: Sheet, dictionary: Dictionary) -> dict[str, dict[str, Field]]:
