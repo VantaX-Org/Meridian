@@ -461,9 +461,10 @@ def _live_refusal(session: Session, tenant_id: str, plan: dict, run: dict) -> Op
         session.commit()
         return "Sandbox mode is on: nothing is written to SAP."
     _rls(session, tenant_id)
+    h = _undo_approval_hash(session, run) if run.get("kind") == "undo" else im.plan_hash(plan)
     row = session.execute(text("SELECT decision, decided_by FROM move_plan_approvals "
                                "WHERE plan_id = :p AND preflight_hash = :h"),
-                          {"p": str(plan["id"]), "h": im.plan_hash(plan)}).mappings().first()
+                          {"p": str(plan["id"]), "h": h}).mappings().first()
     refused = im.check_live_approval(dict(row) if row else None, str(run["requested_by"]) if run.get("requested_by") else None)
     return refused[1] if refused else None
 
@@ -495,6 +496,8 @@ def run_move(self, tenant_id: str, run_id: str) -> str:
                 _finish(session, tenant_id, run_id, "refused", why, {})
                 return "refused"
         conn = None
+        if run["kind"] == "undo":
+            return _run_undo(session, tenant_id, run, plan)
         try:
             ctx = _prepare(session, engine, tenant_id, plan)
             _rls(session, tenant_id)
@@ -526,6 +529,10 @@ def run_move(self, tenant_id: str, run_id: str) -> str:
             else:
                 conn, why = _connect(session, tenant_id, plan["target_system_id"])
                 if why:
+                    _finish(session, tenant_id, run_id, "failed", why, {"waves": [], **report_extra})
+                    return "failed"
+                why = im.auth_preflight(conn) or take_before_image(session, tenant_id, plan, run_id, steps, conn)
+                if why:  # no before-image, no live write
                     _finish(session, tenant_id, run_id, "failed", why, {"waves": [], **report_extra})
                     return "failed"
             res = im.load(steps, conn, DbStore(session, tenant_id, run_id), dry_run=run["dry_run"],
@@ -639,9 +646,123 @@ def import_files_move(self, tenant_id: str, plan_id: str, rebase_template_ids: O
     return result["status"]
 
 
+# ── reconciliation, before-image and undo (slice L8, api/services/migration/reconcile.py) ─────────────────
+
+
+def _catalogue(session: Session, tid: str, system_id, conn) -> dict:
+    """The target's catalogue through the $metadata cache (one GET, a 304 when unchanged)."""
+    from api.services import sf_catalogue_cache
+    from sap.successfactors import catalogue
+
+    doc, _, _ = sf_catalogue_cache.metadata(session, tid, system_id, conn)
+    _rls(session, tid)
+    if not doc:
+        raise ValueError("the target returned no $metadata")
+    return catalogue(doc)
+
+
+def _load_steps(steps: list[dict]) -> list[dict]:
+    return [s for s in steps if s["method"] == "upsert" and s.get("pass", 1) == 1 and any(s.get("batches") or ())]
+
+
+def take_before_image(session: Session, tid: str, plan: dict, run_id: str, steps: list[dict], conn) -> Optional[str]:
+    """Read and store the target's rows the live run is about to write, for every planned record whose image is
+    not stored yet (the first image of a plan wins). Returns the stop reason, or None. Reads only."""
+    from api.services.migration import reconcile as rc
+
+    try:
+        cat = _catalogue(session, tid, plan["target_system_id"], conn)
+        for s in _load_steps(steps):
+            e = s["entity"]
+            taken = {k for (k,) in session.execute(text(
+                "SELECT image_key FROM move_before_images WHERE plan_id = :p AND entity = :e"),
+                {"p": str(plan["id"]), "e": e}).all()}
+            keys, types = rc.keys_of(cat, e), rc.types_of(cat, e)
+            todo = [r for b in s["batches"] for _, r in b
+                    if rc.image_key(cat, e, rc.sf_key(r, keys, types)) not in taken]
+            if not todo:
+                continue
+            images = rc.before_image(e, cat, todo, rc.reread(conn, e, cat, rc.people_of(cat, e, todo)))
+            session.execute(text("""INSERT INTO move_before_images (tenant_id, plan_id, run_id, entity, image_key, rows)
+                                    VALUES (:t, :p, :r, :e, :k, CAST(:rows AS jsonb))
+                                    ON CONFLICT (plan_id, entity, image_key) DO NOTHING"""),
+                            [{"t": tid, "p": str(plan["id"]), "r": run_id, "e": e, "k": k,
+                              "rows": json.dumps(v, default=str)} for k, v in images.items()])
+            session.commit()
+            _rls(session, tid)
+    except Exception:  # noqa: BLE001 - the message can carry the credential
+        log.exception("instance move run %s: before-image not read", run_id)
+        session.rollback()
+        _rls(session, tid)
+        return "The target's before-image could not be read, so nothing was sent."
+    return None
+
+
+def _images(session: Session, plan_id: str) -> dict[str, dict[str, list[dict]]]:
+    out: dict[str, dict[str, list[dict]]] = {}
+    for e, k, rows in session.execute(text("SELECT entity, image_key, rows FROM move_before_images WHERE plan_id = :p"),
+                                      {"p": plan_id}).all():
+        out.setdefault(e, {})[k] = rows
+    return out
+
+
+def _undo_approval_hash(session: Session, run: dict) -> str:
+    """The approval hash an undo run needs: bound to its reconciliation and that reconciliation's undo plan."""
+    recon = str((run.get("report") or {}).get("undo_of"))
+    res = session.execute(text("SELECT result FROM move_reconciliations WHERE id = :i"), {"i": recon}).scalar() or {}
+    from api.services.migration.reconcile import undo_approval_hash
+
+    return undo_approval_hash(recon, (res.get("undo") or {}).get("hash"))
+
+
+def _run_undo(session: Session, tid: str, run: dict, plan: dict) -> str:
+    """An undo run: the reconciliation's undo plan as restore and delete steps, through ``im.load`` (a live run
+    pings first and was gated by check_safety and the undo's own four-eyes approval above)."""
+    from api.services.migration import reconcile as rc
+
+    run_id = str(run["id"])
+    conn = None
+    try:
+        recon = str((run.get("report") or {}).get("undo_of"))
+        res = session.execute(text("SELECT result FROM move_reconciliations WHERE id = :i AND status = 'completed'"),
+                              {"i": recon}).scalar()
+        plans = ((res or {}).get("undo") or {}).get("entities")
+        if not plans:
+            _finish(session, tid, run_id, "refused", "The reconciliation has no undo plan.", {})
+            return "refused"
+        conn, why = _connect(session, tid, plan["target_system_id"])
+        if why:
+            _finish(session, tid, run_id, "failed", why, {})
+            return "failed"
+        cat = _catalogue(session, tid, plan["target_system_id"], conn)
+        steps = rc.undo_steps(plans, _images(session, str(plan["id"])), cat)
+        out = im.load(steps, conn, DbStore(session, tid, run_id), dry_run=run["dry_run"])
+        status = "stopped" if out["status"] == "stopped" else \
+            ("failed" if out["status"] in ("failed", "stopped_error_rate") else "completed")
+        _finish(session, tid, run_id, status, out["reason"], {**(run.get("report") or {}), **out})
+        return status
+    except Exception as exc:  # noqa: BLE001
+        log.exception("instance move undo %s failed", run_id)
+        session.rollback()
+        _finish(session, tid, run_id, "failed", str(exc)[:500], {})
+        return "failed"
+    finally:
+        _close(conn)
+
+
+_STATUS_SQL = """SELECT DISTINCT ON (s.entity, s.record_key) s.entity, s.record_key, s.status, s.http_code, s.message
+    FROM move_record_status s JOIN move_runs r ON r.id = s.run_id
+   WHERE r.plan_id = :p AND r.dry_run = false AND r.kind <> 'undo'
+   ORDER BY s.entity, s.record_key, s.updated_at DESC"""
+
+
 @celery_app.task(name="workers.tasks.run_instance_move.reconcile_move", **_OPTS)
 def reconcile_move(self, tenant_id: str, recon_id: str) -> str:
-    """Compare what the plan sends with what the target holds, entity by entity, plus the three DQS."""
+    """Re-read what the plan sends from the target (every effective-dated slice, filtered to the loaded people),
+    compare by the catalogue key and Edm type, store the per-record report, build the undo plan from the
+    before-images, plus the three DQS. GETs only."""
+    from api.services.migration import reconcile as rc
+
     engine = get_sync_engine()
     with Session(engine) as session:
         _rls(session, tenant_id)
@@ -657,17 +778,32 @@ def reconcile_move(self, tenant_id: str, recon_id: str) -> str:
             why = why or im.auth_preflight(conn)
             if why:
                 raise ValueError(why)
+            cat = _catalogue(session, tenant_id, plan["target_system_id"], conn)
+            status_of: dict[str, dict[str, dict]] = {}
+            for r in session.execute(text(_STATUS_SQL), {"p": str(plan_id)}).mappings():
+                status_of.setdefault(r["entity"], {})[r["record_key"]] = dict(r)
+            images = _images(session, str(plan_id))
+            session.execute(text("DELETE FROM move_recon_records WHERE recon_id = :i"), {"i": recon_id})
             config = ((plan.get("preflight") or {}).get("config_lists")) or {}
-            for s in _steps(plan, ctx, config):
-                if s["method"] != "upsert" or s.get("pass", 1) != 1:
-                    continue
-                keys = im._key_props(ctx["dictionary"].table(s["table"]), s["entity"])
-                src = [r for b in s["batches"] for _, r in b]
-                result["entities"].append(im.reconcile_entity(
-                    s["entity"], src, conn.read_entity_set(s["entity"]).to_dict("records"), keys))
-            failed = session.execute(text("""SELECT count(DISTINCT s.record_key) FROM move_record_status s
-                JOIN move_runs r ON r.id = s.run_id WHERE r.plan_id = :p AND r.dry_run = false AND s.status = 'failed'"""),
-                {"p": str(plan_id)}).scalar() or 0
+            undo = []
+            for s in _load_steps(_steps(plan, ctx, config)):
+                e = s["entity"]
+                sent = [kr for b in s["batches"] for kr in b]
+                target = rc.reread(conn, e, cat, rc.people_of(cat, e, [r for _, r in sent]))
+                summary, rows = rc.reconcile_records(e, sent, target, cat, status_of.get(e))
+                result["entities"].append(summary)
+                _rls(session, tenant_id)
+                session.execute(text("""INSERT INTO move_recon_records (tenant_id, recon_id, entity, record_key, sf_key,
+                        sent_status, http_code, message, found, diff_fields)
+                        VALUES (:t, :i, :e, :k, :sk, :st, :c, :m, :f, :d)"""),
+                    [{"t": tenant_id, "i": recon_id, "e": e, "k": x["record_key"], "sk": x["sf_key"],
+                      "st": x["sent_status"], "c": x["http_code"], "m": (x["message"] or "")[:2000], "f": x["found"],
+                      "d": x["diff_fields"]} for x in rows])
+                # ponytail: the undo plan holds every key it touches (the approval binds to them); a set of
+                # millions of keys would want them in a table
+                undo.append(rc.undo_plan(e, cat, s["wave"], [x["sf_key"] for x in rows], images.get(e, {})))
+            result["undo"] = {"entities": undo, "hash": rc.undo_hash(undo)}
+            failed = sum(x["failed_in_load"] for x in result["entities"])
             c = ctx["cleansing"]
             result["dqs"] = im.dqs_block(c["before_results"] if c else None, c["after_results"] if c else None, None,
                                          ctx["weights"], len(c["log"]) if c else 0, failed)
@@ -675,6 +811,7 @@ def reconcile_move(self, tenant_id: str, recon_id: str) -> str:
                 result["dqs"] = im.dqs_block(ctx["check"](ctx["frames"]), None, None, ctx["weights"], 0, failed)
         except Exception as exc:  # noqa: BLE001
             log.exception("instance move reconcile %s failed", recon_id)
+            session.rollback()
             status, result["reason"] = "failed", str(exc)[:500]
         finally:
             _close(conn)

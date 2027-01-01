@@ -1835,9 +1835,12 @@ def load(plan_steps: list[dict], connector, store: Store, dry_run: bool = True, 
             todo = [(b, batch) for b, batch in enumerate(batches)
                     if batch and (only is not None or not store.done(s["entity"], srep["pass"], b))]
             upsert = s["method"] in ("upsert", "config_create")
+            delete = s["method"] == "delete"  # an undo's DELETE per record (api/services/migration/reconcile.py)
             if upsert:
                 srep["calls"] = dict(Counter(_call_label(purges[b]) for b, _ in todo))
-            live = not dry_run and upsert
+            elif delete:
+                srep["calls"] = {"DELETE": sum(len(batch) for _, batch in todo)}
+            live = not dry_run and (upsert or delete)
 
             def send(item, s=s, live=live, purges=purges):
                 b, batch = item
@@ -1845,6 +1848,8 @@ def load(plan_steps: list[dict], connector, store: Store, dry_run: bool = True, 
                     return _dry_rows(s, batch)
                 if not live:
                     return [{"key": k, "status": "exported", "http_code": None, "message": ""} for k, _ in batch]
+                if s["method"] == "delete":
+                    return [{**connector.delete(r["path"]), "key": k} for k, r in batch]
                 # a file the target refuses fails before the call, an attachment it holds is not sent again
                 rows, idx, payloads = files.prepare(s["entity"], batch)
                 res = connector.upsert(s["entity"], payloads, purge_type=purges[b], chunk_size=max(1, len(payloads)),

@@ -614,6 +614,19 @@ class SuccessFactorsConnector(CloudSAPConnector):
                 out.append({"index": start + i, **row, "message": self._mask(row.get("message") or "")[:500]})
         return out
 
+    def delete(self, path: str) -> dict:
+        """DELETE one record at ``path`` (``Set(key='v',...)``, api.services.migration.reconcile.key_path): only on a
+        set $metadata marks sap:deletable, and only from an undo run behind the live guards. Returns
+        {status: "ok"|"failed", http_code, message}; a refusal never raises."""
+        self._ensure_connected()
+        try:
+            resp = self._request_with_retry("DELETE", f"/odata/v2/{path}")
+            return {"status": "ok", "http_code": resp.status_code, "message": ""}
+        except SAPConnectorError as exc:
+            cause = exc.__cause__
+            code = cause.response.status_code if isinstance(cause, httpx.HTTPStatusError) else None
+            return {"status": "failed", "http_code": code, "message": self._mask(str(exc))[:500]}
+
     # ------------------------------------------------------------------
     # Report reading
     # ------------------------------------------------------------------
