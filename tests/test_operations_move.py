@@ -199,15 +199,13 @@ def test_the_target_map_is_the_inverse_of_the_pack():
             assert back[(spec["from"], c)] == (ent, prop), (ent, prop)
 
 
-def test_the_pack_validates_against_the_offline_ddic_catalogue_but_the_named_links():
+def test_the_pack_validates_against_the_offline_ddic_catalogue():
     pack = _pack()
     cat = mp.offline_catalogue(pack)
     assert cat is not None and {"IFLOT", "EQUI", "STPO", "PLPO", "PRPS"} <= set(cat["sets"])
     v = mp.validate(pack, mp.source_fields_sap(DDIC, mp.source_tables(pack)), cat)
-    # offline_catalogue reads the entity's own table: the names a `ddic` table holds are unknown to it
-    assert sorted(i["name"] for i in v["errors"]) == sorted(
-        ["IFLOT.ARBPL", "EQUZ.ARBPL", "IMPTT.EQUNR", "IMPTT.TPLNR", "MPOS.TPLNR", "MPOS.ARBPL", "PLKO.ARBPL",
-         "PLPO.ARBPL", "PRPS.PSPID"])
+    # a `ddic` list adds the second table's names (a work centre by its name): every property resolves
+    assert v["errors"] == []
 
 
 # ── load order ──

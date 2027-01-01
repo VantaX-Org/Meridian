@@ -218,8 +218,12 @@ def offline_catalogue(pack: dict, release: str = "ecc6") -> Optional[dict]:
         for name, spec in tmap["entities"].items():
             t = d.table(spec.get("entity", name))
             if t is not None:
-                f = t.fields
-                tables[t.name] = (list(f), set(), list(t.keys))
+                f = list(t.fields)
+                for extra in spec.get("ddic") or ():  # a property named from a second table (a work centre by its
+                    x = d.table(extra)                  # name, CRHD.ARBPL): the target resolves it to its own id
+                    f += [c for c in (x.fields if x is not None else ()) if c not in f]
+                prev = tables.get(t.name)
+                tables[t.name] = ((prev[0] + [c for c in f if c not in prev[0]]) if prev else f, set(), list(t.keys))
     elif kind == "ariba":
         from sap.ariba_load import LAYOUTS
 
