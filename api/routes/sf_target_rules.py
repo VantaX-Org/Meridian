@@ -1,8 +1,10 @@
 """Target rules of a load destination: generate them from the system's catalogue, read them with their counts, and
 run them on target-shaped records before a load. A SuccessFactors destination's rules come from its cached $metadata
 and live values (sap/sf_target_rules.py); an ABAP destination's (ECC, S/4HANA on-prem, EWM) from its DDIC, the bundle
-overlaid with its latest discovery snapshot, and its live configuration rows (sap/ddic_target_rules.py). No route
-calls the destination: the catalogue and values come from what a pre-flight, discovery or run stored."""
+overlaid with its latest discovery snapshot, and its live configuration rows (sap/ddic_target_rules.py); an S/4HANA
+Cloud destination's from the $metadata of its released OData services, one per communication scenario, stored with
+the system (sap/s4_catalogue.py, sap/s4_target_rules.py, table s4_service_documents). No route calls the destination:
+the catalogue and values come from what a pre-flight, discovery, run or service-document refresh stored."""
 from __future__ import annotations
 
 from typing import Any, Optional
@@ -15,6 +17,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.deps import Tenant, get_db, get_tenant
 from api.routes.system_overrides import _system
+from api.services import s4_service_documents as s4docs
 from api.services import sf_target_rules_store as store
 from api.services.rbac import require_permission, scope_from_path, write_audit
 
@@ -38,6 +41,18 @@ class TargetRulesBody(BaseModel):
                                           "template marks mandatory (project data, KBA 2700145)")
     staging: dict[str, list[StagingField]] = Field(
         default_factory=dict, description="ABAP: the staging tables' fields as GET /runs/{id}/staging discovered them")
+
+
+SERVICE_PATH = r"^/sap/opu/odata4?/[A-Za-z0-9_/]+$"  # relative to the system's base URL: no host can be named
+
+
+class ServiceDocumentBody(BaseModel):
+    scenario: Optional[str] = Field(default=None, max_length=40,
+                                    description="the communication scenario the service belongs to (SAP_COM_0008)")
+    service_path: Optional[str] = Field(default=None, pattern=SERVICE_PATH, max_length=300,
+                                        description="the service's path, for a refresh from the system")
+    edmx: Optional[str] = Field(default=None, max_length=30_000_000,
+                                description="the service's $metadata document; left out keeps the stored one")
 
 
 class DryRunBody(BaseModel):
@@ -71,6 +86,19 @@ async def _ddic_hash(db: AsyncSession, system_id: str) -> str:
     return f"ddic:{await db.run_sync(lambda s: latest_snapshot_id(s, system_id)) or 'bundle'}"
 
 
+async def _s4_documents(db: AsyncSession, tenant: Tenant, system_id: str) -> list[dict]:
+    rows = (await db.execute(s4docs.SELECT_SQL, {"t": str(tenant.id), "s": system_id})).fetchall()
+    return [d for d in s4docs.documents(rows) if d["edmx"]]
+
+
+async def _s4_catalogue(db: AsyncSession, tenant: Tenant, system_id: str) -> tuple[dict, str]:
+    from sap.s4_catalogue import merge
+    docs = await _s4_documents(db, tenant, system_id)
+    if not docs:
+        raise HTTPException(status_code=409, detail="No service document is stored yet: add one or refresh them")
+    return merge(docs), s4docs.catalogue_hash(docs)
+
+
 async def _stored(db: AsyncSession, tenant: Tenant, system_id: str) -> dict:
     return store.read((await db.execute(store.SELECT_SQL, {"t": str(tenant.id), "s": system_id})).fetchall())
 
@@ -93,13 +121,16 @@ async def generate_target_rules(system_id: str, body: TargetRulesBody, request: 
                                 role: str = Depends(require_permission("manage_systems", scope=scope_from_path))
                                 ) -> dict:
     """Generate the system's target rules from its cached catalogue and replace the stored ones."""
-    from sap import ddic_target_rules
+    from sap import ddic_target_rules, s4_target_rules
     from sap.sf_target_rules import generate, summary
     from sap.successfactors import catalogue
     await _system(db, tenant, system_id)
     params = body.model_dump(exclude={"staging"})
     st = await _system_type(db, system_id)
-    if st and ddic_target_rules.is_abap(st):
+    if s4_target_rules.is_s4_cloud(st):
+        cat, h = await _s4_catalogue(db, tenant, system_id)
+        got = await run_in_threadpool(lambda: s4_target_rules.generate(cat))
+    elif st and ddic_target_rules.is_abap(st):
         from api.services.source_design import dictionary_for
         dictionary = await db.run_sync(lambda s: dictionary_for(s, system_id, st))
         h = await _ddic_hash(db, system_id)
@@ -136,10 +167,15 @@ async def dry_run_target_rules(system_id: str, body: DryRunBody, db: AsyncSessio
         raise HTTPException(status_code=409, detail="No target rules yet: generate them first")
     st = await _system_type(db, system_id)
     cat: Optional[dict] = None
-    if ddic_target_rules.is_abap(st):
+    values: Optional[dict] = None
+    if st == "s4hana_cloud":
+        cat, h = await _s4_catalogue(db, tenant, system_id)
+        # value lists are not read from the destination yet: their rules say so (not_run)
+        key_of = {s: (cat["sets"].get(s) or {}).get("keys") or [] for s in body.records}
+    elif ddic_target_rules.is_abap(st):
         h = await _ddic_hash(db, system_id)
         rows = await db.run_sync(lambda s: ddic_target_rules.config_rows(s, system_id))
-        values: Optional[dict] = ddic_target_rules.values_from_config(rows, got["rules"])
+        values = ddic_target_rules.values_from_config(rows, got["rules"])
         uniq = {r["set"]: [f.split(".", 1)[1] for f in r["fields"]] for r in got["rules"] if r["family"] == "key_unique"}
         key_of = {s: uniq.get(s, []) for s in body.records}
     else:
@@ -152,4 +188,108 @@ async def dry_run_target_rules(system_id: str, body: DryRunBody, db: AsyncSessio
     out = dry_run(cat, got["rules"], recs, values)
     if got["metadata_hash"] != h:
         out["stale"] = "the rules were generated from an older catalogue: generate them again"
+    return out
+
+
+class ServiceDocumentOut(BaseModel):
+    service: str
+    scenario: Optional[str] = None
+    service_path: Optional[str] = None
+    metadata_hash: Optional[str] = None
+    fetched_at: Optional[Any] = None
+    version: Optional[str] = None
+    sets: int = 0
+    loadable_sets: int = Field(default=0, description="sets that take inserts or updates")
+
+
+def _doc_out(d: dict) -> dict:
+    from sap.s4_catalogue import catalogue
+    cat = catalogue(d.get("edmx") or "")
+    return {**{k: d.get(k) for k in ("service", "scenario", "service_path", "metadata_hash", "fetched_at")},
+            "version": cat["version"] if d.get("edmx") else None, "sets": len(cat["sets"]),
+            "loadable_sets": sum(1 for m in cat["sets"].values() if m["creatable"] or m["updatable"])}
+
+
+async def _s4_system(db: AsyncSession, tenant: Tenant, system_id: str) -> None:
+    await _system(db, tenant, system_id)
+    if await _system_type(db, system_id) != "s4hana_cloud":
+        raise HTTPException(status_code=422, detail="Service documents are for S/4HANA Cloud systems")
+
+
+@router.get("/systems/{system_id}/service-documents", response_model=list[ServiceDocumentOut])
+async def list_service_documents(system_id: str, db: AsyncSession = Depends(get_db),
+                                 tenant: Tenant = Depends(get_tenant),
+                                 role: str = Depends(require_permission("view", scope=scope_from_path))) -> list:
+    """The released OData services stored for an S/4HANA Cloud system, with their scenario and set counts."""
+    await _s4_system(db, tenant, system_id)
+    rows = (await db.execute(s4docs.SELECT_SQL, {"t": str(tenant.id), "s": system_id})).fetchall()
+    return [_doc_out(d) for d in s4docs.documents(rows)]
+
+
+@router.put("/systems/{system_id}/service-documents/{service}", response_model=ServiceDocumentOut)
+async def put_service_document(system_id: str, service: str, body: ServiceDocumentBody, request: Request,
+                               db: AsyncSession = Depends(get_db), tenant: Tenant = Depends(get_tenant),
+                               role: str = Depends(require_permission("manage_systems", scope=scope_from_path))
+                               ) -> dict:
+    """Register a released OData service of an S/4HANA Cloud system: its scenario, its path (for a refresh) and,
+    when given, its $metadata document."""
+    import re
+
+    from sap.s4_catalogue import catalogue
+    await _s4_system(db, tenant, system_id)
+    if not re.fullmatch(r"[A-Za-z0-9_]{1,60}", service):
+        raise HTTPException(status_code=422, detail="A service name is letters, digits and underscores")
+    if body.edmx is not None and not catalogue(body.edmx)["sets"]:
+        raise HTTPException(status_code=422, detail="The document is no OData $metadata with entity sets")
+    if body.edmx is None and not body.service_path:
+        raise HTTPException(status_code=422, detail="Give the service's $metadata or its path")
+    p = s4docs.upsert_params(tenant.id, system_id, service, body.scenario, body.service_path, body.edmx)
+    await db.execute(s4docs.UPSERT_SQL, p)
+    await write_audit(db, tenant.id, request, "s4_service_document.put", "s4_service_documents", system_id, None,
+                      {"service": service, "scenario": body.scenario, "metadata_hash": p["h"]})
+    await db.commit()
+    rows = (await db.execute(s4docs.SELECT_SQL, {"t": str(tenant.id), "s": system_id})).fetchall()
+    return _doc_out(next(d for d in s4docs.documents(rows) if d["service"] == service))
+
+
+@router.delete("/systems/{system_id}/service-documents/{service}", status_code=204)
+async def delete_service_document(system_id: str, service: str, request: Request, db: AsyncSession = Depends(get_db),
+                                  tenant: Tenant = Depends(get_tenant),
+                                  role: str = Depends(require_permission("manage_systems", scope=scope_from_path))
+                                  ) -> None:
+    """Drop a service from an S/4HANA Cloud system's catalogue."""
+    await _s4_system(db, tenant, system_id)
+    await db.execute(s4docs.DELETE_SQL, {"t": str(tenant.id), "s": system_id, "service": service})
+    await write_audit(db, tenant.id, request, "s4_service_document.delete", "s4_service_documents", system_id, None,
+                      {"service": service})
+    await db.commit()
+
+
+@router.post("/systems/{system_id}/service-documents/refresh", status_code=202)
+async def refresh_service_documents(system_id: str, db: AsyncSession = Depends(get_db),
+                                    tenant: Tenant = Depends(get_tenant),
+                                    role: str = Depends(require_permission("manage_systems", scope=scope_from_path))
+                                    ) -> dict:
+    """Queue a read of every registered service's $metadata from the system (GET only)."""
+    await _s4_system(db, tenant, system_id)
+    from workers.tasks.run_s4_catalogue import run_s4_catalogue
+    return {"task_id": run_s4_catalogue.delay(str(tenant.id), system_id).id, "status": "queued"}
+
+
+@router.get("/systems/{system_id}/s4-catalogue")
+async def get_s4_catalogue(system_id: str, set: Optional[str] = None, db: AsyncSession = Depends(get_db),
+                           tenant: Tenant = Depends(get_tenant),
+                           role: str = Depends(require_permission("view", scope=scope_from_path))) -> dict:
+    """Loadability of an S/4HANA Cloud system's entity sets (insert, update, delete, service, scenario) from its
+    stored service documents; with ``set``, per property: may it be sent on insert and update, must it on insert."""
+    from sap.s4_catalogue import loadability
+    await _s4_system(db, tenant, system_id)
+    cat, h = await _s4_catalogue(db, tenant, system_id)
+    out: dict = {"metadata_hash": h, "services": cat["services"], "conflicts": cat["conflicts"],
+                 "sets": {s: {k: m[k] for k in ("service", "scenario", "creatable", "updatable", "deletable", "keys")}
+                          for s, m in sorted(cat["sets"].items())}}
+    if set is not None:
+        if set not in cat["sets"]:
+            raise HTTPException(status_code=404, detail="No such entity set in the stored service documents")
+        out["properties"] = loadability(cat, set)
     return out

@@ -128,6 +128,7 @@ import workers.tasks.run_health_check  # noqa: F401 — scheduled connection hea
 import workers.tasks.root_cause  # noqa: F401 — root cause by origin after analysis
 import workers.tasks.run_discovery  # noqa: F401 — source-system design discovery
 import workers.tasks.run_sf_preflight  # noqa: F401 — SF count, permission and feature probe
+import workers.tasks.run_s4_catalogue  # noqa: F401 — S/4HANA Cloud service $metadata read
 import workers.tasks.run_config_intelligence  # noqa: F401 — config + Z-object intelligence per version
 import workers.tasks.revalidate_licence  # noqa: F401
 import workers.tasks.triage_sla  # noqa: F401 — SLA sweep + auto-assign

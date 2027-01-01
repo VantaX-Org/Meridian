@@ -551,6 +551,15 @@ class S4HanaCloudConnector(CloudSAPConnector):
             logger.debug(f"{self._LABEL} ping failed", exc_info=True)
             return False
 
+    def service_metadata(self, service_path: str) -> str:
+        """The $metadata document of one released OData service (V2 or V4), its path relative to the base URL
+        (``/sap/opu/odata4/sap/<service>/srvd_a2x/sap/<entity>/0001``). A GET only; the client's default Accept is
+        JSON, which $metadata refuses, so XML is asked for."""
+        self._ensure_connected()
+        resp = self._request_with_retry("GET", f"{service_path.rstrip('/')}/$metadata",
+                                        headers={"Accept": "application/xml"})
+        return resp.text
+
     # ------------------------------------------------------------------
     # Close
     # ------------------------------------------------------------------
