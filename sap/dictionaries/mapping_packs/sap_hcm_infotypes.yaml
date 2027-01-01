@@ -7,8 +7,10 @@
 # the SAP standard delivery where one exists and otherwise empty, for the consultant to fill per project.
 # A value no map covers passes through and is listed in the apply report (unmapped_values).
 #
-# Job history: PA0001 intervals give the job rows; PA0000, PA0007 and PA0008 are placed on them as of each
-# row's start (derive). Slice L4 (history_split) adds a row at every PA0000/PA0007/PA0008 change date.
+# Job history (api/services/migration/history_split.py): a job and a compensation row at every date a PA0000,
+# PA0001, PA0007 or PA0008 record starts, the PA0001 values carried forward; PA0000, PA0007 and PA0008 are placed on
+# each row as of its start (derive). The action and reason go only on the row their own date opens (same_day).
+# OM objects are cut at each HRP1001 relation's start and end.
 
 pack: sap_hcm_infotypes
 version: 1
@@ -238,6 +240,7 @@ value_maps:
   payment_info.bank_country: "@iso_alpha3"
   employment_event.employment_status: {"0": withdrawn, "1": inactive, "2": retired, "3": active}  # T529U, status 2
   employment_date.date_type: {}      # T548Y date types to original_start, seniority, service, professional_service
+  employment_event.event: {}         # T529A action types (MASSN) to the destination's events
   employment_event.event_reason: {}  # T530 reasons (MASSG) to the destination's event reasons
 
 derive:
@@ -260,9 +263,9 @@ derive:
   - set: job.user_id
     from: [{expr: person_id}]
   - set: job.event
-    from: [{lookup: employment_event.event, match: {person_id: person_id}}]
+    from: [{lookup: employment_event.event, match: {person_id: person_id}, same_day: true}]
   - set: job.event_reason
-    from: [{lookup: employment_event.event_reason, match: {person_id: person_id}}]
+    from: [{lookup: employment_event.event_reason, match: {person_id: person_id}, same_day: true}]
   - set: job.employment_status
     from: [{lookup: employment_event.employment_status, match: {person_id: person_id}}]
   - set: job.fte
@@ -300,7 +303,7 @@ derive:
   - set: compensation.user_id
     from: [{expr: person_id}]
   - set: compensation.event_reason
-    from: [{lookup: employment_event.event_reason, match: {person_id: person_id}}]
+    from: [{lookup: employment_event.event_reason, match: {person_id: person_id}, same_day: true}]
   - set: compensation.pay_group
     from: [{lookup: job.pay_group, match: {person_id: person_id}}]
   - set: pay_recurring.user_id
@@ -322,7 +325,9 @@ defaults:
   pay_non_recurring.seq: "1"
 
 history:
-  mode: intervals               # slice L4 splits intervals into effective-dated rows
+  mode: intervals               # history_split: intervals into effective-dated rows
   slice_on: [PA0000, PA0001, PA0007, PA0008]
+  split: {job: person_id, compensation: person_id}
+  change_reason: {}             # {working_time or pay_scale: destination event reason} for a row no action opens
 merge_policy:
   template: fill_blanks         # template values fill blanks; template_wins overwrites

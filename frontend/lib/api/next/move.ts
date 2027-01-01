@@ -14,7 +14,8 @@ export type MoveMode = "cleansed" | "as_is";
 export type MoveMethod = "upsert" | "config_create" | "bapi" | "file_load" | "archive_only";
 export type Severity = "error" | "warning";
 
-export interface MoveStep { module: string; entity: string; method: MoveMethod; rows: number; history_rows: number; purge_type: string | null; depends_on: string[] }
+/** `reason`: why the step sits in its wave (the destination catalogue, a mapping pack edge, or the stage fallback). `route`: where a set the destination does not take on upsert goes instead. */
+export interface MoveStep { module: string; entity: string; method: MoveMethod; rows: number; history_rows: number; purge_type: string | null; depends_on: string[]; reason?: string | null; route?: string | null }
 export interface MoveWave { wave: number; label: string; steps: MoveStep[] }
 export interface ConfigListCounts { present: number; create: number; conflict: number }
 export interface MoveIssue { entity: string | null; field: string | null; records: string[]; severity: Severity; reason: string }
@@ -103,11 +104,27 @@ export interface CreatePlanBody {
   mode: MoveMode;
   /** Omitted: full move. */
   sample?: SampleBody;
-  /** Countries whose person records never load. Server default ["ZMB"]. */
+  /** The move project whose policy the plan copies. Server default "default". */
+  project?: string;
+  /** Countries whose person records never load. Omitted: the project's policy. */
   exclude_countries?: string[];
 }
 
+/** A move project's decisions, stored per project (api/services/migration/move_policy.py). Nothing here is code. */
+export type MoveDecision = "D1" | "D2" | "D3" | "D5";
+export interface MovePolicy {
+  exclude_countries: string[];
+  active_status: string[];
+  decisions: MoveDecision[];
+  not_in_source: string[];
+  source_wins_stages: string[];
+  jpb_labels: Record<string, string>;
+  first_record: Record<string, string[]>;
+}
+export interface MovePolicyOut { project: string; policy: MovePolicy; stored: boolean; updated_by: string | null; updated_at: string | null; stages: string[] }
+
 export const moveKeys = {
+  policy: (project: string) => ["next", "move", "policy", project] as const,
   systems: ["next", "move", "systems"] as const,
   plan: (id: string | null) => ["next", "move", "plan", id] as const,
   run: (id: string | null) => ["next", "move", "run", id] as const,
@@ -122,6 +139,13 @@ const RECON_DONE = ["completed", "failed"];
 
 /** A move never loses history: the plan always reads a full-history download of the source. */
 export const createPlan = (b: CreatePlanBody) => apiClient.post<MovePlan>(`${BASE}/plans`, { ...b, history: "full" }).then((r) => r.data);
+export const getPolicy = (project: string) => apiClient.get<MovePolicyOut>(`${BASE}/policies/${encodeURIComponent(project)}`).then((r) => r.data);
+export const putPolicy = (project: string, p: MovePolicy) => apiClient.put<MovePolicyOut>(`${BASE}/policies/${encodeURIComponent(project)}`, p).then((r) => r.data);
+export const usePolicy = (project: string) => useQuery({ queryKey: moveKeys.policy(project), queryFn: () => getPolicy(project), enabled: !!project });
+export function useSavePolicy(project: string) {
+  const qc = useQueryClient();
+  return useMutation({ mutationFn: (p: MovePolicy) => putPolicy(project, p), onSuccess: (d) => qc.setQueryData(moveKeys.policy(project), d) });
+}
 export const listPlans = () => apiClient.get<MovePlan[]>(`${BASE}/plans`).then((r) => r.data);
 export const getPlan = (id: string) => apiClient.get<MovePlan>(`${BASE}/plans/${id}`).then((r) => r.data);
 export const runPreflight = (id: string) => apiClient.post<PreflightStart>(`${BASE}/plans/${id}/preflight`).then((r) => r.data);

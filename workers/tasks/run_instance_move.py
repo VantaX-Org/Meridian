@@ -15,6 +15,7 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from api.services.migration import instance_move as im
+from sap.successfactors import catalogue
 from workers.celery_app import celery_app
 from workers.db import get_sync_engine
 
@@ -78,9 +79,11 @@ def _prepare(session: Session, engine, tid: str, plan: dict) -> dict:
     latest analysis (which holds the current records only). POST /plans queues that download when none exists.
     """
     from api.services.migration import mapping_packs as mp
+    from api.services.migration import move_policy
     from workers.tasks.run_simulation import _load, _run
 
     pack, _ = mp.load_for_plan(session, tid, plan.get("mapping_pack"))
+    policy = move_policy.of_plan(plan)
     modules = mp.download_modules(pack, list(plan["modules"]))
     version_id = full_history_version(session, plan["source_system_id"], modules)
     if not version_id:
@@ -91,9 +94,11 @@ def _prepare(session: Session, engine, tid: str, plan: dict) -> dict:
     ctx["dictionary"] = ctx["frames"].dictionary
     ctx["check"] = lambda f: _run(f, ctx["modules"], tid, ctx["run_kwargs"])
     ctx["cleansing"] = None
+    ctx["policy"] = policy
+    ctx["order_edges"] = (pack or {}).get("load_order") or []  # load-order edges the mapping pack adds
     excl = plan.get("exclude_countries")
     scope = im.move_scope(ctx["frames"], ctx["dictionary"], plan.get("sample"),
-                          im.EXCLUDED_COUNTRIES if excl is None else excl)
+                          policy["exclude_countries"] if excl is None else excl)
     # Scope first: excluded countries are never cleansed (a full-history cleanse of every country took 60+ min).
     ctx["frames"], ctx["scope"] = im.apply_scope(ctx["frames"], ctx["dictionary"], scope)
     if plan.get("mode", "cleansed") == "cleansed":
@@ -102,7 +107,8 @@ def _prepare(session: Session, engine, tid: str, plan: dict) -> dict:
         ctx["frames"] = ctx["cleansing"]["frames"]
     if pack:  # mapping stage: the cleansed source through the pack into the destination's shape (L3)
         ctx["mapping"] = mp.map_frames(pack, ctx["frames"], _target_catalogue(session, tid, plan["target_system_id"]))
-    ctx["frames"], review, ctx["scope"]["defaults"] = im.apply_defaults(ctx["frames"], ctx["dictionary"], scope)
+    ctx["frames"], review, ctx["scope"]["defaults"] = im.apply_defaults(ctx["frames"], ctx["dictionary"], scope,
+                                                                        policy["decisions"])
     ctx["scope"]["needs_review"] += review
     return ctx
 
@@ -159,6 +165,9 @@ def _target_meta(session: Session, tid: str, plan: dict) -> tuple[Optional[dict]
             values = None
         _rls(session, tid)
         params = sf_target_rules_store.load(session, tid, sys_id)["params"] or {}
+        from api.services.migration.move_policy import of_plan
+        first = of_plan(plan)["first_record"]  # the project's policy names the allowed first values (L2, L9)
+        params = {**params, **({"first_record": first} if first else {})}
         return im.parse_metadata(doc), None, {"cat": cat, "values": values, "rules": generate(cat, params)["rules"]}
     except Exception:  # noqa: BLE001 - the message can carry the credential
         log.warning("instance move dry run: $metadata of target %s not read", sys_id)
@@ -245,7 +254,9 @@ def plan_move(self, tenant_id: str, plan_id: str) -> str:
         try:
             ctx = _prepare(session, get_sync_engine(), tenant_id, {**plan, "mode": "as_is"})
             built = im.build_move_plan(plan["modules"], ctx["dictionary"], ctx["frames"], mode=plan["mode"],
-                                       full_purge=plan.get("full_purge") or ())
+                                       full_purge=plan.get("full_purge") or (), policy=ctx["policy"],
+                                       cat=_target_catalogue(session, tenant_id, plan["target_system_id"]),
+                                       order_edges=ctx["order_edges"])
             built["scope"] = ctx["scope"]
             if ctx.get("mapping"):  # what the mapping pack did: counts, provenance classes, names
                 built["mapping"] = ctx["mapping"]
@@ -304,10 +315,12 @@ def preflight_move(self, tenant_id: str, plan_id: str) -> str:
                     src.setdefault(name, []).extend(data if isinstance(data, list) else [data])
                 src = _snapshot_entities(src)
                 tgt = {n: conn.read_entity_set(n).to_dict("records") for n in src}
-                config = im.config_diff(src, tgt, ctx["dictionary"])
+                config = im.config_diff(src, tgt, ctx["dictionary"], ctx["policy"]["source_wins_stages"])
+                doc = conn.metadata()
                 built = im.build_move_plan(plan["modules"], ctx["dictionary"], ctx["frames"], config_lists=config,
-                                           mode=plan["mode"], full_purge=plan.get("full_purge") or ())
-                meta = im.parse_metadata(conn.metadata())
+                                           mode=plan["mode"], full_purge=plan.get("full_purge") or (),
+                                           policy=ctx["policy"], cat=catalogue(doc), order_edges=ctx["order_edges"])
+                meta = im.parse_metadata(doc)
                 steps = [s for s in _steps({**plan, "plan": built}, ctx, config)
                          if s["method"] in ("upsert", "config_create")]
                 job_codes: set[str] | None = None  # FOJobCode loads in an earlier wave than the job code mappings
@@ -318,12 +331,12 @@ def preflight_move(self, tenant_id: str, plan_id: str) -> str:
                     issues += im.reference_issues(s, recs, ctx["dictionary"], config)
                     if s["entity"] == "FOJobCode":
                         job_codes = (job_codes or set()) | im.active_codes(recs)
-                    issues += im.jpb_issues(s, recs, meta, job_codes)
+                    issues += im.jpb_issues(s, recs, meta, job_codes, ctx["policy"]["jpb_labels"])
                     keys = im._key_props(ctx["dictionary"].table(s["table"]), s["entity"]) if s.get("table") and not s.get("raw") else []
                     if keys and s.get("pass", 1) == 1:
                         trows = conn.read_entity_set(s["entity"]).to_dict("records")
                         issues += im.key_conflicts(s, recs, trows, keys)
-                        if im.source_wins(s["entity"]):  # D8: list each target value the source replaces
+                        if im.source_wins(s["entity"], ctx["policy"]["source_wins_stages"]):  # D8: list each target value the source replaces
                             overwritten += im.key_overwrites(s, recs, trows, keys)
                 result["config"] = built["config"]
                 built["scope"] = ctx["scope"]

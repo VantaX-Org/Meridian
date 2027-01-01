@@ -154,6 +154,7 @@ defaults:
   pay_recurring.seq: "1"
 
 history:
-  mode: rows                     # one row per change already; slice L4 closes each row at the next one
+  mode: rows                     # one row per change already; history_split closes each row at the next one
+  split: {job: person_id}
 merge_policy:
   template: fill_blanks

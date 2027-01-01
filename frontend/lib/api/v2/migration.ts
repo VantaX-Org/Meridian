@@ -24,6 +24,7 @@
  *   GET/POST /migration/templates/{module}       (the template library: kept target templates, one row per version)
  *   GET    /migration/templates/{module}/fields  (dictionary fields an unresolved column may be mapped to)
  *   GET    /migration/templates/{module}/blank   (a blank template built from the dictionary and the rules)
+ *   GET    /migration/templates/{module}/collection   (a data-collection template from a SuccessFactors destination's catalogue)
  *   GET    /migration/templates/{module}/{id}/file     (the template as uploaded)
  *   PUT    /migration/templates/{module}/{id}/mapping  (corrections to unresolved columns, kept per tenant)
  *   POST   /migration/templates/{module}/{id}/check    (what the latest finished run fills, approved cleansing applied)
@@ -301,6 +302,20 @@ export const downloadBlankTemplate = (module: string, allEntities = false, targe
   const params = { ...(allEntities ? { all_entities: "true" } : {}), ...targetParams(target) };
   return v2Download(`${tpl(module)}/blank`, Object.keys(params).length ? params : undefined, `${module}_template.xlsx`);
 };
+/** A shipped or saved mapping pack (GET /migration/mapping-packs). */
+export interface MappingPackEntry { pack: string; title?: string | null; shipped: boolean; source_type?: string | null; latest_version?: number | null }
+export const getMappingPacks = () => v2Get<{ packs: MappingPackEntry[]; canonical: string[] }>(`${P}/mapping-packs`);
+/** What a data-collection template for a SuccessFactors destination is built from. */
+export interface CollectionOptions { destinationSystemId: string; allEntities?: boolean; pack?: string; prefillLatest?: boolean; rebaseTemplateId?: string }
+/** A data-collection template for every writable set of the destination: its own headers, help and dropdowns, prefilled through the pack. */
+export const downloadCollectionTemplate = (module: string, o: CollectionOptions) =>
+  v2Download(`${tpl(module)}/collection`, {
+    destination_system_id: o.destinationSystemId,
+    ...(o.allEntities ? { all_entities: "true" } : {}),
+    ...(o.pack ? { pack: o.pack } : {}),
+    ...(o.pack && o.prefillLatest ? { prefill_from_version: "latest" } : {}),
+    ...(o.rebaseTemplateId ? { rebase_template_id: o.rebaseTemplateId } : {}),
+  }, `${module}_collection.xlsx`);
 export const downloadTemplateFile = (module: string, t: TargetTemplate) => v2Download(`${tpl(module, t.id)}/file`, undefined, t.filename);
 export const exportTemplate = (module: string, t: TargetTemplate, fmt: WorkbookFormat, opts?: LoadOptions) =>
   v2Download(`${tpl(module, t.id)}/export`, { format: fmt, ...loadParams(opts) }, `${t.name}_v${t.version}.${fmt === "csv" ? "zip" : "xlsx"}`, "post");
