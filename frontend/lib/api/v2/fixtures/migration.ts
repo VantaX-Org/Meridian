@@ -150,12 +150,18 @@ const loadEvents: LoadEvent[] = [{
 
 /** Load approvals by run. The fixture runs were prepared by someone else, so the signed-in fixture user may decide. */
 const loadDecisions: Record<string, { decision: "approved" | "rejected"; at: string; comment: string | null }> = {};
+/** The last filled workbook dry-run per run, as migration_runs.staging_filled keeps it; decisions keyed run|sha256. */
+const filledChecks: Record<string, { sha256: string; name: string; at: string; tables: Record<string, number>; ok: boolean; checks_failed: number; target_errors: number; target_warnings: number }> = {};
+const decision = (d: { decision: "approved" | "rejected"; at: string; comment: string | null } | undefined) => ({
+  decision: d?.decision ?? null, decided_by: d ? "u-me" : null, decided_by_label: d ? "Alex Example" : null,
+  decided_at: d?.at ?? null, comment: d?.comment ?? null,
+});
 const loadApproval = (id: string) => {
-  const d = loadDecisions[id];
+  const w = filledChecks[id];
   return {
     run_id: id, prepared_by: "u-prep", prepared_by_label: "Pat Preparer", prepared_at: "2026-08-02T09:00:00Z",
-    decision: d?.decision ?? null, decided_by: d ? "u-me" : null, decided_by_label: d ? "Alex Example" : null,
-    decided_at: d?.at ?? null, comment: d?.comment ?? null,
+    ...decision(loadDecisions[id]),
+    workbook: w ? { ...w, uploaded_by: "u-prep", uploaded_by_label: "Pat Preparer", uploaded_at: w.at, ...decision(loadDecisions[`${id}|${w.sha256}`]) } : null,
   };
 };
 
@@ -233,9 +239,20 @@ export function migrationWrite(method: string, path: string, body: unknown): unk
   if (method === "POST" && sr) {
     const filled = b.filled !== undefined;
     if (sr[2] === "target-rules") return { summary: { rules: 1_204 }, gaps: [], system_id: ECC, staging_tables: 2, mandatory: b.template ? 6 : 0, params: {}, rules: [] };
-    if (sr[2] === "filled") return stagingReport([], "filled");
+    if (sr[2] === "filled") {
+      const name = b.filled instanceof File ? b.filled.name : "filled.xlsx";
+      const rep = stagingReport([], "filled");
+      filledChecks[sr[1]] = {
+        sha256: "3f9a1c0e7b2d4a6f8e1c3b5d7f9a2c4e6b8d0f1a3c5e7b9d2f4a6c8e0b1d3f5a", name, at: new Date().toISOString(),
+        tables: Object.fromEntries(stagingChecks.map((c) => [c.table, c.rows])), ok: stagingChecks.every((c) => c.ok),
+        checks_failed: stagingChecks.filter((c) => !c.ok).length, target_errors: 0, target_warnings: 12,
+      };
+      return { ...rep, workbook: filledChecks[sr[1]] };
+    }
     if (sr[2] === "filled/load") {
       const test = b.testrun !== "false";
+      const w = filledChecks[sr[1]];
+      if (!test && !(w && loadDecisions[`${sr[1]}|${w.sha256}`]?.decision === "approved")) return refuse("No one has approved this workbook yet. A second user approves the file after its dry run; the run's approval does not cover a workbook.");
       return stagingReport(stagingChecks.map((c) => ({ table: c.staging_table, status: test ? "checked" : "written", rows: test ? 0 : c.rows, messages: [] })), "filled");
     }
     const rows = stagingChecks.reduce((n, c) => n + c.rows, 0);
@@ -245,10 +262,13 @@ export function migrationWrite(method: string, path: string, body: unknown): unk
   if (method === "POST" && /^\/sap-loads\/staging\/[^/]+\/undo$/.test(path)) return refuse("Nothing of this load can be undone through SAP.");
   const la = /^\/migration\/runs\/([^/]+)\/load-approval$/.exec(path);
   if (method === "POST" && la) {
-    if (loadDecisions[la[1]]) return refuse("This load already has a decision.");
+    const sha = typeof b.workbook_sha256 === "string" ? b.workbook_sha256 : "";
+    if (sha && filledChecks[la[1]]?.sha256 !== sha) return refuse("That workbook is not the last one checked on this run: reload the page and decide on the workbook shown.");
+    const key = sha ? `${la[1]}|${sha}` : la[1];
+    if (loadDecisions[key]) return refuse("This load already has a decision.");
     const comment = typeof b.comment === "string" && b.comment.trim() ? b.comment.trim() : null;
     if (b.decision === "rejected" && !comment) return refuse("A rejection needs a comment.", 422);
-    loadDecisions[la[1]] = { decision: b.decision === "rejected" ? "rejected" : "approved", at: new Date().toISOString(), comment };
+    loadDecisions[key] = { decision: b.decision === "rejected" ? "rejected" : "approved", at: new Date().toISOString(), comment };
     return loadApproval(la[1]);
   }
   const ex = /^\/migration\/runs\/([^/]+)\/extract-target$/.exec(path);

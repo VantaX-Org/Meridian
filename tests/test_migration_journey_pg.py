@@ -173,3 +173,24 @@ async def test_a_rejection_needs_a_comment(seeded, monkeypatch):
         assert (await client.post(url, headers=H, json={"decision": "rejected"})).status_code == 422
         r = await client.post(url, headers=H, json={"decision": "rejected", "comment": "Wrong plant"})
         assert r.status_code == 200 and r.json()["decision"] == "rejected" and r.json()["comment"] == "Wrong plant"
+
+
+@pytest.mark.anyio
+async def test_a_workbook_approval_names_its_bytes_beside_the_run_approval(seeded, monkeypatch):
+    """Migration 252: the last dry-run workbook is kept on the run and decided on by its sha256, apart from the run."""
+    sha = "a" * 64
+    with seeded.owner.begin() as c:
+        c.execute(text("UPDATE migration_runs SET requested_by = :o, staging_filled = CAST(:j AS jsonb) WHERE id = :r"),
+                  {"o": _OTHER, "r": seeded.run, "j": json.dumps({
+                      "sha256": sha, "name": "filled.xlsx", "by": _OTHER, "at": "2027-01-01T00:00:00+00:00",
+                      "tables": {"MARA": 3}, "ok": True, "checks_failed": 0, "target_errors": 0, "target_warnings": 1})})
+    url = f"/api/v1/migration/runs/{seeded.run}/load-approval"
+    async with await _client(monkeypatch, seeded.tid) as client:
+        wb = (await client.get(url, headers=H)).json()["workbook"]
+        assert (wb["sha256"], wb["uploaded_by_label"], wb["tables"], wb["decision"]) == (sha, "Other", {"MARA": 3}, None)
+        assert (await client.post(url, headers=H, json={"decision": "approved", "workbook_sha256": "b" * 64})).status_code == 409
+        r = await client.post(url, headers=H, json={"decision": "approved", "workbook_sha256": sha})
+        assert r.status_code == 200, r.text
+        assert r.json()["decision"] is None and r.json()["workbook"]["decision"] == "approved"
+        assert (await client.post(url, headers=H, json={"decision": "approved", "workbook_sha256": sha})).status_code == 409
+        assert (await client.post(url, headers=H, json={"decision": "approved"})).status_code == 200

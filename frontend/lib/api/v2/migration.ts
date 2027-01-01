@@ -541,10 +541,31 @@ export interface LoadApproval {
   decided_by_label: string | null;
   decided_at: string | null;
   comment: string | null;
+  /** The run's last dry-run filled workbook and the decision bound to its bytes; the run's approval never covers it. */
+  workbook?: WorkbookApproval | null;
+}
+/** A filled workbook as its approver sees it: which file (name, sha256), its rows per table and its dry-run findings. */
+export interface WorkbookApproval {
+  sha256: string;
+  name: string;
+  uploaded_by: string | null;
+  uploaded_by_label: string | null;
+  uploaded_at: string;
+  tables: Record<string, number>;
+  ok: boolean;
+  checks_failed: number;
+  target_errors: number;
+  target_warnings: number;
+  decision: "approved" | "rejected" | null;
+  decided_by: string | null;
+  decided_by_label: string | null;
+  decided_at: string | null;
+  comment: string | null;
 }
 export const getLoadApproval = (id: string) => v2Get<LoadApproval>(`${run(id)}/load-approval`);
-export const decideLoad = (id: string, decision: "approved" | "rejected", comment?: string) =>
-  v2Send<LoadApproval>("POST", `${run(id)}/load-approval`, { decision, comment: comment ?? null });
+/** ``workbookSha256``: decide on the run's last dry-run filled workbook, those exact bytes, not on the run. */
+export const decideLoad = (id: string, decision: "approved" | "rejected", comment?: string, workbookSha256?: string) =>
+  v2Send<LoadApproval>("POST", `${run(id)}/load-approval`, { decision, comment: comment ?? null, ...(workbookSha256 ? { workbook_sha256: workbookSha256 } : {}) });
 export const acceptReconciliation = (id: string) => v2Send<Reconciliation>("POST", `${run(id)}/reconciliation/accept`);
 export const startReconciliation = (id: string) => v2Send<{ reconciliation_id: string; task_id: string | null; status: string }>("POST", `${run(id)}/reconcile`);
 
@@ -561,6 +582,8 @@ export interface StagingReport {
   /** The target's DDIC rules run on every record first: their count, how many could not run, and whether they are older than its DDIC. */
   target_rules?: { rules: number; not_run?: number; stale?: boolean; note?: string };
   source?: "run" | "filled";
+  /** A filled workbook's dry run: the sha256 and counts kept on the run for its approver. */
+  workbook?: { sha256: string; name: string; at: string; tables: Record<string, number>; ok: boolean; checks_failed: number; target_errors: number; target_warnings: number };
 }
 /** Dry run: what the staging tables would refuse. Writes nothing. */
 export const getStagingDryRun = (id: string, migrationObject?: string) => v2Get<StagingReport>(`${run(id)}/staging`, migrationObject ? { migration_object: migrationObject } : {});
