@@ -1,0 +1,414 @@
+# Meridian canonical master-data model: business partner, customer and supplier (slice M1). Author: NXT Jidoku.
+#
+# The shape every business partner, customer and supplier source maps into and every destination reads from: an
+# ECC customer or vendor before customer/vendor integration (CVI), an ECC or S/4HANA business partner after it, a
+# file. The field names are Meridian's. A source pack maps its own tables into these tables
+# (../ecc_customer_vendor.yaml, ../sap_business_partner.yaml); a target map (targets/<target>.yaml) maps these
+# tables to the destination's (targets/sap_master_data.yaml: the ECC/S/4 DDIC tables the Migration Cockpit and the
+# BAPIs take; targets/ariba_supplier.yaml: the SAP Ariba supplier imports; targets/api_business_partner.yaml:
+# API_BUSINESS_PARTNER, a documented gap). No SAP, vendor or customer code appears here.
+#
+# Keys:
+#   bp_id        Meridian's key of one business partner in the move. After CVI it is the source's BP number; before
+#                CVI the source pack builds it from the customer number (C-<KUNNR>), or from the vendor number
+#                (V-<LIFNR>) when the vendor names no customer; a vendor that names its customer (LFA1.KUNNR) joins
+#                that customer's partner, as CVI does. It is never sent as a number: bp_number is.
+#   bp_number    The partner's number in the destination when it is known (after CVI: the source's); blank lets the
+#                destination number it (its CVI number assignment, CVIC_CUST_TO_BP1 / CVIC_VEND_TO_BP1).
+#   customer_id, supplier_id   The customer and supplier (vendor) numbers, carried to the destination's KUNNR and
+#                LIFNR. A BP-level row read from a supplier table carries supplier_id, and its bp_id is derived from
+#                the supplier's (so a linked vendor's rows join its customer's partner).
+#
+# Types: string, date (ISO yyyy-mm-dd), decimal, integer, boolean ("true"/"false").
+# Used by api/services/migration/mapping_packs.py (canonical("business_partner"); a pack names it with ``canonical: business_partner``); the consistency rules at the
+# end are evaluated by mapping_packs.consistency on the canonical tables before a load.
+
+model: canonical_business_partner
+version: 1
+tables:
+  # ── business partner: general data ───────────────────────────────────────
+  business_partner:
+    description: One business partner (person, organisation or group) with its general data
+    keys: [bp_id]
+    fields:
+      bp_id: {type: string, description: "Meridian's key of the partner in the move"}
+      bp_number: {type: string, description: The partner number in the destination (blank = the destination numbers it)}
+      bp_uuid: {type: string, description: The source partner's GUID (after CVI; the link tables name it)}
+      category: {type: string, description: "person, organization or group"}
+      grouping: {type: string, description: The BP grouping (customer configuration)}
+      customer_account_group: {type: string, description: The account group of the partner's customer (source)}
+      supplier_account_group: {type: string, description: The account group of the partner's supplier (source)}
+      title: {type: string, description: Form of address key}
+      name1: {type: string, description: Organisation name, line 1}
+      name2: {type: string}
+      name3: {type: string}
+      name4: {type: string}
+      first_name: {type: string}
+      last_name: {type: string}
+      middle_name: {type: string}
+      academic_title: {type: string}
+      search_term1: {type: string}
+      search_term2: {type: string}
+      correspondence_language: {type: string}
+      birth_date: {type: date}
+      founding_date: {type: date}
+      liquidation_date: {type: date}
+      legal_form: {type: string}
+      industry_sector: {type: string}
+      external_number: {type: string, description: The partner number in an external system}
+      authorization_group: {type: string}
+      is_natural_person: {type: boolean}
+      is_blocked: {type: boolean, description: Central block}
+      is_archived: {type: boolean, description: Marked for archiving (deletion)}
+      created_on: {type: date}
+
+  bp_role:
+    description: A role of the partner (customer, supplier, FI customer, FI supplier, contact ...)
+    keys: [bp_id, role]
+    fields:
+      bp_id: {type: string}
+      role: {type: string, description: The BP role (TB003)}
+      valid_from: {type: date}
+      valid_to: {type: date}
+      supplier_id: {type: string, description: Read from a supplier table (bp_id derived from it)}
+
+  # ── addresses and communication ──────────────────────────────────────────
+  bp_address:
+    description: An address of the partner
+    keys: [bp_id, address_id]
+    fields:
+      bp_id: {type: string}
+      address_id: {type: string, description: The source address number}
+      is_default: {type: boolean}
+      valid_from: {type: date}
+      valid_to: {type: date}
+      name1: {type: string}
+      name2: {type: string}
+      name3: {type: string}
+      name4: {type: string}
+      street: {type: string}
+      house_number: {type: string}
+      street_suppl1: {type: string}
+      street_suppl2: {type: string}
+      district: {type: string}
+      city: {type: string}
+      postal_code: {type: string}
+      po_box: {type: string}
+      po_box_postal_code: {type: string}
+      region: {type: string}
+      country: {type: string, description: The SAP country key (T005)}
+      language: {type: string}
+      time_zone: {type: string}
+      tax_jurisdiction: {type: string}
+      supplier_id: {type: string, description: Read from a supplier table (bp_id derived from it)}
+  bp_address_usage:
+    description: What an address is used for (address type, TB009), over time
+    keys: [bp_id, address_id, usage]
+    fields:
+      bp_id: {type: string}
+      address_id: {type: string}
+      usage: {type: string}
+      valid_from: {type: date}
+      valid_to: {type: date}
+      is_default: {type: boolean}
+  bp_communication:
+    description: A telephone, mobile, fax number or e-mail address of one of the partner's addresses
+    keys: [bp_id, address_id, kind, seq]
+    fields:
+      bp_id: {type: string, description: Derived from the address}
+      address_id: {type: string}
+      kind: {type: string, description: "phone, mobile, fax or email"}
+      seq: {type: string, description: The source's sequence number (CONSNUMBER)}
+      country: {type: string}
+      value: {type: string, description: The number or the address}
+      extension: {type: string}
+      is_default: {type: boolean}
+
+  # ── identification, tax, bank ────────────────────────────────────────────
+  bp_identification:
+    description: An identification number of the partner
+    keys: [bp_id, id_type, id_number]
+    fields:
+      bp_id: {type: string}
+      id_type: {type: string, description: The ID type (TB039A)}
+      id_number: {type: string}
+      institute: {type: string}
+      entry_date: {type: date}
+      valid_from: {type: date}
+      valid_to: {type: date}
+      country: {type: string}
+      region: {type: string}
+  bp_tax_number:
+    description: A tax number of the partner
+    keys: [bp_id, tax_type]
+    fields:
+      bp_id: {type: string}
+      tax_type: {type: string, description: "The BP tax number category; before CVI <country>:<source field> (ZZ:STCD1) until the project's value map names the category"}
+      tax_number: {type: string}
+      tax_number_long: {type: string}
+      supplier_id: {type: string, description: Read from a supplier table (bp_id derived from it)}
+  bp_bank:
+    description: A bank account of the partner
+    keys: [bp_id, bank_id, account_number]   # the bank ID may be blank before CVI
+    fields:
+      bp_id: {type: string}
+      bank_id: {type: string, description: "The bank details ID (before CVI the partner bank type; blank: the destination numbers it)"}
+      bank_country: {type: string}
+      bank_key: {type: string}
+      account_number: {type: string}
+      control_key: {type: string}
+      reference: {type: string}
+      account_holder: {type: string}
+      account_name: {type: string}
+      iban: {type: string}
+      collection_authorization: {type: boolean}
+      valid_from: {type: date}
+      valid_to: {type: date}
+      supplier_id: {type: string, description: Read from a supplier table (bp_id derived from it)}
+
+  # ── customer ─────────────────────────────────────────────────────────────
+  customer:
+    description: The partner as a customer (general data)
+    keys: [customer_id]
+    fields:
+      customer_id: {type: string}
+      bp_id: {type: string}
+      bp_uuid: {type: string, description: The partner's GUID in the source's CVI link}
+      account_group: {type: string}
+      supplier_id: {type: string, description: The supplier the customer names (its vendor)}
+      industry: {type: string}
+      classification: {type: string}
+      trading_partner: {type: string}
+      posting_block: {type: boolean}
+      order_block: {type: string}
+      delivery_block: {type: string}
+      billing_block: {type: string}
+      sales_block: {type: string}
+      deletion_flag: {type: boolean}
+      created_on: {type: date}
+  customer_company:
+    description: The customer in a company code
+    keys: [customer_id, company_code]
+    fields:
+      customer_id: {type: string}
+      company_code: {type: string}
+      recon_account: {type: string}
+      payment_terms: {type: string}
+      payment_methods: {type: string}
+      sort_key: {type: string}
+      clerk: {type: string}
+      tolerance_group: {type: string}
+      house_bank: {type: string}
+      interest_indicator: {type: string}
+      previous_account: {type: string}
+      account_at_partner: {type: string, description: Our account number at the customer}
+      head_office: {type: string}
+      payment_history: {type: boolean}
+      posting_block: {type: boolean}
+      deletion_flag: {type: boolean}
+  customer_sales_area:
+    description: The customer in a sales area
+    keys: [customer_id, sales_org, distribution_channel, division]
+    fields:
+      customer_id: {type: string}
+      sales_org: {type: string}
+      distribution_channel: {type: string}
+      division: {type: string}
+      sales_district: {type: string}
+      sales_office: {type: string}
+      sales_group: {type: string}
+      customer_group: {type: string}
+      currency: {type: string}
+      price_group: {type: string}
+      price_list_type: {type: string}
+      pricing_procedure: {type: string}
+      incoterms: {type: string}
+      incoterms_location: {type: string}
+      payment_terms: {type: string}
+      shipping_conditions: {type: string}
+      delivering_plant: {type: string}
+      account_assignment_group: {type: string}
+      statistics_group: {type: string}
+      delivery_priority: {type: string}
+      order_probability: {type: string}
+      complete_delivery: {type: boolean}
+      partial_delivery: {type: string}
+      credit_control_area: {type: string}
+      exchange_rate_type: {type: string}
+      order_block: {type: string}
+      delivery_block: {type: string}
+      billing_block: {type: string}
+      deletion_flag: {type: boolean}
+  customer_partner_function:
+    description: A partner function of the customer in a sales area
+    keys: [customer_id, sales_org, distribution_channel, division, partner_function, counter]
+    fields:
+      customer_id: {type: string}
+      sales_org: {type: string}
+      distribution_channel: {type: string}
+      division: {type: string}
+      partner_function: {type: string}
+      counter: {type: string}
+      partner_customer: {type: string}
+      partner_supplier: {type: string}
+      partner_personnel: {type: string}
+      partner_contact: {type: string}
+      is_default: {type: boolean}
+
+  # ── contact persons ──────────────────────────────────────────────────────
+  contact_person:
+    description: A contact person of a customer or supplier
+    keys: [contact_id]
+    fields:
+      contact_id: {type: string}
+      customer_id: {type: string}
+      supplier_id: {type: string}
+      first_name: {type: string}
+      last_name: {type: string}
+      title: {type: string, description: Form of address}
+      department: {type: string}
+      function: {type: string}
+      phone: {type: string}
+      language: {type: string}
+      birth_date: {type: date}
+      vip: {type: string}
+
+  # ── supplier ─────────────────────────────────────────────────────────────
+  supplier:
+    description: The partner as a supplier (vendor; general data)
+    keys: [supplier_id]
+    fields:
+      supplier_id: {type: string}
+      bp_id: {type: string}
+      bp_uuid: {type: string, description: The partner's GUID in the source's CVI link}
+      account_group: {type: string}
+      customer_id: {type: string, description: The customer the supplier names}
+      industry: {type: string}
+      trading_partner: {type: string}
+      scac: {type: string}
+      qm_system: {type: string}
+      posting_block: {type: boolean}
+      purchasing_block: {type: boolean}
+      deletion_flag: {type: boolean}
+      created_on: {type: date}
+  supplier_company:
+    description: The supplier in a company code
+    keys: [supplier_id, company_code]
+    fields:
+      supplier_id: {type: string}
+      company_code: {type: string}
+      recon_account: {type: string}
+      payment_terms: {type: string}
+      payment_methods: {type: string}
+      sort_key: {type: string}
+      clerk: {type: string}
+      tolerance_group: {type: string}
+      house_bank: {type: string}
+      interest_indicator: {type: string}
+      previous_account: {type: string}
+      account_at_partner: {type: string, description: Our account number at the supplier}
+      head_office: {type: string}
+      check_double_invoice: {type: boolean}
+      posting_block: {type: boolean}
+      deletion_flag: {type: boolean}
+  supplier_purchasing:
+    description: The supplier in a purchasing organisation
+    keys: [supplier_id, purchasing_org]
+    fields:
+      supplier_id: {type: string}
+      purchasing_org: {type: string}
+      currency: {type: string}
+      payment_terms: {type: string}
+      incoterms: {type: string}
+      incoterms_location: {type: string}
+      purchasing_group: {type: string}
+      gr_based_iv: {type: boolean}
+      order_ack_required: {type: boolean}
+      auto_po: {type: boolean}
+      min_order_value: {type: decimal}
+      schema_group: {type: string}
+      planned_delivery_days: {type: integer}
+      salesperson: {type: string}
+      phone: {type: string}
+      abc_indicator: {type: string}
+      purchasing_block: {type: boolean}
+      deletion_flag: {type: boolean}
+  supplier_partner_function:
+    description: A partner function of the supplier in a purchasing organisation
+    keys: [supplier_id, purchasing_org, sub_range, plant, partner_function, counter]
+    fields:
+      supplier_id: {type: string}
+      purchasing_org: {type: string}
+      sub_range: {type: string}
+      plant: {type: string}
+      partner_function: {type: string}
+      counter: {type: string}
+      partner_supplier: {type: string}
+      partner_personnel: {type: string}
+      partner_contact: {type: string}
+      is_default: {type: boolean}
+
+# Consistency rules on the canonical tables (mapping_packs.consistency), run before the load; each counts the rows
+# that fail, never lists a value. A rule reads ``table``; ``join`` {table, match: {field: its field}} adds the matching
+# row of another canonical table (its fields as other_<field>, blank when none matches); ``config`` {table, match:
+# {field: COLUMN}, where} adds the matching row of the destination's configuration rows (columns as cfg_<COLUMN>)
+# and keeps only the rows that match (a rule on configuration Meridian has not read is reported as not run).
+# ``fail_when`` (df.eval) is true on a failing row. Each cites where SAP states it: customer/vendor integration (CVI),
+# SAP Note 2265093 (S4TWL Business Partner Approach); the link and number assignment tables CVI_CUST_LINK,
+# CVI_VEND_LINK, CVIC_CUST_TO_BP1 and CVIC_VEND_TO_BP1 of the ECC 6.0 DDIC.
+consistency:
+  - id: CVI-CUST-BP
+    table: customer
+    join: {table: business_partner, match: {bp_id: bp_id}}
+    fail_when: "other_bp_id == ''"
+    message: A customer with no partner in the move (CVI links every customer to one partner, CVI_CUST_LINK)
+  - id: CVI-VEND-BP
+    table: supplier
+    join: {table: business_partner, match: {bp_id: bp_id}}
+    fail_when: "other_bp_id == ''"
+    message: A supplier with no partner in the move (CVI links every vendor to one partner, CVI_VEND_LINK)
+  - id: CVI-LINK-ONE-BP
+    table: supplier
+    join: {table: customer, match: {customer_id: customer_id}}
+    fail_when: "(other_customer_id != '') & (bp_id != other_bp_id)"
+    message: A supplier that names a customer (LFA1.KUNNR) is not the same partner as that customer
+  - id: CVI-LINK-BOTH-WAYS
+    table: customer
+    join: {table: supplier, match: {supplier_id: supplier_id}}
+    fail_when: "(supplier_id != '') & (other_customer_id != customer_id)"
+    message: A customer names a supplier (KNA1.LIFNR) that does not name it back (LFA1.KUNNR)
+  - id: CVI-SAME-NUMBER
+    table: customer
+    join: {table: business_partner, match: {bp_id: bp_id}}
+    config: {table: CVIC_CUST_TO_BP1, match: {account_group: ACCOUNT_GROUP}, where: "SAME_NUMBER == 'X'"}
+    fail_when: "(other_bp_number != '') & (other_bp_number != customer_id)"
+    message: The destination gives partners of this account group the customer's number (CVIC_CUST_TO_BP1 SAME_NUMBER), but the partner number differs
+  - id: CVI-SAME-NUMBER-VEND
+    table: supplier
+    join: {table: business_partner, match: {bp_id: bp_id}}
+    config: {table: CVIC_VEND_TO_BP1, match: {account_group: ACCOUNT_GROUP}, where: "SAME_NUMBER == 'X'"}
+    fail_when: "(other_bp_number != '') & (other_bp_number != supplier_id)"
+    message: The destination gives partners of this account group the supplier's number (CVIC_VEND_TO_BP1 SAME_NUMBER), but the partner number differs
+  - id: CVI-GROUPING
+    table: business_partner
+    fail_when: "grouping == ''"
+    message: A partner with no BP grouping (the destination's CVIC_CUST_TO_BP1 or CVIC_VEND_TO_BP1 names none for its account group)
+  - id: CVI-ROLE-CUSTOMER
+    table: customer
+    join: {table: bp_role, match: {bp_id: bp_id}, where: "role in ['FLCU00', 'FLCU01']"}
+    fail_when: "other_role == ''"
+    message: A customer whose partner has neither customer role (SAP standard roles FLCU00 FI customer, FLCU01 customer, through which CVI writes KNA1)
+  - id: CVI-ROLE-SUPPLIER
+    table: supplier
+    join: {table: bp_role, match: {bp_id: bp_id}, where: "role in ['FLVN00', 'FLVN01']"}
+    fail_when: "other_role == ''"
+    message: A supplier whose partner has neither supplier role (SAP standard roles FLVN00 FI supplier, FLVN01 supplier, through which CVI writes LFA1)
+  - id: BP-NAME
+    table: business_partner
+    fail_when: "((category == 'organization') & (name1 == '')) | ((category == 'person') & (last_name == ''))"
+    message: An organisation without a name, or a person without a last name
+  - id: BP-ADDRESS
+    table: business_partner
+    join: {table: bp_address, match: {bp_id: bp_id}}
+    fail_when: "other_bp_id == ''"
+    message: A partner with no address
