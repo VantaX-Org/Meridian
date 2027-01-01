@@ -145,12 +145,15 @@ def test_concur_dirty_fires():
 
 # ── Ariba ─────────────────────────────────────────────────────────────────
 
-def _po(oid, sup, cur="USD", total="100", date="2026-02-01", cc="1000"):
+PO_DATE = (pd.Timestamp.today() - pd.Timedelta(days=40)).strftime("%Y-%m-%d")  # before RECENT: invoices follow
+
+
+def _po(oid, sup, cur="USD", total="100", date=PO_DATE, cc="1000"):
     return {"ORDER_ID": oid, "SUPPLIER": sup, "CURRENCY_CODE": cur, "TOTAL_AMOUNT": total,
             "ORDER_DATE": date, "COMPANY_CODE": cc}
 
 
-def _inv(iid, po, sup, cur="USD", total="100", date="2026-02-10", num=None, terms="N30"):
+def _inv(iid, po, sup, cur="USD", total="100", date=RECENT, num=None, terms="N30"):
     return {"INVOICE_ID": iid, "PURCHASE_ORDER_ID": po, "SUPPLIER": sup, "CURRENCY_CODE": cur,
             "TOTAL_AMOUNT": total, "INVOICE_DATE": date, "INVOICE_NUMBER": num if num is not None else iid,
             "PAYMENT_TERMS": terms}
