@@ -1077,13 +1077,15 @@ def reference_issues(step: dict, records: list[tuple[str, dict]], dictionary, co
 
 
 def parse_metadata(xml: str) -> dict[str, dict]:
-    """entity -> {properties: {name: {required}}, upsertable, creatable, updatable} from a $metadata document
-    (its catalogue, sap.successfactors.catalogue: parsed once per document)."""
+    """entity -> {properties: {name: {required, upsertable, max_length, type}}, upsertable, creatable, updatable}
+    from a $metadata document (its catalogue, sap.successfactors.catalogue: parsed once per document). A set's flags
+    are its entity type's and its own together."""
     from sap.successfactors import catalogue
 
     cat = catalogue(xml)
     flags = ("upsertable", "creatable", "updatable")
-    types = {n: {"properties": {p: {"required": d["required"]} for p, d in t["properties"].items()},
+    types = {n: {"properties": {p: {a: d[a] for a in ("required", "upsertable", "max_length", "type")}
+                                for p, d in t["properties"].items()},
                  **{a: t[a] for a in flags}} for n, t in cat["types"].items()}
     for name, st in cat["sets"].items():
         if name in types:
@@ -1092,8 +1094,14 @@ def parse_metadata(xml: str) -> dict[str, dict]:
 
 
 def metadata_issues(step: dict, records: list[tuple[str, dict]], meta: dict) -> list[dict]:
-    """Errors for a missing entity, a missing field or an empty required field; a warning (and the step goes
-    archive_only) when the target does not accept upserts on the entity."""
+    """Errors for a missing entity, a missing field or an empty required field; a warning for a field the target
+    will not take on upsert (``sap:upsertable="false"``); a warning (and the step goes archive_only) when the target
+    does not accept upserts on the entity.
+
+    Both methods write through ``/upsert`` (SuccessFactorsConnector.upsert), so the set's ``sap:upsertable`` alone
+    decides. ``sap:creatable`` and ``sap:updatable`` are POST and MERGE (SAP SuccessFactors API Reference Guide,
+    OData V2, 6.2.3 "OData Annotations for EntitySet", p.93): EmpJob, PerPersonal and the FO objects are
+    upsertable with both false, because SuccessFactors writes them through /upsert only."""
     ent = step["entity"]
     if step["method"] not in ("upsert", "config_create"):
         return []
@@ -1102,7 +1110,7 @@ def metadata_issues(step: dict, records: list[tuple[str, dict]], meta: dict) -> 
         return [{"entity": ent, "field": None, "records": [], "severity": "error",
                  "reason": f"{ent} is not in the target's $metadata"}]
     out = []
-    if not (m["upsertable"] and (m["creatable"] or m["updatable"])):
+    if not m["upsertable"]:
         step["method"] = "archive_only"
         out.append({"entity": ent, "field": None, "records": [], "severity": "warning",
                     "reason": f"the target does not accept upserts on {ent}; its rows go to the archive file"})
@@ -1111,6 +1119,10 @@ def metadata_issues(step: dict, records: list[tuple[str, dict]], meta: dict) -> 
     for p in sorted(sent - set(m["properties"]) - {"__metadata"}):
         out.append({"entity": ent, "field": p, "records": [], "severity": "error",
                     "reason": f"{ent}.{p} is not in the target's $metadata"})
+    for p in sorted(sent & {p for p, d in m["properties"].items() if not d.get("upsertable", True)}):
+        out.append({"entity": ent, "field": p, "records": [k for k, r in records if p in r][:SAMPLE_CAP],
+                    "severity": "warning",
+                    "reason": f"the target does not take {ent}.{p} on upsert (sap:upsertable=\"false\")"})
     for p, d in m["properties"].items():
         if not d["required"]:
             continue

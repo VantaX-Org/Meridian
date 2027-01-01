@@ -45,7 +45,8 @@ def test_catalogue_describes_every_set():
     assert thing["picklists"] == {"status": "ThingStatus"} and thing["binary"] == ["file"]
     assert thing["label"] == "Thing" and not thing["deletable"] and thing["upsertable"]
     props = cat["types"]["Thing"]["properties"]
-    assert props["code"] == {"type": "Edm.String", "label": "Code", "picklist": None, "required": True}
+    assert {k: props["code"][k] for k in ("type", "label", "picklist", "required", "key")} == {
+        "type": "Edm.String", "label": "Code", "picklist": None, "required": True, "key": True}
     assert cat["types"]["Thing"]["navigations"] == {"ownerNav": "Owner"}
     owner = cat["sets"]["Owner"]
     assert owner["effective_dated"] and owner["results_list"] and not owner["creatable"]  # start + end dates

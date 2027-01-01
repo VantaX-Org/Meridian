@@ -989,16 +989,42 @@ def _entity_type(cat: dict, entity: str) -> dict | None:
     return cat["types"].get(cat["sets"].get(entity, {}).get("type", entity))
 
 
+_PROPERTY_FLAGS = ("creatable", "updatable", "upsertable", "visible", "sortable", "filterable")
+
+
+def _int(v: str | None) -> int | None:
+    return int(v) if v and v.isdigit() else None
+
+
+def _property(el: ET.Element, key: bool) -> dict:
+    """One <Property> as the catalogue keeps it. SAP SuccessFactors API Reference Guide (OData V2), 6.2.4 "OData
+    Annotations for Properties" (p.93-94, https://help.sap.com/doc/a7c08a422cc14e1eaaffee83610a981d/2611/en-US/
+    SF_HCM_OData_API_DEV.pdf): ``Nullable`` (default true) says a value may be empty; ``sap:required`` (default
+    false) says a value is required; the sap: write flags default to true. So ``required`` is sap:required alone,
+    never Nullable="false" (EmpJob.seqNumber, User.assignmentUUID are Nullable="false" sap:required="false"); a key
+    property the document annotates with no sap:required at all counts as required. MaxLength, Precision and Scale
+    are the OData CSDL facets, kept as numbers."""
+    req = _annotation(el, "required")
+    return {"type": el.get("Type"), "label": _annotation(el, "label"), "picklist": _annotation(el, "picklist"),
+            "required": req.lower() == "true" if req is not None else key, "nullable": el.get("Nullable") != "false",
+            "key": key, "max_length": _int(el.get("MaxLength")), "precision": _int(el.get("Precision")),
+            "scale": _int(el.get("Scale")), "display_format": _annotation(el, "display-format"),
+            **{a: _flag(el, a) for a in _PROPERTY_FLAGS}}
+
+
 @functools.lru_cache(maxsize=8)
 def catalogue(edmx: str) -> dict:
     """The tenant's API surface from one parse of a $metadata document, cached per document: names,
     types and annotations only, never data.
 
-    ``types``: {entity type: {keys, properties: {name: {type, label, picklist, required}}, navigations:
+    ``types``: {entity type: {keys, properties: {name: {type, label, picklist, required, nullable, key, max_length,
+    precision, scale, display_format, creatable, updatable, upsertable, visible, sortable, filterable}} (see
+    ``_property``), navigations:
     {name: target type}, many (its one-to-many navigations), upsertable, creatable, updatable}}.
     ``sets``: {entity set: {type, label, tags (sap:tagcollection module tags), keys, binary (Edm.Binary
     properties), picklists ({property: sap:picklist}), effective_dated, results_list, upsertable, creatable,
-    updatable, deletable, last_modified: [property, Edm type] of the filterable last-change stamp, or None}}.
+    updatable, deletable, last_modified: [property, Edm type] of the filterable last-change stamp, or None,
+    family: [base, member] when the set is a member of a family below, else None}}.
     ``families``: {base: {member suffix: entity set}}: a base with at least two three-letter country members
     (``PaymentInformationDetailV3`` → ZAF, USA, ...) or any number of numbered plan members (``Goal_`` → 1, 2).
     A document that does not parse keeps its entity set names only (``<EntitySet Name=...>``), nothing more."""
@@ -1023,15 +1049,11 @@ def catalogue(edmx: str) -> dict:
     for el in root.iter():
         tag = _local(el.tag)
         if tag == "EntityType":
-            props = {}
-            for c in el:
-                if _local(c.tag) == "Property":
-                    props[c.get("Name", "")] = {
-                        "type": c.get("Type"), "label": _annotation(c, "label"), "picklist": _annotation(c, "picklist"),
-                        "required": (_annotation(c, "required") or "").lower() == "true" or c.get("Nullable") == "false"}
+            keys = [r.get("Name", "") for k in el if _local(k.tag) == "Key" for r in k if _local(r.tag) == "PropertyRef"]
+            props = {c.get("Name", ""): _property(c, c.get("Name", "") in keys) for c in el
+                     if _local(c.tag) == "Property"}
             out["types"][el.get("Name", "")] = {
-                "keys": [r.get("Name", "") for k in el if _local(k.tag) == "Key" for r in k
-                         if _local(r.tag) == "PropertyRef"],
+                "keys": keys,
                 "properties": props,
                 "navigations": {c.get("Name", ""): end(c, "ToRole")[0]
                                 for c in el if _local(c.tag) == "NavigationProperty"},
@@ -1057,7 +1079,7 @@ def catalogue(edmx: str) -> dict:
             "effective_dated": any(k in HISTORY_DATES for k in keys)
             or {"effectiveStartDate", "effectiveEndDate"} <= set(props),
             "results_list": RESULTS_LIST_NOT_SUPPORTED not in tags, "last_modified": t.get("last_modified"),
-            **{a: _flag(el, a) for a in ("upsertable", "creatable", "updatable", "deletable")}}
+            "family": None, **{a: _flag(el, a) for a in ("upsertable", "creatable", "updatable", "deletable")}}
     countries: dict[str, dict[str, str]] = {}
     for name in sorted(out["sets"]):
         if m := _PLAN_MEMBER.match(name):
@@ -1067,6 +1089,9 @@ def catalogue(edmx: str) -> dict:
     for base in out["families"]:
         out["families"][base] = dict(sorted(out["families"][base].items(), key=lambda kv: int(kv[0])))
     out["families"].update({b: m for b, m in countries.items() if len(m) > 1})
+    for base, members in out["families"].items():
+        for member, name in members.items():
+            out["sets"][name]["family"] = [base, member]
     return out
 
 

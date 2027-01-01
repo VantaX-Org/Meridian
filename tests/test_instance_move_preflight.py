@@ -46,8 +46,9 @@ META = """<?xml version="1.0"?>
 def test_parse_metadata_flags_and_required():
     m = im.parse_metadata(META)
     assert m["ToyEntity"]["upsertable"] and not m["ToyReadOnly"]["upsertable"]
-    assert m["ToyEntity"]["properties"] == {"toyId": {"required": True}, "toyName": {"required": True},
-                                            "toyNote": {"required": False}}
+    # Nullable="false" alone is not required: sap:required (default false) says so (SF OData V2 guide 6.2.4)
+    assert {p: d["required"] for p, d in m["ToyEntity"]["properties"].items()} == {
+        "toyId": False, "toyName": True, "toyNote": False}
 
 
 def test_metadata_issues_missing_field_required_and_archive_only():
