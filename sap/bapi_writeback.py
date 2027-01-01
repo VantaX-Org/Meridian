@@ -18,7 +18,8 @@ names and message types, never a field value.
 
 Objects and BAPIs:
   material_master     BAPI_MATERIAL_SAVEDATA: HEADDATA, CLIENTDATA/X (MARA), PLANTDATA/X (MARC),
-                      VALUATIONDATA/X (MBEW), SALESDATA/X (MVKE), MATERIALDESCRIPTION (MAKT), UNITSOFMEASURE/X (MARM)
+                      STORAGELOCATIONDATA/X (MARD), VALUATIONDATA/X (MBEW), SALESDATA/X (MVKE), MATERIALDESCRIPTION
+                      (MAKT), UNITSOFMEASURE/X (MARM), INTERNATIONALARTNOS (MEAN)
   business_partner    BAPI_BUPA_CENTRAL_CHANGE for BUT000 (CENTRALDATA, ...PERSON, ...ORGANIZATION, ...GROUP and their
                       _X structures), BAPI_BUPA_ADDRESS_CHANGE for ADRC (ADDRESSDATA/_X)
   sd_customer_master  BAPI_CUSTOMER_CHANGEFROMDATA1: PI_COMPANYDATA/X (KNA1 general data) and
@@ -108,6 +109,18 @@ def _marm(f: str) -> Target:
     return _t(_MAT, "UNITSOFMEASURE", f, "UNITSOFMEASUREX", keys=_UOM, table=True, view="BASIC_VIEW")
 
 
+_SLOC = (("WERKS", "PLANT"), ("LGORT", "STGE_LOC"))
+
+
+def _mard(f: str) -> Target:
+    return _t(_MAT, "STORAGELOCATIONDATA", f, "STORAGELOCATIONDATAX", keys=_SLOC, view="STORAGE_VIEW")
+
+
+def _mean(f: str) -> Target:
+    # INTERNATIONALARTNOS has no X table; one EAN row per unit per call
+    return _t(_MAT, "INTERNATIONALARTNOS", f, None, keys=(("MEINH", "UNIT"),), table=True, view="BASIC_VIEW")
+
+
 MATERIAL = ObjectSpec(
     module="material_master",
     bapi_key={_MAT: ("MATNR", "HEADDATA.MATERIAL")},
@@ -127,12 +140,23 @@ MATERIAL = ObjectSpec(
         "MARC.BESKZ": _marc("PROC_TYPE"), "MARC.LGPRO": _marc("ISS_ST_LOC"), "MARC.LGFSB": _marc("SLOC_EXPRC"),
         "MARC.MABST": _marc("MAX_STOCK"), "MARC.HERKL": _marc("COUNTRYORI"), "MARC.BSTMI": _marc("MINLOTSIZE"),
         "MARC.BSTFE": _marc("FIXED_LOT"), "MARC.SAUFT": _marc("REP_MANUF"), "MARC.KORDB": _marc("SOURCELIST"),
+        "MARC.DISLS": _marc("LOTSIZEKEY"), "MARC.EISBE": _marc("SAFETY_STK"), "MARC.WEBAZ": _marc("GR_PR_TIME"),
+        "MARC.PERKZ": _marc("PERIOD_IND"), "MARC.MTVFP": _marc("AVAILCHECK"), "MARC.LADGR": _marc("LOADINGGRP"),
+        "MARC.PRCTR": _marc("PROFIT_CTR"), "MARC.DISGR": _marc("MRP_GROUP"), "MARC.BSTMA": _marc("MAX_LOT_SIZE"),
+        "MARC.BSTRF": _marc("ROUND_VAL"), "MARC.DZEIT": _marc("INHSEPRODT"), "MARC.MMSTA": _marc("PUR_STATUS"),
+        "MARC.MAABC": _marc("ABC_ID"), "MARC.SSQSS": _marc("CTRL_KEY"), "MARC.SERNP": _marc("SERNO_PROF"),
+        # MARD: storage location data
+        "MARD.LGPBE": _mard("STGE_BIN"),
         # MBEW: valuation data
         "MBEW.VPRSV": _mbew("PRICE_CTRL"), "MBEW.PEINH": _mbew("PRICE_UNIT"), "MBEW.STPRS": _mbew("STD_PRICE"),
         "MBEW.VERPR": _mbew("MOVING_PR"), "MBEW.BKLAS": _mbew("VAL_CLASS"),
         # MVKE: sales data
         "MVKE.MTPOS": _mvke("ITEM_CAT"), "MVKE.PRODH": _mvke("PROD_HIER"), "MVKE.VMSTA": _mvke("SAL_STATUS"),
         "MVKE.DWERK": _mvke("DELYG_PLNT"),
+        "MVKE.AUMNG": _mvke("MIN_ORDER"), "MVKE.VRKME": _mvke("SALES_UNIT"), "MVKE.KTGRM": _mvke("ACCT_ASSGT"),
+        "MVKE.KONDM": _mvke("MAT_PR_GRP"), "MVKE.SKTOF": _mvke("CASH_DISC"), "MVKE.MVGR1": _mvke("MATL_GRP_1"),
+        "MVKE.MVGR2": _mvke("MATL_GRP_2"), "MVKE.MVGR3": _mvke("MATL_GRP_3"), "MVKE.MVGR4": _mvke("MATL_GRP_4"),
+        "MVKE.MVGR5": _mvke("MATL_GRP_5"),
         # MAKT: descriptions (a table without X flags; the language comes from the record key)
         "MAKT.MAKTX": _t(_MAT, "MATERIALDESCRIPTION", "MATL_DESC", None, keys=(("SPRAS", "LANGU"),), table=True,
                          view="BASIC_VIEW"),
@@ -140,6 +164,10 @@ MATERIAL = ObjectSpec(
         "MARM.EAN11": _marm("EAN_UPC"), "MARM.NUMTP": _marm("EAN_CAT"), "MARM.GEWEI": _marm("UNIT_OF_WT"),
         "MARM.BRGEW": _marm("GROSS_WT"), "MARM.VOLUM": _marm("VOLUME"), "MARM.VOLEH": _marm("VOLUMEUNIT"),
         "MARM.MEABM": _marm("UNIT_DIM"),
+        "MARM.UMREZ": _marm("NUMERATOR"), "MARM.UMREN": _marm("DENOMINATR"), "MARM.LAENG": _marm("LENGTH"),
+        "MARM.BREIT": _marm("WIDTH"), "MARM.HOEHE": _marm("HEIGHT"),
+        # MEAN: further EANs of a unit
+        "MEAN.EAN11": _mean("EAN_UPC"), "MEAN.EANTP": _mean("EAN_CAT"),
     },
 )
 

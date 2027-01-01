@@ -1,0 +1,275 @@
+# Meridian canonical material (product) model: the shape every material source maps into and every material
+# destination reads from (slice M2). Author: NXT Jidoku.
+#
+# Target-agnostic, like canonical_hr.yaml: a source pack (sap_material.yaml) maps its own tables into these tables,
+# and a target map (targets/sap_material.yaml) maps them to the destination's structures. Codes (material type,
+# plant, unit, valuation class, ...) are kept as the source holds them; a project maps them to the destination's
+# codes with value maps, checked against the destination's own configuration rows (targets/sap_material.yaml
+# config_codes), never guessed.
+#
+# Each field names in `sap` the ECC 6.0 DDIC field it corresponds to (TABLE.FIELD); a test resolves every one in
+# Meridian's ECC 6.0 DDIC bundle (sap/dictionaries/ecc6/tables). A field without `sap` has no table field in the
+# bundle, and says why.
+#
+# Types: string, date (ISO yyyy-mm-dd), decimal, integer, boolean ("true"/"false"; an SAP flag 'X' reads as true).
+# keys: the business key of a row. No table here is an interval table: material master data is not time-dependent.
+# Used by api/services/migration/mapping_packs.py (a pack with `canonical: material`).
+
+model: canonical_material
+version: 1
+tables:
+  # ── basic data ──────────────────────────────────────────────────────────
+  material:
+    description: Basic (client-level) data, once per material
+    keys: [material]
+    fields:
+      material: {type: string, sap: MARA.MATNR, description: Material number}
+      material_type: {type: string, sap: MARA.MTART, description: Material type (T134)}
+      industry_sector: {type: string, sap: MARA.MBRSH, description: Industry sector (T137)}
+      material_group: {type: string, sap: MARA.MATKL, description: Material group (T023)}
+      base_unit: {type: string, sap: MARA.MEINS, description: Base unit of measure (T006)}
+      purchase_unit: {type: string, sap: MARA.BSTME, description: Order unit}
+      old_material: {type: string, sap: MARA.BISMT}
+      division: {type: string, sap: MARA.SPART}
+      product_hierarchy: {type: string, sap: MARA.PRDHA}
+      external_material_group: {type: string, sap: MARA.EXTWG}
+      item_category_group: {type: string, sap: MARA.MTPOS_MARA, description: General item category group}
+      gross_weight: {type: decimal, sap: MARA.BRGEW}
+      net_weight: {type: decimal, sap: MARA.NTGEW}
+      weight_unit: {type: string, sap: MARA.GEWEI}
+      volume: {type: decimal, sap: MARA.VOLUM}
+      volume_unit: {type: string, sap: MARA.VOLEH}
+      length: {type: decimal, sap: MARA.LAENG}
+      width: {type: decimal, sap: MARA.BREIT}
+      height: {type: decimal, sap: MARA.HOEHE}
+      dimension_unit: {type: string, sap: MARA.MEABM}
+      ean: {type: string, sap: MARA.EAN11, description: Main EAN/UPC of the base unit}
+      ean_category: {type: string, sap: MARA.NUMTP}
+      transport_group: {type: string, sap: MARA.TRAGR}
+      batch_managed: {type: boolean, sap: MARA.XCHPF, description: Batch management requirement (client level)}
+      cross_plant_status: {type: string, sap: MARA.MSTAE}
+      cross_distribution_status: {type: string, sap: MARA.MSTAV}
+      manufacturer_part: {type: string, sap: MARA.MFRPN}
+      manufacturer: {type: string, sap: MARA.MFRNR}
+      configurable: {type: boolean, sap: MARA.KZKFG}
+      qm_in_procurement: {type: boolean, sap: MARA.QMPUR}
+      authorization_group: {type: string, sap: MARA.BEGRU}
+      shelf_life_min_days: {type: integer, sap: MARA.MHDRZ}
+      shelf_life_total_days: {type: integer, sap: MARA.MHDHB}
+      deletion_flag: {type: boolean, sap: MARA.LVORM}
+  material_description:
+    description: Short text per language
+    keys: [material, language]
+    fields:
+      material: {type: string, sap: MAKT.MATNR}
+      language: {type: string, sap: MAKT.SPRAS, description: SAP language key (T002)}
+      description: {type: string, sap: MAKT.MAKTX}
+  material_uom:
+    description: Units of measure and their conversion to the base unit (numerator / denominator)
+    keys: [material, unit]
+    fields:
+      material: {type: string, sap: MARM.MATNR}
+      unit: {type: string, sap: MARM.MEINH, description: Alternative unit (the base unit has 1/1)}
+      numerator: {type: decimal, sap: MARM.UMREZ, description: Numerator for conversion to the base unit}
+      denominator: {type: decimal, sap: MARM.UMREN, description: Denominator for conversion to the base unit}
+      ean: {type: string, sap: MARM.EAN11}
+      ean_category: {type: string, sap: MARM.NUMTP}
+      length: {type: decimal, sap: MARM.LAENG}
+      width: {type: decimal, sap: MARM.BREIT}
+      height: {type: decimal, sap: MARM.HOEHE}
+      dimension_unit: {type: string, sap: MARM.MEABM}
+      volume: {type: decimal, sap: MARM.VOLUM}
+      volume_unit: {type: string, sap: MARM.VOLEH}
+      gross_weight: {type: decimal, sap: MARM.BRGEW}
+      weight_unit: {type: string, sap: MARM.GEWEI}
+  material_ean:
+    description: Further EANs per unit (the main one is on material_uom)
+    keys: [material, unit, seq]
+    fields:
+      material: {type: string, sap: MEAN.MATNR}
+      unit: {type: string, sap: MEAN.MEINH}
+      seq: {type: string, sap: MEAN.LFNUM}
+      ean: {type: string, sap: MEAN.EAN11}
+      ean_category: {type: string, sap: MEAN.EANTP}
+      is_main: {type: boolean, sap: MEAN.HPEAN}
+  material_text:
+    description: >-
+      Long texts (basic data, purchase order, inspection, internal note). No `sap` field: SAP keeps them in SAPscript
+      text tables read through READ_TEXT (object MATERIAL), not as table fields, so the SAP source pack leaves this
+      table empty and a file or template fills it (a written gap).
+    keys: [material, text_id, language]
+    fields:
+      material: {type: string}
+      text_id: {type: string, description: "SAPscript text id of object MATERIAL (GRUN basic data, BEST purchase order, PRUE inspection, IVER internal note)"}
+      language: {type: string}
+      text: {type: string, description: The whole text, lines joined by a newline}
+
+  # ── plant, storage location, warehouse ─────────────────────────────────
+  material_plant:
+    description: Plant data (MRP, purchasing, quality, storage, sales plant data)
+    keys: [material, plant]
+    fields:
+      material: {type: string, sap: MARC.MATNR}
+      plant: {type: string, sap: MARC.WERKS, description: Plant (T001W)}
+      plant_status: {type: string, sap: MARC.MMSTA}
+      abc_indicator: {type: string, sap: MARC.MAABC}
+      purchasing_group: {type: string, sap: MARC.EKGRP}
+      mrp_type: {type: string, sap: MARC.DISMM}
+      mrp_controller: {type: string, sap: MARC.DISPO}
+      mrp_group: {type: string, sap: MARC.DISGR}
+      lot_size: {type: string, sap: MARC.DISLS}
+      procurement_type: {type: string, sap: MARC.BESKZ}
+      special_procurement: {type: string, sap: MARC.SOBSL}
+      planned_delivery_days: {type: integer, sap: MARC.PLIFZ}
+      gr_processing_days: {type: integer, sap: MARC.WEBAZ}
+      inhouse_production_days: {type: integer, sap: MARC.DZEIT}
+      period_indicator: {type: string, sap: MARC.PERKZ}
+      reorder_point: {type: decimal, sap: MARC.MINBE}
+      safety_stock: {type: decimal, sap: MARC.EISBE}
+      min_lot_size: {type: decimal, sap: MARC.BSTMI}
+      max_lot_size: {type: decimal, sap: MARC.BSTMA}
+      fixed_lot_size: {type: decimal, sap: MARC.BSTFE}
+      rounding_value: {type: decimal, sap: MARC.BSTRF}
+      max_stock: {type: decimal, sap: MARC.MABST}
+      issue_storage_location: {type: string, sap: MARC.LGPRO}
+      external_procurement_storage_location: {type: string, sap: MARC.LGFSB}
+      availability_check: {type: string, sap: MARC.MTVFP}
+      loading_group: {type: string, sap: MARC.LADGR}
+      profit_centre: {type: string, sap: MARC.PRCTR}
+      country_of_origin: {type: string, sap: MARC.HERKL}
+      batch_managed: {type: boolean, sap: MARC.XCHPF, description: Batch management requirement (plant level)}
+      source_list_required: {type: boolean, sap: MARC.KORDB}
+      repetitive_manufacturing: {type: boolean, sap: MARC.SAUFT}
+      post_to_inspection_stock: {type: boolean, sap: MARC.INSMK}
+      qm_control_key: {type: string, sap: MARC.SSQSS}
+      qm_inspection_setup: {type: boolean, sap: MARC.QMATV}
+      serial_profile: {type: string, sap: MARC.SERNP}
+      valuation_category: {type: string, sap: MARC.BWTTY}
+      deletion_flag: {type: boolean, sap: MARC.LVORM}
+  material_storage:
+    description: Storage location data
+    keys: [material, plant, storage_location]
+    fields:
+      material: {type: string, sap: MARD.MATNR}
+      plant: {type: string, sap: MARD.WERKS}
+      storage_location: {type: string, sap: MARD.LGORT, description: Storage location (T001L)}
+      storage_bin: {type: string, sap: MARD.LGPBE}
+      mrp_indicator: {type: string, sap: MARD.DISKZ}
+      reorder_point: {type: decimal, sap: MARD.LMINB}
+      replenishment_qty: {type: decimal, sap: MARD.LBSTF}
+      deletion_flag: {type: boolean, sap: MARD.LVORM}
+  material_warehouse:
+    description: >-
+      Warehouse number data, the link to warehouse management (LE-WM MLGN; an EWM target takes the Warehouse product
+      migration object, api/services/migration/ewm_load.py, after the material)
+    keys: [material, warehouse_number]
+    fields:
+      material: {type: string, sap: MLGN.MATNR}
+      warehouse_number: {type: string, sap: MLGN.LGNUM}
+      stock_removal_indicator: {type: string, sap: MLGN.LTKZA}
+      stock_placement_indicator: {type: string, sap: MLGN.LTKZE}
+      storage_section_indicator: {type: string, sap: MLGN.LGBKZ}
+      wm_unit: {type: string, sap: MLGN.LVSME}
+      loading_qty_1: {type: decimal, sap: MLGN.LHMG1}
+      loading_unit_1: {type: string, sap: MLGN.LHME1}
+      storage_unit_type_1: {type: string, sap: MLGN.LETY1}
+      special_movement: {type: string, sap: MLGN.BSSKZ}
+      bulk_storage: {type: string, sap: MLGN.BLOCK}
+      deletion_flag: {type: boolean, sap: MLGN.LVORM}
+
+  # ── sales ───────────────────────────────────────────────────────────────
+  material_sales:
+    description: Sales organisation and distribution channel data
+    keys: [material, sales_org, distribution_channel]
+    fields:
+      material: {type: string, sap: MVKE.MATNR}
+      sales_org: {type: string, sap: MVKE.VKORG, description: Sales organisation (TVKO)}
+      distribution_channel: {type: string, sap: MVKE.VTWEG, description: Distribution channel (TVTW)}
+      sales_status: {type: string, sap: MVKE.VMSTA}
+      min_order_qty: {type: decimal, sap: MVKE.AUMNG}
+      min_delivery_qty: {type: decimal, sap: MVKE.LFMNG}
+      sales_unit: {type: string, sap: MVKE.VRKME}
+      item_category_group: {type: string, sap: MVKE.MTPOS}
+      delivering_plant: {type: string, sap: MVKE.DWERK}
+      product_hierarchy: {type: string, sap: MVKE.PRODH}
+      pricing_group: {type: string, sap: MVKE.KONDM}
+      account_assignment_group: {type: string, sap: MVKE.KTGRM}
+      material_group_1: {type: string, sap: MVKE.MVGR1}
+      material_group_2: {type: string, sap: MVKE.MVGR2}
+      material_group_3: {type: string, sap: MVKE.MVGR3}
+      material_group_4: {type: string, sap: MVKE.MVGR4}
+      material_group_5: {type: string, sap: MVKE.MVGR5}
+      cash_discount: {type: boolean, sap: MVKE.SKTOF}
+      deletion_flag: {type: boolean, sap: MVKE.LVORM}
+  material_tax:
+    description: Tax classification per departure country (the tax category of each slot is the country's TSTL row)
+    keys: [material, country]
+    fields:
+      material: {type: string, sap: MLAN.MATNR}
+      country: {type: string, sap: MLAN.ALAND}
+      tax_class_1: {type: string, sap: MLAN.TAXM1}
+      tax_class_2: {type: string, sap: MLAN.TAXM2}
+      tax_class_3: {type: string, sap: MLAN.TAXM3}
+      tax_class_4: {type: string, sap: MLAN.TAXM4}
+      tax_class_5: {type: string, sap: MLAN.TAXM5}
+      tax_class_6: {type: string, sap: MLAN.TAXM6}
+      tax_class_7: {type: string, sap: MLAN.TAXM7}
+      tax_class_8: {type: string, sap: MLAN.TAXM8}
+      tax_class_9: {type: string, sap: MLAN.TAXM9}
+      tax_indicator_purchasing: {type: string, sap: MLAN.TAXIM}
+
+  # ── valuation / accounting ──────────────────────────────────────────────
+  material_valuation:
+    description: Valuation (accounting) data per valuation area and type; no stock values (those move with the stock)
+    keys: [material, valuation_area, valuation_type]
+    fields:
+      material: {type: string, sap: MBEW.MATNR}
+      valuation_area: {type: string, sap: MBEW.BWKEY, description: Valuation area (a plant or a company code, per the destination's T001K)}
+      valuation_type: {type: string, sap: MBEW.BWTAR, description: Valuation type, blank without split valuation}
+      valuation_class: {type: string, sap: MBEW.BKLAS, description: Valuation class (T025)}
+      valuation_category: {type: string, sap: MBEW.BWTTY}
+      price_control: {type: string, sap: MBEW.VPRSV, description: S standard, V moving average}
+      moving_price: {type: decimal, sap: MBEW.VERPR}
+      standard_price: {type: decimal, sap: MBEW.STPRS}
+      price_unit: {type: decimal, sap: MBEW.PEINH}
+      deletion_flag: {type: boolean, sap: MBEW.LVORM}
+
+  # ── classification ──────────────────────────────────────────────────────
+  class:
+    description: A class of the source (its internal number is the source's own; the name carries over)
+    keys: [class_id]
+    fields:
+      class_id: {type: string, sap: KLAH.CLINT, description: Internal class number of the source}
+      class_type: {type: string, sap: KLAH.KLART}
+      class_name: {type: string, sap: KLAH.CLASS}
+      status: {type: string, sap: KLAH.STATU}
+  characteristic:
+    description: A characteristic of the source (its internal number is the source's own; the name carries over)
+    keys: [char_id]
+    fields:
+      char_id: {type: string, sap: CABN.ATINN}
+      name: {type: string, sap: CABN.ATNAM}
+      data_type: {type: string, sap: CABN.ATFOR}
+      length: {type: integer, sap: CABN.ANZST}
+      decimals: {type: integer, sap: CABN.ANZDZ}
+  material_class:
+    description: A material's assignment to a class
+    keys: [material, class_type, class_id]
+    fields:
+      material: {type: string, sap: KSSK.OBJEK}
+      class_type: {type: string, sap: KSSK.KLART}
+      class_id: {type: string, sap: KSSK.CLINT}
+      class_name: {type: string, sap: KLAH.CLASS, description: Derived from class by class_id}
+  material_characteristic:
+    description: A material's characteristic value (one row per value; a multi-value characteristic has several)
+    keys: [material, class_type, char_id, value_seq]
+    fields:
+      material: {type: string, sap: AUSP.OBJEK}
+      class_type: {type: string, sap: AUSP.KLART}
+      char_id: {type: string, sap: AUSP.ATINN}
+      char_name: {type: string, sap: CABN.ATNAM, description: Derived from characteristic by char_id}
+      value_seq: {type: string, sap: AUSP.ATZHL}
+      value: {type: string, sap: AUSP.ATWRT, description: Character value}
+      value_from: {type: string, sap: AUSP.ATFLV, description: Numeric value (from)}
+      value_to: {type: string, sap: AUSP.ATFLB, description: Numeric value (to)}
+      unit: {type: string, sap: AUSP.ATAWE}
