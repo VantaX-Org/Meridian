@@ -44,3 +44,29 @@ def test_the_guard_catches_each_kind():
     assert hits == set(PATTERNS)
     assert not any(rx.search(s) for _, s in _strings(ast.parse('X = ("cust_*", "Goal_*", "JobClassificationCountry")'))
                    for rx in PATTERNS.values())
+
+
+# A project's countries (excluded, in scope) are its policy (api/services/migration/move_policy.py, move_policies),
+# never a literal in the move's code: a tuple, list or set of three-letter upper-case codes (ISO 3166 alpha-3
+# shape) under api/services/migration is one project's country list.
+COUNTRY_SCANNED = ("api/services/migration",)
+_ALPHA3 = re.compile(r"^[A-Z]{3}$")
+
+
+def _country_tuples(tree: ast.AST):
+    for n in ast.walk(tree):
+        if isinstance(n, (ast.Tuple, ast.List, ast.Set)) and n.elts and all(
+                isinstance(e, ast.Constant) and isinstance(e.value, str) and _ALPHA3.match(e.value) for e in n.elts):
+            yield n.lineno, [e.value for e in n.elts]
+
+
+def test_no_country_code_tuples_in_the_move():
+    found = [f"{p.relative_to(ROOT)}:{line}: {codes}" for top in COUNTRY_SCANNED
+             for p in sorted((ROOT / top).rglob("*.py"))
+             for line, codes in _country_tuples(ast.parse(p.read_text(encoding="utf-8")))]
+    assert not found, "country lists in code (make them project policy):\n" + "\n".join(found)
+
+
+def test_the_guard_catches_country_tuples():
+    src = 'EXCLUDED = ("QQQ",)\nIN = ["QQA", "QQB"]\nS = {"QQC"}\nOK = ("A", "U")\nALSO_OK = ("QQQ", "Foundation")'
+    assert [codes for _, codes in _country_tuples(ast.parse(src))] == [["QQQ"], ["QQA", "QQB"], ["QQC"]]
