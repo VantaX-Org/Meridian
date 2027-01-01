@@ -1,0 +1,5 @@
+code,type,effective_date,name,description,parent_code,country,currency,legal_entity,status
+LE01,legal_entity,2000-01-01,Example Holdings BV,,,NLD,EUR,,
+DEP01,department,2000-01-01,Operations,,,,,,
+DEP02,department,2022-01-01,Planning,,DEP01,,,,
+CC01,cost_centre,2000-01-01,Operations cost centre,,,,,LE01,

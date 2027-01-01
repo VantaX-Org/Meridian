@@ -1,0 +1,159 @@
+# A generic HR spreadsheet or CSV export to the canonical HR model.
+#
+# The source profile is the file itself: every column a map reads must be a header of the named sheet or
+# file (mapping_packs.validate with the file's columns). The headers below are a neutral layout, the same
+# one the data-collection templates (slice L6) write; for an export with other headers, change the right
+# side of each field line. No vendor field name appears here.
+#
+# Sheets (or CSV files, named by file stem):
+#   employees      one row per person per job change
+#   pay            one row per recurring pay component per period
+#   org_units      one row per organisational object
+#   positions      one row per position per period
+#   job_codes      one row per job classification
+
+pack: spreadsheet_sf_import
+version: 1
+title: Spreadsheet or CSV export to the canonical HR model
+source:
+  type: file
+  date_format: null          # null: ISO, SAP yyyymmdd or day first; else a strftime pattern such as "%d.%m.%Y"
+  sheets: [employees, pay, org_units, positions, job_codes]
+target: successfactors
+parameters:
+  family: {Goal_: null}
+
+maps:
+  - to: person
+    from: employees
+    latest: effective_date
+    fields: {person_id: employee_id, birth_date: birth_date, birth_country: birth_country}
+  - to: person_name
+    from: employees
+    fields:
+      person_id: employee_id
+      valid_from: effective_date
+      first_name: first_name
+      last_name: last_name
+      middle_name: middle_name
+      preferred_name: preferred_name
+      gender: gender
+      nationality: nationality
+      marital_status: marital_status
+  - to: national_id
+    from: employees
+    latest: effective_date
+    fields: {person_id: employee_id, country: id_country, id_type: id_type, id_number: id_number}
+  - to: address
+    from: employees
+    fields:
+      person_id: employee_id
+      address_type: {value: home}
+      valid_from: effective_date
+      address1: street
+      city: city
+      postal_code: postal_code
+      state: state
+      country: country
+  - to: email
+    from: employees
+    latest: effective_date
+    fields: {person_id: employee_id, email_type: {value: business}, email: email}
+  - to: phone
+    from: employees
+    latest: effective_date
+    fields: {person_id: employee_id, phone_type: {value: business}, phone_number: phone}
+  - to: emergency_contact
+    from: employees
+    latest: effective_date
+    fields: {person_id: employee_id, name: emergency_contact_name, relationship: emergency_contact_relationship, phone: emergency_contact_phone}
+  - to: employment
+    from: employees
+    latest: effective_date
+    fields: {person_id: employee_id, hire_date: hire_date, original_start_date: original_start_date, termination_date: termination_date, termination_reason: termination_reason}
+  - to: job
+    from: employees
+    fields:
+      person_id: employee_id
+      valid_from: effective_date
+      event_reason: event_reason
+      legal_entity: legal_entity
+      business_unit: business_unit
+      division: division
+      department: department
+      location: location
+      cost_centre: cost_centre
+      position: position
+      job_code: job_code
+      job_title: job_title
+      pay_grade: pay_grade
+      pay_group: pay_group
+      employee_class: employee_class
+      employment_type: employment_type
+      fte: fte
+      standard_hours: standard_hours
+      manager_id: manager_id
+  - to: work_permit
+    from: employees
+    where: "permit_number != ''"
+    latest: effective_date
+    fields: {person_id: employee_id, country: permit_country, document_type: permit_type, document_number: permit_number, issue_date: permit_issue_date, expiry_date: permit_expiry_date}
+  - to: payment_info
+    from: employees
+    where: "iban != '' or account_number != ''"
+    latest: effective_date
+    fields: {person_id: employee_id, valid_from: effective_date, line: {value: main}, bank_country: bank_country, bank: bank, account_number: account_number, iban: iban, swift: swift, account_owner: account_owner, payment_method: payment_method, currency: currency}
+  - to: pay_recurring
+    from: pay
+    fields: {person_id: employee_id, valid_from: effective_date, valid_to: end_date, pay_component: pay_component, amount: amount, currency: currency, frequency: frequency}
+  - to: org_unit
+    from: org_units
+    fields: {org_id: code, org_type: type, valid_from: effective_date, name: name, description: description, parent_id: parent_code, country: country, currency: currency, legal_entity: legal_entity, status: status}
+  - to: position
+    from: positions
+    fields: {position_id: code, valid_from: effective_date, name: name, job_code: job_code, department: department, legal_entity: legal_entity, location: location, cost_centre: cost_centre, parent_position_id: parent_position, pay_grade: pay_grade, fte: fte}
+  - to: job_code
+    from: job_codes
+    fields: {job_code: code, valid_from: effective_date, name: name, pay_grade: pay_grade, job_function: job_function, job_level: job_level}
+
+value_maps:
+  person_name.nationality: {}    # e.g. ISO alpha-2 exports: "@iso_alpha3"
+  address.country: {}
+
+derive:
+  - set: employment.user_id
+    from: [{expr: person_id}]
+  - set: employment.hire_date
+    from: [{lookup: job.valid_from, match: {person_id: person_id}, agg: min}]
+  - set: job.user_id
+    from: [{expr: person_id}]
+  - set: job.job_title
+    from: [{lookup: job_code.name, match: {job_code: job_code}}]
+  - set: position.pay_grade
+    from: [{lookup: job_code.pay_grade, match: {job_code: job_code}}]
+  - set: job.pay_grade
+    from:
+      - {lookup: position.pay_grade, match: {position: position_id}}
+      - {lookup: job_code.pay_grade, match: {job_code: job_code}}
+  - set: pay_recurring.user_id
+    from: [{expr: person_id}]
+  - set: payment_info.user_id
+    from: [{expr: person_id}]
+  - set: work_permit.user_id
+    from: [{expr: person_id}]
+  - set: compensation.user_id
+    from: [{expr: person_id}]
+
+defaults:
+  employment.assignment_type: primary
+  national_id.is_primary: "true"
+  email.is_primary: "true"
+  phone.is_primary: "true"
+  emergency_contact.is_primary: "true"
+  job.seq: "1"
+  pay_recurring.seq: "1"
+
+history:
+  mode: rows                     # one row per change already; slice L4 closes each row at the next one
+merge_policy:
+  template: fill_blanks

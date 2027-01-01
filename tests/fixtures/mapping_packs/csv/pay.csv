@@ -1,0 +1,4 @@
+employee_id,effective_date,end_date,pay_component,amount,currency,frequency
+E-0001,2021-04-01,2022-12-31,BASE,3000,EUR,MON
+E-0001,2023-01-01,9999-12-31,BASE,3300,EUR,MON
+E-0002,2019-06-15,9999-12-31,BASE,6000,EUR,MON

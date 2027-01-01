@@ -1,0 +1,3 @@
+code,effective_date,name,job_code,department,legal_entity,location,cost_centre,parent_position,pay_grade,fte
+POS01,2021-01-01,Planner,JC01,DEP02,LE01,LOC01,CC02,POS02,,1.0
+POS02,2019-01-01,Operations lead,JC02,DEP01,LE01,LOC01,CC01,,G08,1.0

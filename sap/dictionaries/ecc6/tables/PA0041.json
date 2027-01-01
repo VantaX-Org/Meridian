@@ -1,0 +1,650 @@
+{
+ "table": "PA0041",
+ "description": "HR Master Record: Infotype 0041 (Date Specifications)",
+ "category": "",
+ "delivery_class": "",
+ "source": "sapdatasheet.org (SAP ECC 6.0 standard DDIC)",
+ "fields": [
+  {
+   "pos": 1,
+   "name": "MANDT",
+   "key": true,
+   "data_element": "MANDT",
+   "domain": "MANDT",
+   "type": "CLNT",
+   "length": 3,
+   "decimals": 0,
+   "description": "Client",
+   "check_table": "T000"
+  },
+  {
+   "pos": 3,
+   "name": "PERNR",
+   "key": true,
+   "data_element": "PERSNO",
+   "domain": "PERSNO",
+   "type": "NUMC",
+   "length": 8,
+   "decimals": 0,
+   "description": "Personnel number",
+   "check_table": "PA0003"
+  },
+  {
+   "pos": 4,
+   "name": "SUBTY",
+   "key": true,
+   "data_element": "SUBTY",
+   "domain": "SUBTY",
+   "type": "CHAR",
+   "length": 4,
+   "decimals": 0,
+   "description": "Subtype",
+   "check_table": null
+  },
+  {
+   "pos": 5,
+   "name": "OBJPS",
+   "key": true,
+   "data_element": "OBJPS",
+   "domain": "OBJPS",
+   "type": "CHAR",
+   "length": 2,
+   "decimals": 0,
+   "description": "Object Identification",
+   "check_table": null
+  },
+  {
+   "pos": 6,
+   "name": "SPRPS",
+   "key": true,
+   "data_element": "SPRPS",
+   "domain": "SPRPS",
+   "type": "CHAR",
+   "length": 1,
+   "decimals": 0,
+   "description": "Lock Indicator for HR Master Data Record",
+   "check_table": null
+  },
+  {
+   "pos": 7,
+   "name": "ENDDA",
+   "key": true,
+   "data_element": "ENDDA",
+   "domain": "DATUM",
+   "type": "DATS",
+   "length": 8,
+   "decimals": 0,
+   "description": "End Date",
+   "check_table": null
+  },
+  {
+   "pos": 8,
+   "name": "BEGDA",
+   "key": true,
+   "data_element": "BEGDA",
+   "domain": "DATUM",
+   "type": "DATS",
+   "length": 8,
+   "decimals": 0,
+   "description": "Start Date",
+   "check_table": null
+  },
+  {
+   "pos": 9,
+   "name": "SEQNR",
+   "key": true,
+   "data_element": "SEQNR",
+   "domain": "NUM03",
+   "type": "NUMC",
+   "length": 3,
+   "decimals": 0,
+   "description": "Number of Infotype Record With Same Key",
+   "check_table": null
+  },
+  {
+   "pos": 11,
+   "name": "AEDTM",
+   "key": false,
+   "data_element": "AEDAT",
+   "domain": "DATUM",
+   "type": "DATS",
+   "length": 8,
+   "decimals": 0,
+   "description": "Last Changed On",
+   "check_table": null
+  },
+  {
+   "pos": 12,
+   "name": "UNAME",
+   "key": false,
+   "data_element": "AENAM",
+   "domain": "USNAM",
+   "type": "CHAR",
+   "length": 12,
+   "decimals": 0,
+   "description": "Name of Person Who Changed Object",
+   "check_table": null
+  },
+  {
+   "pos": 13,
+   "name": "HISTO",
+   "key": false,
+   "data_element": "HISTO",
+   "domain": "CHAR1",
+   "type": "CHAR",
+   "length": 1,
+   "decimals": 0,
+   "description": "Historical Record Flag",
+   "check_table": null
+  },
+  {
+   "pos": 14,
+   "name": "ITXEX",
+   "key": false,
+   "data_element": "ITXEX",
+   "domain": "XFELD",
+   "type": "CHAR",
+   "length": 1,
+   "decimals": 0,
+   "description": "Text Exists for Infotype",
+   "check_table": null
+  },
+  {
+   "pos": 15,
+   "name": "REFEX",
+   "key": false,
+   "data_element": "PRFEX",
+   "domain": "XFELD",
+   "type": "CHAR",
+   "length": 1,
+   "decimals": 0,
+   "description": "Reference Fields Exist (Primary/Secondary Costs)",
+   "check_table": null
+  },
+  {
+   "pos": 16,
+   "name": "ORDEX",
+   "key": false,
+   "data_element": "ORDEX",
+   "domain": "XFELD",
+   "type": "CHAR",
+   "length": 1,
+   "decimals": 0,
+   "description": "Confirmation Fields Exist",
+   "check_table": null
+  },
+  {
+   "pos": 17,
+   "name": "ITBLD",
+   "key": false,
+   "data_element": "ITBLD",
+   "domain": "CHAR2",
+   "type": "CHAR",
+   "length": 2,
+   "decimals": 0,
+   "description": "Infotype Screen Control",
+   "check_table": null
+  },
+  {
+   "pos": 18,
+   "name": "PREAS",
+   "key": false,
+   "data_element": "PREAS",
+   "domain": "PREAS",
+   "type": "CHAR",
+   "length": 2,
+   "decimals": 0,
+   "description": "Reason for Changing Master Data",
+   "check_table": "T530E"
+  },
+  {
+   "pos": 19,
+   "name": "FLAG1",
+   "key": false,
+   "data_element": "NUSED",
+   "domain": "NUSED",
+   "type": "CHAR",
+   "length": 1,
+   "decimals": 0,
+   "description": "Reserved Field/Unused Field",
+   "check_table": null
+  },
+  {
+   "pos": 20,
+   "name": "FLAG2",
+   "key": false,
+   "data_element": "NUSED",
+   "domain": "NUSED",
+   "type": "CHAR",
+   "length": 1,
+   "decimals": 0,
+   "description": "Reserved Field/Unused Field",
+   "check_table": null
+  },
+  {
+   "pos": 21,
+   "name": "FLAG3",
+   "key": false,
+   "data_element": "NUSED",
+   "domain": "NUSED",
+   "type": "CHAR",
+   "length": 1,
+   "decimals": 0,
+   "description": "Reserved Field/Unused Field",
+   "check_table": null
+  },
+  {
+   "pos": 22,
+   "name": "FLAG4",
+   "key": false,
+   "data_element": "NUSED",
+   "domain": "NUSED",
+   "type": "CHAR",
+   "length": 1,
+   "decimals": 0,
+   "description": "Reserved Field/Unused Field",
+   "check_table": null
+  },
+  {
+   "pos": 23,
+   "name": "RESE1",
+   "key": false,
+   "data_element": "NUSED2",
+   "domain": "NUSED2",
+   "type": "CHAR",
+   "length": 2,
+   "decimals": 0,
+   "description": "Reserved Field/Unused Field of Length 2",
+   "check_table": null
+  },
+  {
+   "pos": 24,
+   "name": "RESE2",
+   "key": false,
+   "data_element": "NUSED2",
+   "domain": "NUSED2",
+   "type": "CHAR",
+   "length": 2,
+   "decimals": 0,
+   "description": "Reserved Field/Unused Field of Length 2",
+   "check_table": null
+  },
+  {
+   "pos": 25,
+   "name": "GRPVL",
+   "key": false,
+   "data_element": "PCCE_GPVAL",
+   "domain": "PCCE_GPVAL",
+   "type": "CHAR",
+   "length": 4,
+   "decimals": 0,
+   "description": "Grouping Value for Personnel Assignments",
+   "check_table": null
+  },
+  {
+   "pos": 27,
+   "name": "DAR01",
+   "key": false,
+   "data_element": "DATAR",
+   "domain": "DATAR",
+   "type": "CHAR",
+   "length": 2,
+   "decimals": 0,
+   "description": "Date type",
+   "check_table": "T548Y"
+  },
+  {
+   "pos": 28,
+   "name": "DAT01",
+   "key": false,
+   "data_element": "DARDT",
+   "domain": "DATUM",
+   "type": "DATS",
+   "length": 8,
+   "decimals": 0,
+   "description": "Date for date type",
+   "check_table": null
+  },
+  {
+   "pos": 29,
+   "name": "DAR02",
+   "key": false,
+   "data_element": "DATAR",
+   "domain": "DATAR",
+   "type": "CHAR",
+   "length": 2,
+   "decimals": 0,
+   "description": "Date type",
+   "check_table": "T548Y"
+  },
+  {
+   "pos": 30,
+   "name": "DAT02",
+   "key": false,
+   "data_element": "DARDT",
+   "domain": "DATUM",
+   "type": "DATS",
+   "length": 8,
+   "decimals": 0,
+   "description": "Date for date type",
+   "check_table": null
+  },
+  {
+   "pos": 31,
+   "name": "DAR03",
+   "key": false,
+   "data_element": "DATAR",
+   "domain": "DATAR",
+   "type": "CHAR",
+   "length": 2,
+   "decimals": 0,
+   "description": "Date type",
+   "check_table": "T548Y"
+  },
+  {
+   "pos": 32,
+   "name": "DAT03",
+   "key": false,
+   "data_element": "DARDT",
+   "domain": "DATUM",
+   "type": "DATS",
+   "length": 8,
+   "decimals": 0,
+   "description": "Date for date type",
+   "check_table": null
+  },
+  {
+   "pos": 33,
+   "name": "DAR04",
+   "key": false,
+   "data_element": "DATAR",
+   "domain": "DATAR",
+   "type": "CHAR",
+   "length": 2,
+   "decimals": 0,
+   "description": "Date type",
+   "check_table": "T548Y"
+  },
+  {
+   "pos": 34,
+   "name": "DAT04",
+   "key": false,
+   "data_element": "DARDT",
+   "domain": "DATUM",
+   "type": "DATS",
+   "length": 8,
+   "decimals": 0,
+   "description": "Date for date type",
+   "check_table": null
+  },
+  {
+   "pos": 35,
+   "name": "DAR05",
+   "key": false,
+   "data_element": "DATAR",
+   "domain": "DATAR",
+   "type": "CHAR",
+   "length": 2,
+   "decimals": 0,
+   "description": "Date type",
+   "check_table": "T548Y"
+  },
+  {
+   "pos": 36,
+   "name": "DAT05",
+   "key": false,
+   "data_element": "DARDT",
+   "domain": "DATUM",
+   "type": "DATS",
+   "length": 8,
+   "decimals": 0,
+   "description": "Date for date type",
+   "check_table": null
+  },
+  {
+   "pos": 37,
+   "name": "DAR06",
+   "key": false,
+   "data_element": "DATAR",
+   "domain": "DATAR",
+   "type": "CHAR",
+   "length": 2,
+   "decimals": 0,
+   "description": "Date type",
+   "check_table": "T548Y"
+  },
+  {
+   "pos": 38,
+   "name": "DAT06",
+   "key": false,
+   "data_element": "DARDT",
+   "domain": "DATUM",
+   "type": "DATS",
+   "length": 8,
+   "decimals": 0,
+   "description": "Date for date type",
+   "check_table": null
+  },
+  {
+   "pos": 39,
+   "name": "DAR07",
+   "key": false,
+   "data_element": "DATAR",
+   "domain": "DATAR",
+   "type": "CHAR",
+   "length": 2,
+   "decimals": 0,
+   "description": "Date type",
+   "check_table": "T548Y"
+  },
+  {
+   "pos": 40,
+   "name": "DAT07",
+   "key": false,
+   "data_element": "DARDT",
+   "domain": "DATUM",
+   "type": "DATS",
+   "length": 8,
+   "decimals": 0,
+   "description": "Date for date type",
+   "check_table": null
+  },
+  {
+   "pos": 41,
+   "name": "DAR08",
+   "key": false,
+   "data_element": "DATAR",
+   "domain": "DATAR",
+   "type": "CHAR",
+   "length": 2,
+   "decimals": 0,
+   "description": "Date type",
+   "check_table": "T548Y"
+  },
+  {
+   "pos": 42,
+   "name": "DAT08",
+   "key": false,
+   "data_element": "DARDT",
+   "domain": "DATUM",
+   "type": "DATS",
+   "length": 8,
+   "decimals": 0,
+   "description": "Date for date type",
+   "check_table": null
+  },
+  {
+   "pos": 43,
+   "name": "DAR09",
+   "key": false,
+   "data_element": "DATAR",
+   "domain": "DATAR",
+   "type": "CHAR",
+   "length": 2,
+   "decimals": 0,
+   "description": "Date type",
+   "check_table": "T548Y"
+  },
+  {
+   "pos": 44,
+   "name": "DAT09",
+   "key": false,
+   "data_element": "DARDT",
+   "domain": "DATUM",
+   "type": "DATS",
+   "length": 8,
+   "decimals": 0,
+   "description": "Date for date type",
+   "check_table": null
+  },
+  {
+   "pos": 45,
+   "name": "DAR10",
+   "key": false,
+   "data_element": "DATAR",
+   "domain": "DATAR",
+   "type": "CHAR",
+   "length": 2,
+   "decimals": 0,
+   "description": "Date type",
+   "check_table": "T548Y"
+  },
+  {
+   "pos": 46,
+   "name": "DAT10",
+   "key": false,
+   "data_element": "DARDT",
+   "domain": "DATUM",
+   "type": "DATS",
+   "length": 8,
+   "decimals": 0,
+   "description": "Date for date type",
+   "check_table": null
+  },
+  {
+   "pos": 47,
+   "name": "DAR11",
+   "key": false,
+   "data_element": "DATAR",
+   "domain": "DATAR",
+   "type": "CHAR",
+   "length": 2,
+   "decimals": 0,
+   "description": "Date type",
+   "check_table": "T548Y"
+  },
+  {
+   "pos": 48,
+   "name": "DAT11",
+   "key": false,
+   "data_element": "DARDT",
+   "domain": "DATUM",
+   "type": "DATS",
+   "length": 8,
+   "decimals": 0,
+   "description": "Date for date type",
+   "check_table": null
+  },
+  {
+   "pos": 49,
+   "name": "DAR12",
+   "key": false,
+   "data_element": "DATAR",
+   "domain": "DATAR",
+   "type": "CHAR",
+   "length": 2,
+   "decimals": 0,
+   "description": "Date type",
+   "check_table": "T548Y"
+  },
+  {
+   "pos": 50,
+   "name": "DAT12",
+   "key": false,
+   "data_element": "DARDT",
+   "domain": "DATUM",
+   "type": "DATS",
+   "length": 8,
+   "decimals": 0,
+   "description": "Date for date type",
+   "check_table": null
+  }
+ ],
+ "foreign_keys": [
+  {
+   "field": "DAR01",
+   "foreign_table": "T548Y",
+   "foreign_field": "DATAR"
+  },
+  {
+   "field": "DAR02",
+   "foreign_table": "T548Y",
+   "foreign_field": "DATAR"
+  },
+  {
+   "field": "DAR03",
+   "foreign_table": "T548Y",
+   "foreign_field": "DATAR"
+  },
+  {
+   "field": "DAR04",
+   "foreign_table": "T548Y",
+   "foreign_field": "DATAR"
+  },
+  {
+   "field": "DAR05",
+   "foreign_table": "T548Y",
+   "foreign_field": "DATAR"
+  },
+  {
+   "field": "DAR06",
+   "foreign_table": "T548Y",
+   "foreign_field": "DATAR"
+  },
+  {
+   "field": "DAR07",
+   "foreign_table": "T548Y",
+   "foreign_field": "DATAR"
+  },
+  {
+   "field": "DAR08",
+   "foreign_table": "T548Y",
+   "foreign_field": "DATAR"
+  },
+  {
+   "field": "DAR09",
+   "foreign_table": "T548Y",
+   "foreign_field": "DATAR"
+  },
+  {
+   "field": "DAR10",
+   "foreign_table": "T548Y",
+   "foreign_field": "DATAR"
+  },
+  {
+   "field": "DAR11",
+   "foreign_table": "T548Y",
+   "foreign_field": "DATAR"
+  },
+  {
+   "field": "DAR12",
+   "foreign_table": "T548Y",
+   "foreign_field": "DATAR"
+  },
+  {
+   "field": "MANDT",
+   "foreign_table": "T000",
+   "foreign_field": "MANDT"
+  },
+  {
+   "field": "PERNR",
+   "foreign_table": "PA0003",
+   "foreign_field": "PERNR"
+  },
+  {
+   "field": "PREAS",
+   "foreign_table": "T530E",
+   "foreign_field": "PREAS"
+  }
+ ]
+}

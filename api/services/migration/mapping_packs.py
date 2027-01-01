@@ -1,0 +1,821 @@
+"""Mapping packs: any HR source to the canonical HR model, the canonical model to any destination. Data, not code.
+
+    source tables --pack.maps--> canonical tables --target map--> destination entity rows
+
+- **The canonical model** is sap/dictionaries/mapping_packs/canonical_hr.yaml: interval tables keyed by person (or by
+  org object) with ``valid_from``/``valid_to``. It names no target, so the S/4, ECC and other SAP targets reuse it.
+- **A pack** (sap/dictionaries/mapping_packs/<pack>.yaml, or a tenant's edited version in ``mapping_packs``,
+  migration 244) maps one source shape into the canonical model:
+
+  - ``source``: type ``sap`` (names checked against a Meridian DDIC release), ``sf`` (checked against the source
+    tenant's $metadata) or ``file`` (checked against the file's own columns: its profile);
+  - ``maps``: one canonical table from one source table, with a ``where`` filter, ``repeat`` for wide tables
+    (``LGA{i}``/``BET{i}``), ``latest: <source column>`` (the last row per key in that order), ``distinct`` and ``merge`` (fill blanks of the rows
+    already there, as of their date, instead of adding rows). A field is a source column, ``{expr: ...}``
+    (df.eval), ``{concat: [column, "'literal'", ...]}`` or ``{value: ...}``;
+  - ``value_maps``: ``{table.field: {source value: value}}`` (the shape ``workbook.fill`` and ``post_load`` use),
+    or ``Entity.property`` for the target side; ``"@iso_alpha3"`` is ISO 3166 alpha-2 to alpha-3;
+  - ``defaults``: blanks only; ``derive``: ordered rules, each a list of sources tried in turn (``lookup`` of
+    another canonical field on ``match`` pairs, as of the row's ``valid_from``, or ``expr``), blanks only;
+  - ``history`` (read by slice L4) and ``merge_policy`` (how template values meet source values);
+  - ``target`` names a shared target map (targets/<target>.yaml); ``targets`` overrides its entities.
+
+- **Validation** reports, never drops: a source field the source dictionary or profile lacks, a canonical name the
+  model lacks, a target entity or property the destination catalogue (sap.successfactors.catalogue, read per
+  tenant at run time) lacks are errors; a property the destination marks not upsertable, a navigation and a
+  required property nothing maps are warnings.
+- **Provenance.** Every canonical and target value carries where it came from: ``source:TABLE.FIELD``,
+  ``default``, ``derived:<rule>`` or ``template``. A template value fills a blank or replaces a default; under
+  ``merge_policy.template: template_wins`` it replaces a source value too. The apply report counts them.
+
+Filters and expressions are the ``df.eval`` subset (engine python), as cross_field_check uses; pack parameters are
+``@name``.
+"""
+from __future__ import annotations
+
+import copy
+import functools
+import hashlib
+import json
+import re
+from pathlib import Path
+from typing import Any, Iterable, Optional
+
+import pandas as pd
+import yaml
+
+ROOT = Path(__file__).resolve().parents[3] / "sap" / "dictionaries" / "mapping_packs"
+OPEN_END = "9999-12-31"
+VALID = ("valid_from", "valid_to")
+SOURCE, DEFAULT, DERIVED, TEMPLATE = "source", "default", "derived", "template"
+_NAME = re.compile(r"(?<![@\w.])([A-Za-z_][A-Za-z0-9_]*)")
+_QUOTED = re.compile(r"'[^']*'|\"[^\"]*\"")
+_EXPR_WORDS = {"and", "or", "not", "in", "is", "True", "False", "None", "str", "len"}
+_TRUE = {"x", "true", "1", "yes", "y", "t"}
+
+
+class PackError(ValueError):
+    """A pack that cannot be read at all (bad YAML, no maps)."""
+
+
+# ── loading ──────────────────────────────────────────────────────────────────
+
+
+@functools.lru_cache(maxsize=1)
+def canonical() -> dict:
+    """The canonical HR model: {tables: {name: {keys, interval, fields: {name: {type, description}}}}}."""
+    return yaml.safe_load((ROOT / "canonical_hr.yaml").read_text())
+
+
+@functools.lru_cache(maxsize=8)
+def _target_file(name: str) -> dict:
+    return yaml.safe_load((ROOT / "targets" / f"{name}.yaml").read_text())
+
+
+def shipped() -> dict[str, dict]:
+    """{pack id: pack} of the packs shipped with Meridian."""
+    out = {}
+    for p in sorted(ROOT.glob("*.yaml")):
+        body = yaml.safe_load(p.read_text())
+        if isinstance(body, dict) and body.get("pack"):
+            out[body["pack"]] = body
+    return out
+
+
+def parse(text: str) -> dict:
+    """A pack from YAML or JSON text (what the editor sends), checked for shape only."""
+    try:
+        body = yaml.safe_load(text)
+    except yaml.YAMLError as e:
+        raise PackError(f"not YAML or JSON: {e}") from None
+    if not isinstance(body, dict) or not body.get("pack") or not isinstance(body.get("maps"), list):
+        raise PackError("a pack needs a 'pack' id and a list of 'maps'")
+    return body
+
+
+def sha256_of(pack: dict) -> str:
+    return hashlib.sha256(json.dumps(pack, sort_keys=True, default=str).encode()).hexdigest()
+
+
+def target_map(pack: dict) -> dict:
+    """The pack's effective target map: the shared targets/<target>.yaml with the pack's ``targets`` over it."""
+    base = copy.deepcopy(_target_file(pack.get("target", "successfactors")))
+    for ent, spec in (pack.get("targets") or {}).items():
+        if spec is None:
+            base["entities"].pop(ent, None)
+        else:
+            base["entities"][ent] = spec
+    return base
+
+
+def expand(pack: dict) -> list[dict]:
+    """The pack's maps with every ``repeat`` unrolled (``{i}`` replaced by 01..40 and so on)."""
+    out = []
+    for m in pack.get("maps") or []:
+        rep = m.get("repeat")
+        if not rep:
+            out.append(m)
+            continue
+        for i in range(int(rep.get("from", 1)), int(rep["to"]) + 1):
+            tag = str(i).zfill(int(rep.get("width", 1)))
+            out.append(json.loads(json.dumps({k: v for k, v in m.items() if k != "repeat"}).replace("{i}", tag)))
+    return out
+
+
+_END_OF = {"startDate": "endDate", "effectiveStartDate": "effectiveEndDate"}
+# readable on an SF source, not mapped to the SF target (SF sets them itself): carried into the canonical model
+_SF_READ_ONLY = {"EmpJob": {"event": "event", "employment_status": "emplStatus"}}
+# navigations the target map writes as links; a source extract reads them through $expand, not as a column
+_SF_LINKS = {"Position": {"parentPosition"}}
+
+
+def sf_to_sf_pack(target: str = "successfactors") -> dict:
+    """The SF-to-SF pack, generated as the inverse of the target map: each target entity set read back into the
+    canonical table it is written from. A target filter ``field == 'value'`` becomes the constant it implies; a
+    second entity into the same canonical table fills the first one's rows (merge); an interval's end date is
+    read from the start date's partner (startDate/endDate, effectiveStartDate/effectiveEndDate)."""
+    tmap = _target_file(target)
+    model = canonical()["tables"]
+    maps, seen = [], set()
+    for ent, spec in tmap["entities"].items():
+        frm, src = spec["from"], ent.replace("*", "1")
+        fields: dict[str, Any] = {c: p for p, c in spec["fields"].items() if p not in _SF_LINKS.get(ent, ())}
+        if model[frm].get("interval") and fields.get("valid_from") in _END_OF:
+            fields["valid_to"] = _END_OF[fields["valid_from"]]
+        fields.update(_SF_READ_ONLY.get(ent, {}))
+        const = dict(re.findall(r"(\w+) == '([^']*)'", spec.get("where", "")))
+        if ent == "EmpGlobalAssignment":
+            const["assignment_type"] = "global"
+        fields.update({k: {"value": v} for k, v in const.items()})
+        m: dict[str, Any] = {"to": frm, "from": src}
+        if frm in seen and not const:
+            m["merge"] = True
+        seen.add(frm)
+        maps.append({**m, "fields": fields})
+    return {"pack": "sf_to_sf", "version": 1, "title": "SuccessFactors to the canonical HR model (another tenant)",
+            "source": {"type": "sf", "modules": []}, "target": target,
+            "parameters": {"family": {"Goal_": None}}, "maps": maps, "value_maps": {}, "defaults": {},
+            "derive": [], "history": {"mode": "effective_dated"}, "merge_policy": {"template": "fill_blanks"}}
+
+
+def names_in(expr: str) -> set[str]:
+    """Column names an eval expression reads (quoted text, @parameters and keywords left out)."""
+    return {n for n in _NAME.findall(_QUOTED.sub("", expr or "")) if n not in _EXPR_WORDS}
+
+
+def _source_refs(m: dict) -> set[str]:
+    refs = names_in(m.get("where", ""))
+    for spec in (m.get("fields") or {}).values():
+        if isinstance(spec, str):
+            refs.add(spec)
+        elif isinstance(spec, dict) and "expr" in spec:
+            refs |= names_in(spec["expr"])
+        elif isinstance(spec, dict) and "concat" in spec:
+            refs |= {p for p in spec["concat"] if not _QUOTED.fullmatch(p)}
+    return refs
+
+
+# ── validation ───────────────────────────────────────────────────────────────
+
+
+def source_fields_sap(dictionary, tables: Iterable[str]) -> dict[str, set[str]]:
+    """{table: fields} from a Meridian DDIC (sap.ddic.get_dictionary); a table it lacks is left out."""
+    out = {}
+    for t in tables:
+        tb = dictionary.table(t)
+        if tb is not None:
+            out[t] = set(tb.fields)
+    return out
+
+
+def source_fields_sf(cat: dict) -> dict[str, set[str]]:
+    """{entity set: properties} of a source SF tenant's catalogue."""
+    out = {}
+    for name, s in cat["sets"].items():
+        t = cat["types"].get(s["type"]) or {}
+        out[name] = set(t.get("properties") or {})
+    return out
+
+
+def file_sources(files: dict[str, bytes]) -> dict[str, pd.DataFrame]:
+    """{sheet: frame} from uploaded files (workbook_formats.read_source): a delimited file is one sheet named by
+    its file stem, a workbook gives its sheets by name; the first row is the header. The columns are the
+    file's profile (source_fields_file)."""
+    from api.services.migration.workbook_formats import leaves, read_source
+
+    out = {}
+    for fname, data in files.items():
+        for leaf in leaves(read_source(data, fname)):
+            for sheet, rows in leaf.sheets:
+                if not rows:
+                    continue
+                name = Path(fname).stem if leaf.format == "delimited" else sheet
+                header = [str(h).strip() for h in rows[0]]
+                out[name] = pd.DataFrame([list(r) + [""] * (len(header) - len(r)) for r in rows[1:]],
+                                         columns=header, dtype=object)
+    return out
+
+
+def source_fields_file(sources: dict[str, pd.DataFrame]) -> dict[str, set[str]]:
+    """The profile of file sources: {sheet: its headers}."""
+    return {name: set(df.columns) for name, df in sources.items()}
+
+
+def source_tables(pack: dict) -> list[str]:
+    return sorted({m["from"] for m in expand(pack)})
+
+
+def resolve_entity(name: str, cat: Optional[dict], params: Optional[dict] = None) -> Optional[str]:
+    """The entity set a target map name stands for: itself, or for ``Goal_*`` the member the pack parameter
+    ``family.Goal_`` names, else the lowest plan the destination has. None when the destination has none."""
+    if not name.endswith("*"):
+        return name if cat is None or name in cat["sets"] else None
+    base = name[:-1]
+    want = ((params or {}).get("family") or {}).get(base)
+    if cat is None:
+        return f"{base}{want or 1}"
+    members = cat["families"].get(base) or {}
+    if want is not None:
+        return members.get(str(want))
+    return next(iter(members.values()), None)
+
+
+def _issue(level: str, where: str, name: str, message: str) -> dict:
+    return {"level": level, "where": where, "name": name, "message": message}
+
+
+def validate(pack: dict, source_fields: Optional[dict[str, set[str]]] = None, cat: Optional[dict] = None) -> dict:
+    """{errors, warnings, counts}. ``source_fields`` is the source dictionary or profile ({table: fields});
+    ``cat`` the destination catalogue. Either may be None: that side is then not checked (and says so)."""
+    model = canonical()["tables"]
+    tmap = target_map(pack)
+    issues: list[dict] = []
+    params = pack.get("parameters") or {}
+    maps = expand(pack)
+    if not maps:
+        issues.append(_issue("error", "maps", pack.get("pack", ""), "the pack maps nothing"))
+    fed: set[str] = set()
+    for m in maps:
+        to, src = m.get("to", ""), m.get("from", "")
+        where = f"maps {src} to {to}"
+        if to not in model:
+            issues.append(_issue("error", where, to, "not a table of the canonical model"))
+            continue
+        fed.add(to)
+        for f in m.get("fields") or {}:
+            if f not in model[to]["fields"]:
+                issues.append(_issue("error", where, f"{to}.{f}", "not a field of the canonical model"))
+        if source_fields is not None:
+            have = source_fields.get(src)
+            if have is None:
+                issues.append(_issue("error", where, src, "the source dictionary or profile has no such table"))
+            else:
+                for ref in sorted(_source_refs(m) - have):
+                    issues.append(_issue("error", where, f"{src}.{ref}",
+                                         "the source dictionary or profile has no such field"))
+    for key in list((pack.get("value_maps") or {})) + list((pack.get("defaults") or {})):
+        _check_name(key, model, tmap, issues, "value_maps/defaults")
+    for rule in pack.get("derive") or []:
+        _check_name(rule.get("set", ""), model, tmap, issues, "derive")
+        for s in rule.get("from") or []:
+            if "lookup" in s:
+                _check_name(s["lookup"], model, tmap, issues, f"derive {rule.get('set')}")
+                if not s.get("match"):
+                    issues.append(_issue("error", f"derive {rule.get('set')}", s["lookup"],
+                                         "a lookup needs match: {this field: looked-up field}"))
+            elif "expr" not in s:
+                issues.append(_issue("error", f"derive {rule.get('set')}", str(s), "neither lookup nor expr"))
+    entities: dict[str, dict] = {}
+    for name, spec in tmap["entities"].items():
+        frm = spec.get("from")
+        if frm not in model:
+            issues.append(_issue("error", f"target {name}", str(frm), "not a table of the canonical model"))
+            continue
+        for p, f in (spec.get("fields") or {}).items():
+            if f not in model[frm]["fields"]:
+                issues.append(_issue("error", f"target {name}.{p}", f"{frm}.{f}", "not a field of the canonical model"))
+        ent = resolve_entity(name, cat, params)
+        if cat is None:
+            entities[name] = {"checked": False}
+            continue
+        if ent is None:
+            issues.append(_issue("error", "target", name, "the destination has no such entity set"))
+            continue
+        entities[ent] = _check_entity(ent, spec, cat, issues, fed)
+    errors = [i for i in issues if i["level"] == "error"]
+    return {"valid": not errors, "errors": errors, "warnings": [i for i in issues if i["level"] == "warning"],
+            "checked": {"source": source_fields is not None, "target": cat is not None},
+            "canonical_fed": sorted(fed), "canonical_unfed": sorted(set(model) - fed),
+            "counts": {"errors": len(errors), "warnings": len(issues) - len(errors),
+                       "unknown_target": sum(1 for i in errors if i["where"].startswith("target")
+                                             and "destination" in i["message"]),
+                       "target_entities": len(entities),
+                       "target_properties": sum(len(e.get("mapped", [])) for e in entities.values())},
+            "entities": entities}
+
+
+def _check_name(key: str, model: dict, tmap: dict, issues: list, where: str) -> None:
+    head, _, leaf = key.partition(".")
+    if head in model:
+        if leaf not in model[head]["fields"]:
+            issues.append(_issue("error", where, key, "not a field of the canonical model"))
+    elif head not in tmap["entities"] or leaf not in (tmap["entities"][head].get("fields") or {}):
+        issues.append(_issue("error", where, key, "neither a canonical field nor a mapped target property"))
+
+
+def _check_entity(ent: str, spec: dict, cat: dict, issues: list, fed: set[str]) -> dict:
+    s = cat["sets"][ent]
+    t = cat["types"].get(s["type"]) or {"properties": {}, "navigations": {}}
+    props, navs = t["properties"], t.get("navigations") or {}
+    where = f"target {ent}"
+    if not s["upsertable"]:
+        issues.append(_issue("warning", where, ent, "the destination marks this entity set not upsertable: "
+                                                    "it loads by another route (import, module API) or not at all"))
+    mapped = []
+    for p in spec.get("fields") or {}:
+        if p in props:
+            mapped.append(p)
+            if not props[p]["upsertable"]:
+                issues.append(_issue("warning", where, f"{ent}.{p}", "the destination marks this property "
+                                                                     "not upsertable"))
+        elif p in navs:
+            mapped.append(p)
+            issues.append(_issue("warning", where, f"{ent}.{p}", "a navigation: the load sends it as a link"))
+        else:
+            issues.append(_issue("error", where, f"{ent}.{p}", "the destination has no such property"))
+    required = sorted(p for p, v in props.items() if v["required"] and v["upsertable"] and p not in mapped)
+    if required and spec.get("from") in fed:
+        issues.append(_issue("warning", where, ", ".join(required), "required by the destination, mapped by "
+                                                                    "nothing: collected by template"))
+    writable = sorted(p for p, v in props.items() if v["upsertable"])
+    return {"mapped": mapped, "required_unmapped": required, "unmapped": len(set(writable) - set(mapped)),
+            "upsertable": s["upsertable"]}
+
+
+# ── apply: source to canonical ───────────────────────────────────────────────
+
+
+def _date(v: str, fmt: Optional[str] = None) -> str:
+    """An ISO date from SAP DATS (yyyymmdd), ISO, SF /Date(ms)/ or ``fmt``; blank and 00000000 are blank."""
+    v = str(v).strip()
+    if not v or v.strip("0") == "":
+        return ""
+    if re.fullmatch(r"\d{8}", v):
+        return f"{v[:4]}-{v[4:6]}-{v[6:]}"
+    if m := re.fullmatch(r"/Date\((-?\d+)[^)]*\)/", v):
+        return pd.Timestamp(int(m[1]), unit="ms").strftime("%Y-%m-%d")
+    if re.match(r"\d{4}-\d{2}-\d{2}", v):
+        return v[:10]
+    try:
+        return pd.to_datetime(v, format=fmt, dayfirst=not fmt).strftime("%Y-%m-%d")
+    except (ValueError, TypeError):
+        return v
+
+
+def _normal(v: Any, typ: str, fmt: Optional[str]) -> str:
+    if v is None or (isinstance(v, float) and pd.isna(v)) or v is pd.NA:
+        return ""
+    s = str(v).strip()
+    if not s:
+        return ""
+    if typ == "date":
+        return _date(s, fmt)
+    if typ == "boolean":
+        return "true" if s.lower() in _TRUE else "false"
+    if typ == "integer":
+        try:
+            return str(int(float(s)))
+        except ValueError:
+            return s
+    return s
+
+
+def _strings(df: pd.DataFrame) -> pd.DataFrame:
+    return df.astype(object).where(df.notna(), "").map(lambda v: str(v).strip())
+
+
+def _concat(df: pd.DataFrame, parts: list[str]) -> pd.Series:
+    """Columns and quoted literals joined as text (``[PERNR, "'-'", SUBTY]``); blank when every column is blank."""
+    cols = [p for p in parts if not _QUOTED.fullmatch(p)]
+    out = pd.Series("", index=df.index, dtype=object)
+    for p in parts:
+        out = out + (p[1:-1] if _QUOTED.fullmatch(p) else df[p].astype(str) if p in df.columns else "")
+    blank = (df[[c for c in cols if c in df.columns]] == "").all(axis=1) if cols else False
+    return out.where(~blank, "").str.strip()
+
+
+def _eval(df: pd.DataFrame, expr: str, params: dict) -> pd.Series:
+    return df.eval(expr, engine="python", local_dict=params)
+
+
+class Canonical:
+    """Canonical tables (strings, blank is "") with a same-shaped provenance frame each."""
+
+    def __init__(self) -> None:
+        self.model = canonical()["tables"]
+        self.data: dict[str, pd.DataFrame] = {}
+        self.prov: dict[str, pd.DataFrame] = {}
+        self.unmapped_values: dict[str, list[str]] = {}
+
+    def frame(self, table: str) -> pd.DataFrame:
+        if table not in self.data:
+            cols = list(self.model[table]["fields"])
+            self.data[table] = pd.DataFrame(columns=cols, dtype=object)
+            self.prov[table] = pd.DataFrame(columns=cols, dtype=object)
+        return self.data[table]
+
+    def append(self, table: str, data: pd.DataFrame, prov: pd.DataFrame) -> None:
+        cur = self.frame(table)
+        cols = list(cur.columns)
+        data, prov = data.reindex(columns=cols, fill_value=""), prov.reindex(columns=cols, fill_value="")
+        self.data[table] = pd.concat([cur, data], ignore_index=True) if len(cur) else data.reset_index(drop=True)
+        self.prov[table] = (pd.concat([self.prov[table], prov], ignore_index=True) if len(cur)
+                            else prov.reset_index(drop=True))
+
+    def fill(self, table: str, col: str, values: pd.Series, tag: str, overwrite: bool = False,
+             over_defaults: bool = False) -> int:
+        """Set ``col`` where it is blank (or where it holds a default, with ``over_defaults``; or everywhere values
+        has one, with ``overwrite``); the count set."""
+        df, pv = self.data[table], self.prov[table]
+        values = values.reindex(df.index).fillna("").astype(str)
+        mask = (values != "") & ((df[col] == "") | overwrite | (over_defaults & (pv[col] == DEFAULT)))
+        df.loc[mask, col] = values[mask]
+        pv.loc[mask, col] = tag
+        return int(mask.sum())
+
+
+def _from_map(m: dict, src: pd.DataFrame, model: dict, params: dict, fmt: Optional[str]) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """The canonical rows and provenance one map gives."""
+    table = model[m["to"]]
+    # a column the extract did not carry reads as blank (validate judges names against the dictionary)
+    src = src.assign(**{c: "" for c in _source_refs(m) - set(src.columns)})
+    if m.get("where"):
+        src = src[_eval(src, m["where"], params).astype(bool)]
+    if isinstance(m.get("latest"), str) and m["latest"] in src.columns:  # latest: the source column to order by
+        src = src.iloc[src[m["latest"]].argsort(kind="stable")]
+    data, prov = {}, {}
+    for f, spec in (m.get("fields") or {}).items():
+        typ = table["fields"][f]["type"]
+        if isinstance(spec, str):
+            col = src[spec] if spec in src.columns else pd.Series("", index=src.index)
+            tag = f"{SOURCE}:{m['from']}.{spec}"
+        elif "concat" in spec:
+            col, tag = _concat(src, spec["concat"]), f"{SOURCE}:{m['from']}:{'+'.join(spec['concat'])}"
+        elif "expr" in spec:
+            col, tag = _eval(src, spec["expr"], params), f"{SOURCE}:{m['from']}:{spec['expr']}"
+        else:
+            col, tag = pd.Series(spec.get("value"), index=src.index), DEFAULT
+        col = col.map(lambda v, t=typ: _normal(v, t, fmt))
+        data[f], prov[f] = col, col.map(lambda v, t=tag: t if v != "" else "")
+    d, p = pd.DataFrame(data, index=src.index), pd.DataFrame(prov, index=src.index)
+    keys = [k for k in table["keys"] if k in d.columns]
+    if m.get("distinct") and len(d):
+        keep = ~d.duplicated()
+        d, p = d[keep], p[keep]
+    if m.get("latest") and keys and len(d):
+        keep = ~d.duplicated(keys, keep="last")
+        d, p = d[keep], p[keep]
+    # a map that keys nothing (every key field blank) yields no row; nor does one whose values are all blank
+    if keys and len(d):
+        keep = (d[keys] != "").any(axis=1)
+        d, p = d[keep], p[keep]
+    payload = [f for f, spec in (m.get("fields") or {}).items()
+               if f not in keys and f not in VALID and not (isinstance(spec, dict) and "value" in spec)]
+    if payload and len(d) and not m.get("merge"):
+        keep = (d[payload] != "").any(axis=1)
+        d, p = d[keep], p[keep]
+    return d.reset_index(drop=True), p.reset_index(drop=True)
+
+
+def _lookup(left: pd.DataFrame, right: pd.DataFrame, on: dict[str, str], field: str, where: Optional[str] = None,
+            agg: Optional[str] = None, shift_days: int = 0, params: Optional[dict] = None) -> pd.Series:
+    """For each left row, ``right.field`` where left[k] == right[v] for every on-pair: the right row in force at
+    the left row's ``valid_from`` when both sides are intervals, else ``agg`` (min, max, first, last) over the
+    matches, else the first match. "" when nothing matches."""
+    out = pd.Series("", index=left.index, dtype=object)
+    if right is None or not len(right) or not len(left) or field not in right.columns:
+        return out
+    if where:
+        right = right[_eval(right, where, params or {}).astype(bool)]
+    right = right[right[field] != ""]
+    lk, rk = list(on), [on[k] for k in on]
+    if not lk or any(k not in left.columns for k in lk) or any(k not in right.columns for k in rk):
+        return out
+    r = pd.DataFrame({**{f"__k{i}": right[b] for i, b in enumerate(rk)}, "__v__": right[field],
+                      **{f"__r_{c}": right[c] for c in VALID if c in right.columns}})
+    lcols = left[lk].rename(columns={a: f"__k{i}" for i, a in enumerate(lk)}).assign(__i__=left.index)
+    asof = agg is None and "valid_from" in left.columns and "__r_valid_from" in r.columns
+    if asof:
+        lcols["__at__"] = left["valid_from"]
+    lcols = lcols[(lcols[[f"__k{i}" for i in range(len(lk))]] != "").all(axis=1)]
+    j = lcols.merge(r, on=[f"__k{i}" for i in range(len(lk))], how="inner")
+    if asof:
+        to = j.get("__r_valid_to", pd.Series("", index=j.index)).replace("", OPEN_END)
+        j = j[(j["__r_valid_from"] <= j["__at__"]) & (j["__at__"] <= to)]
+        j = j.sort_values("__r_valid_from", kind="stable").drop_duplicates("__i__", keep="last")
+        got = j.set_index("__i__")["__v__"]
+    elif agg in ("min", "max"):
+        got = j.groupby("__i__")["__v__"].agg(agg)
+    elif agg == "last":
+        got = j.groupby("__i__")["__v__"].last()
+    else:
+        got = j.groupby("__i__")["__v__"].first()
+    if shift_days:
+        got = got.map(lambda d: (pd.Timestamp(d) + pd.Timedelta(days=shift_days)).strftime("%Y-%m-%d") if d else "")
+    out.loc[got.index] = got.astype(str)
+    return out
+
+
+def _merge_map(c: Canonical, m: dict, d: pd.DataFrame, p: pd.DataFrame) -> int:
+    """Fill blanks of the rows already in ``m['to']`` from a merge map's rows, matched on the table keys; the
+    latest merge row by ``valid_from`` wins."""
+    table = m["to"]
+    cur = c.frame(table)
+    keys = [k for k in c.model[table]["keys"] if k in d.columns and k not in VALID]
+    if "valid_from" in d.columns:
+        d = d.iloc[d["valid_from"].argsort(kind="stable")]
+    n = 0
+    for f in d.columns:
+        if f in keys or f in VALID:
+            continue
+        tag = next((t for t in p[f] if t), f"{SOURCE}:{m['from']}")
+        # ponytail: the latest relation fills the object's rows; slice L4 splits the object at relation changes
+        n += c.fill(table, f, _lookup(cur, d, {k: k for k in keys}, f, agg="last"), tag)
+    return n
+
+
+def _value_maps(c: Canonical, maps: dict) -> None:
+    from checks.types.cross_field_check import ISO_ALPHA2_TO_3
+
+    for key, vm in maps.items():
+        table, _, f = key.partition(".")
+        if table not in c.data or f not in c.data[table].columns:
+            continue
+        vm = ISO_ALPHA2_TO_3 if vm == "@iso_alpha3" else {str(k): str(v) for k, v in (vm or {}).items()}
+        col = c.data[table][f]
+        hit = col.isin(list(vm))
+        missed = sorted(set(col[(col != "") & ~hit]))
+        if missed and vm:
+            c.unmapped_values[key] = missed[:20]
+        c.data[table].loc[hit, f] = col[hit].map(vm)
+
+
+def _merge_templates(c: Canonical, templates: dict[str, pd.DataFrame], policy: str) -> int:
+    """Rows from data-collection templates (slice L6/L7 uploads): a row whose key is already there fills its
+    blanks (``fill_blanks``, the default) or overwrites (``template_wins``); a new key is added. Provenance
+    ``template``."""
+    n = 0
+    for table, tdf in templates.items():
+        if table not in c.model:
+            continue
+        cols = [f for f in c.model[table]["fields"] if f in tdf.columns]
+        tdf = _strings(tdf[cols])
+        for f in cols:
+            if c.model[table]["fields"][f]["type"] == "date":
+                tdf[f] = tdf[f].map(_date)
+        keys = [k for k in c.model[table]["keys"] + (["valid_from"] if c.model[table].get("interval") else [])
+                if k in cols]
+        cur = c.frame(table)
+        if keys and len(cur):
+            for f in cols:
+                if f not in keys:
+                    n += c.fill(table, f, _lookup(cur, tdf, {k: k for k in keys}, f), TEMPLATE,
+                                overwrite=policy == "template_wins", over_defaults=True)
+            known = set(map(tuple, cur[keys].values.tolist()))
+            tdf = tdf[[tuple(r) not in known for r in tdf[keys].values.tolist()]]
+        if len(tdf):
+            c.append(table, tdf, tdf.map(lambda v: TEMPLATE if v != "" else ""))
+            n += int((tdf != "").values.sum())
+    return n
+
+
+def _derive(c: Canonical, rules: list[dict], params: dict) -> dict[str, int]:
+    counts = {}
+    for rule in rules:
+        table, _, f = rule["set"].partition(".")
+        if table not in c.data or not len(c.data[table]):
+            continue
+        for s in rule.get("from") or []:
+            left = c.data[table]
+            if "lookup" in s:
+                rt, _, rf = s["lookup"].partition(".")
+                vals = _lookup(left, c.data.get(rt), s.get("match") or {}, rf, s.get("where"), s.get("agg"),
+                               int(s.get("shift_days", 0)), params)
+                tag = f"{DERIVED}:{s['lookup']}"
+            else:
+                vals = _eval(left, s["expr"], params).astype(str).str.strip()
+                tag = f"{DERIVED}:{s['expr']}"
+            counts[rule["set"]] = counts.get(rule["set"], 0) + c.fill(table, f, vals, tag)
+    return counts
+
+
+def _defaults(c: Canonical, defaults: dict) -> dict[str, int]:
+    counts = {}
+    for key, v in defaults.items():
+        table, _, f = key.partition(".")
+        if table in c.data and f in c.data[table].columns and len(c.data[table]):
+            counts[key] = c.fill(table, f, pd.Series(str(v), index=c.data[table].index), DEFAULT)
+    return counts
+
+
+def to_canonical(pack: dict, sources: dict[str, pd.DataFrame], templates: Optional[dict[str, pd.DataFrame]] = None,
+                 target_defaults: Optional[dict] = None) -> tuple[Canonical, dict]:
+    """The canonical tables from ``sources`` ({source table: frame with bare column names}) and ``templates``.
+    Order: maps, value maps, derive, defaults (the pack's over the target map's), templates, derive again."""
+    c = Canonical()
+    params = pack.get("parameters") or {}
+    fmt = (pack.get("source") or {}).get("date_format")
+    report: dict = {"maps": [], "missing_sources": []}
+    for m in expand(pack):
+        src = sources.get(m["from"])
+        if src is None:
+            if m["from"] not in report["missing_sources"]:
+                report["missing_sources"].append(m["from"])
+            continue
+        d, p = _from_map(m, _strings(src), c.model, params, fmt)
+        if m.get("merge"):
+            n = _merge_map(c, m, d, p)
+            report["maps"].append({"from": m["from"], "to": m["to"], "merged_cells": n})
+        else:
+            c.append(m["to"], d, p)
+            report["maps"].append({"from": m["from"], "to": m["to"], "rows": len(d)})
+    _value_maps(c, pack.get("value_maps") or {})
+    rules = pack.get("derive") or []
+    report["derived"] = _derive(c, rules, params)
+    report["defaulted"] = _defaults(c, {**(target_defaults or {}), **(pack.get("defaults") or {})})
+    # after derive and defaults, so a template row meets the keys they complete; a collected value beats a default
+    report["template_cells"] = _merge_templates(c, templates or {}, (pack.get("merge_policy") or {}).get(
+        "template", "fill_blanks"))
+    if templates:  # a template's new rows take the defaults, and what it brought can feed a derive
+        for k, n in _derive(c, rules, params).items():
+            report["derived"][k] = report["derived"].get(k, 0) + n
+        for k, n in _defaults(c, {**(target_defaults or {}), **(pack.get("defaults") or {})}).items():
+            report["defaulted"][k] = report["defaulted"].get(k, 0) + n
+    report["unmapped_values"] = c.unmapped_values
+    report["rows"] = {t: len(df) for t, df in c.data.items()}
+    return c, report
+
+
+# ── apply: canonical to target ───────────────────────────────────────────────
+
+
+def _kind(tag: str) -> str:
+    return tag.split(":", 1)[0] if tag else ""
+
+
+def to_target(pack: dict, c: Canonical, cat: Optional[dict] = None) -> tuple[dict[str, list], dict]:
+    """{entity: [(record key, payload, provenance)]} and the field and cell counts. Blank values are left out;
+    a property the destination catalogue lacks is left out and counted as rejected (validate names it)."""
+    from checks.types.cross_field_check import ISO_ALPHA2_TO_3
+
+    tmap = target_map(pack)
+    params = pack.get("parameters") or {}
+    vmaps = pack.get("value_maps") or {}
+    rows: dict[str, list] = {}
+    fields = {"mapped": 0, "unmapped": 0, "defaulted": 0, "derived": 0, "template": 0, "rejected": 0}
+    cells = {SOURCE: 0, DEFAULT: 0, DERIVED: 0, TEMPLATE: 0}
+    per: dict[str, dict] = {}
+    for name, spec in tmap["entities"].items():
+        ent = resolve_entity(name, cat, params)
+        df, pv = c.data.get(spec["from"]), c.prov.get(spec["from"])
+        if ent is None or df is None or not len(df):
+            continue
+        if spec.get("where"):
+            keep = _eval(df, spec["where"], params).astype(bool)
+            df, pv = df[keep], pv[keep]
+        t = (cat["types"].get(cat["sets"][ent]["type"]) or {}) if cat else {}
+        known = set(t.get("properties") or {}) | set(t.get("navigations") or {}) if cat else None
+        props = {p: f for p, f in (spec.get("fields") or {}).items() if known is None or p in known}
+        fields["rejected"] += len(spec.get("fields") or {}) - len(props)
+        keys = [k for k in (t.get("keys") or []) if k in props] or list(props)[:1]
+        out, seen = [], set()
+        kinds: dict[str, set[str]] = {}
+        for (_, r), (_, pr) in zip(df.iterrows(), pv.iterrows()):
+            rec, prov = {}, {}
+            for p, f in props.items():
+                v = r.get(f, "")
+                if v == "":
+                    continue
+                vm = vmaps.get(f"{ent}.{p}") or vmaps.get(f"{name}.{p}")
+                if vm:
+                    v = (ISO_ALPHA2_TO_3 if vm == "@iso_alpha3" else {str(a): str(b) for a, b in vm.items()}).get(v, v)
+                rec[p], prov[p] = v, pr.get(f, "") or SOURCE
+                k = _kind(prov[p])
+                cells[k] = cells.get(k, 0) + 1
+                kinds.setdefault(k, set()).add(p)
+            if not rec:
+                continue
+            key = "|".join(f"{k}={rec.get(k, '')}" for k in keys)
+            if spec.get("distinct"):
+                if key in seen:
+                    continue
+                seen.add(key)
+            out.append((key, rec, prov))
+        if not out:
+            continue
+        rows[ent] = out
+        writable = {p for p, v in (t.get("properties") or {}).items() if v["upsertable"]} if cat else set(props)
+        per[ent] = {"rows": len(out), "mapped": len(props), "unmapped": len(writable - set(props)),
+                    "defaulted": len(kinds.get(DEFAULT, ())), "derived": len(kinds.get(DERIVED, ())),
+                    "template": len(kinds.get(TEMPLATE, ()))}
+        for k in ("mapped", "unmapped", "defaulted", "derived", "template"):
+            fields[k] += per[ent][k]
+    return rows, {"fields": fields, "cells": cells, "entities": per}
+
+
+def apply(pack: dict, sources: dict[str, pd.DataFrame], cat: Optional[dict] = None,
+          templates: Optional[dict[str, pd.DataFrame]] = None) -> dict:
+    """Source frames to destination rows in one call: {rows, canonical (row counts), report}."""
+    c, report = to_canonical(pack, sources, templates, target_map(pack).get("defaults"))
+    rows, counts = to_target(pack, c, cat)
+    model = canonical()["tables"]
+    return {"rows": rows, "canonical": c, "report": {**report, **counts, "canonical_without_source": sorted(
+        t for t in model if not report["rows"].get(t))}}
+
+
+# ── tenant versions (migration 244) ──────────────────────────────────────────
+
+VERSIONS_SQL = ("SELECT version, sha256, note, saved_by, saved_at FROM mapping_packs WHERE tenant_id = :t "
+                "AND pack_id = :p ORDER BY version DESC")
+BODY_SQL = ("SELECT version, body FROM mapping_packs WHERE tenant_id = :t AND pack_id = :p "
+            "AND (CAST(:v AS integer) IS NULL OR version = CAST(:v AS integer)) ORDER BY version DESC LIMIT 1")
+LATEST_SQL = ("SELECT pack_id, MAX(version) AS version FROM mapping_packs WHERE tenant_id = :t GROUP BY pack_id")
+SAVE_SQL = ("INSERT INTO mapping_packs (tenant_id, pack_id, version, body, sha256, note, saved_by) "
+            "VALUES (:t, :p, :v, :b, :h, :n, :u)")
+
+
+def pick(row, pack_id: str) -> tuple[dict, Optional[int]]:
+    """(pack, saved version or None for the shipped one) from a BODY_SQL row; PackError when neither exists."""
+    if row:
+        return json.loads(row[1]), int(row[0])
+    if pack_id in shipped():
+        return shipped()[pack_id], None
+    raise PackError(f"no mapping pack {pack_id}")
+
+
+def load_for_plan(session, tenant_id: str, ref: Optional[str]) -> tuple[Optional[dict], Optional[int]]:
+    """The pack a move plan names (move_plans.mapping_pack, JSON {"pack", "version"}), read with a sync session."""
+    from sqlalchemy import text
+
+    if not ref:
+        return None, None
+    want = json.loads(ref) if isinstance(ref, str) else ref
+    row = session.execute(text(BODY_SQL), {"t": str(tenant_id), "p": want["pack"],
+                                           "v": want.get("version")}).first()
+    return pick(row, want["pack"])
+
+
+# ── wiring into the move ─────────────────────────────────────────────────────
+
+
+def sources_from_frames(pack: dict, frames) -> dict[str, pd.DataFrame]:
+    """The pack's source tables from a run's TableFrames, with bare column names: SAP tables by name
+    (``frames.plain``), SF entity sets from their raw extract (SFRAW_<set>), file sheets by name."""
+    from api.services.migration.instance_move import RAW_PREFIX
+
+    out = {}
+    for t in source_tables(pack):
+        df = frames.frames.get(RAW_PREFIX + t) if (pack.get("source") or {}).get("type") == "sf" else None
+        if df is not None and len(df):
+            pre = t + "."
+            out[t] = df.rename(columns=lambda col: col[len(pre):] if col.startswith(pre) else col)
+            continue
+        plain = frames.plain(t) if t in frames.frames else None
+        if plain is not None:
+            out[t] = plain
+    return out
+
+
+def into_frames(frames, rows: dict[str, list]) -> dict:
+    """Put destination rows where the move's steps read them: an entity the SF dictionary models is written
+    to its dictionary table (TABLE.FIELD columns, so the SF rule packs clean it and step_records loads it);
+    any other entity to SFRAW_<entity> (Entity.property columns, loaded by raw_records). A property the
+    dictionary table has no field for is listed under ``unhoused``, never dropped silently."""
+    from api.services.migration import instance_move as im
+
+    d = frames.dictionary
+    homes: dict[str, list] = {}
+    for name, tb in d.tables.items():
+        if im._is_sf(tb):
+            ent, _ = im.table_entity(tb)
+            if ent:
+                homes.setdefault(ent, []).append(tb)
+    report: dict = {"tables": {}, "unhoused": {}}
+    for ent, recs in rows.items():
+        props = sorted({p for _, r, _ in recs for p in r})
+        tables = homes.get(ent) or []
+        tb = max(tables, key=lambda x: len(set(im.entity_fields(x, ent)) & set(props)), default=None)
+        if tb is not None:
+            fmap = im.entity_fields(tb, ent)
+            df = pd.DataFrame([{f"{tb.name}.{fmap[p].name}": v for p, v in r.items() if p in fmap}
+                               for _, r, _ in recs])
+            frames.frames[tb.name] = df
+            report["tables"][ent] = tb.name
+            if missing := [p for p in props if p not in fmap]:
+                report["unhoused"][ent] = missing
+        else:
+            df = pd.DataFrame([{**{f"{ent}.{p}": v for p, v in r.items()}, "__raw_key__": k} for k, r, _ in recs])
+            frames.frames[im.RAW_PREFIX + ent] = df
+            report["tables"][ent] = im.RAW_PREFIX + ent
+    frames.reset_caches()
+    return report

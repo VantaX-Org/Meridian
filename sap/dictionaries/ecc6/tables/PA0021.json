@@ -1,0 +1,860 @@
+{
+ "table": "PA0021",
+ "description": "HR Master Record: Infotype 0021 (Family)",
+ "category": "",
+ "delivery_class": "",
+ "source": "sapdatasheet.org (SAP ECC 6.0 standard DDIC)",
+ "fields": [
+  {
+   "pos": 1,
+   "name": "MANDT",
+   "key": true,
+   "data_element": "MANDT",
+   "domain": "MANDT",
+   "type": "CLNT",
+   "length": 3,
+   "decimals": 0,
+   "description": "Client",
+   "check_table": "T000"
+  },
+  {
+   "pos": 3,
+   "name": "PERNR",
+   "key": true,
+   "data_element": "PERSNO",
+   "domain": "PERSNO",
+   "type": "NUMC",
+   "length": 8,
+   "decimals": 0,
+   "description": "Personnel number",
+   "check_table": "PA0003"
+  },
+  {
+   "pos": 4,
+   "name": "SUBTY",
+   "key": true,
+   "data_element": "SUBTY",
+   "domain": "SUBTY",
+   "type": "CHAR",
+   "length": 4,
+   "decimals": 0,
+   "description": "Subtype",
+   "check_table": null
+  },
+  {
+   "pos": 5,
+   "name": "OBJPS",
+   "key": true,
+   "data_element": "OBJPS",
+   "domain": "OBJPS",
+   "type": "CHAR",
+   "length": 2,
+   "decimals": 0,
+   "description": "Object Identification",
+   "check_table": null
+  },
+  {
+   "pos": 6,
+   "name": "SPRPS",
+   "key": true,
+   "data_element": "SPRPS",
+   "domain": "SPRPS",
+   "type": "CHAR",
+   "length": 1,
+   "decimals": 0,
+   "description": "Lock Indicator for HR Master Data Record",
+   "check_table": null
+  },
+  {
+   "pos": 7,
+   "name": "ENDDA",
+   "key": true,
+   "data_element": "ENDDA",
+   "domain": "DATUM",
+   "type": "DATS",
+   "length": 8,
+   "decimals": 0,
+   "description": "End Date",
+   "check_table": null
+  },
+  {
+   "pos": 8,
+   "name": "BEGDA",
+   "key": true,
+   "data_element": "BEGDA",
+   "domain": "DATUM",
+   "type": "DATS",
+   "length": 8,
+   "decimals": 0,
+   "description": "Start Date",
+   "check_table": null
+  },
+  {
+   "pos": 9,
+   "name": "SEQNR",
+   "key": true,
+   "data_element": "SEQNR",
+   "domain": "NUM03",
+   "type": "NUMC",
+   "length": 3,
+   "decimals": 0,
+   "description": "Number of Infotype Record With Same Key",
+   "check_table": null
+  },
+  {
+   "pos": 11,
+   "name": "AEDTM",
+   "key": false,
+   "data_element": "AEDAT",
+   "domain": "DATUM",
+   "type": "DATS",
+   "length": 8,
+   "decimals": 0,
+   "description": "Last Changed On",
+   "check_table": null
+  },
+  {
+   "pos": 12,
+   "name": "UNAME",
+   "key": false,
+   "data_element": "AENAM",
+   "domain": "USNAM",
+   "type": "CHAR",
+   "length": 12,
+   "decimals": 0,
+   "description": "Name of Person Who Changed Object",
+   "check_table": null
+  },
+  {
+   "pos": 13,
+   "name": "HISTO",
+   "key": false,
+   "data_element": "HISTO",
+   "domain": "CHAR1",
+   "type": "CHAR",
+   "length": 1,
+   "decimals": 0,
+   "description": "Historical Record Flag",
+   "check_table": null
+  },
+  {
+   "pos": 14,
+   "name": "ITXEX",
+   "key": false,
+   "data_element": "ITXEX",
+   "domain": "XFELD",
+   "type": "CHAR",
+   "length": 1,
+   "decimals": 0,
+   "description": "Text Exists for Infotype",
+   "check_table": null
+  },
+  {
+   "pos": 15,
+   "name": "REFEX",
+   "key": false,
+   "data_element": "PRFEX",
+   "domain": "XFELD",
+   "type": "CHAR",
+   "length": 1,
+   "decimals": 0,
+   "description": "Reference Fields Exist (Primary/Secondary Costs)",
+   "check_table": null
+  },
+  {
+   "pos": 16,
+   "name": "ORDEX",
+   "key": false,
+   "data_element": "ORDEX",
+   "domain": "XFELD",
+   "type": "CHAR",
+   "length": 1,
+   "decimals": 0,
+   "description": "Confirmation Fields Exist",
+   "check_table": null
+  },
+  {
+   "pos": 17,
+   "name": "ITBLD",
+   "key": false,
+   "data_element": "ITBLD",
+   "domain": "CHAR2",
+   "type": "CHAR",
+   "length": 2,
+   "decimals": 0,
+   "description": "Infotype Screen Control",
+   "check_table": null
+  },
+  {
+   "pos": 18,
+   "name": "PREAS",
+   "key": false,
+   "data_element": "PREAS",
+   "domain": "PREAS",
+   "type": "CHAR",
+   "length": 2,
+   "decimals": 0,
+   "description": "Reason for Changing Master Data",
+   "check_table": "T530E"
+  },
+  {
+   "pos": 19,
+   "name": "FLAG1",
+   "key": false,
+   "data_element": "NUSED",
+   "domain": "NUSED",
+   "type": "CHAR",
+   "length": 1,
+   "decimals": 0,
+   "description": "Reserved Field/Unused Field",
+   "check_table": null
+  },
+  {
+   "pos": 20,
+   "name": "FLAG2",
+   "key": false,
+   "data_element": "NUSED",
+   "domain": "NUSED",
+   "type": "CHAR",
+   "length": 1,
+   "decimals": 0,
+   "description": "Reserved Field/Unused Field",
+   "check_table": null
+  },
+  {
+   "pos": 21,
+   "name": "FLAG3",
+   "key": false,
+   "data_element": "NUSED",
+   "domain": "NUSED",
+   "type": "CHAR",
+   "length": 1,
+   "decimals": 0,
+   "description": "Reserved Field/Unused Field",
+   "check_table": null
+  },
+  {
+   "pos": 22,
+   "name": "FLAG4",
+   "key": false,
+   "data_element": "NUSED",
+   "domain": "NUSED",
+   "type": "CHAR",
+   "length": 1,
+   "decimals": 0,
+   "description": "Reserved Field/Unused Field",
+   "check_table": null
+  },
+  {
+   "pos": 23,
+   "name": "RESE1",
+   "key": false,
+   "data_element": "NUSED2",
+   "domain": "NUSED2",
+   "type": "CHAR",
+   "length": 2,
+   "decimals": 0,
+   "description": "Reserved Field/Unused Field of Length 2",
+   "check_table": null
+  },
+  {
+   "pos": 24,
+   "name": "RESE2",
+   "key": false,
+   "data_element": "NUSED2",
+   "domain": "NUSED2",
+   "type": "CHAR",
+   "length": 2,
+   "decimals": 0,
+   "description": "Reserved Field/Unused Field of Length 2",
+   "check_table": null
+  },
+  {
+   "pos": 25,
+   "name": "GRPVL",
+   "key": false,
+   "data_element": "PCCE_GPVAL",
+   "domain": "PCCE_GPVAL",
+   "type": "CHAR",
+   "length": 4,
+   "decimals": 0,
+   "description": "Grouping Value for Personnel Assignments",
+   "check_table": null
+  },
+  {
+   "pos": 27,
+   "name": "FAMSA",
+   "key": false,
+   "data_element": "FAMSA",
+   "domain": "SUBTY",
+   "type": "CHAR",
+   "length": 4,
+   "decimals": 0,
+   "description": "Type of Family Record",
+   "check_table": null
+  },
+  {
+   "pos": 28,
+   "name": "FGBDT",
+   "key": false,
+   "data_element": "GBDAT",
+   "domain": "GBDAT",
+   "type": "DATS",
+   "length": 8,
+   "decimals": 0,
+   "description": "Date of Birth",
+   "check_table": null
+  },
+  {
+   "pos": 29,
+   "name": "FGBLD",
+   "key": false,
+   "data_element": "GBLND",
+   "domain": "LAND1",
+   "type": "CHAR",
+   "length": 3,
+   "decimals": 0,
+   "description": "Country of Birth",
+   "check_table": "T005"
+  },
+  {
+   "pos": 30,
+   "name": "FANAT",
+   "key": false,
+   "data_element": "NATSL",
+   "domain": "LAND1",
+   "type": "CHAR",
+   "length": 3,
+   "decimals": 0,
+   "description": "Nationality",
+   "check_table": "T005"
+  },
+  {
+   "pos": 31,
+   "name": "FASEX",
+   "key": false,
+   "data_element": "GESCH",
+   "domain": "GESCH",
+   "type": "CHAR",
+   "length": 1,
+   "decimals": 0,
+   "description": "Gender Key",
+   "check_table": null
+  },
+  {
+   "pos": 32,
+   "name": "FAVOR",
+   "key": false,
+   "data_element": "PAD_VORNA",
+   "domain": "PAD_VORNM",
+   "type": "CHAR",
+   "length": 40,
+   "decimals": 0,
+   "description": "First Name",
+   "check_table": null
+  },
+  {
+   "pos": 33,
+   "name": "FANAM",
+   "key": false,
+   "data_element": "PAD_NACHN",
+   "domain": "PAD_NACHN",
+   "type": "CHAR",
+   "length": 40,
+   "decimals": 0,
+   "description": "Last Name",
+   "check_table": null
+  },
+  {
+   "pos": 34,
+   "name": "FGBOT",
+   "key": false,
+   "data_element": "PAD_GBORT",
+   "domain": "PAD_ORT01",
+   "type": "CHAR",
+   "length": 40,
+   "decimals": 0,
+   "description": "Birthplace",
+   "check_table": null
+  },
+  {
+   "pos": 35,
+   "name": "FGDEP",
+   "key": false,
+   "data_element": "GBDEP",
+   "domain": "REGIO",
+   "type": "CHAR",
+   "length": 3,
+   "decimals": 0,
+   "description": "State",
+   "check_table": "T005S"
+  },
+  {
+   "pos": 36,
+   "name": "ERBNR",
+   "key": false,
+   "data_element": "ERBNR",
+   "domain": "CHAR12",
+   "type": "CHAR",
+   "length": 12,
+   "decimals": 0,
+   "description": "Reference Personnel Number for Family Member",
+   "check_table": null
+  },
+  {
+   "pos": 37,
+   "name": "FGBNA",
+   "key": false,
+   "data_element": "PAD_NAME2",
+   "domain": "PAD_NACHN",
+   "type": "CHAR",
+   "length": 40,
+   "decimals": 0,
+   "description": "Name at Birth",
+   "check_table": null
+  },
+  {
+   "pos": 38,
+   "name": "FNAC2",
+   "key": false,
+   "data_element": "PAD_NACH2",
+   "domain": "PAD_NACHN",
+   "type": "CHAR",
+   "length": 40,
+   "decimals": 0,
+   "description": "Second Name",
+   "check_table": null
+  },
+  {
+   "pos": 39,
+   "name": "FCNAM",
+   "key": false,
+   "data_element": "PAD_CNAME",
+   "domain": "TEXT80",
+   "type": "CHAR",
+   "length": 80,
+   "decimals": 0,
+   "description": "Complete Name",
+   "check_table": null
+  },
+  {
+   "pos": 40,
+   "name": "FKNZN",
+   "key": false,
+   "data_element": "KNZNM",
+   "domain": "KNZN2",
+   "type": "NUMC",
+   "length": 2,
+   "decimals": 0,
+   "description": "Name Format Indicator for Employee in a List",
+   "check_table": null
+  },
+  {
+   "pos": 41,
+   "name": "FINIT",
+   "key": false,
+   "data_element": "INITS",
+   "domain": "TEXT10",
+   "type": "CHAR",
+   "length": 10,
+   "decimals": 0,
+   "description": "Initials",
+   "check_table": null
+  },
+  {
+   "pos": 42,
+   "name": "FVRSW",
+   "key": false,
+   "data_element": "VORSW",
+   "domain": "TITEL",
+   "type": "CHAR",
+   "length": 15,
+   "decimals": 0,
+   "description": "Name Prefix",
+   "check_table": "T535N"
+  },
+  {
+   "pos": 43,
+   "name": "FVRS2",
+   "key": false,
+   "data_element": "VORSW",
+   "domain": "TITEL",
+   "type": "CHAR",
+   "length": 15,
+   "decimals": 0,
+   "description": "Name Prefix",
+   "check_table": "T535N"
+  },
+  {
+   "pos": 44,
+   "name": "FNMZU",
+   "key": false,
+   "data_element": "NAMZU",
+   "domain": "TITEL",
+   "type": "CHAR",
+   "length": 15,
+   "decimals": 0,
+   "description": "Other Title",
+   "check_table": "T535N"
+  },
+  {
+   "pos": 45,
+   "name": "AHVNR",
+   "key": false,
+   "data_element": "AHVNR",
+   "domain": "P02_AHVNR",
+   "type": "CHAR",
+   "length": 11,
+   "decimals": 0,
+   "description": "AHV Number",
+   "check_table": null
+  },
+  {
+   "pos": 46,
+   "name": "KDSVH",
+   "key": false,
+   "data_element": "KDSVH",
+   "domain": "AUSPR",
+   "type": "CHAR",
+   "length": 2,
+   "decimals": 0,
+   "description": "Relationship to Child",
+   "check_table": "T577"
+  },
+  {
+   "pos": 47,
+   "name": "KDBSL",
+   "key": false,
+   "data_element": "KDBSL",
+   "domain": "AUSPR",
+   "type": "CHAR",
+   "length": 2,
+   "decimals": 0,
+   "description": "Allowance Authorization",
+   "check_table": "T577"
+  },
+  {
+   "pos": 48,
+   "name": "KDUTB",
+   "key": false,
+   "data_element": "KDUTB",
+   "domain": "AUSPR",
+   "type": "CHAR",
+   "length": 2,
+   "decimals": 0,
+   "description": "Address of Child",
+   "check_table": "T577"
+  },
+  {
+   "pos": 49,
+   "name": "KDGBR",
+   "key": false,
+   "data_element": "KDGBR",
+   "domain": "AUSPR",
+   "type": "CHAR",
+   "length": 2,
+   "decimals": 0,
+   "description": "Child Allowance Entitlement",
+   "check_table": "T577"
+  },
+  {
+   "pos": 50,
+   "name": "KDART",
+   "key": false,
+   "data_element": "KDART",
+   "domain": "AUSPR",
+   "type": "CHAR",
+   "length": 2,
+   "decimals": 0,
+   "description": "Child Type",
+   "check_table": "T577"
+  },
+  {
+   "pos": 51,
+   "name": "KDZUG",
+   "key": false,
+   "data_element": "KDZUG",
+   "domain": "AUSPR",
+   "type": "CHAR",
+   "length": 2,
+   "decimals": 0,
+   "description": "Child Bonuses",
+   "check_table": "T577"
+  },
+  {
+   "pos": 52,
+   "name": "KDZUL",
+   "key": false,
+   "data_element": "KDZUL",
+   "domain": "AUSPR",
+   "type": "CHAR",
+   "length": 2,
+   "decimals": 0,
+   "description": "Child Allowances",
+   "check_table": "T577"
+  },
+  {
+   "pos": 53,
+   "name": "KDVBE",
+   "key": false,
+   "data_element": "KDVBE",
+   "domain": "AUSPR",
+   "type": "CHAR",
+   "length": 2,
+   "decimals": 0,
+   "description": "Sickness Certificate Authorization",
+   "check_table": "T577"
+  },
+  {
+   "pos": 54,
+   "name": "ERMNR",
+   "key": false,
+   "data_element": "ERMNR",
+   "domain": "CHAR8",
+   "type": "CHAR",
+   "length": 8,
+   "decimals": 0,
+   "description": "Authority Number",
+   "check_table": null
+  },
+  {
+   "pos": 55,
+   "name": "AUSVL",
+   "key": false,
+   "data_element": "AUSVL",
+   "domain": "NUM4",
+   "type": "NUMC",
+   "length": 4,
+   "decimals": 0,
+   "description": "1st part of SI number (sequential number)",
+   "check_table": null
+  },
+  {
+   "pos": 56,
+   "name": "AUSVG",
+   "key": false,
+   "data_element": "AUSVG",
+   "domain": "NUM8",
+   "type": "NUMC",
+   "length": 8,
+   "decimals": 0,
+   "description": "2nd part of SI number (birthdate)",
+   "check_table": null
+  },
+  {
+   "pos": 57,
+   "name": "FASDT",
+   "key": false,
+   "data_element": "FASDT",
+   "domain": "DATUM",
+   "type": "DATS",
+   "length": 8,
+   "decimals": 0,
+   "description": "End of Family Member's Education/Training",
+   "check_table": null
+  },
+  {
+   "pos": 58,
+   "name": "FASAR",
+   "key": false,
+   "data_element": "FASAR",
+   "domain": "SLART",
+   "type": "CHAR",
+   "length": 2,
+   "decimals": 0,
+   "description": "School Type of Family Member",
+   "check_table": "T517T"
+  },
+  {
+   "pos": 59,
+   "name": "FASIN",
+   "key": false,
+   "data_element": "FASIN",
+   "domain": "TEXT20",
+   "type": "CHAR",
+   "length": 20,
+   "decimals": 0,
+   "description": "Educational Institute",
+   "check_table": null
+  },
+  {
+   "pos": 60,
+   "name": "EGAGA",
+   "key": false,
+   "data_element": "EGAGA",
+   "domain": "VARGA",
+   "type": "CHAR",
+   "length": 8,
+   "decimals": 0,
+   "description": "Employer of Family Member",
+   "check_table": null
+  },
+  {
+   "pos": 61,
+   "name": "FANA2",
+   "key": false,
+   "data_element": "NATS2",
+   "domain": "LAND1",
+   "type": "CHAR",
+   "length": 3,
+   "decimals": 0,
+   "description": "Second Nationality",
+   "check_table": "T005"
+  },
+  {
+   "pos": 62,
+   "name": "FANA3",
+   "key": false,
+   "data_element": "NATS3",
+   "domain": "LAND1",
+   "type": "CHAR",
+   "length": 3,
+   "decimals": 0,
+   "description": "Third Nationality",
+   "check_table": "T005"
+  },
+  {
+   "pos": 63,
+   "name": "BETRG",
+   "key": false,
+   "data_element": "BETRG",
+   "domain": "WERTV5",
+   "type": "CURR",
+   "length": 9,
+   "decimals": 2,
+   "description": "Amount",
+   "check_table": null
+  },
+  {
+   "pos": 64,
+   "name": "TITEL",
+   "key": false,
+   "data_element": "TITEL",
+   "domain": "TITEL",
+   "type": "CHAR",
+   "length": 15,
+   "decimals": 0,
+   "description": "Title",
+   "check_table": "T535N"
+  },
+  {
+   "pos": 65,
+   "name": "EMRGN",
+   "key": false,
+   "data_element": "PAD_EMRGN",
+   "domain": "XFELD",
+   "type": "CHAR",
+   "length": 1,
+   "decimals": 0,
+   "description": "Emergency Contact",
+   "check_table": null
+  }
+ ],
+ "foreign_keys": [
+  {
+   "field": "FANA2",
+   "foreign_table": "T005",
+   "foreign_field": "LAND1"
+  },
+  {
+   "field": "FANA3",
+   "foreign_table": "T005",
+   "foreign_field": "LAND1"
+  },
+  {
+   "field": "FANAT",
+   "foreign_table": "T005",
+   "foreign_field": "LAND1"
+  },
+  {
+   "field": "FASAR",
+   "foreign_table": "T517T",
+   "foreign_field": "SLART"
+  },
+  {
+   "field": "FGBLD",
+   "foreign_table": "T005",
+   "foreign_field": "LAND1"
+  },
+  {
+   "field": "FGDEP",
+   "foreign_table": "T005S",
+   "foreign_field": "BLAND"
+  },
+  {
+   "field": "FNMZU",
+   "foreign_table": "T535N",
+   "foreign_field": "TITEL"
+  },
+  {
+   "field": "FVRS2",
+   "foreign_table": "T535N",
+   "foreign_field": "TITEL"
+  },
+  {
+   "field": "FVRSW",
+   "foreign_table": "T535N",
+   "foreign_field": "TITEL"
+  },
+  {
+   "field": "KDART",
+   "foreign_table": "T577",
+   "foreign_field": "AUSPR"
+  },
+  {
+   "field": "KDBSL",
+   "foreign_table": "T577",
+   "foreign_field": "AUSPR"
+  },
+  {
+   "field": "KDGBR",
+   "foreign_table": "T577",
+   "foreign_field": "AUSPR"
+  },
+  {
+   "field": "KDSVH",
+   "foreign_table": "T577",
+   "foreign_field": "AUSPR"
+  },
+  {
+   "field": "KDUTB",
+   "foreign_table": "T577",
+   "foreign_field": "AUSPR"
+  },
+  {
+   "field": "KDVBE",
+   "foreign_table": "T577",
+   "foreign_field": "AUSPR"
+  },
+  {
+   "field": "KDZUG",
+   "foreign_table": "T577",
+   "foreign_field": "AUSPR"
+  },
+  {
+   "field": "KDZUL",
+   "foreign_table": "T577",
+   "foreign_field": "AUSPR"
+  },
+  {
+   "field": "MANDT",
+   "foreign_table": "T000",
+   "foreign_field": "MANDT"
+  },
+  {
+   "field": "PERNR",
+   "foreign_table": "PA0003",
+   "foreign_field": "PERNR"
+  },
+  {
+   "field": "PREAS",
+   "foreign_table": "T530E",
+   "foreign_field": "PREAS"
+  },
+  {
+   "field": "TITEL",
+   "foreign_table": "T535N",
+   "foreign_field": "TITEL"
+  }
+ ]
+}
