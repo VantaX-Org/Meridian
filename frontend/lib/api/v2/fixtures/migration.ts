@@ -197,7 +197,9 @@ export function migrationRead(path: string, params: Record<string, unknown> = {}
     if (rest === "/value-candidates") return { target_field: params.target_field, values: [{ source_value: "ZROH", records: 2_904 }, { source_value: "ZFRT", records: 611 }, { source_value: "HALB", records: 4_020 }] };
     return NONE_MIGRATION;
   }
-  if (path === "/migration/mapping-packs") return { packs: [{ pack: "sap_hcm_infotypes", title: "SAP HCM infotypes to the canonical HR model", shipped: true, source_type: "sap", latest_version: null }, { pack: "sf_to_sf", title: "SuccessFactors to the canonical HR model (another tenant)", shipped: true, source_type: "sf", latest_version: null }], canonical: [] };
+  const pack = /^\/migration\/mapping-packs\/([^/]+)$/.exec(path);
+  if (pack) return { pack: pack[1], version: null, body: FIXTURE_PACK_BODY, sha256: "f1x", versions: [] };
+  if (path === "/migration/mapping-packs") return { packs: [{ pack: "generic_hr_csv", title: "Flat HR or payroll export (file or database table) to the canonical HR model", shipped: true, source_type: "file", latest_version: null }, { pack: "sap_hcm_infotypes", title: "SAP HCM infotypes to the canonical HR model", shipped: true, source_type: "sap", latest_version: null }, { pack: "sf_to_sf", title: "SuccessFactors to the canonical HR model (another tenant)", shipped: true, source_type: "sf", latest_version: null }], canonical: [] };
   const tp = /^\/migration\/templates\/([^/]+)(\/fields)?$/.exec(path);
   if (tp) return tp[2] ? { fields: templateFields } : { module: tp[1], templates: tp[1] === "material_master" ? templates : [] };
   if (path === "/migration/field-map") return { mappings: fieldMap.filter((f) => (!params.module || f.module === params.module) && (!params.dest_system_type || f.dest_system_type === params.dest_system_type)) };
@@ -215,6 +217,9 @@ function stagingReport(results: unknown[]) {
 
 export function migrationWrite(method: string, path: string, body: unknown): unknown {
   const b = (body ?? {}) as Record<string, unknown>;
+  const pv = /^\/migration\/mapping-packs\/([^/]+)(\/validate)?$/.exec(path);
+  if (pv && method === "POST" && pv[2]) return { valid: true, errors: [], warnings: [{ level: "warning", where: "maps hr_export to job", name: "hr_export.division", message: "the source profile has no such column: the field stays blank (source.absent_columns: blank)" }], checked: { source: Boolean(b.columns), target: Boolean(b.target_system_id) }, counts: { errors: 0, warnings: 1 } };
+  if (pv && method === "PUT") return { pack: pv[1], version: 1, sha256: "f1x" };
   if (method === "POST" && path === "/migration/analyze") return { run_id: `mig-${++seq}`, task_id: "t-fixture", status: "queued", mode: b.mode, modules: b.modules };
   if (method === "POST" && /^\/migration\/runs\/[^/]+\/reconcile$/.test(path)) return { reconciliation_id: "rec-0002", task_id: "t-fixture", status: "queued" };
   if (method === "POST" && /^\/migration\/runs\/[^/]+\/staging\/load$/.test(path)) {
@@ -279,4 +284,37 @@ export function migrationWrite(method: string, path: string, body: unknown): unk
   const vm = /^\/migration\/value-map\/([^/]+)$/.exec(path);
   if (vm && method === "DELETE") { valueMap = valueMap.filter((v) => v.id !== vm[1]); return { deleted: true }; }
   return NONE_MIGRATION;
+}
+
+/** The generic pack as the editor shows it (fixture mode): one map, enough to edit and to offer columns. */
+const FIXTURE_PACK_BODY = {
+  pack: "generic_hr_csv", version: 1, title: "Flat HR or payroll export (file or database table) to the canonical HR model",
+  source: { type: "file", sheets: ["hr_export"], absent_columns: "blank" }, target: "successfactors",
+  maps: [{ to: "job", from: "hr_export", fields: { person_id: "employee_id", valid_from: "effective_date", department: "department", job_title: "job_title" } }],
+};
+
+/** A sniffed export (fixture mode): a semicolon file with a title line and day-first dates. */
+export function fixtureSniff(name: string) {
+  const columns = ["Emp No", "Valid from", "Dept", "Job title"];
+  return {
+    file: name,
+    tables: [{
+      profile: { kind: "file" as const, table: name.replace(/\.[^.]+$/, ""), sheet: null, header_row: 2, delimiter: ";", encoding: "cp1252", date_format: "%d.%m.%Y", date_columns: ["Valid from"], keys: [], columns: {} },
+      report: { rows: 3, columns, date_cells_unparsed: 0, columns_missing: [], format: "delimited", iso_columns: [], ambiguous_formats: [] },
+    }],
+  };
+}
+
+/** A dry run of a profiled export (fixture mode). */
+export function fixtureSourceDryRun(pack: string) {
+  return {
+    pack, version: null, clean: false,
+    validation: { valid: true, counts: { errors: 0, warnings: 1 }, errors: [] },
+    entities: { EmpJob: { records: 3, failed: 1, warnings: 0 }, PerPerson: { records: 2, failed: 0, warnings: 0 } },
+    errors_by_reason: { "1 record(s) have no value for the required field position": 1 },
+    checks_run: ["target $metadata: entity, properties, required fields", "target rules (2 from the destination's catalogue and live values)"],
+    not_run: ["reference checks: no pre-flight config diff yet; run the pre-flight first"],
+    profiles: { hr_export: { rows: 3, columns: ["employee_id", "effective_date", "department", "job_title"], date_cells_unparsed: 0, columns_missing: [] } },
+    canonical_rows: { job: 3, person: 2 },
+  };
 }

@@ -16,6 +16,8 @@ import { invalidateLoad, useLoadPlan, useTemplateList } from "./hooks";
 import { useCrumbs, Flow } from "@/ui/screens/flow";
 import { LoadMode, useLoadMode } from "./LoadMode";
 import { CollectionTemplate } from "./CollectionTemplate";
+import { SourceProfile } from "./SourceProfile";
+import { PackEditor } from "./PackEditor";
 
 type Unmapped = { sheet: string; header: string; id: string; label: string; mandatory: boolean };
 
@@ -75,6 +77,8 @@ export function Templates() {
         <Field label={t("Object")}><Select value={mod} onChange={(e) => { setPick(e.target.value); setSel(null); setReport(null); }} options={(mods.length ? mods : [mod]).map((m) => ({ value: m, label: `${m} ${humanize(m)}` }))} /></Field>
       </div>
       <CollectionTemplate module={mod} kept={rows} />
+      <SourceProfile />
+      <PackEditor />
       <Gate loading={q.isLoading} error={q.isError} retry={() => void q.refetch()} what={t("the templates")}>
         {rows.length ? (
           <Card title={t("Kept templates")}>
