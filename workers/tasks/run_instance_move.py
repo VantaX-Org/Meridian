@@ -501,6 +501,89 @@ def run_move(self, tenant_id: str, run_id: str) -> str:
             _close(conn)
 
 
+def import_steps(plan: dict, ctx: dict, config: dict) -> list[dict]:
+    """The plan's steps for the Admin Center route (slice L13), each with ``records``: every /upsert step, and
+    every step routed to an SF import (move_order.MDF_IMPORT), its rows built as an upsert step's are, so the
+    files carry what the OData route sends. Steps routed elsewhere (a module API, the archive) get no file."""
+    from api.services.migration.move_order import MDF_IMPORT
+
+    waves = [{**w, "steps": [{**s, "method": "upsert"} if s.get("route") == MDF_IMPORT else s for s in w["steps"]]}
+             for w in plan["plan"].get("waves", [])]
+    return [{**s, "records": [kr for b in s["batches"] for kr in b]}
+            for s in _steps({**plan, "plan": {**plan["plan"], "waves": waves}}, ctx, config) if s["method"] == "upsert"]
+
+
+def _rebase(session: Session, tid: str, cat: dict, ids: list[str]) -> tuple[dict, str]:
+    """({set: (headers, labels)}, file names) from the tenant's kept target templates ``ids`` (its own downloaded
+    import templates); the first template that names a set wins."""
+    from api.services.migration import sf_templates as st
+    from api.services.migration.workbook_formats import read_source
+
+    out: dict = {}
+    names = []
+    sets = st.writable_sets(cat) + [s for s, m in cat["sets"].items() if not m.get("upsertable")]
+    for i in ids:
+        row = session.execute(text("SELECT filename, content FROM target_templates WHERE CAST(id AS text) = :i "
+                                   "AND tenant_id = :t"), {"i": str(i).lower(), "t": tid}).first()
+        if row is None:
+            raise ValueError(f"Target template {i} not found.")
+        src = read_source(bytes(row[1]), row[0])
+        for k, v in st.rebase_headers(cat, sets, [(n, list(r)) for n, r in src.sheets]).items():
+            out.setdefault(k, v)
+        names.append(row[0])
+    return out, ", ".join(names)
+
+
+IMPORT_PREFIX = "move-import/"
+
+
+@celery_app.task(name="workers.tasks.run_instance_move.import_files_move", **_OPTS)
+def import_files_move(self, tenant_id: str, plan_id: str, rebase_template_ids: Optional[list[str]] = None,
+                      date_format: str = "%Y-%m-%d") -> str:
+    """Write the plan's SF import CSVs (export.sf_import_files) to storage and their summary to
+    move_plans.import_files. Reads the stored source and the destination's cached catalogue; nothing is sent to
+    either system: validating and importing the files in Admin Center is the customer's action."""
+    import hashlib
+
+    from api.config import settings
+    from api.services.migration.export import sf_import_files
+    from api.services.migration.move_order import MDF_IMPORT
+    from api.services.storage import upload_file
+
+    engine = get_sync_engine()
+    with Session(engine) as session:
+        _rls(session, tenant_id)
+        plan = _plan_row(session, plan_id)
+        try:
+            cat = _target_catalogue(session, tenant_id, plan["target_system_id"])
+            if cat is None:
+                raise ValueError("The destination's $metadata has not been read yet. Run the pre-flight first.")
+            if not (plan.get("plan") or {}).get("waves"):
+                raise ValueError("The plan has not been built yet.")
+            rebase, names = _rebase(session, tenant_id, cat, list(rebase_template_ids or []))
+            ctx = _prepare(session, engine, tenant_id, plan)
+            _rls(session, tenant_id)
+            config = ((plan.get("preflight") or {}).get("config_lists")) or {}
+            data, summary = sf_import_files(cat, import_steps(plan, ctx, config), rebase=rebase, rebase_file=names,
+                                            date_format=date_format)
+            sha = hashlib.sha256(data).hexdigest()
+            obj = f"{IMPORT_PREFIX}{tenant_id}/{plan_id}/{sha}.zip"
+            upload_file(settings.minio_bucket_uploads, obj, data, "application/zip")
+            result = {"status": "completed", **summary, "sha256": sha, "object": obj, "date_format": date_format,
+                      "no_file": [{"entity": s["entity"], "route": s.get("route")}
+                                  for w in plan["plan"]["waves"] for s in w["steps"]
+                                  if s.get("route") and s["route"] != MDF_IMPORT],
+                      "at": datetime.now(timezone.utc).isoformat(timespec="seconds")}
+        except Exception as exc:  # noqa: BLE001 - stored for the caller, no trace
+            log.exception("instance move import files %s failed", plan_id)
+            result = {"status": "failed", "reason": str(exc)[:500]}
+        _rls(session, tenant_id)
+        session.execute(text("UPDATE move_plans SET import_files = CAST(:p AS jsonb) WHERE id = :id"),
+                        {"p": json.dumps(result, default=str), "id": plan_id})
+        session.commit()
+    return result["status"]
+
+
 @celery_app.task(name="workers.tasks.run_instance_move.reconcile_move", **_OPTS)
 def reconcile_move(self, tenant_id: str, recon_id: str) -> str:
     """Compare what the plan sends with what the target holds, entity by entity, plus the three DQS."""

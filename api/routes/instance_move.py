@@ -110,6 +110,8 @@ def _plan_out(row: dict) -> dict:
         out["cleansing"] = pre["cleansing"]
     if pre:
         out["preflight"] = {"status": pre.get("status"), "issues": pre.get("issues", [])}
+    if row.get("import_files"):  # the Admin Center import files (L13): status and per-file counts, no values
+        out["import_files"] = {k: v for k, v in row["import_files"].items() if k != "object"}
     return out
 
 
@@ -690,3 +692,61 @@ async def withdraw_template(plan_id: uuid.UUID, upload_id: uuid.UUID, request: R
     await db.commit()
     plan_move.delay(str(tenant.id), str(plan_id))
     return {"id": str(upload_id), "withdrawn": True}
+
+
+# ── SF import files, the Admin Center route (slice L13) ─────────────────────
+
+IMPORT_DATE_FORMATS = {"yyyy-mm-dd": "%Y-%m-%d", "mm/dd/yyyy": "%m/%d/%Y", "dd/mm/yyyy": "%d/%m/%Y"}
+
+
+class ImportFilesBody(BaseModel):
+    """Kept target templates (the tenant's own downloaded import templates) whose headers win, and the date format
+    of the files."""
+    rebase_template_ids: list[str] = Field(default_factory=list, max_length=50)
+    date_format: Literal["yyyy-mm-dd", "mm/dd/yyyy", "dd/mm/yyyy"] = "yyyy-mm-dd"
+
+
+@router.post("/plans/{plan_id}/import-files",
+             dependencies=[Depends(require_permission("export", scope=scope_from_path))])
+async def queue_import_files(plan_id: uuid.UUID, body: ImportFilesBody, request: Request,
+                             db: AsyncSession = Depends(get_db), tenant: Tenant = Depends(get_tenant)) -> dict:
+    """Queue the plan's SuccessFactors import CSVs: one file per load step, the rows the OData route sends, the
+    purge type per file on the cover. Nothing is sent to the destination; the customer runs Validate Import File
+    Data in Admin Center, then imports. Poll GET /plans/{id} for ``import_files.status``."""
+    from workers.tasks.run_instance_move import import_files_move
+
+    await _rls(db, tenant)
+    row = await _one(db, "SELECT import_files FROM move_plans WHERE id = :i", i=str(plan_id))
+    await db.execute(text("UPDATE move_plans SET import_files = CAST(:p AS jsonb) WHERE id = :i"),
+                     {"p": json.dumps({"status": "queued", "previous": (row.get("import_files") or {}).get("status")}),
+                      "i": str(plan_id)})
+    await write_audit(db, tenant.id, request, "instance_move_import_files", "move_plan", str(plan_id), None,
+                      {"rebase_template_ids": body.rebase_template_ids, "date_format": body.date_format})
+    await db.commit()
+    import_files_move.delay(str(tenant.id), str(plan_id), body.rebase_template_ids,
+                            IMPORT_DATE_FORMATS[body.date_format])
+    return {"status": "queued"}
+
+
+@router.get("/plans/{plan_id}/import-files", dependencies=[Depends(require_permission("export", scope=scope_from_path))])
+async def download_import_files(plan_id: uuid.UUID, request: Request, db: AsyncSession = Depends(get_db),
+                                tenant: Tenant = Depends(get_tenant)):
+    """The zip of the plan's last finished import files (00_cover.csv first names the purge type per file)."""
+    from fastapi.responses import Response
+    from starlette.concurrency import run_in_threadpool
+
+    from api.config import settings
+    from api.services.storage import download_file
+
+    await _rls(db, tenant)
+    row = await _one(db, "SELECT import_files FROM move_plans WHERE id = :i", i=str(plan_id))
+    done = row.get("import_files") or {}
+    if done.get("status") != "completed" or not done.get("object"):
+        raise HTTPException(status_code=409, detail="No import files yet. Generate them first.")
+    data = await run_in_threadpool(download_file, settings.minio_bucket_uploads, done["object"])
+    await write_audit(db, tenant.id, request, "instance_move_import_files_download", "move_plan", str(plan_id), None,
+                      {"sha256": done.get("sha256"), "files": done.get("count")})
+    await db.commit()
+    return Response(data, media_type="application/zip",
+                    headers={"Content-Disposition": f"attachment; filename=sf_import_{plan_id}.zip",
+                             "X-Meridian-Files": str(done.get("count", 0)), "X-Meridian-Sha256": done.get("sha256", "")})
