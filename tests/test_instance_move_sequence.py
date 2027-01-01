@@ -30,7 +30,7 @@ def test_fo_wave_is_topological_with_second_passes_for_cycles_and_self_reference
     assert {"FODivision", "FODepartment", "FOPayComponent"} <= set(late)  # self parent + the pay component cycle
     for ent, s in late.items():
         p1 = next(x for x in fo if x["entity"] == ent and x["pass"] == 1)
-        assert p1["exclude"] and s["purge_type"] is None
+        assert p1["exclude"] and s["purge_type"] == "incremental"
         assert len(s["fields"]) == len(set(s["fields"]))
     # pass 2 runs after every pass 1 of the wave
     assert max(i for i, s in enumerate(fo) if s["pass"] == 1) < min(i for i, s in enumerate(fo) if s["pass"] == 2)

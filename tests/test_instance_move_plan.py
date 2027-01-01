@@ -31,12 +31,28 @@ def test_sf_waves_follow_import_order():
     assert plan["mode"] == "cleansed"
 
 
-def test_job_history_full_purge_and_manager_second_pass():
-    job = [s for s in _steps(_sf_plan()) if s["table"] == "EMPJOBHIST"]
+def test_job_history_incremental_by_default_and_manager_second_pass():
+    plan = _sf_plan()
+    job = [s for s in _steps(plan) if s["table"] == "EMPJOBHIST"]
     assert [s["pass"] for s in job] == [1, 2]
     p1, p2 = job
-    assert p1["purge_type"] == "full" and p2["purge_type"] is None
+    assert p1["purge_type"] == p2["purge_type"] == "incremental" and plan["warnings"] == []
     assert p1["exclude"] and "MANAGER_ID" in p2["fields"]
+
+
+def test_every_upsert_step_names_a_purge_type():
+    plan = _sf_plan()
+    assert all(s["purge_type"] in ("incremental", "full") for s in _steps(plan) if s["method"] == "upsert")
+
+
+def test_full_purge_only_when_the_plan_lists_it_and_never_on_pass_two():
+    plan = im.build_move_plan(SF, get_dictionary("s4hana"), full_purge=["EmpJob", "NoSuchEntity"])
+    job = [s for s in _steps(plan) if s["entity"] == "EmpJob"]
+    assert [(s["pass"], s["purge_type"]) for s in job] == [(1, "full"), (2, "incremental")]
+    assert all(s["purge_type"] == "incremental" for s in _steps(plan) if s["method"] == "upsert" and s["entity"] != "EmpJob")
+    full, unknown = plan["warnings"]
+    assert "purgeType=full on EmpJob" in full and "every time slice" in full
+    assert "NoSuchEntity" in unknown
 
 
 def test_wildcard_entities_are_unplaced_not_guessed():

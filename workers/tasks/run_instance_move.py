@@ -115,6 +115,27 @@ def _connect(session: Session, tid: str, system_id) -> tuple[Any, Optional[str]]
         return None, im.UNREACHABLE
 
 
+def _target_meta(session: Session, tid: str, plan: dict) -> tuple[Optional[dict], Optional[str]]:
+    """(the target's parsed $metadata, None) for a dry run's destination checks, or (None, why not). One GET of
+    $metadata through the catalogue cache (an unchanged document costs a 304); nothing is written to the target."""
+    from api.services import sf_catalogue_cache
+
+    conn, why = _connect(session, tid, plan["target_system_id"])
+    if why:
+        return None, why
+    try:
+        if not hasattr(conn, "metadata"):
+            return None, "the target has no OData $metadata"
+        doc, _, _ = sf_catalogue_cache.metadata(session, tid, plan["target_system_id"], conn)
+        return (im.parse_metadata(doc), None) if doc else (None, "the target returned no $metadata")
+    except Exception:  # noqa: BLE001 - the message can carry the credential
+        log.warning("instance move dry run: $metadata of target %s not read", plan["target_system_id"])
+        return None, "the target's $metadata could not be read"
+    finally:
+        _close(conn)
+        _rls(session, tid)
+
+
 def _close(conn) -> None:
     try:
         conn and conn.close()
@@ -191,7 +212,8 @@ def plan_move(self, tenant_id: str, plan_id: str) -> str:
         plan = _plan_row(session, plan_id)
         try:
             ctx = _prepare(session, get_sync_engine(), tenant_id, {**plan, "mode": "as_is"})
-            built = im.build_move_plan(plan["modules"], ctx["dictionary"], ctx["frames"], mode=plan["mode"])
+            built = im.build_move_plan(plan["modules"], ctx["dictionary"], ctx["frames"], mode=plan["mode"],
+                                       full_purge=plan.get("full_purge") or ())
             built["scope"] = ctx["scope"]
             # the target's config is read at pre-flight (the first step that connects); until then unverified
             built["target_config"] = {"status": "unverified", "reason": "compared at pre-flight"}
@@ -250,7 +272,7 @@ def preflight_move(self, tenant_id: str, plan_id: str) -> str:
                 tgt = {n: conn.read_entity_set(n).to_dict("records") for n in src}
                 config = im.config_diff(src, tgt, ctx["dictionary"])
                 built = im.build_move_plan(plan["modules"], ctx["dictionary"], ctx["frames"], config_lists=config,
-                                           mode=plan["mode"])
+                                           mode=plan["mode"], full_purge=plan.get("full_purge") or ())
                 meta = im.parse_metadata(conn.metadata())
                 steps = [s for s in _steps({**plan, "plan": built}, ctx, config)
                          if s["method"] in ("upsert", "config_create")]
@@ -369,8 +391,15 @@ def run_move(self, tenant_id: str, run_id: str) -> str:
                 for s in steps:
                     mods = [p for p in {p for b in s["batches"] for _, r in b for p in r} if p.lower().startswith("lastmodified")]
                     recs = im.delta_records([kr for b in s["batches"] for kr in b], run["since"], prev, mods)
-                    s["batches"] = im.person_batches(s, recs) if recs else []
-            if not run["dry_run"]:
+                    # whole people under a full purge: a changed slice sent alone would purge the unchanged ones
+                    s["batches"] = [b for b in im.whole_people(s, s["batches"], {k for k, _ in recs}) if b]
+            if run["dry_run"]:
+                meta, missing = _target_meta(session, tenant_id, plan)
+                results = ctx["cleansing"]["after_results"] if ctx["cleansing"] else ctx["check"](ctx["frames"])
+                report_extra["dry_run_checks"] = im.dry_run_findings(steps, ctx["dictionary"], meta, config, results,
+                                                                     missing)
+                _rls(session, tenant_id)
+            else:
                 conn, why = _connect(session, tenant_id, plan["target_system_id"])
                 if why:
                     _finish(session, tenant_id, run_id, "failed", why, {"waves": [], **report_extra})
