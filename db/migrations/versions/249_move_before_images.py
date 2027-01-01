@@ -1,7 +1,7 @@
 """Move reconciliation (slice L8): before-images of the target, the per-record report, undo runs
 
-Revision ID: 247
-Revises: 246
+Revision ID: 249
+Revises: 248
 Create Date: 2027-01-01
 
 move_before_images: the target's rows a live move is about to write, read before the first live run touches
@@ -14,8 +14,8 @@ from collections.abc import Sequence
 
 from alembic import op
 
-revision: str = "247"
-down_revision: str | None = "246"
+revision: str = "249"
+down_revision: str | None = "248"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

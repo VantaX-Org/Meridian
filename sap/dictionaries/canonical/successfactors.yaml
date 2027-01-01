@@ -674,6 +674,9 @@ tables:
       CANCEL_REASON:           {source: ONB2Process.cancelEventReason, type: STRING, length: 128, verify: true, description: Cancellation event reason}
       HIRE_STATUS:             {source: ONB2Process.onboardingHireStatus, type: STRING, length: 32, verify: true, description: Hire status of the onboardee}
       INTERNAL_HIRE:           {source: ONB2Process.onboardingInternalHire, type: BOOLEAN, verify: true, description: Internal hire / rehire flag}
+      PROCESS_TYPE:            {source: ONB2Process.processType, type: STRING, length: 128, description: "Onboarding or offboarding (SAP API guide OData V2 p.2502)"}
+      TARGET_DATE:             {source: ONB2Process.targetDate, type: DATE, description: "Target hiring date; the startDate initiateOnboardingForUser is called with (API guide p.2502, p.2528)"}
+      ATS_APPLICATION_ID:      {source: ONB2Process.processTriggerNav.atsApplicationId, type: STRING, length: 128, description: "Application id of the applicant tracking system, on the process trigger; the atsApplicationId initiateOnboardingForUser needs (API guide p.2527-2528)"}
 
   JOBOFFER:
     description: Job offers (Recruiting)
@@ -691,6 +694,32 @@ tables:
       SALARY:         {source: JobOffer.salaryBase, type: DECIMAL, verify: true, description: Offered base salary}
       CURRENCY:       {source: JobOffer.currency, type: STRING, length: 20, verify: true, description: Offer currency}
       LAST_MODIFIED:  {source: JobOffer.lastModifiedDate, type: DATETIME, verify: true, description: Last modified}
+
+  CANDIDATE:
+    description: Candidate profiles (Recruiting). Query and upsert only, no delete, no null values (SAP API guide OData V2 p.2955)
+    source: Candidate
+    keys: [CANDIDATE_ID]
+    fields:
+      CANDIDATE_ID:      {source: Candidate.candidateId, type: INTEGER, description: "Candidate ID; required except when an external candidate is created (API guide p.2956)"}
+      PRIMARY_EMAIL:     {source: Candidate.primaryEmail, type: STRING, length: 255, description: Primary e-mail, the candidate's sign-in}
+      CONTACT_EMAIL:     {source: Candidate.contactEmail, type: STRING, length: 255, description: Contact e-mail}
+      FIRST_NAME:        {source: Candidate.firstName, type: STRING, length: 128}
+      MIDDLE_NAME:       {source: Candidate.middleName, type: STRING, length: 128}
+      LAST_NAME:         {source: Candidate.lastName, type: STRING, length: 128}
+      COUNTRY:           {source: Candidate.country, type: STRING, length: 128, description: Country of residence}
+      CITY:              {source: Candidate.city, type: STRING, length: 128}
+      ZIP:               {source: Candidate.zip, type: STRING, length: 64}
+      ADDRESS:           {source: Candidate.address, type: STRING, length: 255}
+      CELL_PHONE:        {source: Candidate.cellPhone, type: STRING, length: 64, description: Primary phone}
+      HOME_PHONE:        {source: Candidate.homePhone, type: STRING, length: 64}
+      CANDIDATE_LOCALE:  {source: Candidate.candidateLocale, type: STRING, length: 32}
+      CURRENT_COMPANY:   {source: Candidate.currentCompany, type: STRING, length: 255}
+      CURRENT_TITLE:     {source: Candidate.currentTitle, type: STRING, length: 255}
+      EXTERNAL:          {source: Candidate.externalCandidate, type: BOOLEAN, description: "External candidate; only external candidates can be created (API guide p.2955)"}
+      ANONYMIZED:        {source: Candidate.anonymized, type: STRING, length: 8, description: "Anonymized flag 0-4 (API guide p.2956)"}
+      PRIVACY_ACCEPTED:  {source: Candidate.agreeToPrivacyStatement, type: STRING, length: 8, description: Data privacy statement accepted}
+      CREATED:           {source: Candidate.creationDateTime, type: DATETIME}
+      LAST_MODIFIED:     {source: Candidate.lastModifiedDateTime, type: DATETIME}
 
   LEARNINGASSIGNMENT:
     description: Learning assignments (SAP SuccessFactors Learning OData)

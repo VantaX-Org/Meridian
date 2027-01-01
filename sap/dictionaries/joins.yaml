@@ -282,6 +282,7 @@ edges:
   - {parent: EMPEMPLOYMENT, child: ONBOARDINGCANDIDATEINFO, join: {USERID: USERID}, cardinality: one}
   - {parent: EMPEMPLOYMENT, child: SUCCESSIONCANDIDATE, join: {NOMINEE_ID: USERID}, cardinality: many}
   - {parent: JOBREQUISITION, child: JOBAPPLICATION, join: {JOB_REQ_ID: JOB_REQ_ID}, cardinality: many}
+  - {parent: CANDIDATE, child: JOBAPPLICATION, join: {CANDIDATE_ID: CANDIDATE_ID}, cardinality: many}
   - {parent: JOBREQUISITION, child: JOBOFFER, join: {JOB_REQ_ID: JOB_REQ_ID}, cardinality: many}
   # foundation objects and the position an employment points at (attributes of the employment)
   - {parent: EMPEMPLOYMENT, child: POSITION, join: {CODE: POSITION}, cardinality: one, prefer: {IS_CURRENT: "true"}}

@@ -19,9 +19,31 @@ from typing import Iterable, Optional
 MODULE_API: tuple[tuple[tuple[str, ...], str], ...] = (
     (("NominationTarget", "Successor", "TalentPool"),
      "module API: NominationService upsertNomination (OData V4, isPoolNomination for talent pools), [G] p.3137"),
-    (("ONB2Process",), "module API: initiateOnboardingForUser (an ONB2Process insert does not start onboarding), [G]"),
     (("EmployeeTimeSheet*",), "module API: ExternalTimeData (EmployeeTimeSheet is query only), [G]"),
 )
+# Sets whose SAP guide names a narrower write path than the destination's sap:upsertable says (slice L10). The guide
+# wins: these are never sent to /upsert, whatever the catalogue. First match wins.
+ONB_START = ("module API: initiateOnboardingForUser (an ONB2Process insert, update or delete does not start "
+             "onboarding), [G] p.2501-2502, p.2527-2529")
+DOC_ROUTES: tuple[tuple[tuple[str, ...], str], ...] = (
+    (("ONB2Process",), ONB_START),
+    (("ONB2ProcessTrigger",), "module API: written by initiateOnboardingForUser, never loaded on its own, [G] p.2527"),
+    (("ONB2EquipmentActivity",),
+     "archive file: SAP creates it through New Hire Activity creation, not through the API, [G] p.2505"),
+    # runtime data of a process: each is keyed by, or points at, an ONB2Process (the catalogue's processNav,
+    # ONB2Process_processId); the target makes a new processId when initiateOnboardingForUser starts the process
+    # and creates its own tasks (p.2528). No SAP write route for them was found: a written gap (gaps.md R7).
+    (("ONB2ProcessTask", "ONB2ProcessUserTask", "ONB2ProcessResponsible", "ONB2BuddyActivity",
+      "ONB2BuddyActivityResponsible", "ONB2EquipmentActivityResponsible", "ONB2ActivityNudgeDetails"),
+     "archive file: runtime data of an onboarding process, which the target creates when initiateOnboardingForUser "
+     "starts it, [G] p.2528; no SAP write route documented (gap)"),
+    (("Compliance*",), "archive file: SAP documents Query only for the onboarding compliance sets, [G] p.2482-2509"),
+    # [G] p.2978: Query only on the set; p.2961 sends a background inline on the Candidate insert (not built: gap)
+    (("CandidateBackground_*",), "archive file: SAP documents Query only for CandidateBackground_*, [G] p.2978; "
+                                 "a background goes in inline on the Candidate insert, p.2961 (not built)"),
+)
+# The function import a module-API route calls, per set: built behind the load's guards (instance_move.load)
+FUNCTION_OF = {"ONB2Process": "initiateOnboardingForUser"}
 # An MDF object (the catalogue gives it the MDF system properties) goes in through Import and Export Data
 # (KBA 2163074, https://userapps.support.sap.com/sap/support/knowledge/en/2163074: MDF and FO imports).
 MDF_MARKER = "mdfSystem"
@@ -34,7 +56,11 @@ def _match(name: str, patterns: Iterable[str]) -> bool:
 
 
 def route_of(entity: str, cat: Optional[dict]) -> Optional[str]:
-    """None when the destination takes the set on /upsert (or the catalogue is not known); else its route."""
+    """None when the destination takes the set on /upsert (or the catalogue is not known); else its route. A set the
+    SAP guide routes elsewhere (DOC_ROUTES) gets that route whatever the catalogue says."""
+    for patterns, route in DOC_ROUTES:
+        if _match(entity, patterns):
+            return route
     s = (cat or {}).get("sets", {}).get(entity)
     if s is None or s.get("upsertable"):
         return None
@@ -45,6 +71,15 @@ def route_of(entity: str, cat: Optional[dict]) -> Optional[str]:
     if any(p.startswith(MDF_MARKER) for p in props):
         return MDF_IMPORT
     return ARCHIVE
+
+
+def function_of(entity: str, cat: Optional[dict]) -> Optional[str]:
+    """The function import a set loads through (FUNCTION_OF), when the destination has it (or its catalogue is not
+    known); else None, and the set goes to the archive file."""
+    fn = FUNCTION_OF.get(entity)
+    if fn and cat is not None and fn not in (cat.get("functions") or {}):
+        return None
+    return fn
 
 
 def _floor(entity: str, cat: Optional[dict]) -> tuple[int, str]:

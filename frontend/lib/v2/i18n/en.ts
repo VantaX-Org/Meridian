@@ -14476,6 +14476,8 @@ export const en = {
   "OData upsert": "OData upsert",
   "File load": "File load",
   "Archive only": "Archive only",
+  "Module API": "Module API",
+  "Calls the SAP function the module documents for each record, such as starting an onboarding.": "Calls the SAP function the module documents for each record, such as starting an onboarding.",
   "History rows": "History rows",
   "the plan": "the plan",
   "{n} not placed in any wave": "{n} not placed in any wave",

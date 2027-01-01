@@ -61,25 +61,65 @@ def _type(cat: dict, s: str) -> dict:
     return cat["types"].get(cat["sets"][s]["type"]) or {"keys": [], "properties": {}, "navigations": {}}
 
 
+def extra_columns(cat: dict, s: str) -> dict[str, str]:
+    """{column: help note} of the columns a set takes beyond its properties (slice L10): a function import's
+    parameter the set has no property for (sf_module_api: ONB2Process's atsApplicationId), and a file linked through
+    a navigation to Attachment that goes in inline with the record (sf_files.inline_navs: a candidate's resume)."""
+    from api.services.migration import sf_module_api
+    from api.services.migration.move_order import FUNCTION_OF
+    from api.services.migration.sf_files import inline_navs
+    out = {}
+    if FUNCTION_OF.get(s) == "initiateOnboardingForUser" and sf_module_api.ATS_PARAM not in _type(cat, s)["properties"]:
+        out[sf_module_api.ATS_PARAM] = ("initiateOnboardingForUser parameter: the application id of the applicant "
+                                        "tracking system, mandatory (API guide p.2528)")
+    for n in inline_navs(cat, s):
+        out[n] = FILE_NOTE + "; sent inline with the record as its attachment (API guide p.2955, p.2962)"
+    return out
+
+
 def columns(cat: dict, s: str) -> list[str]:
     """The set's keys, then its upsertable properties, in $metadata order; no password. A binary one is a file
-    column (``file_columns``)."""
+    column (``file_columns``). Then its ``extra_columns``."""
     t = _type(cat, s)
     props = t["properties"]
     own = [p for p, v in props.items() if v["upsertable"] and p not in t["keys"] and "password" not in p.lower()]
-    return [k for k in t["keys"] if k in props] + own
+    return [k for k in t["keys"] if k in props] + own + [c for c in extra_columns(cat, s) if c not in props]
 
 
 def file_columns(cat: dict, s: str) -> list[str]:
-    """The set's upsertable binary properties: each cell names a file in the uploaded zip, not its content."""
-    return [p for p in columns(cat, s) if (_type(cat, s)["properties"].get(p) or {}).get("type") == "Edm.Binary"]
+    """The set's upsertable binary properties and its inline attachment navigations: each cell names a file in the
+    uploaded zip, not its content."""
+    from api.services.migration.sf_files import inline_navs
+    return [p for p in columns(cat, s) if (_type(cat, s)["properties"].get(p) or {}).get("type") == "Edm.Binary"
+            or p in inline_navs(cat, s)]
 
 
 def writable_sets(cat: dict, module: Optional[str] = None) -> list[str]:
-    """Upsertable sets with at least one column, of ``module`` (sf_tables.module_for) when given, by name."""
+    """Upsertable sets with at least one column, of ``module`` (sf_tables.module_for) when given, by name. A set
+    the SAP guide routes to the archive file (move_order.DOC_ROUTES with no function import) gets no sheet: nothing
+    collected for it would load."""
+    from api.services.migration.move_order import FUNCTION_OF, route_of
     from sap.sf_tables import module_for
     return sorted(s for s, m in cat["sets"].items() if m["upsertable"] and columns(cat, s)
-                  and (module is None or module_for(m["tags"]) == module))
+                  and (module is None or module_for(m["tags"]) == module)
+                  and (s in FUNCTION_OF or route_of(s, cat) is None))
+
+
+def set_note(s: str, cat: dict) -> str:
+    """What the cover says about how a set loads, when it is not a plain upsert (slice L10)."""
+    from api.services.migration.instance_move import _RECRUITING, _match
+    from api.services.migration.move_order import FUNCTION_OF, route_of
+    if route := route_of(s, cat):
+        note = f"Loads through {route}."
+        if FUNCTION_OF.get(s) == "initiateOnboardingForUser":
+            note += (" Only an onboarding still to run (processType ONBOARDING, processStatus OPEN or NOT_STARTED) "
+                     "is started: userId is user, startDate is targetDate. Offboarding and finished processes go to "
+                     "the archive file.")
+        return note
+    if _match(s, _RECRUITING):
+        return ("Recruiting takes no blank value (API guide p.2955): a blank cell is never sent, so it cannot clear "
+                "a value in SuccessFactors. Candidate takes no delete either.")
+    return ""
 
 
 def order(cat: dict, sets: Iterable[str]) -> dict:
@@ -214,10 +254,16 @@ def build(cat: dict, values: Optional[dict], sets: list[str], *, prefill: Option
             ws.append([text(rec.get(h)) for h in heads] + [TO_FILL if missing else FROM_SOURCE])
         last = 2 + len(rows) + BLANK_ROWS
         lists = 0
+        extra = extra_columns(cat, s)
         for i, h in enumerate(heads, start=1):
             v = props.get(h)
             letter = get_column_letter(i)
             ws.column_dimensions[letter].width = max(12, min(40, len(h) + 2))
+            if v is None and h in extra:
+                for r in range(3, 3 + len(rows)):
+                    ws.cell(row=r, column=i).number_format = "@"
+                help_ws.append([sheet, s, h, "", "", "", "text", "", "", "", "", "", extra[h]])
+                continue
             if v is None:
                 help_ws.append([sheet, s, h, labels[i - 1], "", "", "", "", "", "", "", "",
                                 "from the tenant's template; not in the destination's $metadata"])
@@ -261,6 +307,10 @@ def build(cat: dict, values: Optional[dict], sets: list[str], *, prefill: Option
                  ("Status", f"{STATUS}: '{FROM_SOURCE}' when the source gave every required value, "
                             f"'{TO_FILL}' when a required cell is blank.")]:
         cover.append([k, v])
+    cover.append([])
+    for s in plan["order"]:
+        if note := set_note(s, cat):
+            cover.append([summary[s]["sheet"], note])
     cover.append([])
     cover.append(["Step", "Wave", "Sheet", "Entity set", "Label", "Columns", "Required columns", "Prefilled rows",
                   "Required cells blank", "Dropdowns"])
@@ -429,7 +479,7 @@ def read_back(sheets: list, maps: dict, cat: dict, values: Optional[dict], rules
                     continue
                 v = rt._value(v).strip()
                 if v:
-                    conv = _cell_value(v, props[h], opts.get(h, {}))
+                    conv = _cell_value(v, props[h], opts.get(h, {})) if h in props else v  # an extra column
                     out["converted"] += conv != v and h in opts
                     payload[h] = conv
             for k in keys:
