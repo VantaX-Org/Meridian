@@ -70,7 +70,7 @@ OWNED_TABLES: dict[str, tuple[str, ...]] = {
     "succession_planning": ("SUCCESSIONCANDIDATE",),
     "time_attendance": ("TIMESHEET",),
     "learning_management": ("LEARNINGASSIGNMENT", "LEARNINGCOMPLETION"),
-    "recruiting_onboarding": ("JOBREQUISITION", "JOBAPPLICATION", "JOBOFFER", "ONBOARDINGCANDIDATEINFO"),
+    "recruiting_onboarding": ("JOBREQUISITION", "CANDIDATE", "JOBAPPLICATION", "JOBOFFER", "ONBOARDINGCANDIDATEINFO"),
     "payroll_integration": ("PAYRESULT",),
 }
 

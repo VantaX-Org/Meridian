@@ -1849,3 +1849,222 @@ rules:
     __other__: Add a mapping row from the position's employee class to the requisition's employee class field; agree a
       value map first if the two picklists differ.
   record_fix_template: 'Position to Requisition mapping: {POS_REQ_MAPPING.POSITION_FIELD} is not mapped.'
+- id: REC108
+  field: CANDIDATE.PRIMARY_EMAIL
+  check_class: null_check
+  severity: high
+  dimension: completeness
+  message: Candidate has no primary e-mail
+  why_it_matters: The primary e-mail is one of the five basic fields SAP's own candidate insert sends (SAP SuccessFactors
+    API Reference Guide, OData V2, p.2960) and is the candidate's sign-in to the career site. Recruiting OData takes no null
+    value (p.2955), so a blank cannot be loaded and cleared later.
+  rule_authority: sap_hard_constraint
+  sap_impact: The candidate is refused on load with "primaryEmail required", or cannot sign in to apply, accept an offer
+    or start onboarding.
+  fix_map:
+    __blank__: Enter the candidate's e-mail from the source profile or the application; ask the recruiter if none is held.
+  record_fix_template: 'Candidate {CANDIDATE.CANDIDATE_ID}: no primary e-mail.'
+- id: REC109
+  field: CANDIDATE.PRIMARY_EMAIL
+  check_class: regex_check
+  pattern: ^[^@\s]+@[^@\s]+\.[A-Za-z]{2,}$
+  severity: high
+  dimension: validity
+  message: Candidate primary e-mail is malformed
+  why_it_matters: Interview invitations, offer letters and the onboarding start all go to the primary e-mail. The candidate
+    insert validates each field and refuses an invalid one ("<field> invalid", SAP API guide OData V2 p.2978).
+  rule_authority: sap_hard_constraint
+  sap_impact: The candidate is refused on load, or never receives the offer or the onboarding link.
+  fix_map:
+    __other__: Correct the address (one @, a domain with a dot, no spaces).
+  record_fix_template: 'Candidate {CANDIDATE.CANDIDATE_ID}: primary e-mail ''{actual_value}'' is malformed.'
+- id: REC110
+  field: CANDIDATE.PRIMARY_EMAIL
+  check_class: uniqueness_check
+  fields:
+  - CANDIDATE.PRIMARY_EMAIL
+  normalize: space
+  severity: critical
+  dimension: uniqueness
+  message: Two candidate profiles share one primary e-mail
+  why_it_matters: The primary e-mail signs a candidate in, so one address is one person. SuccessFactors refuses a second
+    candidate it finds already there ("Candidate already exists", SAP API guide OData V2 p.2977), and a profile cannot be
+    deleted through the API afterwards (p.2955). Duplicates must be merged before the load, not after.
+  rule_authority: sap_hard_constraint
+  sap_impact: The second profile fails on load and its applications lose their candidate; or both load and the person
+    holds two profiles, two application histories and two consent records that the API cannot delete.
+  fix_map:
+    __other__: Merge the profiles in the source, keep the one with the latest application, and move the other's applications
+      to it before the load.
+  record_fix_template: 'Candidate {CANDIDATE.CANDIDATE_ID}: primary e-mail {CANDIDATE.PRIMARY_EMAIL} is on another profile
+    too.'
+- id: REC111
+  field: CANDIDATE.LAST_NAME
+  check_class: uniqueness_check
+  fields:
+  - CANDIDATE.FIRST_NAME
+  - CANDIDATE.LAST_NAME
+  - CANDIDATE.CELL_PHONE
+  normalize: name
+  severity: medium
+  dimension: uniqueness
+  message: Two candidate profiles share the same name and phone
+  why_it_matters: The same person often registers twice with two e-mail addresses. Same first name, last name and primary
+    phone is the usual sign. The API cannot delete a candidate (SAP API guide OData V2 p.2955), so a duplicate loaded is a
+    duplicate kept.
+  rule_authority: best_practice
+  sap_impact: Recruiters see one person as two candidates; applications, consent and offers split across both profiles.
+  fix_map:
+    __other__: Check both profiles with the recruiter; merge them in the source if they are one person.
+  record_fix_template: 'Candidate {CANDIDATE.CANDIDATE_ID}: {CANDIDATE.FIRST_NAME} {CANDIDATE.LAST_NAME} with phone {CANDIDATE.CELL_PHONE}
+    is on another profile too.'
+- id: REC112
+  field: CANDIDATE.LAST_NAME
+  check_class: null_check
+  severity: high
+  dimension: completeness
+  message: Candidate has no last name
+  why_it_matters: Last name is one of the five basic fields of a candidate insert (SAP API guide OData V2 p.2960); the insert
+    refuses a required field left out ("<field> required", p.2978), and Recruiting OData takes no null (p.2955).
+  rule_authority: sap_hard_constraint
+  sap_impact: The candidate is refused on load; their applications cannot load after it.
+  fix_map:
+    __blank__: Enter the last name from the candidate's application or CV.
+  record_fix_template: 'Candidate {CANDIDATE.CANDIDATE_ID}: no last name.'
+- id: REC113
+  field: CANDIDATE.FIRST_NAME
+  check_class: null_check
+  severity: medium
+  dimension: completeness
+  message: Candidate has no first name
+  why_it_matters: First name is one of the five basic fields of a candidate insert (SAP API guide OData V2 p.2960). Offer
+    letters, interview invitations and the onboarding start address the candidate by it.
+  rule_authority: best_practice
+  sap_impact: Letters and mails go out with a blank first name; onboarding cannot start without it in personal information
+    (p.2529).
+  fix_map:
+    __blank__: Enter the first name from the candidate's application or CV.
+  record_fix_template: 'Candidate {CANDIDATE.CANDIDATE_ID}: no first name.'
+- id: REC114
+  field: CANDIDATE.COUNTRY
+  check_class: null_check
+  severity: high
+  dimension: completeness
+  message: Candidate has no country
+  why_it_matters: Country is one of the five basic fields of a candidate insert (SAP API guide OData V2 p.2960) and decides
+    the data privacy statement and the country-specific fields the candidate template shows.
+  rule_authority: sap_hard_constraint
+  sap_impact: The candidate is refused on load, or gets the wrong privacy statement and country fields.
+  fix_map:
+    __blank__: Enter the candidate's country of residence.
+  record_fix_template: 'Candidate {CANDIDATE.CANDIDATE_ID}: no country.'
+- id: REC115
+  field: CANDIDATE.ANONYMIZED
+  check_class: domain_value_check
+  allowed_values:
+  - '0'
+  - '1'
+  - '2'
+  - '3'
+  - '4'
+  valid_values_with_labels:
+    '0': Not anonymized
+    '1': Anonymized
+    '2': Marked for anonymization, privacy statement declined
+    '3': Marked for anonymization by an administrator
+    '4': Marked for anonymization by the candidate
+  severity: low
+  dimension: validity
+  message: Candidate anonymized flag is not a value SuccessFactors knows
+  why_it_matters: The anonymized flag is 0 to 4 (SAP API guide OData V2 p.2956). Any other value cannot tell a live profile
+    from one that must not be kept.
+  rule_authority: sap_hard_constraint
+  sap_impact: A profile due for anonymization is loaded as live, or a live one is dropped.
+  fix_map:
+    __other__: Re-extract the candidate; the flag is set by SuccessFactors, not by hand.
+  record_fix_template: 'Candidate {CANDIDATE.CANDIDATE_ID}: anonymized flag ''{actual_value}''.'
+- id: REC116
+  field: CANDIDATE.ANONYMIZED
+  check_class: cross_field_check
+  fail_when: '`CANDIDATE.ANONYMIZED`.astype(''string'').str.strip().isin([''1'', ''2'', ''3'', ''4''])'
+  severity: high
+  dimension: validity
+  message: Candidate profile is anonymized or marked for anonymization; do not load it
+  why_it_matters: Flags 1 to 4 mean the profile was deleted or is due for deletion under the data privacy consent (SAP API
+    guide OData V2 p.2956). Loading it brings back personal data the candidate or an administrator removed, and the API
+    cannot delete a candidate afterwards (p.2955).
+  rule_authority: sap_hard_constraint
+  sap_impact: Personal data of a candidate who withdrew consent is restored in the new system, a data privacy breach that
+    cannot be undone through the API.
+  fix_map:
+    __other__: Leave the profile out of the load; keep only its anonymized application history in the archive file.
+  record_fix_template: 'Candidate {CANDIDATE.CANDIDATE_ID}: anonymized flag {CANDIDATE.ANONYMIZED}; leave it out of the load.'
+- id: REC117
+  field: JOBAPPLICATION.CANDIDATE_ID
+  check_class: exists_check
+  target_table: CANDIDATE
+  target_fields:
+  - CANDIDATE_ID
+  severity: high
+  dimension: consistency
+  message: Application names a candidate with no profile
+  why_it_matters: An application belongs to one candidate profile. The profile loads first and the application points at
+    its candidate ID; a profile that is missing (anonymized, not extracted, merged away) leaves the application with nobody.
+  rule_authority: best_practice
+  sap_impact: The application is refused on load or shows no candidate; interview, offer and onboarding history for it is
+    lost.
+  fix_map:
+    __other__: Load the candidate's profile first, or move the application to the profile the candidate was merged into.
+  record_fix_template: 'Application {JOBAPPLICATION.APPLICATION_ID}: candidate {JOBAPPLICATION.CANDIDATE_ID} has no profile.'
+- id: REC118
+  field: ONBOARDINGCANDIDATEINFO.PROCESS_TYPE
+  check_class: domain_value_check
+  allowed_values:
+  - ONBOARDING
+  - OFFBOARDING
+  valid_values_with_labels:
+    ONBOARDING: Onboarding
+    OFFBOARDING: Offboarding
+  severity: medium
+  dimension: validity
+  message: Process type is neither onboarding nor offboarding
+  why_it_matters: The process type decides whether a process is onboarding or offboarding (SAP API guide OData V2 p.2502).
+    Meridian starts an onboarding through initiateOnboardingForUser and archives an offboarding; any other value cannot be
+    routed.
+  rule_authority: sap_hard_constraint
+  sap_impact: The process is neither started nor archived correctly on the move.
+  fix_map:
+    __other__: Re-extract the process; the type is set by SuccessFactors.
+  record_fix_template: 'Process {ONBOARDINGCANDIDATEINFO.PROCESS_ID} for {ONBOARDINGCANDIDATEINFO.USERID}: process type ''{actual_value}''.'
+- id: REC119
+  field: ONBOARDINGCANDIDATEINFO.TARGET_DATE
+  check_class: cross_field_check
+  fail_when: (`ONBOARDINGCANDIDATEINFO.PROCESS_TYPE` == 'ONBOARDING') & `ONBOARDINGCANDIDATEINFO.STATUS`.isin(['OPEN',
+    'NOT_STARTED']) & `ONBOARDINGCANDIDATEINFO.TARGET_DATE`.isna()
+  severity: high
+  dimension: completeness
+  message: Open onboarding has no target hire date, so it cannot be started on the move
+  why_it_matters: An open onboarding is restarted in the new system through initiateOnboardingForUser, whose startDate is
+    mandatory (SAP API guide OData V2 p.2528); Meridian sends the process's target hire date (p.2502).
+  rule_authority: sap_hard_constraint
+  sap_impact: The call is refused with MANDATORY_PARAMETERS_MISSING (p.2529); the new hire has no onboarding on day one.
+  fix_map:
+    __other__: Enter the agreed start date in the onboarding template's targetDate column.
+  record_fix_template: 'Onboarding {ONBOARDINGCANDIDATEINFO.PROCESS_ID} for {ONBOARDINGCANDIDATEINFO.USERID}: no target hire
+    date.'
+- id: REC120
+  field: ONBOARDINGCANDIDATEINFO.ATS_APPLICATION_ID
+  check_class: cross_field_check
+  fail_when: (`ONBOARDINGCANDIDATEINFO.PROCESS_TYPE` == 'ONBOARDING') & `ONBOARDINGCANDIDATEINFO.STATUS`.isin(['OPEN',
+    'NOT_STARTED']) & `ONBOARDINGCANDIDATEINFO.ATS_APPLICATION_ID`.isna()
+  severity: high
+  dimension: completeness
+  message: Open onboarding has no applicant tracking application id, so it cannot be started on the move
+  why_it_matters: initiateOnboardingForUser needs the application id of the applicant tracking system as a mandatory
+    parameter (SAP API guide OData V2 p.2528). It sits on the process trigger of the source process.
+  rule_authority: sap_hard_constraint
+  sap_impact: The call is refused with MANDATORY_PARAMETERS_MISSING (p.2529); the new hire has no onboarding on day one.
+  fix_map:
+    __other__: Enter the application id in the onboarding template's atsApplicationId column.
+  record_fix_template: 'Onboarding {ONBOARDINGCANDIDATEINFO.PROCESS_ID} for {ONBOARDINGCANDIDATEINFO.USERID}: no applicant
+    tracking application id.'
