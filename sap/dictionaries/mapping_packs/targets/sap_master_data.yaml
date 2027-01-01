@@ -1,0 +1,273 @@
+# Canonical master-data model (../canonical_master_data.yaml) to an ECC 6.0 or S/4HANA on-premise destination:
+# business partner, customer and supplier, as the destination's DDIC tables name them (slice M1). Author: NXT Jidoku.
+#
+# Every entity is a DDIC table and every property a field of it in Meridian's ECC 6.0 DDIC bundle
+# (sap/dictionaries/ecc6/tables); a test checks each, and each against the S/4HANA bundle. The rows are not written
+# to these tables. They go:
+#
+# - into the Migration Cockpit's staging tables of the object the project names (POST /runs/{id}/staging/template
+#   with ``pack``, then the staging load): api/services/migration/staging_load.discover reads the object's staging
+#   tables and fields from the destination (/1LT/DS_MAPPING, DDIF_FIELDINFO_GET, gaps.md R9), and
+#   staging_load.suggest / cockpit_templates.pair put each entity on the staging table sharing the most field names.
+#   SAP's S/4HANA migration objects for this data are Customer, Supplier, their "extend existing record by new org
+#   levels" variants, and Contact person (as the Cockpit lists them); their object IDs and staging structures are
+#   not written here: the project names the object and Meridian reads its structures from the destination. Not
+#   verified against a real Cockpit object in this slice (offline): check the pairing on the project's own object
+#   before relying on it;
+# - or through sap/bapi_create.py (BAPI_BUPA_CREATE_FROM_DATA with roles and address; customer and vendor through
+#   the partner's CVI roles FLCU00 / FLVN00), one partner at a time, simulated first.
+#
+# Keys (mapping_packs.to_target), as targets/sap_hcm.yaml:
+#   entity      the table when two specs feed one (a person's and an organisation's general data)
+#   where       the canonical rows a spec takes
+#   lookup      fills a property from another canonical table (the partner number on every BP-level row)
+#   values      constants
+#   record_key  canonical fields that name the record in the report and the reconciliation: bp_id for BP-level rows
+#               (a partner the destination numbers has no PARTNER yet), the customer or supplier number otherwise
+#   value_maps  canonical value to the DDIC's own (a flag is X or blank; BUT000.TYPE is domain BU_TYPE's 1, 2, 3)
+#   config_codes  codes the customer configures: a value the destination's configuration rows do not hold is
+#               reported (unmapped_target_values), never changed
+#   load_order  the order the entities load in (mapping_packs.entity_order, load_plan.derived_order): the partner
+#               first, then its roles, addresses, identification, tax and bank data; the customer and supplier
+#               general data after the roles (CVI writes KNA1 and LFA1 through them); company code, sales area and
+#               purchasing data after the general data; partner functions after the sales area and purchasing data.
+#
+# Not sent (no canonical field, or the destination sets it): CLIENT/MANDT, PARTNER_GUID, CRDAT and the other
+# creation fields, the DEC timestamps BUT100.VALID_FROM/VALID_TO, BUT021_FS.VALID_FROM/VALID_TO and
+# BUT0BK.BK_VALID_FROM/BK_VALID_TO (the destination stamps them), ADR2.R3_USER's default-mobile value 3 (a mobile
+# is sent as 2, its default flag as FLGDEFAULT). ADDRNUMBER is the source's address number, a link between the
+# rows of one address: the destination assigns its own.
+
+target: sap_master_data
+model: canonical_master_data
+version: 1
+date_format: dats
+catalogue: ddic              # validated against the destination release's DDIC bundle (mapping_packs.offline_catalogue)
+
+value_maps:
+  BUT000.TYPE: {person: "1", organization: "2", group: "3"}   # domain BU_TYPE fixed values
+  BUT000.XBLCK: &flag {"true": X, "false": ""}
+  BUT000.XDELE: *flag
+  BUT000.NATPERS: *flag
+  BUT020.XDFADR: *flag
+  BUT021_FS.XDFADU: *flag
+  ADR2.FLGDEFAULT: *flag
+  ADR3.FLGDEFAULT: *flag
+  ADR6.FLGDEFAULT: *flag
+  BUT0BK.XEZER: *flag
+  KNA1.SPERR: *flag
+  KNA1.LOEVM: *flag
+  KNB1.SPERR: *flag
+  KNB1.LOEVM: *flag
+  KNB1.XZVER: *flag
+  KNVV.AUTLF: *flag
+  KNVV.LOEVM: *flag
+  KNVP.DEFPA: *flag
+  LFA1.SPERR: *flag
+  LFA1.SPERM: *flag
+  LFA1.LOEVM: *flag
+  LFB1.SPERR: *flag
+  LFB1.LOEVM: *flag
+  LFB1.REPRF: *flag
+  LFM1.WEBRE: *flag
+  LFM1.KZABS: *flag
+  LFM1.KZAUT: *flag
+  LFM1.SPERM: *flag
+  LFM1.LOEVM: *flag
+  WYT3.DEFPA: *flag
+
+config_codes:
+  BUT000.BU_GROUP: {table: TB001, column: BU_GROUP}
+  BUT100.RLTYP: {table: TB003, column: ROLE}
+  BUT0ID.TYPE: {table: TB039A, column: TYPE}
+  DFKKBPTAXNUM.TAXTYPE: {table: TFKTAXNUMTYPE_C, column: TAXTYPE}
+  ADRC.COUNTRY: {table: T005, column: LAND1}
+  ADRC.REGION: {table: T005S, column: BLAND}
+  KNA1.KTOKD: {table: T077D, column: KTOKD}
+  KNB1.BUKRS: {table: T001, column: BUKRS}
+  KNVV.VKORG: {table: TVKO, column: VKORG}
+  KNVP.PARVW: {table: TPAR, column: PARVW}
+  LFA1.KTOKK: {table: T077K, column: KTOKK}
+  LFB1.BUKRS: {table: T001, column: BUKRS}
+  LFM1.EKORG: {table: T024E, column: EKORG}
+  WYT3.PARVW: {table: TPAR, column: PARVW}
+
+load_order:
+  - {before: BUT000, after: BUT100, reason: a role is added to an existing partner}
+  - {before: BUT000, after: BUT020, reason: an address belongs to a partner}
+  - {before: ADRC, after: BUT020, reason: the partner's address link names the address}
+  - {before: BUT020, after: BUT021_FS, reason: an address usage names the partner's address}
+  - {before: ADRC, after: ADR2, reason: a telephone number belongs to an address}
+  - {before: ADRC, after: ADR3, reason: a fax number belongs to an address}
+  - {before: ADRC, after: ADR6, reason: an e-mail address belongs to an address}
+  - {before: BUT000, after: BUT0ID, reason: an identification number belongs to a partner}
+  - {before: BUT000, after: DFKKBPTAXNUM, reason: a tax number belongs to a partner}
+  - {before: BUT000, after: BUT0BK, reason: bank details belong to a partner}
+  - {before: BUT100, after: KNA1, reason: CVI writes the customer through the partner's customer role}
+  - {before: BUT100, after: LFA1, reason: CVI writes the supplier through the partner's supplier role}
+  - {before: KNA1, after: KNB1, reason: company code data extends the customer}
+  - {before: KNA1, after: KNVV, reason: sales area data extends the customer}
+  - {before: KNVV, after: KNVP, reason: a partner function belongs to a sales area}
+  - {before: KNA1, after: KNVK, reason: a contact person belongs to its customer}
+  - {before: LFA1, after: LFB1, reason: company code data extends the supplier}
+  - {before: LFA1, after: LFM1, reason: purchasing data extends the supplier}
+  - {before: LFM1, after: WYT3, reason: a partner function belongs to a purchasing organisation}
+
+entities:
+  # ── business partner ──
+  BUT000:
+    from: business_partner
+    where: "category != 'person'"
+    record_key: [bp_id]
+    fields:
+      PARTNER: bp_number
+      TYPE: category
+      BU_GROUP: grouping
+      BPEXT: external_number
+      TITLE: title
+      BU_SORT1: search_term1
+      BU_SORT2: search_term2
+      LANGU_CORR: correspondence_language
+      AUGRP: authorization_group
+      XBLCK: is_blocked
+      XDELE: is_archived
+      NAME_ORG1: name1
+      NAME_ORG2: name2
+      NAME_ORG3: name3
+      NAME_ORG4: name4
+      FOUND_DAT: founding_date
+      LIQUID_DAT: liquidation_date
+      LEGAL_ENTY: legal_form
+      IND_SECTOR: industry_sector
+  BUT000_person:
+    entity: BUT000
+    from: business_partner
+    where: "category == 'person'"
+    record_key: [bp_id]
+    fields:
+      PARTNER: bp_number
+      TYPE: category
+      BU_GROUP: grouping
+      BPEXT: external_number
+      TITLE: title
+      BU_SORT1: search_term1
+      BU_SORT2: search_term2
+      LANGU_CORR: correspondence_language
+      AUGRP: authorization_group
+      XBLCK: is_blocked
+      XDELE: is_archived
+      NAME_FIRST: first_name
+      NAME_LAST: last_name
+      NAMEMIDDLE: middle_name
+      TITLE_ACA1: academic_title
+      BIRTHDT: birth_date
+      NATPERS: is_natural_person
+  BUT100:
+    from: bp_role
+    record_key: [bp_id, role]
+    distinct: true
+    fields: {RLTYP: role}
+    lookup: &partner {PARTNER: {lookup: business_partner.bp_number, match: {bp_id: bp_id}}}
+  BUT020:
+    from: bp_address
+    record_key: [bp_id, address_id]
+    fields: {ADDRNUMBER: address_id, XDFADR: is_default, DATE_FROM: valid_from}
+    lookup: *partner
+  ADRC:
+    from: bp_address
+    record_key: [bp_id, address_id]
+    fields:
+      ADDRNUMBER: address_id
+      DATE_FROM: valid_from
+      DATE_TO: valid_to
+      NAME1: name1
+      NAME2: name2
+      NAME3: name3
+      NAME4: name4
+      STREET: street
+      HOUSE_NUM1: house_number
+      STR_SUPPL1: street_suppl1
+      STR_SUPPL2: street_suppl2
+      CITY2: district
+      CITY1: city
+      POST_CODE1: postal_code
+      PO_BOX: po_box
+      POST_CODE2: po_box_postal_code
+      REGION: region
+      COUNTRY: country
+      LANGU: language
+      TIME_ZONE: time_zone
+      TAXJURCODE: tax_jurisdiction
+  BUT021_FS:
+    from: bp_address_usage
+    record_key: [bp_id, address_id, usage]
+    fields: {ADDRNUMBER: address_id, ADR_KIND: usage, XDFADU: is_default}
+    lookup: *partner
+  ADR2:
+    from: bp_communication
+    where: "kind == 'phone'"
+    record_key: [bp_id, address_id, kind, seq]
+    fields: {ADDRNUMBER: address_id, CONSNUMBER: seq, COUNTRY: country, TEL_NUMBER: value, TEL_EXTENS: extension, FLGDEFAULT: is_default}
+  ADR2_mobile:
+    entity: ADR2
+    from: bp_communication
+    where: "kind == 'mobile'"
+    record_key: [bp_id, address_id, kind, seq]
+    fields: {ADDRNUMBER: address_id, CONSNUMBER: seq, COUNTRY: country, TEL_NUMBER: value, FLGDEFAULT: is_default}
+    values: {R3_USER: "2"}                 # domain fixed value: a mobile telephone
+  ADR3:
+    from: bp_communication
+    where: "kind == 'fax'"
+    record_key: [bp_id, address_id, kind, seq]
+    fields: {ADDRNUMBER: address_id, CONSNUMBER: seq, COUNTRY: country, FAX_NUMBER: value, FAX_EXTENS: extension, FLGDEFAULT: is_default}
+  ADR6:
+    from: bp_communication
+    where: "kind == 'email'"
+    record_key: [bp_id, address_id, kind, seq]
+    fields: {ADDRNUMBER: address_id, CONSNUMBER: seq, SMTP_ADDR: value, FLGDEFAULT: is_default}
+  BUT0ID:
+    from: bp_identification
+    record_key: [bp_id, id_type, id_number]
+    fields: {TYPE: id_type, IDNUMBER: id_number, INSTITUTE: institute, ENTRY_DATE: entry_date, VALID_DATE_FROM: valid_from, VALID_DATE_TO: valid_to, COUNTRY: country, REGION: region}
+    lookup: *partner
+  DFKKBPTAXNUM:
+    from: bp_tax_number
+    record_key: [bp_id, tax_type]
+    fields: {TAXTYPE: tax_type, TAXNUM: tax_number, TAXNUMXL: tax_number_long}
+    lookup: *partner
+  BUT0BK:
+    from: bp_bank
+    record_key: [bp_id, bank_id, account_number]
+    fields: {BKVID: bank_id, BANKS: bank_country, BANKL: bank_key, BANKN: account_number, BKONT: control_key, BKREF: reference, KOINH: account_holder, ACCNAME: account_name, IBAN: iban, XEZER: collection_authorization}
+    lookup: *partner
+
+  # ── customer ──
+  KNA1:
+    from: customer
+    fields: {KUNNR: customer_id, KTOKD: account_group, LIFNR: supplier_id, BRSCH: industry, KUKLA: classification, VBUND: trading_partner, SPERR: posting_block, AUFSD: order_block, LIFSD: delivery_block, FAKSD: billing_block, CASSD: sales_block, LOEVM: deletion_flag}
+  KNB1:
+    from: customer_company
+    fields: {KUNNR: customer_id, BUKRS: company_code, AKONT: recon_account, ZTERM: payment_terms, ZWELS: payment_methods, ZUAWA: sort_key, BUSAB: clerk, TOGRU: tolerance_group, HBKID: house_bank, VZSKZ: interest_indicator, ALTKN: previous_account, EIKTO: account_at_partner, KNRZE: head_office, XZVER: payment_history, SPERR: posting_block, LOEVM: deletion_flag}
+  KNVV:
+    from: customer_sales_area
+    fields: {KUNNR: customer_id, VKORG: sales_org, VTWEG: distribution_channel, SPART: division, BZIRK: sales_district, VKBUR: sales_office, VKGRP: sales_group, KDGRP: customer_group, WAERS: currency, KONDA: price_group, PLTYP: price_list_type, KALKS: pricing_procedure, INCO1: incoterms, INCO2: incoterms_location, ZTERM: payment_terms, VSBED: shipping_conditions, VWERK: delivering_plant, KTGRD: account_assignment_group, VERSG: statistics_group, LPRIO: delivery_priority, AWAHR: order_probability, AUTLF: complete_delivery, KZTLF: partial_delivery, KKBER: credit_control_area, KURST: exchange_rate_type, AUFSD: order_block, LIFSD: delivery_block, FAKSD: billing_block, LOEVM: deletion_flag}
+  KNVP:
+    from: customer_partner_function
+    fields: {KUNNR: customer_id, VKORG: sales_org, VTWEG: distribution_channel, SPART: division, PARVW: partner_function, PARZA: counter, KUNN2: partner_customer, LIFNR: partner_supplier, PERNR: partner_personnel, PARNR: partner_contact, DEFPA: is_default}
+  KNVK:
+    from: contact_person
+    fields: {PARNR: contact_id, KUNNR: customer_id, LIFNR: supplier_id, NAMEV: first_name, NAME1: last_name, ANRED: title, ABTNR: department, PAFKT: function, TELF1: phone, PARLA: language, GBDAT: birth_date, PAVIP: vip}
+
+  # ── supplier ──
+  LFA1:
+    from: supplier
+    fields: {LIFNR: supplier_id, KTOKK: account_group, KUNNR: customer_id, BRSCH: industry, VBUND: trading_partner, SCACD: scac, QSSYS: qm_system, SPERR: posting_block, SPERM: purchasing_block, LOEVM: deletion_flag}
+  LFB1:
+    from: supplier_company
+    fields: {LIFNR: supplier_id, BUKRS: company_code, AKONT: recon_account, ZTERM: payment_terms, ZWELS: payment_methods, ZUAWA: sort_key, BUSAB: clerk, TOGRU: tolerance_group, HBKID: house_bank, VZSKZ: interest_indicator, ALTKN: previous_account, EIKTO: account_at_partner, LNRZE: head_office, REPRF: check_double_invoice, SPERR: posting_block, LOEVM: deletion_flag}
+  LFM1:
+    from: supplier_purchasing
+    fields: {LIFNR: supplier_id, EKORG: purchasing_org, WAERS: currency, ZTERM: payment_terms, INCO1: incoterms, INCO2: incoterms_location, EKGRP: purchasing_group, WEBRE: gr_based_iv, KZABS: order_ack_required, KZAUT: auto_po, MINBW: min_order_value, KALSK: schema_group, PLIFZ: planned_delivery_days, VERKF: salesperson, TELF1: phone, LFABC: abc_indicator, SPERM: purchasing_block, LOEVM: deletion_flag}
+  WYT3:
+    from: supplier_partner_function
+    fields: {LIFNR: supplier_id, EKORG: purchasing_org, LTSNR: sub_range, WERKS: plant, PARVW: partner_function, PARZA: counter, LIFN2: partner_supplier, PERNR: partner_personnel, PARNR: partner_contact, DEFPA: is_default}

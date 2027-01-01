@@ -4,6 +4,12 @@
 
 - **The canonical model** is sap/dictionaries/mapping_packs/canonical_hr.yaml: interval tables keyed by person (or by
   org object) with ``valid_from``/``valid_to``. It names no target, so the S/4, ECC and other SAP targets reuse it.
+  A second model, canonical_master_data.yaml (slice M1), holds business partner, customer and supplier: a target
+  map names its model (``model``), and a pack maps into the model of its target (model_of). Its target maps:
+  sap_master_data (the ECC/S/4 DDIC tables the Migration Cockpit and the BAPIs take), ariba_supplier (the Ariba
+  supplier imports) and api_business_partner (a written gap: no offline $metadata). Its ``consistency`` rules (CVI
+  links, number assignment, roles) run on the canonical tables (consistency); its ``load_order`` gives the order of
+  the entities (entity_order); offline_catalogue checks a DDIC or Ariba target map without a system.
 - **A pack** (sap/dictionaries/mapping_packs/<pack>.yaml, or a tenant's edited version in ``mapping_packs``,
   migration 244) maps one source shape into the canonical model:
 
@@ -68,10 +74,19 @@ class PackError(ValueError):
 # ── loading ──────────────────────────────────────────────────────────────────
 
 
-@functools.lru_cache(maxsize=1)
-def canonical() -> dict:
-    """The canonical HR model: {tables: {name: {keys, interval, fields: {name: {type, description}}}}}."""
-    return yaml.safe_load((ROOT / "canonical_hr.yaml").read_text())
+HR = "canonical_hr"
+
+
+@functools.lru_cache(maxsize=4)
+def canonical(model: str = HR) -> dict:
+    """A canonical model: {tables: {name: {keys, interval, fields: {name: {type, description}}}}}. ``canonical_hr``
+    (the default) or ``canonical_master_data`` (business partner, customer, supplier: slice M1)."""
+    return yaml.safe_load((ROOT / f"{model}.yaml").read_text())
+
+
+def model_of(pack: dict) -> str:
+    """The canonical model a pack maps into: the one its target map names (``model``), else the HR model."""
+    return str(_target_file(pack.get("target", "successfactors")).get("model") or HR)
 
 
 @functools.lru_cache(maxsize=8)
@@ -184,6 +199,52 @@ def _source_refs(m: dict) -> set[str]:
     return refs
 
 
+def offline_catalogue(pack: dict, release: str = "ecc6") -> Optional[dict]:
+    """The destination catalogue a target map with ``catalogue`` is checked against without a system, in the shape
+    validate and to_target read (sap.successfactors.catalogue): ``ddic``, the target tables of the DDIC bundle of
+    ``release`` (every field loadable, the key fields but the client as keys); ``ariba``, the import layouts of
+    sap/ariba_load.LAYOUTS (a column SAP marks required as required). None for any other target map."""
+    tmap = target_map(pack)
+    kind = tmap.get("catalogue")
+    tables: dict[str, tuple[list[str], set[str], list[str]]] = {}  # {set: (properties, required, keys)}
+    if kind == "ddic":
+        from sap.ddic import get_dictionary
+
+        try:
+            d = get_dictionary(release)
+        except ValueError:  # a destination that is no ABAP system has no DDIC to check against
+            return None
+        for name, spec in tmap["entities"].items():
+            t = d.table(spec.get("entity", name))
+            if t is not None:
+                f = t.fields
+                tables[t.name] = (list(f), set(), list(t.keys))
+    elif kind == "ariba":
+        from sap.ariba_load import LAYOUTS
+
+        tables = {o: ([c["name"] for c in lay["columns"]], {c["name"] for c in lay["columns"] if c["required"] is True},
+                      list(lay.get("keys") or [])) for o, lay in LAYOUTS.items()}
+    else:
+        return None
+    return {"sets": {n: {"type": n, "upsertable": True, "keys": k} for n, (_, _, k) in tables.items()},
+            "types": {n: {"keys": k, "navigations": {}, "properties": {
+                p: {"upsertable": True, "required": p in req} for p in props}} for n, (props, req, k) in tables.items()},
+            "families": {}}
+
+
+def entity_order(pack: dict, entities: Optional[Iterable[str]] = None) -> dict:
+    """The load order of the target map's entities (or ``entities``): its ``load_order`` edges and the pack's, as
+    load_plan.derived_order gives it ({order, wave, ...})."""
+    from api.services.migration.load_plan import derived_order
+
+    tmap = target_map(pack)
+    nodes = list(entities) if entities is not None else list(dict.fromkeys(
+        s.get("entity", n) for n, s in tmap["entities"].items()))
+    edges = [{"before": e["before"], "after": e["after"], "via": e.get("reason") or "load_order", "required": True}
+             for e in [*(tmap.get("load_order") or []), *(pack.get("load_order") or [])]]
+    return derived_order(nodes, edges)
+
+
 # ── validation ───────────────────────────────────────────────────────────────
 
 
@@ -263,7 +324,7 @@ def _issue(level: str, where: str, name: str, message: str) -> dict:
 def validate(pack: dict, source_fields: Optional[dict[str, set[str]]] = None, cat: Optional[dict] = None) -> dict:
     """{errors, warnings, counts}. ``source_fields`` is the source dictionary or profile ({table: fields});
     ``cat`` the destination catalogue. Either may be None: that side is then not checked (and says so)."""
-    model = canonical()["tables"]
+    model = canonical(model_of(pack))["tables"]
     tmap = target_map(pack)
     issues: list[dict] = []
     params = pack.get("parameters") or {}
@@ -305,8 +366,15 @@ def validate(pack: dict, source_fields: Optional[dict[str, set[str]]] = None, ca
                 if not s.get("match"):
                     issues.append(_issue("error", f"derive {rule.get('set')}", s["lookup"],
                                          "a lookup needs match: {this field: looked-up field}"))
+            elif "config" in s:
+                if not s.get("match") or not s.get("take"):
+                    issues.append(_issue("error", f"derive {rule.get('set')}", s["config"],
+                                         "a config lookup needs match: {this field: config column} and take"))
+                for f in (s.get("match") or {}):
+                    _check_name(f"{rule.get('set', '').partition('.')[0]}.{f}", model, tmap, issues,
+                                f"derive {rule.get('set')}")
             elif "expr" not in s:
-                issues.append(_issue("error", f"derive {rule.get('set')}", str(s), "neither lookup nor expr"))
+                issues.append(_issue("error", f"derive {rule.get('set')}", str(s), "neither lookup, config nor expr"))
     entities: dict[str, dict] = {}
     for name, spec in tmap["entities"].items():
         frm = spec.get("from")
@@ -325,7 +393,7 @@ def validate(pack: dict, source_fields: Optional[dict[str, set[str]]] = None, ca
             for member_set in members.values():  # a property only some countries have is checked where it exists
                 entities[member_set] = _check_entity(member_set, spec, cat, issues, fed, members=list(members.values()))
             continue
-        ent = resolve_entity(name, cat, params)
+        ent = resolve_entity(spec.get("entity", name), cat, params)
         if cat is None:
             entities[name] = {"checked": False}
             continue
@@ -404,7 +472,8 @@ def _check_entity(ent: str, spec: dict, cat: dict, issues: list, fed: set[str],
         issues.append(_issue("warning", where, ent, "the destination marks this entity set not upsertable: "
                                                     "it loads by another route (import, module API) or not at all"))
     mapped = []
-    for p in spec.get("fields") or {}:
+    # a property a lookup or a constant fills is mapped too (targets/sap_master_data.yaml PARTNER, ariba sourceSystem)
+    for p in {**(spec.get("fields") or {}), **(spec.get("lookup") or {}), **(spec.get("values") or {})}:
         if p in props:
             mapped.append(p)
             if p not in writable:
@@ -482,6 +551,8 @@ def _concat(df: pd.DataFrame, parts: list[str]) -> pd.Series:
     """Columns and quoted literals joined as text (``[PERNR, "'-'", SUBTY]``); blank when every column is blank."""
     cols = [p for p in parts if not _QUOTED.fullmatch(p)]
     out = pd.Series("", index=df.index, dtype=object)
+    if not len(df):  # a where that keeps no row: nothing to join (an empty arrow-string column refuses the add)
+        return out
     for p in parts:
         out = out + (p[1:-1] if _QUOTED.fullmatch(p) else df[p].astype(str) if p in df.columns else "")
     blank = (df[[c for c in cols if c in df.columns]] == "").all(axis=1) if cols else False
@@ -495,8 +566,9 @@ def _eval(df: pd.DataFrame, expr: str, params: dict) -> pd.Series:
 class Canonical:
     """Canonical tables (strings, blank is "") with a same-shaped provenance frame each."""
 
-    def __init__(self) -> None:
-        self.model = canonical()["tables"]
+    def __init__(self, model: str = HR) -> None:
+        self.name = model
+        self.model = canonical(model)["tables"]
         self.data: dict[str, pd.DataFrame] = {}
         self.prov: dict[str, pd.DataFrame] = {}
         self.unmapped_values: dict[str, list[str]] = {}
@@ -689,7 +761,27 @@ def _merge_templates(c: Canonical, templates: dict[str, pd.DataFrame], policy: s
     return n
 
 
-def _derive(c: Canonical, rules: list[dict], params: dict) -> dict[str, int]:
+def _config_frame(config: Optional[dict[str, list[dict]]], s: dict, params: dict) -> Optional[pd.DataFrame]:
+    """The destination's configuration rows of ``s['config']`` (``where`` applied), without the match keys that give
+    ``take`` two different values: an ambiguous setting derives nothing."""
+    rows = (config or {}).get(s["config"])
+    if not rows:
+        return None
+    df = _strings(pd.DataFrame(rows))
+    if s.get("where"):
+        df = df[_eval(df, s["where"], params).astype(bool)]
+    cols = list((s.get("match") or {}).values())
+    if any(k not in df.columns for k in [*cols, s["take"]]):
+        return None
+    df = df[df[s["take"]] != ""]
+    return df[df.groupby(cols)[s["take"]].transform("nunique") == 1] if cols else df
+
+
+def _derive(c: Canonical, rules: list[dict], params: dict, config: Optional[dict[str, list[dict]]] = None
+            ) -> dict[str, int]:
+    """``from`` sources: ``lookup`` (another canonical table), ``config`` (the destination's configuration rows:
+    {config: TABLE, match: {field: COLUMN}, take: COLUMN, where}, for codes the customer configures, such as the BP
+    grouping of an account group) or ``expr``. Blanks only; the first source that gives a value wins."""
     counts: dict[str, int] = {}
     for rule in rules:
         table, _, f = rule["set"].partition(".")
@@ -702,6 +794,9 @@ def _derive(c: Canonical, rules: list[dict], params: dict) -> dict[str, int]:
                 vals = _lookup(left, c.data.get(rt), s.get("match") or {}, rf, s.get("where"), s.get("agg"),
                                int(s.get("shift_days", 0)), params, bool(s.get("same_day")))
                 tag = f"{DERIVED}:{s['lookup']}"
+            elif "config" in s:
+                vals = _lookup(left, _config_frame(config, s, params), s.get("match") or {}, s["take"], agg="first")
+                tag = f"{DERIVED}:config:{s['config']}.{s['take']}"
             else:
                 vals = _eval(left, s["expr"], params).astype(str).str.strip()
                 tag = f"{DERIVED}:{s['expr']}"
@@ -719,12 +814,14 @@ def _defaults(c: Canonical, defaults: dict) -> dict[str, int]:
 
 
 def to_canonical(pack: dict, sources: dict[str, pd.DataFrame], templates: Optional[dict[str, pd.DataFrame]] = None,
-                 target_defaults: Optional[dict] = None) -> tuple[Canonical, dict]:
+                 target_defaults: Optional[dict] = None, config: Optional[dict[str, list[dict]]] = None
+                 ) -> tuple[Canonical, dict]:
     """The canonical tables from ``sources`` ({source table: frame with bare column names}) and ``templates``.
-    Order: maps, value maps, derive, defaults (the pack's over the target map's), templates, derive again."""
+    Order: maps, value maps, derive, defaults (the pack's over the target map's), templates, derive again.
+    ``config``: the destination's configuration rows, for ``config`` derive sources."""
     from api.services.migration import history_split
 
-    c = Canonical()
+    c = Canonical(model_of(pack))
     params = pack.get("parameters") or {}
     fmt = (pack.get("source") or {}).get("date_format")
     report: dict = {"maps": [], "missing_sources": []}
@@ -745,13 +842,13 @@ def to_canonical(pack: dict, sources: dict[str, pd.DataFrame], templates: Option
     _value_maps(c, pack.get("value_maps") or {})
     report["history"] = {"split": history_split.split(c, pack)}  # before derive: each slice derives as of its date
     rules = pack.get("derive") or []
-    report["derived"] = _derive(c, rules, params)
+    report["derived"] = _derive(c, rules, params, config)
     report["defaulted"] = _defaults(c, {**(target_defaults or {}), **(pack.get("defaults") or {})})
     # after derive and defaults, so a template row meets the keys they complete; a collected value beats a default
     report["template_cells"] = _merge_templates(c, templates or {}, (pack.get("merge_policy") or {}).get(
         "template", "fill_blanks"))
     if templates:  # a template's new rows take the defaults, and what it brought can feed a derive
-        for k, n in _derive(c, rules, params).items():
+        for k, n in _derive(c, rules, params, config).items():
             report["derived"][k] = report["derived"].get(k, 0) + n
         for k, n in _defaults(c, {**(target_defaults or {}), **(pack.get("defaults") or {})}).items():
             report["defaulted"][k] = report["defaulted"].get(k, 0) + n
@@ -948,7 +1045,7 @@ def to_target(pack: dict, c: Canonical, cat: Optional[dict] = None,
         t = (cat["types"].get(cat["sets"][ent]["type"]) or {}) if cat else {}
         known = set(t.get("properties") or {}) | set(t.get("navigations") or {}) if cat else None
         props = {p: f for p, f in (spec.get("fields") or {}).items() if known is None or p in known}
-        as_text = _boolean_text(tmap, model_fields(spec["from"]), props, t)
+        as_text = _boolean_text(tmap, model_fields(spec["from"], c.model), props, t)
         if not spec.get("family_member"):  # a country property other members hold is not a rejection
             fields["rejected"] += len(spec.get("fields") or {}) - len(props)
         df, pv = df.copy(), pv.copy()
@@ -976,7 +1073,7 @@ def to_target(pack: dict, c: Canonical, cat: Optional[dict] = None,
         dp = date_props.setdefault(ent, set())
         for p in props:
             tb, fl = srcs.get(alias.get(p, p), ("", ""))
-            if (model_fields(tb).get(fl) or {}).get("type") == "date":
+            if (model_fields(tb, c.model).get(fl) or {}).get("type") == "date":
                 dp.add(p)
         if spec.get("time_constraint"):
             dating[ent] = (int(spec["time_constraint"]), list(spec.get("key") or []))
@@ -1004,7 +1101,10 @@ def to_target(pack: dict, c: Canonical, cat: Optional[dict] = None,
                 kinds.setdefault(k, set()).add(p)
             if not rec:
                 continue
-            key = "|".join(f"{k}={rec.get(k, '')}" for k in keys)
+            # ``record_key``: canonical fields that name the record (a partner the destination numbers has no key
+            # of its own yet: its rows are tied by bp_id)
+            key = "|".join(f"{k}={r.get(k, '')}" for k in spec["record_key"]) if spec.get("record_key") else \
+                "|".join(f"{k}={rec.get(k, '')}" for k in keys)
             if spec.get("distinct"):
                 if key in seen:
                     continue
@@ -1038,8 +1138,9 @@ def to_target(pack: dict, c: Canonical, cat: Optional[dict] = None,
     return rows, report
 
 
-def model_fields(table: str) -> dict:
-    return (canonical()["tables"].get(table) or {}).get("fields") or {}
+def model_fields(table: str, model: Optional[dict] = None) -> dict:
+    """A canonical table's fields: of ``model`` (a model's tables), else of the HR model."""
+    return ((model if model is not None else canonical()["tables"]).get(table) or {}).get("fields") or {}
 
 
 def _boolean_text(tmap: dict, fields: dict, props: dict[str, str], t: dict) -> dict[str, dict[str, str]]:
@@ -1060,11 +1161,55 @@ def apply(pack: dict, sources: dict[str, pd.DataFrame], cat: Optional[dict] = No
           templates: Optional[dict[str, pd.DataFrame]] = None, config: Optional[dict[str, list[dict]]] = None) -> dict:
     """Source frames to destination rows in one call: {rows, canonical (row counts), report}. ``config``: an SAP
     destination's configuration rows (to_target)."""
-    c, report = to_canonical(pack, sources, templates, target_map(pack).get("defaults"))
+    c, report = to_canonical(pack, sources, templates, target_map(pack).get("defaults"), config)
     rows, counts = to_target(pack, c, cat, config)
-    model = canonical()["tables"]
+    model = c.model
     return {"rows": rows, "canonical": c, "report": {**report, **counts, "canonical_without_source": sorted(
         t for t in model if not report["rows"].get(t))}}
+
+
+def _joined(left: pd.DataFrame, right: Optional[pd.DataFrame], on: dict[str, str], prefix: str,
+            where: Optional[str] = None, inner: bool = False) -> pd.DataFrame:
+    """``left`` with the first matching row of ``right`` on ``on`` ({left field: right field}), its columns as
+    <prefix><column> (blank when none matches; with ``inner`` only the rows that match)."""
+    cols = [c for c in (right.columns if right is not None else [])]
+    if right is None or any(b not in right.columns for b in on.values()):
+        right = pd.DataFrame(columns=list(dict.fromkeys([*on.values(), *cols])), dtype=object)
+    if where and len(right):
+        right = right[_eval(right, where, {}).astype(bool)]
+    r = right.drop_duplicates(list(on.values())).rename(columns=lambda c: prefix + c)
+    r = r.assign(**{f"__j_{a}": r[prefix + b] for a, b in on.items()})
+    out = left.merge(r, how="inner" if inner else "left", left_on=list(on), right_on=[f"__j_{a}" for a in on])
+    return out.astype(object).where(out.notna(), "")
+
+
+def consistency(c: Canonical, config: Optional[dict[str, list[dict]]] = None,
+                rules: Optional[list[dict]] = None) -> list[dict]:
+    """The canonical model's ``consistency`` rules (canonical_master_data.yaml: CVI links, the partner number the
+    destination's number assignment gives, roles, names) on the canonical tables: [{id, table, message, checked,
+    failed, keys}], ``keys`` the first 20 failing record keys, no other value. A ``config`` rule whose configuration
+    rows are not given is not run (``checked`` 0, ``not_run``)."""
+    out = []
+    for r in rules if rules is not None else canonical(c.name).get("consistency") or []:
+        df = c.data.get(r["table"])
+        res: dict[str, Any] = {"id": r["id"], "table": r["table"], "message": r["message"], "checked": 0, "failed": 0,
+                               "keys": []}
+        out.append(res)
+        if df is None or not len(df):
+            continue
+        keys = [k for k in c.model[r["table"]]["keys"] if k in df.columns]
+        if j := r.get("join"):
+            df = _joined(df, c.data.get(j["table"]), j["match"], "other_", j.get("where"))
+        if cf := r.get("config"):
+            rows = (config or {}).get(cf["table"])
+            if rows is None:
+                res["not_run"] = f"the destination's {cf['table']} rows are not read"
+                continue
+            df = _joined(df, _strings(pd.DataFrame(rows)), cf["match"], "cfg_", cf.get("where"), inner=True)
+        bad = df[_eval(df, r["fail_when"], {}).astype(bool)] if len(df) else df
+        res.update(checked=len(df), failed=len(bad),
+                   keys=["|".join(str(v) for v in row) for row in bad[keys].drop_duplicates().values.tolist()[:20]])
+    return out
 
 
 def _match_key(rec: dict, keys: list[str], dates: list[str]) -> tuple:

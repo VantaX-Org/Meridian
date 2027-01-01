@@ -1,0 +1,54 @@
+# Canonical master-data model (../canonical_master_data.yaml) to SAP Ariba Supplier Management: the "Suppliers" and
+# "Supplier contacts" data imports (slice M1, on slice P4's sap/ariba_load.py). Author: NXT Jidoku.
+#
+# Every entity is a layout of sap/ariba_load.LAYOUTS and every property one of its columns, cited there to the SAP
+# Ariba Supplier Management Setup and Administration Guide 2611 (SlpSetup.pdf, [SLP] p.133-141); a test checks each
+# (mapping_packs.offline_catalogue builds the catalogue from the layouts). The rows go to sap/ariba_load.plan and
+# package (the import files in SAP's import order: Suppliers first, [SLP] p.130) after its dry run, or to the
+# data-collection template of api/services/migration/cloud_templates.build.
+#
+# - erpVendorId is the supplier number (SAP ERP maximum 10, [SLP] p.133); sourceSystem "SAP", the value [SLP] p.133
+#   gives for suppliers from SAP ERP.
+# - The name, telephone, fax and address come from the supplier's partner (its first address and first number of each kind);
+#   countryCode is the SAP country key, which [SLP] p.136 wants as an ISO code of at least 2 characters: the layout's
+#   rule in the dry run refuses a shorter one.
+# - active: a supplier marked for deletion is sent FALSE ([SLP] p.136: empty means active).
+# - Not mapped: taxIdentificationNumberTypeCode and partyTaxID (no documented pairing of a BP tax number category
+#   to Ariba's type code), dunsId, smVendorId; a contact's email and isPrimary, which [SLP] p.139-141 require and no
+#   canonical field holds (KNVK carries no e-mail): the template collects them.
+
+target: ariba_supplier
+model: canonical_master_data
+version: 1
+catalogue: ariba
+
+value_maps:
+  Suppliers.active: {"true": "FALSE", "false": "TRUE"}
+
+load_order:
+  - {before: Suppliers, after: SupplierContacts, reason: "[SLP] p.130: the suppliers referenced by supplier contacts must already exist"}
+
+entities:
+  Suppliers:
+    from: supplier
+    fields: {erpVendorId: supplier_id, active: deletion_flag}
+    values: {sourceSystem: SAP}
+    lookup:
+      name1: {lookup: business_partner.name1, match: {bp_id: bp_id}}
+      name2: {lookup: business_partner.name2, match: {bp_id: bp_id}}
+      name3: {lookup: business_partner.name3, match: {bp_id: bp_id}}
+      name4: {lookup: business_partner.name4, match: {bp_id: bp_id}}
+      phone: {lookup: bp_communication.value, match: {bp_id: bp_id}, where: "kind == 'phone'", agg: first}
+      fax: {lookup: bp_communication.value, match: {bp_id: bp_id}, where: "kind == 'fax'", agg: first}
+      line1: {lookup: bp_address.street, match: {bp_id: bp_id}, agg: first}
+      line2: {lookup: bp_address.street_suppl1, match: {bp_id: bp_id}, agg: first}
+      city: {lookup: bp_address.city, match: {bp_id: bp_id}, agg: first}
+      postalCode: {lookup: bp_address.postal_code, match: {bp_id: bp_id}, agg: first}
+      poBox: {lookup: bp_address.po_box, match: {bp_id: bp_id}, agg: first}
+      state: {lookup: bp_address.region, match: {bp_id: bp_id}, agg: first}
+      countryCode: {lookup: bp_address.country, match: {bp_id: bp_id}, agg: first}
+  SupplierContacts:
+    from: contact_person
+    where: "supplier_id != ''"
+    fields: {erpVendorId: supplier_id, firstName: first_name, lastName: last_name, telephone: phone, title: title}
+    values: {sourceSystem: SAP}

@@ -132,6 +132,13 @@ async def validate_pack(pack_id: str, body: ValidateBody, db: AsyncSession = Dep
     elif kind == "sf" and body.source_system_id:
         src = await _catalogue(db, tenant, body.source_system_id)
         fields = mp.source_fields_sf(src) if src else None
+    if cat is None:  # an ABAP or Ariba target map: its DDIC bundle or documented layouts (slice M1), no call
+        release = "ecc6"
+        if body.target_system_id:
+            row = (await db.execute(text("SELECT system_type FROM sap_systems WHERE id = :s AND tenant_id = :t"),
+                                    {"s": str(body.target_system_id), "t": str(tenant.id)})).first()
+            release = row[0] if row else release
+        cat = mp.offline_catalogue(pack, release)
     out = mp.validate(pack, fields, cat)
     if body.target_system_id and cat is None:
         out["target_note"] = "The destination has no cached catalogue yet: run its pre-flight first."

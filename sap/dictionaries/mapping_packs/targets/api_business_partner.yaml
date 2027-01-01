@@ -1,0 +1,22 @@
+# Canonical master-data model (../canonical_master_data.yaml) to API_BUSINESS_PARTNER, the released OData service an
+# S/4HANA Cloud Public Edition destination (communication scenario SAP_COM_0008, gaps.md R10, KBA 2859009) and an
+# SAP BTP Business Partner destination (sap/btp.py) load through (slice M1). Author: NXT Jidoku.
+#
+# **Gap, written down.** No entity is mapped here. Every entity set and property name must come from SAP's
+# published API document or from the destination's own $metadata, and neither was available to this slice offline:
+# no EDMX or $metadata of API_BUSINESS_PARTNER is stored with Meridian, and the names the repo's read connectors use
+# (sap/s4hana_cloud.py S4HC_TABLE_MAP, sap/extraction_registry.py BTP_EXTRACTIONS) were written without one, so they
+# are not evidence. Mapping them here would be a guess.
+#
+# How it closes, with no code change: store the destination's service document (PUT /systems/{id}/service-documents/{service},
+# sap/s4_catalogue.merge, slice P2.1), then give a project pack ``target: api_business_partner`` and its own
+# ``targets`` ({EntitySet: {from, fields, lookup, values}}, from these canonical tables), named as the stored
+# $metadata names them. mapping_packs.validate checks every set and property against that merged catalogue (a name it
+# lacks is an error, one no load can send is a warning), and s4_templates.build, the S/4 target rules and
+# sap/s4_load.py take the rows as they take any S/4HANA Cloud set. The round trip test of slice M1 stops at the
+# canonical model for this destination for the same reason.
+
+target: api_business_partner
+model: canonical_master_data
+version: 1
+entities: {}

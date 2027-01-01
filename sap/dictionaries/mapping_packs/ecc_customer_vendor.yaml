@@ -1,0 +1,298 @@
+# ECC 6.0 customers and vendors before customer/vendor integration (no business partner yet) to the canonical
+# master-data model (slice M1). Author: NXT Jidoku.
+#
+# Every table and field name is in Meridian's ECC 6.0 DDIC bundle (sap/dictionaries/ecc6/tables) and is checked
+# against it (mapping_packs.validate, a test). The partner is built as CVI builds it (SAP Note 2265093, S4TWL Business
+# Partner Approach): one partner per customer; a vendor that names its customer (LFA1.KUNNR) joins that customer's
+# partner, any other vendor gets its own. bp_id is Meridian's key (C-<KUNNR>, V-<LIFNR>); the partner number in the
+# destination is left to it (its CVI number assignment), so bp_number stays blank here.
+#
+# Codes the customer configures are not invented:
+# - the BP grouping of an account group is read from the destination's configuration rows CVIC_CUST_TO_BP1 /
+#   CVIC_VEND_TO_BP1 (ACCOUNT_GROUP to GROUPING, "number assignment for direction customer/vendor to BP"); an
+#   account group with none, or with two, derives nothing and the consistency rule CVI-GROUPING reports it;
+# - roles are SAP's standard CVI roles, the ones sap/bapi_create.py creates customers and vendors through: FLCU00
+#   (FI customer) where the customer has company code data, FLCU01 (customer) where it has sales area data, FLVN00
+#   (FI vendor) with company code data, FLVN01 (vendor) with purchasing data. A project whose CVIC_CUST_TO_BP2 /
+#   CVIC_VEND_TO_BP2 assigns other roles adds a value map on bp_role.role;
+# - a tax number's category: KNA1/LFA1 hold STCD1..STCD5 and STCEG, the partner holds categories per country
+#   (TFKTAXNUMTYPE). The category is written <country>:<field> (ZZ:STCD1) and the project's value map on
+#   bp_tax_number.tax_type names the category; a value no map covers is listed in the apply report;
+# - the person or organisation: KNA1.STKZN / LFA1.STKZN (natural person) gives person, else organization. A
+#   person's name is the source's NAME1..4 (name1..4); its first and last name are collected by the template.
+#
+# A vendor that names its customer takes the customer's central data (name, address, tax numbers), as one partner
+# holds one set; its bank details, roles and company code and purchasing data join the partner.
+# Addresses: the central address (ADRC, by KNA1/LFA1.ADRNR) when extracted, with the account's own address fields
+# filling what it leaves blank (KNA1.STRAS holds street and house number together). Telephone, fax and e-mail: ADR2,
+# ADR3, ADR6 of those addresses (a contact person's, PERSNUMBER not blank, are left out).
+# Bank details: KNBK / LFBK, the bank details ID being the partner bank type (BVTYP); CVI numbers the ones without.
+
+pack: ecc_customer_vendor
+version: 1
+title: ECC customers and vendors (before CVI) to the canonical master-data model
+source:
+  type: sap
+  dictionary: ecc6
+  modules: [sd_customer_master, accounts_payable]
+target: sap_master_data
+
+maps:
+  # ── customer: the partner ──
+  - to: business_partner
+    from: KNA1
+    fields:
+      bp_id: {concat: ["'C-'", KUNNR]}
+      external_number: KUNNR
+      customer_account_group: KTOKD
+      category: STKZN
+      title: ANRED
+      name1: NAME1
+      name2: NAME2
+      name3: NAME3
+      name4: NAME4
+      search_term1: SORTL
+      correspondence_language: SPRAS
+      industry_sector: BRSCH
+      authorization_group: BEGRU
+      is_natural_person: STKZN
+      is_blocked: SPERR
+      is_archived: LOEVM
+      created_on: ERDAT
+  - to: customer
+    from: KNA1
+    fields:
+      customer_id: KUNNR
+      bp_id: {concat: ["'C-'", KUNNR]}
+      account_group: KTOKD
+      supplier_id: LIFNR
+      industry: BRSCH
+      classification: KUKLA
+      trading_partner: VBUND
+      posting_block: SPERR
+      order_block: AUFSD
+      delivery_block: LIFSD
+      billing_block: FAKSD
+      sales_block: CASSD
+      deletion_flag: LOEVM
+      created_on: ERDAT
+  - to: bp_address
+    from: KNA1
+    fields: {bp_id: {concat: ["'C-'", KUNNR]}, address_id: ADRNR, is_default: {value: "true"}}
+  - to: bp_address
+    from: ADRC
+    merge: true
+    fields: &adrc
+      address_id: ADDRNUMBER
+      name1: NAME1
+      name2: NAME2
+      name3: NAME3
+      name4: NAME4
+      street: STREET
+      house_number: HOUSE_NUM1
+      street_suppl1: STR_SUPPL1
+      street_suppl2: STR_SUPPL2
+      district: CITY2
+      city: CITY1
+      postal_code: POST_CODE1
+      po_box: PO_BOX
+      po_box_postal_code: POST_CODE2
+      region: REGION
+      country: COUNTRY
+      language: LANGU
+      time_zone: TIME_ZONE
+      tax_jurisdiction: TAXJURCODE
+  - to: bp_address
+    from: KNA1
+    merge: true
+    fields:
+      bp_id: {concat: ["'C-'", KUNNR]}
+      address_id: ADRNR
+      name1: NAME1
+      name2: NAME2
+      name3: NAME3
+      name4: NAME4
+      street: STRAS
+      district: ORT02
+      city: ORT01
+      postal_code: PSTLZ
+      po_box: PFACH
+      po_box_postal_code: PSTL2
+      region: REGIO
+      country: LAND1
+      language: SPRAS
+      tax_jurisdiction: TXJCD
+  - to: bp_tax_number
+    from: KNA1
+    repeat: {from: 1, to: 5}
+    where: "STCD{i} != ''"
+    fields: {bp_id: {concat: ["'C-'", KUNNR]}, tax_type: {concat: [LAND1, "':STCD{i}'"]}, tax_number: "STCD{i}"}
+  - to: bp_tax_number
+    from: KNA1
+    where: "STCEG != ''"
+    fields: {bp_id: {concat: ["'C-'", KUNNR]}, tax_type: {concat: [LAND1, "':STCEG'"]}, tax_number: STCEG}
+  - to: bp_bank
+    from: KNBK
+    fields:
+      bp_id: {concat: ["'C-'", KUNNR]}
+      bank_id: BVTYP
+      bank_country: BANKS
+      bank_key: BANKL
+      account_number: BANKN
+      control_key: BKONT
+      reference: BKREF
+      account_holder: KOINH
+      account_name: EBPP_ACCNAME
+      collection_authorization: XEZER
+  # ── customer: roles, company code, sales area, partner functions, contacts ──
+  - to: bp_role
+    from: KNB1
+    distinct: true
+    fields: {bp_id: {concat: ["'C-'", KUNNR]}, role: {value: FLCU00}}
+  - to: bp_role
+    from: KNVV
+    distinct: true
+    fields: {bp_id: {concat: ["'C-'", KUNNR]}, role: {value: FLCU01}}
+  - to: customer_company
+    from: KNB1
+    fields: {customer_id: KUNNR, company_code: BUKRS, recon_account: AKONT, payment_terms: ZTERM, payment_methods: ZWELS, sort_key: ZUAWA, clerk: BUSAB, tolerance_group: TOGRU, house_bank: HBKID, interest_indicator: VZSKZ, previous_account: ALTKN, account_at_partner: EIKTO, head_office: KNRZE, payment_history: XZVER, posting_block: SPERR, deletion_flag: LOEVM}
+  - to: customer_sales_area
+    from: KNVV
+    fields: {customer_id: KUNNR, sales_org: VKORG, distribution_channel: VTWEG, division: SPART, sales_district: BZIRK, sales_office: VKBUR, sales_group: VKGRP, customer_group: KDGRP, currency: WAERS, price_group: KONDA, price_list_type: PLTYP, pricing_procedure: KALKS, incoterms: INCO1, incoterms_location: INCO2, payment_terms: ZTERM, shipping_conditions: VSBED, delivering_plant: VWERK, account_assignment_group: KTGRD, statistics_group: VERSG, delivery_priority: LPRIO, order_probability: AWAHR, complete_delivery: AUTLF, partial_delivery: KZTLF, credit_control_area: KKBER, exchange_rate_type: KURST, order_block: AUFSD, delivery_block: LIFSD, billing_block: FAKSD, deletion_flag: LOEVM}
+  - to: customer_partner_function
+    from: KNVP
+    fields: {customer_id: KUNNR, sales_org: VKORG, distribution_channel: VTWEG, division: SPART, partner_function: PARVW, counter: PARZA, partner_customer: KUNN2, partner_supplier: LIFNR, partner_personnel: PERNR, partner_contact: PARNR, is_default: DEFPA}
+  - to: contact_person
+    from: KNVK
+    fields: {contact_id: PARNR, customer_id: KUNNR, supplier_id: LIFNR, first_name: NAMEV, last_name: NAME1, title: ANRED, department: ABTNR, function: PAFKT, phone: TELF1, language: PARLA, birth_date: GBDAT, vip: PAVIP}
+
+  # ── vendor: the partner (its own, or its customer's) ──
+  - to: supplier
+    from: LFA1
+    where: "KUNNR == ''"
+    fields:
+      supplier_id: LIFNR
+      bp_id: {concat: ["'V-'", LIFNR]}
+      account_group: KTOKK
+      customer_id: KUNNR
+      industry: BRSCH
+      trading_partner: VBUND
+      scac: SCACD
+      qm_system: QSSYS
+      posting_block: SPERR
+      purchasing_block: SPERM
+      deletion_flag: LOEVM
+      created_on: ERDAT
+  - to: supplier
+    from: LFA1
+    where: "KUNNR != ''"
+    fields: {supplier_id: LIFNR, bp_id: {concat: ["'C-'", KUNNR]}, account_group: KTOKK, customer_id: KUNNR, industry: BRSCH, trading_partner: VBUND, scac: SCACD, qm_system: QSSYS, posting_block: SPERR, purchasing_block: SPERM, deletion_flag: LOEVM, created_on: ERDAT}
+  - to: business_partner
+    from: LFA1
+    where: "KUNNR == ''"
+    fields:
+      bp_id: {concat: ["'V-'", LIFNR]}
+      external_number: LIFNR
+      supplier_account_group: KTOKK
+      category: STKZN
+      title: ANRED
+      name1: NAME1
+      name2: NAME2
+      name3: NAME3
+      name4: NAME4
+      search_term1: SORTL
+      correspondence_language: SPRAS
+      industry_sector: BRSCH
+      authorization_group: BEGRU
+      is_natural_person: STKZN
+      is_blocked: SPERR
+      is_archived: LOEVM
+      created_on: ERDAT
+  - to: business_partner      # a vendor that names its customer fills the customer's partner
+    from: LFA1
+    where: "KUNNR != ''"
+    merge: true
+    fields: {bp_id: {concat: ["'C-'", KUNNR]}, supplier_account_group: KTOKK}
+  - to: bp_address
+    from: LFA1
+    where: "KUNNR == ''"
+    fields: {supplier_id: LIFNR, address_id: ADRNR, is_default: {value: "true"}}
+  - to: bp_address
+    from: ADRC
+    merge: true
+    fields: *adrc
+  - to: bp_address
+    from: LFA1
+    merge: true
+    fields: {address_id: ADRNR, name1: NAME1, name2: NAME2, name3: NAME3, name4: NAME4, street: STRAS, district: ORT02, city: ORT01, postal_code: PSTLZ, po_box: PFACH, po_box_postal_code: PSTL2, region: REGIO, country: LAND1, language: SPRAS, tax_jurisdiction: TXJCD}
+  - to: bp_tax_number
+    from: LFA1
+    repeat: {from: 1, to: 4}     # LFA1 holds STCD1..STCD4 (KNA1 to STCD5)
+    where: "(KUNNR == '') & (STCD{i} != '')"
+    fields: {supplier_id: LIFNR, tax_type: {concat: [LAND1, "':STCD{i}'"]}, tax_number: "STCD{i}"}
+  - to: bp_tax_number
+    from: LFA1
+    where: "(KUNNR == '') & (STCEG != '')"
+    fields: {supplier_id: LIFNR, tax_type: {concat: [LAND1, "':STCEG'"]}, tax_number: STCEG}
+  - to: bp_bank
+    from: LFBK
+    fields: {supplier_id: LIFNR, bank_id: BVTYP, bank_country: BANKS, bank_key: BANKL, account_number: BANKN, control_key: BKONT, reference: BKREF, account_holder: KOINH, account_name: EBPP_ACCNAME, collection_authorization: XEZER}
+  - to: bp_role
+    from: LFB1
+    distinct: true
+    fields: {supplier_id: LIFNR, role: {value: FLVN00}}
+  - to: bp_role
+    from: LFM1
+    distinct: true
+    fields: {supplier_id: LIFNR, role: {value: FLVN01}}
+  - to: supplier_company
+    from: LFB1
+    fields: {supplier_id: LIFNR, company_code: BUKRS, recon_account: AKONT, payment_terms: ZTERM, payment_methods: ZWELS, sort_key: ZUAWA, clerk: BUSAB, tolerance_group: TOGRU, house_bank: HBKID, interest_indicator: VZSKZ, previous_account: ALTKN, account_at_partner: EIKTO, head_office: LNRZE, check_double_invoice: REPRF, posting_block: SPERR, deletion_flag: LOEVM}
+  - to: supplier_purchasing
+    from: LFM1
+    fields: {supplier_id: LIFNR, purchasing_org: EKORG, currency: WAERS, payment_terms: ZTERM, incoterms: INCO1, incoterms_location: INCO2, purchasing_group: EKGRP, gr_based_iv: WEBRE, order_ack_required: KZABS, auto_po: KZAUT, min_order_value: MINBW, schema_group: KALSK, planned_delivery_days: PLIFZ, salesperson: VERKF, phone: TELF1, abc_indicator: LFABC, purchasing_block: SPERM, deletion_flag: LOEVM}
+  - to: supplier_partner_function
+    from: WYT3
+    fields: {supplier_id: LIFNR, purchasing_org: EKORG, sub_range: LTSNR, plant: WERKS, partner_function: PARVW, counter: PARZA, partner_supplier: LIFN2, partner_personnel: PERNR, partner_contact: PARNR, is_default: DEFPA}
+
+  # ── communication of the partners' addresses (bp_id derived from the address) ──
+  - to: bp_communication
+    from: ADR2
+    where: "(PERSNUMBER == '') & ~R3_USER.isin(['2', '3'])"
+    fields: {address_id: ADDRNUMBER, kind: {value: phone}, seq: CONSNUMBER, country: COUNTRY, value: TEL_NUMBER, extension: TEL_EXTENS, is_default: FLGDEFAULT}
+  - to: bp_communication
+    from: ADR2
+    where: "(PERSNUMBER == '') & R3_USER.isin(['2', '3'])"
+    fields: {address_id: ADDRNUMBER, kind: {value: mobile}, seq: CONSNUMBER, country: COUNTRY, value: TEL_NUMBER, is_default: FLGDEFAULT}
+  - to: bp_communication
+    from: ADR3
+    where: "PERSNUMBER == ''"
+    fields: {address_id: ADDRNUMBER, kind: {value: fax}, seq: CONSNUMBER, country: COUNTRY, value: FAX_NUMBER, extension: FAX_EXTENS, is_default: FLGDEFAULT}
+  - to: bp_communication
+    from: ADR6
+    where: "PERSNUMBER == ''"
+    fields: {address_id: ADDRNUMBER, kind: {value: email}, seq: CONSNUMBER, value: SMTP_ADDR, is_default: FLGDEFAULT}
+
+value_maps:
+  business_partner.category: {X: person, "": organization}   # STKZN: natural person
+
+derive:
+  # a vendor's BP-level rows join its partner (its own, or its customer's)
+  - set: bp_address.bp_id
+    from: [{lookup: supplier.bp_id, match: {supplier_id: supplier_id}}]
+  - set: bp_tax_number.bp_id
+    from: [{lookup: supplier.bp_id, match: {supplier_id: supplier_id}}]
+  - set: bp_bank.bp_id
+    from: [{lookup: supplier.bp_id, match: {supplier_id: supplier_id}}]
+  - set: bp_role.bp_id
+    from: [{lookup: supplier.bp_id, match: {supplier_id: supplier_id}}]
+  - set: bp_communication.bp_id
+    from: [{lookup: bp_address.bp_id, match: {address_id: address_id}}]
+  # the BP grouping: the destination's CVI number assignment for the account group (customer first)
+  - set: business_partner.grouping
+    from:
+      - {config: CVIC_CUST_TO_BP1, match: {customer_account_group: ACCOUNT_GROUP}, take: GROUPING}
+      - {config: CVIC_VEND_TO_BP1, match: {supplier_account_group: ACCOUNT_GROUP}, take: GROUPING}
+
+defaults: {}
+merge_policy: {template: fill_blanks}
