@@ -281,6 +281,8 @@ edges:
   - {parent: EMPEMPLOYMENT, child: LEARNINGCOMPLETION, join: {USERID: USERID}, cardinality: many}
   - {parent: EMPEMPLOYMENT, child: ONBOARDINGCANDIDATEINFO, join: {USERID: USERID}, cardinality: one}
   - {parent: EMPEMPLOYMENT, child: SUCCESSIONCANDIDATE, join: {NOMINEE_ID: USERID}, cardinality: many}
+  - {parent: EMPEMPLOYMENT, child: DEVGOAL, join: {USERID: USERID}, cardinality: many}
+  - {parent: GOALPLAN, child: GOALMILESTONE, join: {GOAL_ID: GOAL_ID}, cardinality: many}
   - {parent: JOBREQUISITION, child: JOBAPPLICATION, join: {JOB_REQ_ID: JOB_REQ_ID}, cardinality: many}
   - {parent: CANDIDATE, child: JOBAPPLICATION, join: {CANDIDATE_ID: CANDIDATE_ID}, cardinality: many}
   - {parent: JOBREQUISITION, child: JOBOFFER, join: {JOB_REQ_ID: JOB_REQ_ID}, cardinality: many}
