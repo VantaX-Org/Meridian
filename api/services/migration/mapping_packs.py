@@ -255,6 +255,8 @@ def validate(pack: dict, source_fields: Optional[dict[str, set[str]]] = None, ca
     if not maps:
         issues.append(_issue("error", "maps", pack.get("pack", ""), "the pack maps nothing"))
     fed: set[str] = set()
+    # a flat export pack (generic_hr_csv) names more columns than any one export has: an absent one is blank
+    absent_blank = (pack.get("source") or {}).get("absent_columns") == "blank"
     for m in maps:
         to, src = m.get("to", ""), m.get("from", "")
         where = f"maps {src} to {to}"
@@ -271,8 +273,12 @@ def validate(pack: dict, source_fields: Optional[dict[str, set[str]]] = None, ca
                 issues.append(_issue("error", where, src, "the source dictionary or profile has no such table"))
             else:
                 for ref in sorted(_source_refs(m) - have):
-                    issues.append(_issue("error", where, f"{src}.{ref}",
-                                         "the source dictionary or profile has no such field"))
+                    if absent_blank:
+                        issues.append(_issue("warning", where, f"{src}.{ref}", "the source profile has no such "
+                                             "column: the field stays blank (source.absent_columns: blank)"))
+                    else:
+                        issues.append(_issue("error", where, f"{src}.{ref}",
+                                             "the source dictionary or profile has no such field"))
     for key in list((pack.get("value_maps") or {})) + list((pack.get("defaults") or {})):
         _check_name(key, model, tmap, issues, "value_maps/defaults")
     for rule in pack.get("derive") or []:
