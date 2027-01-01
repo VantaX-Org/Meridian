@@ -115,22 +115,40 @@ def _connect(session: Session, tid: str, system_id) -> tuple[Any, Optional[str]]
         return None, im.UNREACHABLE
 
 
-def _target_meta(session: Session, tid: str, plan: dict) -> tuple[Optional[dict], Optional[str]]:
-    """(the target's parsed $metadata, None) for a dry run's destination checks, or (None, why not). One GET of
-    $metadata through the catalogue cache (an unchanged document costs a 304); nothing is written to the target."""
-    from api.services import sf_catalogue_cache
+def _target_meta(session: Session, tid: str, plan: dict) -> tuple[Optional[dict], Optional[str], Optional[dict]]:
+    """(the target's parsed $metadata, None, its target rules) for a dry run's destination checks, or (None, why not,
+    None). One GET of $metadata through the catalogue cache (an unchanged document costs a 304) and, through the
+    same cache, GETs of the destination's picklist values and FO, MDF and Position codes (sap/sf_target.py);
+    nothing is written to the target. The target rules (sap/sf_target_rules.py) are generated from both, with the
+    project data stored with the system's generated rules (api/services/sf_target_rules_store.py)."""
+    from api.services import sf_catalogue_cache, sf_target_rules_store
+    from sap import sf_target
+    from sap.sf_target_rules import generate
+    from sap.successfactors import catalogue
 
-    conn, why = _connect(session, tid, plan["target_system_id"])
+    sys_id = plan["target_system_id"]
+    conn, why = _connect(session, tid, sys_id)
     if why:
-        return None, why
+        return None, why, None
     try:
         if not hasattr(conn, "metadata"):
-            return None, "the target has no OData $metadata"
-        doc, _, _ = sf_catalogue_cache.metadata(session, tid, plan["target_system_id"], conn)
-        return (im.parse_metadata(doc), None) if doc else (None, "the target returned no $metadata")
+            return None, "the target has no OData $metadata", None
+        doc, h, _ = sf_catalogue_cache.metadata(session, tid, sys_id, conn)
+        if not doc:
+            return None, "the target returned no $metadata", None
+        cat = catalogue(doc)
+        try:
+            values, _ = sf_catalogue_cache.target_values(session, tid, sys_id, h,
+                                                         lambda: sf_target.target_values(conn, cat))
+        except Exception:  # noqa: BLE001 - rules that need values report not_run; the message can carry a credential
+            log.warning("instance move dry run: live values of target %s not read", sys_id)
+            values = None
+        _rls(session, tid)
+        params = sf_target_rules_store.load(session, tid, sys_id)["params"] or {}
+        return im.parse_metadata(doc), None, {"cat": cat, "values": values, "rules": generate(cat, params)["rules"]}
     except Exception:  # noqa: BLE001 - the message can carry the credential
-        log.warning("instance move dry run: $metadata of target %s not read", plan["target_system_id"])
-        return None, "the target's $metadata could not be read"
+        log.warning("instance move dry run: $metadata of target %s not read", sys_id)
+        return None, "the target's $metadata could not be read", None
     finally:
         _close(conn)
         _rls(session, tid)
@@ -394,10 +412,10 @@ def run_move(self, tenant_id: str, run_id: str) -> str:
                     # whole people under a full purge: a changed slice sent alone would purge the unchanged ones
                     s["batches"] = [b for b in im.whole_people(s, s["batches"], {k for k, _ in recs}) if b]
             if run["dry_run"]:
-                meta, missing = _target_meta(session, tenant_id, plan)
+                meta, missing, target = _target_meta(session, tenant_id, plan)
                 results = ctx["cleansing"]["after_results"] if ctx["cleansing"] else ctx["check"](ctx["frames"])
                 report_extra["dry_run_checks"] = im.dry_run_findings(steps, ctx["dictionary"], meta, config, results,
-                                                                     missing)
+                                                                     missing, target)
                 _rls(session, tenant_id)
             else:
                 conn, why = _connect(session, tenant_id, plan["target_system_id"])

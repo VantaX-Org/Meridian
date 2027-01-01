@@ -32,12 +32,32 @@ def meta(user_len: int = 100, company_required: str = "true", extra: str = "") -
    <Property Name="eventReason" Type="Edm.String" sap:required="true" {_UPS} MaxLength="32"/>
    <Property Name="event" Type="Edm.String" {_RO} MaxLength="32" sap:picklist="event"/>
    <Property Name="emplStatus" Type="Edm.String" {_UPS} MaxLength="32" sap:picklist="employee-status"/>
-   <Property Name="standardHours" Type="Edm.Decimal" {_UPS} Precision="5" Scale="2"/>
+   <Property Name="standardHours" Type="Edm.Decimal" sap:required="true" {_UPS} Precision="5" Scale="2"/>
+   <Property Name="position" Type="Edm.String" {_UPS} MaxLength="128"/>
+   <Property Name="managerId" Type="Edm.String" {_UPS} MaxLength="100"/>
    <Property Name="isFulltimeEmployee" Type="Edm.Boolean" {_UPS}/>
    <Property Name="createdBy" Type="Edm.String" {_RO}/>
    {extra}
    <NavigationProperty Name="companyNav" Relationship="SFOData.job_company" FromRole="j" ToRole="c"/>
    <NavigationProperty Name="eventReasonNav" Relationship="SFOData.job_reason" FromRole="j" ToRole="r"/>
+   <NavigationProperty Name="positionNav" Relationship="SFOData.job_position" FromRole="j" ToRole="p"/>
+   <NavigationProperty Name="employmentNav" Relationship="SFOData.job_employment" FromRole="j" ToRole="e"/>
+   <NavigationProperty Name="managerEmploymentNav" Relationship="SFOData.job_employment" FromRole="j" ToRole="e"/>
+  </EntityType>
+  <EntityType Name="EmpEmployment">
+   <Key><PropertyRef Name="personIdExternal"/><PropertyRef Name="userId"/></Key>
+   <Property Name="personIdExternal" Type="Edm.String" Nullable="false" sap:required="true" {_UPS} MaxLength="100"/>
+   <Property Name="userId" Type="Edm.String" Nullable="false" sap:required="true" {_UPS} MaxLength="100"/>
+   <Property Name="endDate" Type="Edm.DateTime" sap:required="true" {_RO}/>
+  </EntityType>
+  <EntityType Name="Position">
+   <Key><PropertyRef Name="code"/><PropertyRef Name="effectiveStartDate"/></Key>
+   <Property Name="code" Type="Edm.String" Nullable="false" sap:required="true" {_UPS} MaxLength="128"/>
+   <Property Name="effectiveStartDate" Type="Edm.DateTime" Nullable="false" sap:required="true" {_UPS}/>
+   <Property Name="effectiveStatus" Type="Edm.String" {_UPS} MaxLength="1"/>
+   <Property Name="standardHours" Type="Edm.Decimal" {_UPS} Precision="5" Scale="2"/>
+   <Property Name="company" Type="Edm.String" {_UPS} MaxLength="32"/>
+   <NavigationProperty Name="companyNav" Relationship="SFOData.position_company" FromRole="p" ToRole="c"/>
   </EntityType>
   <EntityType Name="FOCompany">
    <Key><PropertyRef Name="externalCode"/><PropertyRef Name="startDate"/></Key>
@@ -80,7 +100,15 @@ def meta(user_len: int = 100, company_required: str = "true", extra: str = "") -
    <End Role="c" Type="SFOData.FOCompany" Multiplicity="1"/></Association>
   <Association Name="job_reason"><End Role="j" Type="SFOData.EmpJob" Multiplicity="*"/>
    <End Role="r" Type="SFOData.FOEventReason" Multiplicity="1"/></Association>
+  <Association Name="position_company"><End Role="p" Type="SFOData.Position" Multiplicity="*"/>
+   <End Role="c" Type="SFOData.FOCompany" Multiplicity="1"/></Association>
+  <Association Name="job_position"><End Role="j" Type="SFOData.EmpJob" Multiplicity="*"/>
+   <End Role="p" Type="SFOData.Position" Multiplicity="1"/></Association>
+  <Association Name="job_employment"><End Role="j" Type="SFOData.EmpJob" Multiplicity="*"/>
+   <End Role="e" Type="SFOData.EmpEmployment" Multiplicity="1"/></Association>
   <EntityContainer Name="EntityContainer">
+   <EntitySet Name="EmpEmployment" EntityType="SFOData.EmpEmployment" {_UPS}/>
+   <EntitySet Name="Position" EntityType="SFOData.Position" {_UPS}/>
    <EntitySet Name="EmpJob" EntityType="SFOData.EmpJob" {_UPS}/>
    <EntitySet Name="FOCompany" EntityType="SFOData.FOCompany" {_UPS}/>
    <EntitySet Name="FOEventReason" EntityType="SFOData.FOEventReason" {_UPS}/>
@@ -107,7 +135,13 @@ VALUES = {
                                    {"code": "CHANGE", "start": "1900-01-01", "end": None, "status": "A",
                                     "attrs": {"event": "E2", "emplStatus": "A"}},
                                    {"code": "LEAVE", "start": "1900-01-01", "end": None, "status": "A",
-                                    "attrs": {"event": "E3", "emplStatus": "T"}}]}},
+                                    "attrs": {"event": "E3", "emplStatus": "T"}}]},
+        "Position": {"code": "code", "start": "effectiveStartDate", "end": None, "status": "effectiveStatus",
+                     "attrs": ["standardHours"],
+                     "rows": [{"code": "P1", "start": "2000-01-01", "end": None, "status": "A",
+                               "attrs": {"standardHours": "40"}},
+                              {"code": "P2", "start": "2000-01-01", "end": None, "status": "A",
+                               "attrs": {"standardHours": None}}]}},
     "errors": {}}
 PARAMS = {"first_record": {"event": ["E1"]}}
 
@@ -135,7 +169,9 @@ def test_families_from_the_destination_catalogue():
             "SFT-TYPE-EmpJob-startDate"} <= by["type"]
     assert by["picklist"] == {"SFT-PICK-EmpJob-emplStatus", "SFT-PICK-FOEventReason-emplStatus",
                               "SFT-PICK-FOEventReason-event"}
-    assert by["reference"] == {"SFT-REF-EmpJob-company", "SFT-REF-EmpJob-eventReason"}
+    assert by["reference"] == {"SFT-REF-EmpJob-company", "SFT-REF-EmpJob-eventReason", "SFT-REF-EmpJob-position",
+                               "SFT-REF-Position-company"}
+    assert by["self_reference"] == {"SFT-SELF-EmpJob-managerId"}
     assert by["pair"] == {"SFT-PAIR-EmpJob-eventReason-emplStatus", "SFT-PAIR-EmpJob-eventReason-event"}
     assert by["first_record"] == {"SFT-FIRST-EmpJob-event"}
     assert "SFT-UNIQ-EmpJob-seqNumber" in by["key_unique"]
@@ -297,7 +333,7 @@ def test_store_round_trip():
     rows = store.rows(g, "h1", PARAMS)
     assert [r["n"] for r in rows] == sorted({r["set"] for r in g["rules"]})
     back = store.read([(r["n"], json.loads(r["r"]), r["h"], r["p"], r["g"], None) for r in rows])
-    assert back["rules"] == sorted(g["rules"], key=lambda r: r["set"]) or len(back["rules"]) == len(g["rules"])
+    assert sorted(r["id"] for r in back["rules"]) == sorted(r["id"] for r in g["rules"])
     assert back["params"] == PARAMS and back["metadata_hash"] == "h1" and back["gaps"] == g["gaps"]
     assert store.values_of(json.dumps({"metadata_hash": "h1", "values": VALUES}), "h1") == VALUES
     assert store.values_of(json.dumps({"metadata_hash": "h0", "values": VALUES}), "h1") is None
@@ -311,3 +347,93 @@ def test_generated_tables_keep_max_length_and_stay_masked():
     assert f.length == 32
     assert code_length(f) is None  # a generated field without picklist or parent is never shown as a code
     assert code_length(t.fields["STATUS"]) is None
+
+
+# ── what a real test-tenant run found (lane APR01M) ──────────────────────────
+
+
+def test_a_required_field_the_position_fills_is_a_side_effect_not_an_error():
+    f = dry_run(CAT, generate(CAT, PARAMS, curated={})["rules"],
+                {"EmpJob": [job(0, standardHours=None, position="P1"), job(1, userId="u2", standardHours=None,
+                                                                          position="P2"),
+                            job(2, userId="u3", standardHours=None)]}, VALUES)["records"]["EmpJob"]
+    assert [(x["family"], x["severity"]) for x in f["job0"]] == [("side_effect", "low")]
+    assert "from Position P1 (40)" in f["job0"][0]["message"]
+    assert {x["family"] for x in f["job1"]} == {"required"}  # P2 holds no standard hours: SF cannot fill it
+    assert {x["family"] for x in f["job2"]} == {"required"}  # no position: nothing fills it
+    # the destination's position values not read: still a side effect to confirm, never a false error
+    v = {**VALUES, "codes": {k: d for k, d in VALUES["codes"].items() if k != "Position"}}
+    g = dry_run(CAT, generate(CAT, PARAMS, curated={})["rules"], {"EmpJob": [job(0, standardHours=None,
+                                                                                 position="P1")]}, v)
+    assert [x["family"] for x in g["records"]["EmpJob"]["job0"]] == ["side_effect"]
+
+
+def test_the_manager_needs_a_job_record_on_each_history_date():
+    f = failures({"EmpJob": [job(0, userId="m1", startDate="2021-07-01"),
+                             job(1, userId="u1", startDate="2021-07-01", managerId="m1"),
+                             job(2, userId="u2", startDate="2020-01-01", managerId="m1"),
+                             job(3, userId="u3", startDate="2021-07-01", managerId="outsider")]})
+    assert "job1" not in f
+    assert "self_reference" in f["job2"]  # m1's first job record starts after u2's record
+    assert "job3" not in f  # a manager the load does not hold is the destination's to judge
+
+
+def test_manager_without_job_in_the_move_review():
+    import pandas as pd
+
+    from api.services.migration.instance_move import _manager_without_job
+    users = pd.Series(["m1", "u1", "u2", "u3"])
+    mgr = pd.Series([None, "m1", "m1", "NO_MANAGER"])
+    start = pd.Series(["2021-07-01", "2021-07-01", "2020-01-01", "2019-01-01"])
+    assert _manager_without_job(users, mgr, start) == [2]
+
+
+def test_metadata_issues_demand_only_what_a_load_can_send():
+    from api.services.migration import instance_move as im
+    md = im.parse_metadata(meta())
+    assert md["EmpJob"]["fills"]["standardHours"] == ["position:Position"]
+    step = {"entity": "EmpEmployment", "method": "upsert"}
+    issues = im.metadata_issues(step, [("e1", {"personIdExternal": "p1", "userId": "u1"})], md)
+    assert issues == []  # endDate is required but not upsertable: SF sets it, a load never sends it
+    step = {"entity": "EmpJob", "method": "upsert"}
+    recs = [job(0, standardHours=None, position="P1"), job(1, userId="u2", standardHours=None)]
+    got = {(x["field"], x["severity"], tuple(x["records"])) for x in im.metadata_issues(step, recs, md)}
+    assert ("standardHours", "warning", ("job0",)) in got and ("standardHours", "error", ("job1",)) in got
+
+
+def test_rules_sf_enforces_block_the_dry_run_and_target_rules_run():
+    from types import SimpleNamespace
+
+    from api.services.migration import instance_move as im
+    assert "EC179" in im.load_blocking_rules()
+    res = [SimpleNamespace(passed=False, error=None, check_id="EC179", field="EMPEMPLOYMENT.FTE", grain="T",
+                           failing_record_keys=["job0"]),
+           SimpleNamespace(passed=False, error=None, check_id="EC180", field="X", grain="T",
+                           failing_record_keys=["job1"])]
+    step = {"entity": "EmpJob", "table": "T", "method": "upsert",
+            "batches": [[job(0), job(1, userId="u2", emplStatus="T")]]}
+    target = {"cat": CAT, "values": VALUES, "rules": generate(CAT, PARAMS, curated={})["rules"]}
+    out = im.dry_run_findings([step], None, None, None, res, "n/a", target)
+    assert any(c.startswith("target rules (") for c in out["checks_run"])
+    f = step["findings"]
+    assert ("error", "rule EC179 fails on EMPEMPLOYMENT.FTE: SuccessFactors refuses it on save") in f["job0"]
+    assert ("warning", "rule EC180 fails on X") in f["job1"]
+    assert any(sev == "error" and "SFT-PICK-EmpJob-emplStatus" in m for sev, m in f["job1"])  # inactive value
+
+
+def test_code_in_force_agrees_with_codes_on():
+    for day in ("2019-06-30", "2020-06-30", "2022-01-01"):
+        live = sf_target.codes_on(VALUES, "FOCompany", day)
+        f = failures({"EmpJob": [job(i, userId=f"u{i}", startDate=day, company=c) for i, c in enumerate(["C1", "C2"])]})
+        judged = {c for i, c in enumerate(["C1", "C2"]) if "reference" not in f.get(f"job{i}", set())}
+        assert judged == live, day
+
+
+def test_a_code_the_record_copies_from_is_no_pair():
+    # Position shares two required fields with EmpJob (standardHours, company): SF copies them from it on save,
+    # so they are defaults a job record may differ from, not a constraint
+    from sap.sf_target import fills, pairs
+    assert {(f["via"], f["field"]) for f in fills(CAT) if f["set"] == "EmpJob"} >= {("position", "company"),
+                                                                                  ("position", "standardHours")}
+    assert any(p["via"] == "position" and p["field"] == "company" for p in pairs(CAT))
+    assert not any(r["id"].startswith("SFT-PAIR-EmpJob-position-") for r in generate(CAT, PARAMS)["rules"])

@@ -4016,13 +4016,14 @@ rules:
     - U
     - P
     - S
-  severity: low
+  severity: high
   dimension: validity
   message: FTE is greater than 1
   why_it_matters: An FTE above 1 is only correct where the location's standard hours are below the contract hours.
     Usually the percentage (100) or hours (40) were typed into the FTE.
-  rule_authority: best_practice
-  sap_impact: FTE totals and budgets are overstated; prorated pay components are inflated.
+  rule_authority: sap_hard_constraint
+  sap_impact: SuccessFactors refuses the job record on save (seen on a test tenant's EmpJob upsert), so the person's
+    job history does not load. FTE totals and budgets would otherwise be overstated.
   fix_map:
     __other__: 'Check the FTE: it is contract hours divided by the standard hours of the location or position.'
   record_fix_template: 'Employee {EMPEMPLOYMENT.USERID}: FTE {EMPEMPLOYMENT.FTE} is greater than 1.'

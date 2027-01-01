@@ -40,6 +40,7 @@ the result per record. Nothing is sent to the destination."""
 from __future__ import annotations
 
 import functools
+from collections import Counter
 import glob
 import re
 from pathlib import Path
@@ -47,6 +48,7 @@ from pathlib import Path
 import pandas as pd
 
 from sap.sf_tables import _business_key, _target_set, module_for
+from sap.sf_target import active_values
 from sap.successfactors import HISTORY_DATES
 
 PREFIX = "SFT"
@@ -59,7 +61,8 @@ FAMILIES = {
     "reference": ("REF", "high", "consistency"), "pair": ("PAIR", "low", "consistency"),
     "first_record": ("FIRST", "high", "consistency"), "key_unique": ("UNIQ", "high", "uniqueness"),
     "date_range": ("DATE", "high", "consistency"), "continuity": ("IVL", "medium", "consistency"),
-    "csf_country": ("CSF", "high", "validity"), "csf_required": ("CSFREQ", "high", "completeness")}
+    "csf_country": ("CSF", "high", "validity"), "csf_required": ("CSFREQ", "high", "completeness"),
+    "self_reference": ("SELF", "high", "consistency")}
 _DOC = "SAP SuccessFactors API Reference Guide (OData V2) 6.2.4, p.93-94"
 _CSDL = "OData V2 CSDL property facets"
 _DATE_TYPES = ("Edm.DateTime", "Edm.DateTimeOffset")
@@ -129,7 +132,7 @@ def generate(cat: dict, params: dict | None = None, curated: dict | None = None)
     order. ``params`` is project data: ``first_record`` {picklist id: [values a first record may hold]}. ``curated``
     defaults to the SF YAML index (``_curated_index``); pass {} for none. A gap names a rule that needs data the
     catalogue does not hold."""
-    from sap.sf_target import code_sets, pairs
+    from sap.sf_target import code_sets, fills, pairs
     params = params or {}
     curated = _curated_index() if curated is None else curated
     first = params.get("first_record") or {}
@@ -139,6 +142,12 @@ def generate(cat: dict, params: dict | None = None, curated: dict | None = None)
     by_set: dict[str, list[dict]] = {}
     for p in pairs(cat):
         by_set.setdefault(p["set"], []).append(p)
+    filled: dict[tuple[str, str], list[dict]] = {}
+    for f in fills(cat):
+        filled.setdefault((f["set"], f["field"]), []).append(f)
+    # a code SF copies several required fields from is a template of the record (EmpJob.position), not a parent
+    per_via = Counter((f["set"], f["via"]) for ff in filled.values() for f in ff)
+    copies = {k for k, n in per_via.items() if n > 1}
     for s in sorted(cat["sets"]):
         meta = cat["sets"][s]
         if not meta["upsertable"]:
@@ -156,8 +165,12 @@ def generate(cat: dict, params: dict | None = None, curated: dict | None = None)
         for p, v in writable.items():
             if p in keys or v["required"]:
                 fam = "csf_required" if csf and p not in keys else "required"
+                via = [{"via": f"{s}.{f['via']}", "set": f["code_set"], "attribute": p}
+                       for f in filled.get((s, p), ())]
                 add(fam, p, "null_check", f"{s}.{p} is required by the destination and blank",
-                    f"$metadata {s}.{p}: " + ("key" if p in keys else f"sap:required=true ({_DOC})"))
+                    f"$metadata {s}.{p}: " + ("key" if p in keys else f"sap:required=true ({_DOC})")
+                    + (f"; SF can fill it on save from {', '.join(v['set'] + '.' + p for v in via)}" if via else ""),
+                    **({"filled_from": via} if via else {}))
         for p, v in writable.items():
             if v["type"] == "Edm.String" and v.get("max_length"):
                 add("max_length", p, "regex_check", f"{s}.{p} is longer than {v['max_length']} characters",
@@ -182,7 +195,9 @@ def generate(cat: dict, params: dict | None = None, curated: dict | None = None)
                     f"$metadata {s}.{p}Nav -> {target}; codes: destination {target} rows by effective date",
                     reference_set=target, as_of_field=f"{s}.{start}" if start else None)
         for pr in by_set.get(s, ()):
-            if pr["field"] not in props:
+            # its attributes are defaults the record may differ from, not a constraint (a test tenant's own job
+            # history differs from the position's in most rows)
+            if pr["field"] not in props or (s, pr["via"]) in copies:
                 continue
             add("pair", f"{pr['via']}-{pr['field']}", "in_force_check",
                 f"{s}.{pr['field']} differs from {pr['code_set']}.{pr['attribute']} of the record's {pr['via']}",
@@ -207,6 +222,13 @@ def generate(cat: dict, params: dict | None = None, curated: dict | None = None)
                 reference_set=pr["code_set"], attribute=pr["attribute"], pair_field=f"{s}.{pr['field']}",
                 picklist=pl, field=f"{s}.{pr['via']}", group_by=[f"{s}.{k}" for k in group], as_of_field=f"{s}.{start}",
                 allowed_values=sorted(first[pl]))
+        for m, nav in _self_references(cat, s, t, group):
+            add("self_reference", m, "in_force_check",
+                f"{s}.{m} names a {group[0]} with no {s} record on this record's date",
+                f"$metadata {s}: {nav} and the owner navigation lead to the same {t['navigations'][nav]}"
+                f" type; a {group[0]} is in force from its {s} records' {start}", reference_set=s,
+                as_of_field=f"{s}.{start}" if start else None, self_key=f"{s}.{group[0]}",
+                self_start=f"{s}.{start}" if start else None)
         if keys:
             add("key_unique", keys[0], "uniqueness_check", f"Two {s} records share the key {', '.join(keys)}",
                 f"$metadata {s} Key: {', '.join(keys)}", fields=[f"{s}.{k}" for k in keys])
@@ -225,6 +247,27 @@ def generate(cat: dict, params: dict | None = None, curated: dict | None = None)
                 f"$metadata: {s} is the {family[1]} member of country family {family[0]}",
                 allowed_values=[family[1]])
     return {"rules": rules, "gaps": sorted(set(gaps))}
+
+
+def _self_references(cat: dict, s: str, t: dict, group: list[str]) -> list[tuple[str, str]]:
+    """[(property, navigation)]: writable properties of an effective-dated set that name another record owner of
+    the same set (EmpJob.managerId: its ``managerEmploymentNav`` leads to EmpEmployment, the type EmpJob's own
+    ``employmentNav`` reaches through its key userId). A property is matched to a navigation named after it,
+    without its ``Id`` suffix."""
+    navs = t.get("navigations", {})
+    if len(group) != 1 or not any(k in HISTORY_DATES for k in t["keys"]):
+        return []
+    owners = {typ for typ in navs.values()
+              if (ts := _target_set(cat, typ)) and group[0] in cat["sets"][ts]["keys"]}
+    out = []
+    for m, d in sorted(t["properties"].items()):
+        stem = re.sub(r"_?[Ii]d$", "", m)
+        if m == group[0] or not d["upsertable"] or stem == m or len(stem) < 3:
+            continue
+        via = next((n for n, typ in sorted(navs.items()) if typ in owners and n.startswith(stem)), None)
+        if via:
+            out.append((m, via))
+    return out
 
 
 def summary(generated: dict) -> dict:
@@ -246,9 +289,9 @@ def prepare(rule: dict, values: dict | None) -> dict | str:
         pl = (values.get("picklists") or {}).get(rule["picklist"])
         if not pl:
             return f"picklist {rule['picklist']} not read from the destination"
-        live = {c for c, v in pl.items() if (v.get("status") or "A") == "A"}
-        live |= {v["optionId"] for v in pl.values() if v.get("optionId") and (v.get("status") or "A") == "A"}
-        return {**rule, "_live_reference": live}
+        return {**rule, "_live_reference": set(active_values(values, rule["picklist"]))}
+    if rule.get("self_key"):
+        return rule  # its codes are the load's own records (dry_run)
     if rule["check_class"] == "in_force_check":
         d = (values.get("codes") or {}).get(rule["reference_set"])
         if d is None:
@@ -276,6 +319,51 @@ def _frame(s: str, records: list, cat_props: dict) -> tuple[pd.DataFrame, pd.Dat
     return raw, norm, keys
 
 
+def _own_periods(df: pd.DataFrame, key: str, start: str | None) -> list[dict]:
+    """Code rows from the load's own records: each owner in force from each record's start to the day before its
+    next one (the last open), as SuccessFactors derives an effective-dated record's end."""
+    from checks.types.in_force_check import iso_day
+    if not start or start not in df.columns:
+        return [{"code": c, "start": None, "end": None, "status": None} for c in df[key].dropna().astype(str).unique()]
+    w = pd.DataFrame({"code": df[key].astype("string").str.strip(), "start": iso_day(df[start])})
+    w = w[w["code"].notna() & (w["start"] != "")].drop_duplicates().sort_values(["code", "start"])
+    nxt = w.groupby("code")["start"].shift(-1)
+    end = (pd.to_datetime(nxt, errors="coerce") - pd.Timedelta(days=1)).dt.strftime("%Y-%m-%d")
+    return [{"code": c, "start": b, "end": e if isinstance(e, str) else None, "status": None}
+            for c, b, e in zip(w["code"], w["start"], end)]
+
+
+def _filled_on_save(rule: dict, df: pd.DataFrame, failing: pd.Series, values: dict | None) -> dict[int, str]:
+    """{row: side effect} for the blank required values SF fills on save from a code the record names: the code's
+    row in force holds the field (or the destination's values were not read, so it may). A code whose row holds
+    no value leaves the error."""
+    from checks.types.in_force_check import InForceCheck
+    out: dict[int, str] = {}
+    rows = failing[failing].index
+    for v in rule["filled_from"]:
+        if v["via"] not in df.columns:
+            continue
+        d = ((values or {}).get("codes") or {}).get(v["set"])
+        known = d is not None and v["attribute"] in (d.get("attrs") or [])
+        hit = pd.Series(dtype=object)
+        if d is not None and known:
+            start = next((c for c in (rule.get("as_of_field"), f"{rule['set']}.startDate",
+                                      f"{rule['set']}.effectiveStartDate") if c and c in df.columns), None)
+            chk = InForceCheck({"field": v["via"], "as_of_field": start, "attribute": v["attribute"],
+                                "_codes": d["rows"]})
+            hit = chk._row_in_force(df).set_index("i")["attr"]
+        for i in rows:
+            code = df.at[i, v["via"]]
+            if i in out or code is None or code != code or str(code).strip() == "":
+                continue
+            if not known:
+                out[i] = (f"loads with side effects: SF fills {rule['field']} on save from {v['set']} {code} when its "
+                          f"configuration copies it ({v['set']}.{v['attribute']} not read from the destination)")
+            elif (val := hit.get(i)) is not None and val == val and str(val).strip():
+                out[i] = f"loads with side effects: SF fills {rule['field']} on save from {v['set']} {code} ({val})"
+    return out
+
+
 def dry_run(cat: dict, rules: list[dict], records: dict[str, list], values: dict | None = None) -> dict:
     """Run ``rules`` on target-shaped ``records`` ({set: [(record key, payload)]}) before a load; nothing is sent.
 
@@ -298,18 +386,33 @@ def dry_run(cat: dict, rules: list[dict], records: dict[str, list], values: dict
             if isinstance(ready, str):
                 out["not_run"][rule["id"]] = ready
                 continue
-            check = REGISTRY[rule["check_class"]](ready)
             df = raw if rule["family"] in ("type", "max_length") else norm
+            if ready.get("self_key"):
+                if ready["self_key"] not in df.columns:
+                    continue
+                ready = {**ready, "_codes": _own_periods(df, ready["self_key"], ready.get("self_start"))}
+            check = REGISTRY[rule["check_class"]](ready)
+            if rule["check_class"] == "null_check" and rule["field"] not in df.columns:
+                df = df.assign(**{rule["field"]: None})  # a required property the load does not send is blank
             if any(c not in df.columns for c in check.columns()):
                 continue  # the load does not send this property
             ev = check.evaluate(df)
             if ev is None:
                 out["not_run"][rule["id"]] = "nothing to judge against"
                 continue
-            out["rules"][rule["id"]] = {"checked": int(ev.population.sum()), "failed": int(ev.failing.sum())}
-            for i in ev.failing[ev.failing].index:
-                found.setdefault(keys[i], []).append({"rule": rule["id"], "severity": rule["severity"],
-                                                      "message": rule["message"], "family": rule["family"]})
+            failing = ev.failing
+            if ready.get("self_key"):  # an owner the load does not hold is judged by the destination, not here
+                own = set(df[ready["self_key"]].astype("string").str.strip().dropna())
+                held = df[ready["field"]].astype("string").str.strip().isin(own).fillna(False).astype(bool)
+                failing = failing & held
+                ev.population = ev.population & held
+            side = _filled_on_save(ready, df, failing, values) if ready.get("filled_from") else {}
+            out["rules"][rule["id"]] = {"checked": int(ev.population.sum()), "failed": int(failing.sum()) - len(side)}
+            for i in failing[failing].index:
+                f = ({"rule": rule["id"], "severity": "low", "family": "side_effect", "message": side[i]} if i in side
+                     else {"rule": rule["id"], "severity": rule["severity"], "message": rule["message"],
+                           "family": rule["family"]})
+                found.setdefault(keys[i], []).append(f)
         if not found:
             out["records"].pop(s)
     return out

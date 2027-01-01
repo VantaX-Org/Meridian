@@ -66,7 +66,7 @@ def code_like(table: str, field: str, dictionary: Any = None) -> bool:
     """Values of this field may be stored and shown (same rule as checks/profiling.py)."""
     f = dictionary.field(table, field) if dictionary is not None else None
     n = code_length(f)
-    if n is None or n > CODE_MAX_LENGTH:
+    if f is None or n is None or n > CODE_MAX_LENGTH:
         return False
     return not is_sensitive(table, field, f.data_element)
 

@@ -170,7 +170,8 @@ def test_target_values_reads_the_picklists_and_codes_the_writable_fields_take():
     assert v["picklists"] == {"employee-status": {
         "A": {"status": "A", "optionId": "11", "labels": {"defaultValue": "Active", "en_US": "Active", "de_DE": "Aktiv"}},
         "T": {"status": "I", "optionId": "12", "labels": {"defaultValue": "Terminated", "en_US": "Terminated"}}}}
-    assert sf_target.active_values(v, "employee-status", "de_DE") == {"A": "Aktiv"}
+    # under its code and its option id: a legacy picklist field holds the option id
+    assert sf_target.active_values(v, "employee-status", "de_DE") == {"A": "Aktiv", "11": "Aktiv"}
     assert sf_target.codes_on(v, "FOCompany", "2019-06-30") == {"C1"}
     assert sf_target.codes_on(v, "FOCompany", "2022-01-01") == {"C2"}  # C1 inactive from 2020
     # only GETs; the effective-dated code list is read over its whole history

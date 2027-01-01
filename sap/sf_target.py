@@ -42,6 +42,8 @@ def code_sets(cat: dict) -> dict[str, dict]:
     out = _code_lists(cat)
     for p in pairs(cat, out):
         out[p["code_set"]].setdefault("attrs", set()).add(p["attribute"])
+    for f in fills(cat, out):
+        out[f["code_set"]].setdefault("attrs", set()).add(f["field"])
     return {n: {**d, "attrs": sorted(d.get("attrs", ()))} for n, d in out.items()}
 
 
@@ -53,7 +55,7 @@ def _ref(cat: dict, props: dict, navs: dict, prop: str, lists) -> tuple[str, str
     if p.get("picklist"):
         return ("picklist", p["picklist"])
     target = _target_set(cat, navs.get(prop + "Nav")) if prop not in AUDIT_PROPS else None
-    return ("set", target) if target in lists else None
+    return ("set", target) if target is not None and target in lists else None
 
 
 def pairs(cat: dict, lists: dict | None = None) -> list[dict]:
@@ -91,6 +93,33 @@ def pairs(cat: dict, lists: dict | None = None) -> list[dict]:
     for p in out:
         n[(p["set"], p["via"], p["field"])] = n.get((p["set"], p["via"], p["field"]), 0) + 1
     return [p for p in out if n[(p["set"], p["via"], p["field"])] == 1]
+
+
+def fills(cat: dict, lists: dict | None = None) -> list[dict]:
+    """Required fields SuccessFactors can fill on save from a code the record names: a required, writable, non-key
+    property ``field`` of an upsertable set, and a code list the record references through ``via`` whose own type
+    has a property of the same name (EmpJob.standardHours and Position.standardHours, through EmpJob.position).
+    Whether the destination copies it is its configuration (a position-to-job sync rule), so a record without the
+    field is a side effect to confirm, not an error, when its ``via`` code holds the value. {set, via, code_set,
+    field}, in a stable order."""
+    lists = _code_lists(cat) if lists is None else lists
+    out = []
+    for name in sorted(cat["sets"]):
+        if not cat["sets"][name]["upsertable"]:
+            continue
+        t = _type(cat, name)
+        props, navs = t["properties"], t.get("navigations", {})
+        for via in sorted(props):
+            r = _ref(cat, props, navs, via, lists)
+            if not props[via]["upsertable"] or not r or r[0] != "set":
+                continue
+            theirs = _type(cat, r[1])
+            for field in sorted(props):
+                d = props[field]
+                if (field != via and d["required"] and d["upsertable"] and field not in t["keys"]
+                        and field in theirs["properties"] and field not in theirs["keys"]):
+                    out.append({"set": name, "via": via, "code_set": r[1], "field": field})
+    return out
 
 
 def _code_lists(cat: dict) -> dict[str, dict]:
@@ -156,10 +185,18 @@ def target_values(conn, cat: dict) -> dict:
 
 
 def active_values(values: dict, picklist: str, locale: str | None = None) -> dict[str, str | None]:
-    """{code: label in ``locale``} of a picklist's active values (status A); the label falls back as pick_label."""
+    """{value: label in ``locale``} of a picklist's active values (status A), each under its code and, when it has
+    one, its optionId: a legacy picklist field holds the option id, an MDF one the code (as sap/sf_tables
+    .picklist_values reads them). The label falls back as pick_label."""
     from sap.successfactors import pick_label
-    return {c: pick_label(v["labels"], locale)[0] for c, v in (values["picklists"].get(picklist) or {}).items()
-            if (v["status"] or ACTIVE) == ACTIVE}
+    out: dict[str, str | None] = {}
+    for c, v in (values.get("picklists", {}).get(picklist) or {}).items():
+        if (v.get("status") or ACTIVE) == ACTIVE:
+            label = pick_label(v.get("labels") or {}, locale)[0]
+            out[c] = label
+            if v.get("optionId"):
+                out[str(v["optionId"])] = label
+    return out
 
 
 def codes_on(values: dict, entity: str, date: str) -> set[str]:
