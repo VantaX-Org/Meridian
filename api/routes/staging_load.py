@@ -2,10 +2,14 @@
 
 GET  /api/v1/migration/runs/{run_id}/staging       dry run: staging tables read from the target, the suggested
                                                    table for each load table, and the validation of each. No write.
-POST /api/v1/migration/runs/{run_id}/staging/load  explicit load. ``testrun`` sends IV_TESTRUN='X' only. A real load
-                                                   needs MERIDIAN_LIVE_WRITEBACK_ENABLED, MERIDIAN_STAGING_LOAD_FUNCTION,
-                                                   a non-sandbox tenant and the run's four-eyes approval
-                                                   (load_approvals: approved by a user other than the preparer). It
+POST /api/v1/migration/runs/{run_id}/staging/load  explicit load. ``testrun`` (the default) sends IV_TESTRUN='X' only.
+                                                   Any call needs MERIDIAN_LIVE_WRITEBACK_ENABLED,
+                                                   MERIDIAN_STAGING_LOAD_FUNCTION, a non-sandbox tenant, a target that
+                                                   is not PRD, differs from the source and is flagged as a migration
+                                                   target (check_safety), and a target that answers a ping
+                                                   (auth_preflight). A real load also needs the run's four-eyes
+                                                   approval (check_live_approval: approved, and by a user other than
+                                                   the preparer and the one starting the load). It
                                                    validates and, when the function supports it, test-runs every
                                                    table first; any failure stops the load before the first write.
 
@@ -59,7 +63,17 @@ def _work(tenant_id: str, run_id: uuid.UUID, migration_object: Optional[str], ch
         tables, _ = load_run_tables(s, run)
         conn = None
         try:
+            if mode != "dry":
+                why = sl.target_refusal(_system(s, run.source_system_id), _system(s, run.dest_system_id), write=True)
+                if why:
+                    raise HTTPException(status_code=409, detail=why)
             conn = connect_system(s, tenant_id, str(run.dest_system_id))
+            if mode != "dry":
+                from api.services.migration.instance_move import auth_preflight
+
+                why = auth_preflight(conn)
+                if why:
+                    raise HTTPException(status_code=502, detail=why)
             if not hasattr(conn, "call"):
                 raise HTTPException(status_code=409, detail="Staging tables need an RFC connection to the target.")
             found = sl.discover(conn, migration_object)
@@ -78,14 +92,14 @@ def _work(tenant_id: str, run_id: uuid.UUID, migration_object: Optional[str], ch
                    "function": settings.staging_load_function or None, "results": []}
             if mode == "dry" or not out["ok"]:
                 return out
-            fn = settings.staging_load_function
-            tests = [sl.load(conn, fn, st, tables[t], staging[st], testrun=True) for t, st in pick.items()]
+            writer: sl.StagingWriter = sl.FunctionModuleWriter(conn, settings.staging_load_function)
+            tests = [writer.write(st, tables[t], staging[st], testrun=True) for t, st in pick.items()]
             out["results"] = tests
             if mode == "test" or any(r["status"] not in ("checked", "skipped") for r in tests):
                 return out
             out["results"] = []
             for t, st in pick.items():
-                r = sl.load(conn, fn, st, tables[t], staging[st], testrun=False)
+                r = writer.write(st, tables[t], staging[st], testrun=False)
                 out["results"].append(r)
                 if r["status"] != "written":
                     break  # ponytail: no rollback of tables already written; the staging data is re-loadable in the Cockpit
@@ -95,6 +109,15 @@ def _work(tenant_id: str, run_id: uuid.UUID, migration_object: Optional[str], ch
         finally:
             if conn is not None and hasattr(conn, "close"):
                 conn.close()
+
+
+def _system(s, sid) -> dict:
+    """The sap_systems row check_safety and the PRD check read; {} for a run without that system."""
+    if not sid:
+        return {}
+    row = s.execute(text("SELECT id, name, system_type, host, client, sysnr, base_url, company_id, migration_target, "
+                         "environment FROM sap_systems WHERE id = :s"), {"s": str(sid)}).mappings().first()
+    return dict(row) if row else {"id": str(sid)}
 
 
 def _store_log(tenant_id: str, run_id: uuid.UUID, results: list[dict]) -> None:
@@ -152,9 +175,14 @@ async def staging_load(
         await db.commit()
         return {"status": "skipped", "reason": "sandbox"}
     if not body.testrun:
-        approval = await _load_approval(db, tenant, run_id)
-        if approval.decision != "approved":
-            raise HTTPException(status_code=409, detail="The load needs approval by a second user first.")
+        from api.services.migration.instance_move import check_live_approval
+
+        a = await _load_approval(db, tenant, run_id)
+        me = current_user_id(request)
+        refused = check_live_approval({"decision": a.decision, "decided_by": a.decided_by} if a.decision else None,
+                                      str(me) if me else None)
+        if refused:
+            raise HTTPException(status_code=refused[0], detail=refused[1])
     out = await run_in_threadpool(_work, str(tenant.id), run_id, body.migration_object, body.tables,
                                   "test" if body.testrun else "load")
     await run_in_threadpool(_store_log, str(tenant.id), run_id, out["results"])

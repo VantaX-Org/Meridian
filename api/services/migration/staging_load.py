@@ -9,10 +9,26 @@ Nothing here names a staging table or a staging field. Everything is read from t
 * ``fields_of``: each staging table's fields, keys, types and lengths (DDIF_FIELDINFO_GET).
 * ``validate``: the dry run. Columns the staging table lacks, key fields missing or blank, values longer than the
   field, values the transport cannot carry. Pure; nothing is written.
-* ``load``: inserts the rows through a function module the customer provides, after the same validation.
+* ``load``: inserts the rows through a function module the customer provides, after the same validation, in
+  batches of ``batch_size`` rows (each batch carries the field-name row).
 
-SAP ships no remote-enabled function module that inserts into a staging table, so the load needs one in the target,
-named by MERIDIAN_STAGING_LOAD_FUNCTION. Its interface, checked with RFC_GET_FUNCTION_INTERFACE before any call:
+/1LT/DS_MAPPING (from 1809 FPS0, in the schema that holds the staging tables) records the migration object, the
+source structure and the staging table of every staging table [R9: https://community.sap.com/topics/s4hana-migration-cockpit/faq,
+KBA 2733253]. SAP's synonym procedure reads it by SYS_ID and MT_ID and takes COBJ_IDENT, STRUCT_IDENT and STAGING_TAB
+(https://blogs.sap.com/2020/04/15/sap-s-4hana-migration-cockpit-creating-and-using-synonyms-for-renaming-staging-tables/).
+``discover`` uses those columns when the target's DDIC has them, and otherwise falls back to any column.
+
+How staging tables are filled, as SAP documents it [R9]: the Cockpit's own XML or CSV template upload (from 2020,
+https://blogs.sap.com/2023/02/06/sap-s-4hana-migration-cockpit-transferring-data-from-csv-template-files-to-staging-tables/),
+or SQL into the staging schema from an ETL tool (SAP Data Services, HANA Studio:
+https://www.sap.com/documents/2019/09/a6b88549-687d-0010-87a3-c30de2ffd8ff.html,
+https://blogs.sap.com/2019/12/02/sap-s-4-hana-migration-cockpit-migrating-data-using-staging-tables-and-methods-for-populating-the-staging-tables/).
+SE16 and SE16N are not supported for staging data. **Gap:** SAP documents no generic RFC-enabled function module or
+API that inserts into a staging table. Meridian therefore writes through ``StagingWriter``; its one implementation,
+``FunctionModuleWriter``, calls a function module the customer provides, named by MERIDIAN_STAGING_LOAD_FUNCTION.
+Without one, the dry run still works and the rows go to the Cockpit as its template file (slice P1.3). A direct SQL
+writer into the staging schema would be the second implementation; it needs a database connection Meridian does not
+hold today. The function module's interface, checked with RFC_GET_FUNCTION_INTERFACE before any call:
 
 * importing ``IV_TABNAME`` (the staging table) and, optionally, ``IV_TESTRUN`` ('X' = check only, write nothing);
 * tables ``IT_DATA`` of type TAB512: the first row is the staging field names, then one row per record, values
@@ -20,12 +36,16 @@ named by MERIDIAN_STAGING_LOAD_FUNCTION. Its interface, checked with RFC_GET_FUN
 * tables or exporting ``ET_RETURN`` of type BAPIRET2: the messages. Any E or A message means nothing was written.
 
 The module splits each row at the tab, moves the values into the staging structure by field name and inserts.
-Writing is gated by the routes (api/routes/staging_load.py): the server flag, the sandbox and a four-eyes approval.
+Writing is gated by the routes (api/routes/staging_load.py): the server flag, the tenant sandbox, ``target_refusal``
+(check_safety's migration-target flag, source differs from target, never a PRD system), auth_preflight and a four-eyes
+approval by someone other than the user starting the load. Meridian fills the staging tables only: the Cockpit's
+Validate, Map Values, Simulate and Execute stay the customer's steps, and nothing here starts them.
 """
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
-from typing import Any, Optional
+from typing import Any, Optional, Protocol
 
 import pandas as pd
 
@@ -35,6 +55,9 @@ ROW_WIDTH = 512  # TAB512-WA
 SEP = "\t"
 CHAR_TYPES = {"CHAR", "NUMC", "DATS", "TIMS", "CUKY", "UNIT", "LANG", "CLNT", "SSTR", "STRG", "ACCP"}
 REQUIRED_PARAMS = {"IV_TABNAME", "IT_DATA"}
+# /1LT/DS_MAPPING columns as SAP's synonym procedure names them; used only when the target's DDIC has them
+OBJECT_COL, STRUCT_COL, TABLE_COL = "COBJ_IDENT", "STRUCT_IDENT", "STAGING_TAB"
+BATCH_SIZE = 5000
 
 
 @dataclass(frozen=True)
@@ -71,19 +94,21 @@ def discover(conn: Any, migration_object: Optional[str] = None) -> dict:
     mfields = fields_of(conn, MAPPING_TABLE)
     if not mfields:
         return {"available": False, "mapping": [], "tables": {}}
+    names = {f.name for f in mfields}
     df = conn.read_table_full(MAPPING_TABLE, [f.name for f in mfields], [f.name for f in mfields if f.key])
     rows = [{k: str(v).strip() for k, v in r.items()} for r in df.to_dict(orient="records")]
     if migration_object:
-        # ponytail: matches the object in any column, as the mapping's column names are not assumed. Pin the
-        # column once a release's /1LT/DS_MAPPING layout is confirmed.
         want = migration_object.strip().upper()
-        rows = [r for r in rows if any(v.upper() == want for v in r.values())]
+        if OBJECT_COL in names:
+            rows = [r for r in rows if r[OBJECT_COL].upper() == want]
+        else:  # ponytail: an older layout without COBJ_IDENT: the object in any column
+            rows = [r for r in rows if any(v.upper() == want for v in r.values())]
     tables: dict[str, list[StagingField]] = {}
     for r in rows:
-        # ponytail: a staging table is recognised by the /1LT/DS prefix of a mapping value, then confirmed in DDIC
-        for v in r.values():
+        cands = [r[TABLE_COL]] if TABLE_COL in names else list(r.values())
+        for v in cands:
             if v.startswith(STAGING_PREFIX) and v != MAPPING_TABLE and v not in tables:
-                tables[v] = fields_of(conn, v)
+                tables[v] = fields_of(conn, v)  # confirmed in DDIC: [] when the table is not generated
     return {"available": True, "mapping": rows, "tables": {t: f for t, f in tables.items() if f}}
 
 
@@ -101,6 +126,20 @@ def _text(v: Any) -> str:
     return "" if v is None or (isinstance(v, float) and pd.isna(v)) else str(v).strip()
 
 
+_ISO_DATE = re.compile(r"(\d{4})-(\d{2})-(\d{2})")
+_ISO_TIME = re.compile(r"(\d{2}):(\d{2}):(\d{2})")
+
+
+def _cell(v: Any, f: Optional[StagingField]) -> str:
+    """The value as the staging field holds it: DATS YYYYMMDD and TIMS HHMMSS from the canonical ISO forms."""
+    t = _text(v)
+    if f is not None and f.type in ("DATS", "TIMS"):
+        m = (_ISO_DATE if f.type == "DATS" else _ISO_TIME).fullmatch(t)
+        if m:
+            return "".join(m.groups())
+    return t
+
+
 def validate(df: pd.DataFrame, fields: list[StagingField]) -> dict:
     """Dry run of one table: what the staging table would refuse. ``ok`` is False on any error."""
     by_name = {f.name: f for f in fields}
@@ -114,11 +153,11 @@ def validate(df: pd.DataFrame, fields: list[StagingField]) -> dict:
     for c in cols:
         f = by_name[c]
         if f.type in CHAR_TYPES and f.length:
-            n = int(sum(len(_text(v)) > f.length for v in df[c]))
+            n = int(sum(len(_cell(v, f)) > f.length for v in df[c]))
             if n:
                 too_long[c] = n
     bad_chars = int(sum(SEP in _text(v) or "\n" in _text(v) for c in cols for v in df[c]))
-    wide = int(sum(len(r) > ROW_WIDTH for r in rows_of(df, cols)[1:]))
+    wide = int(sum(len(r) > ROW_WIDTH for r in rows_of(df, cols, fields)[1:]))
     blank_keys = {k: n for k, n in blank_keys.items() if n}
     errors = bool(missing_keys or blank_keys or too_long or bad_chars or wide or len(SEP.join(cols)) > ROW_WIDTH)
     return {"rows": len(df), "columns": cols, "unknown_columns": unknown, "missing_keys": missing_keys,
@@ -126,9 +165,11 @@ def validate(df: pd.DataFrame, fields: list[StagingField]) -> dict:
             "rows_over_512": wide, "ok": not errors and bool(cols) and len(df) > 0}
 
 
-def rows_of(df: pd.DataFrame, cols: list[str]) -> list[str]:
-    """IT_DATA rows: the field names, then one tab-separated row per record."""
-    return [SEP.join(cols)] + [SEP.join(_text(v) for v in r) for r in df[cols].itertuples(index=False)]
+def rows_of(df: pd.DataFrame, cols: list[str], fields: Optional[list[StagingField]] = None) -> list[str]:
+    """IT_DATA rows: the field names, then one tab-separated row per record (dates and times in DDIC form)."""
+    by_name = {f.name: f for f in fields or []}
+    fs = [by_name.get(c) for c in cols]
+    return [SEP.join(cols)] + [SEP.join(_cell(v, f) for v, f in zip(r, fs)) for r in df[cols].itertuples(index=False)]
 
 
 def function_params(conn: Any, function: str) -> set[str]:
@@ -142,10 +183,22 @@ def function_params(conn: Any, function: str) -> set[str]:
     return {(p.get("PARAMETER") or "").strip() for p in res.get("PARAMS") or []}
 
 
+def target_refusal(source: dict, target: dict, write: bool) -> Optional[str]:
+    """Why staging into ``target`` is refused, or None. Every mode: source and target differ (check_safety) and the
+    target is not a production system (sap_systems.environment PRD). A write (test run or load) also needs the
+    target flagged as a migration target."""
+    from api.services.migration.instance_move import check_safety
+
+    if str(target.get("environment") or "").upper() == "PRD":
+        return "The target is a production system; Meridian fills staging tables in non-production systems only."
+    return check_safety(source, target, dry_run=not write)
+
+
 def load(conn: Any, function: str, table: str, df: pd.DataFrame, fields: list[StagingField],
-         testrun: bool) -> dict:
-    """Validate, then send one table to the load function. Refuses (``status`` refused) without calling SAP when the
-    validation fails or the function lacks the interface. A test run needs IV_TESTRUN on the function."""
+         testrun: bool, batch_size: int = BATCH_SIZE) -> dict:
+    """Validate, then send one table to the load function in batches. Refuses (``status`` refused) without calling
+    SAP when the validation fails or the function lacks the interface. A test run needs IV_TESTRUN on the function.
+    A batch with an E or A message stops the table; ``rows`` counts the rows of the batches written before it."""
     report = validate(df, fields)
     if not report["ok"]:
         return {"table": table, "status": "refused", "reason": "validation", "validation": report}
@@ -154,11 +207,41 @@ def load(conn: Any, function: str, table: str, df: pd.DataFrame, fields: list[St
         return {"table": table, "status": "refused", "reason": "interface", "validation": report}
     if testrun and "IV_TESTRUN" not in params:
         return {"table": table, "status": "skipped", "reason": "no_testrun", "validation": report}
-    call: dict = {"IV_TABNAME": table, "IT_DATA": [{"WA": r} for r in rows_of(df, report["columns"])]}
-    if "IV_TESTRUN" in params:
-        call["IV_TESTRUN"] = "X" if testrun else ""
-    res = conn.call(function, **call)
-    msgs = [{"type": m.get("TYPE"), "message": m.get("MESSAGE")} for m in res.get("ET_RETURN") or []]
-    failed = any(m["type"] in ("E", "A") for m in msgs)
-    return {"table": table, "status": "error" if failed else ("checked" if testrun else "written"),
-            "rows": 0 if failed or testrun else report["rows"], "messages": msgs[:50], "validation": report}
+    head, *body = rows_of(df, report["columns"], fields)
+    size = max(1, batch_size)
+    msgs: list[dict] = []
+    written, failed, batches = 0, False, 0
+    for i in range(0, len(body), size):
+        chunk = body[i:i + size]
+        call: dict = {"IV_TABNAME": table, "IT_DATA": [{"WA": r} for r in [head, *chunk]]}
+        if "IV_TESTRUN" in params:
+            call["IV_TESTRUN"] = "X" if testrun else ""
+        res = conn.call(function, **call)
+        batches += 1
+        got = [{"type": m.get("TYPE"), "message": m.get("MESSAGE")} for m in res.get("ET_RETURN") or []]
+        msgs.extend(got)
+        if any(m["type"] in ("E", "A") for m in got):
+            failed = True
+            break
+        written += 0 if testrun else len(chunk)
+    status = "error" if failed else ("checked" if testrun else "written")
+    return {"table": table, "status": status, "rows": written, "batches": batches, "messages": msgs[:50],
+            "validation": report}
+
+
+class StagingWriter(Protocol):
+    """Writes one staging table. ``testrun`` writes nothing."""
+
+    def write(self, table: str, df: pd.DataFrame, fields: list[StagingField], testrun: bool) -> dict: ...
+
+
+@dataclass(frozen=True)
+class FunctionModuleWriter:
+    """The customer function module path (see the module docstring); the only StagingWriter today."""
+
+    conn: Any
+    function: str
+    batch_size: int = BATCH_SIZE
+
+    def write(self, table: str, df: pd.DataFrame, fields: list[StagingField], testrun: bool) -> dict:
+        return load(self.conn, self.function, table, df, fields, testrun, self.batch_size)
