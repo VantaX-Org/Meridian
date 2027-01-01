@@ -101,34 +101,87 @@ def _prepare(session: Session, engine, tid: str, plan: dict, bound_uploads: bool
 
     pack, _ = mp.load_for_plan(session, tid, plan.get("mapping_pack"))
     policy = move_policy.of_plan(plan)
-    modules = mp.download_modules(pack, list(plan["modules"]))
-    version_id = full_history_version(session, plan["source_system_id"], modules)
-    if not version_id:
-        raise ValueError("The source system has no full-history download of these objects yet. "
-                         "Create the plan again to start one.")
-    ctx = _load(session, engine, tid, version_id, modules)
-    ctx["version_id"] = version_id
+    profile = _source_profile(plan)
+    if profile is not None:  # a file or database read under its profiles: no extraction, no source system
+        if not pack:
+            raise ValueError("A move from a profiled file or database needs a mapping pack.")
+        ctx = _profiled(session, tid, plan, profile)
+    else:
+        modules = mp.download_modules(pack, list(plan["modules"]))
+        version_id = full_history_version(session, plan["source_system_id"], modules)
+        if not version_id:
+            raise ValueError("The source system has no full-history download of these objects yet. "
+                             "Create the plan again to start one.")
+        ctx = _load(session, engine, tid, version_id, modules)
+        ctx["version_id"] = version_id
     ctx["dictionary"] = ctx["frames"].dictionary
     ctx["check"] = lambda f: _run(f, ctx["modules"], tid, ctx["run_kwargs"])
     ctx["cleansing"] = None
     ctx["policy"] = policy
+    ctx["target_cat"] = _target_catalogue(session, tid, plan["target_system_id"]) if plan.get("target_system_id") else None
     ctx["order_edges"] = (pack or {}).get("load_order") or []  # load-order edges the mapping pack adds
     excl = plan.get("exclude_countries")
     scope = im.move_scope(ctx["frames"], ctx["dictionary"], plan.get("sample"),
                           policy["exclude_countries"] if excl is None else excl)
     # Scope first: excluded countries are never cleansed (a full-history cleanse of every country took 60+ min).
     ctx["frames"], ctx["scope"] = im.apply_scope(ctx["frames"], ctx["dictionary"], scope)
-    if plan.get("mode", "cleansed") == "cleansed":
+    if plan.get("mode", "cleansed") == "cleansed" and profile is None:  # a profiled source has no source rules:
         ctx["cleansing"] = im.cleanse(ctx["frames"], ctx["rules"], ctx["check"], _steward_fixes(session, tid),
                                       weights=ctx["weights"])
         ctx["frames"] = ctx["cleansing"]["frames"]
     if pack:  # mapping stage: the cleansed source through the pack into the destination's shape (L3)
-        ctx["mapping"] = mp.map_frames(pack, ctx["frames"], _target_catalogue(session, tid, plan["target_system_id"]),
+        ctx["mapping"] = mp.map_frames(pack, ctx["frames"], ctx["target_cat"],
                                        template_uploads(session, tid, plan, bound_uploads))
+        if profile is not None:
+            ctx["mapping"]["source_profile"] = ctx["profile_reports"]
     ctx["frames"], review, ctx["scope"]["defaults"] = im.apply_defaults(ctx["frames"], ctx["dictionary"], scope,
                                                                         policy["decisions"])
     ctx["scope"]["needs_review"] += review
     return ctx
+
+
+def _source_profile(plan: dict) -> Optional[dict]:
+    """The plan's source profile (migration 251): {kind: file|sqlite|connection, profiles, connection_id, ...}."""
+    raw = plan.get("source_profile")
+    if not raw:
+        return None
+    return json.loads(raw) if isinstance(raw, str) else dict(raw)
+
+
+def _profiled(session: Session, tid: str, plan: dict, profile: dict) -> dict:
+    """The run context of a move from a profiled source (slice L11's reader): its frames under the pack's source
+    table names, in a TableFrames over the destination's dictionary, so the mapping stage (mapping_packs.map_frames)
+    reads them like any extract and writes the destination rows where the move's steps read them. There are no
+    source rules: cleansed mode cleanses nothing here, the destination's target rules check every row at the dry
+    run. The file is the one kept with the plan (move_plan_sources); a database is read through its registered
+    read-only connection."""
+    from api.services.migration import source_profiles as sp
+    from api.services.source_design import dictionary_for
+    from checks.frames import TableFrames
+
+    profiles = list(profile.get("profiles") or [])
+    if profile.get("kind") == "connection":
+        from api.services.credential_store import decrypt_password
+        row = session.execute(text("SELECT id, name, engine, host, port, database, username, ssl_mode, "
+                                   "encrypted_password FROM external_db_connections WHERE id = CAST(:i AS uuid) "
+                                   "AND tenant_id = :t"), {"i": str(profile.get("connection_id")), "t": tid}
+                              ).mappings().first()
+        if row is None:
+            raise ValueError("The plan's database connection no longer exists.")
+        conn = dict(row)
+        sources, reports = sp.read_connection(conn, decrypt_password(tid, conn.pop("encrypted_password")), profiles)
+    else:
+        got = session.execute(text("SELECT file_name, data FROM move_plan_sources WHERE plan_id = :p"),
+                              {"p": str(plan["id"])}).first()
+        if got is None:
+            raise ValueError("The plan's source file is not kept any more. Create the plan again.")
+        name, data = got[0] or "", bytes(got[1])
+        sources, reports = (sp.read_sqlite(data, profiles) if sp.is_sqlite(data)
+                            else sp.read_file(data, name, profiles))
+    weights = session.execute(text("SELECT dqs_weights FROM tenants WHERE id = :t"), {"t": tid}).scalar() or {}
+    frames = TableFrames(dict(sources), dictionary_for(session, str(plan["target_system_id"]), "successfactors"))
+    return {"frames": frames, "rows": sum(len(df) for df in sources.values()), "modules": list(plan["modules"]),
+            "weights": weights, "rules": {}, "run_kwargs": {}, "profile_reports": reports}
 
 
 def _target_catalogue(session: Session, tid: str, system_id) -> Optional[dict]:
@@ -214,7 +267,7 @@ def _steps(plan: dict, ctx: dict, config: dict) -> list[dict]:
         for s in w["steps"]:
             s = dict(s)
             if s.get("raw"):
-                recs = im.raw_records(s, ctx["frames"], _id_map(plan))
+                recs = im.raw_records(s, ctx["frames"], _id_map(plan), ctx.get("target_cat"))
                 s["batches"] = (im.person_batches(s, recs) if s["method"] == "upsert"
                                 else [recs[i:i + 1000] for i in range(0, len(recs), 1000)])
             elif s["method"] == "upsert":
@@ -227,6 +280,7 @@ def _steps(plan: dict, ctx: dict, config: dict) -> list[dict]:
                 keys = [] if df is None else list(df["__key__"])
                 s["batches"] = [[(k, {}) for k in keys[i:i + 1000]] for i in range(0, len(keys), 1000)]
             out.append(s)
+    im.link_navigations(out, ctx.get("target_cat"))  # navigation codes become links (parentPosition), p.158, p.172
     return out
 
 
@@ -331,7 +385,7 @@ def preflight_move(self, tenant_id: str, plan_id: str) -> str:
                 result["target_config"] = {"status": "unverified", "reason": why}
             else:
                 src: dict[str, list] = {}
-                for name, data in session.execute(text(
+                for name, data in [] if not plan.get("source_system_id") else session.execute(text(
                         "SELECT config_table, config_data FROM config_snapshots WHERE system_id = :s "
                         "AND config_table <> 'ODATA_ENTITY'"), {"s": str(plan["source_system_id"])}).fetchall():
                     src.setdefault(name, []).extend(data if isinstance(data, list) else [data])
@@ -429,7 +483,8 @@ def run_move(self, tenant_id: str, run_id: str) -> str:
         _rls(session, tenant_id)
         run = dict(session.execute(text("SELECT * FROM move_runs WHERE id = :r"), {"r": run_id}).mappings().one())
         plan = _plan_row(session, str(run["plan_id"]))
-        why = im.check_safety(_system(session, plan["source_system_id"]), _system(session, plan["target_system_id"]),
+        why = im.check_safety(_system(session, plan["source_system_id"]) if plan.get("source_system_id") else {},
+                              _system(session, plan["target_system_id"]),
                               run["dry_run"])
         if why:
             _finish(session, tenant_id, run_id, "refused", why, {})

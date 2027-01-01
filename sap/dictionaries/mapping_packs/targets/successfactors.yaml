@@ -15,6 +15,11 @@
 
 target: successfactors
 version: 1
+# A boolean canonical field (is_primary) written to a destination property the catalogue types Edm.String rather
+# than Edm.Boolean is sent as this text when it fits the property's MaxLength; an Edm.Boolean property gets
+# true/false. SF's own one-character flags use Y/N: PerEmergencyContacts?$filter=primaryFlag ne 'Y' (SAP
+# SuccessFactors API Reference Guide, OData V2, 2H 2026, p.1266). The type and length are read per tenant.
+boolean_text: {"true": "Y", "false": "N"}
 entities:
   # ── person ──
   PerPerson:

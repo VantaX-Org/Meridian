@@ -1,7 +1,7 @@
 """move_plans.import_files: the SF import CSVs written for a move plan (SF load slice L13)
 
-Revision ID: 248
-Revises: 247
+Revision ID: 247
+Revises: 246
 Create Date: 2027-01-01
 
 A customer who loads through Admin Center instead of OData gets the move's rows as SuccessFactors import files
@@ -12,8 +12,8 @@ from collections.abc import Sequence
 
 from alembic import op
 
-revision: str = "248"
-down_revision: str | None = "247"
+revision: str = "247"
+down_revision: str | None = "246"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

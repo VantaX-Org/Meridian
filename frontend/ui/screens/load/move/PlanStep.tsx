@@ -5,6 +5,7 @@ import { usePlan, type CleansingSummary, type ConfigListCounts, type MoveMethod,
 import { t } from "@/lib/v2/i18n";
 import { Button, Card, DataTable, DqsPair, EmptyState, FieldChip, StatTile, type Column } from "@/ui/kit";
 import { Gate, humanize } from "../common";
+import { TemplateUpload } from "./TemplateUpload";
 
 /** Each load method with a short description, so the code never stands alone. */
 export const methods = (): Record<MoveMethod, { label: string; description: string }> => ({
@@ -110,6 +111,7 @@ export function PlanStep({ planId, onBack, onNext }: { planId: string; onBack: (
         <Card title={t("Load order")} sub={t("Each wave loads only after the waves it waits for are done.")}>
           {rows.length ? <DataTable columns={cols(mods)} rows={rows} rowKey={(r) => r.key} label={t("Load order")} /> : <EmptyState heading={t("Nothing to move")} body={t("The plan holds no steps. Go back and choose objects.")} />}
         </Card>
+        {p?.mapping ? <TemplateUpload planId={planId} merge={p.mapping.templates} /> : null}
         <div className="mx-actions">
           <Button onClick={onBack}>{t("Back")}</Button>
           <Button variant="primary" disabled={!rows.length} title={rows.length ? undefined : t("No objects to plan")} onClick={onNext}>{t("Check before loading")}</Button>

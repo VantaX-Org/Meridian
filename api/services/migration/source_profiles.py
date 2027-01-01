@@ -367,7 +367,9 @@ def dry_run(pack: dict, sources: dict[str, pd.DataFrame], cat: dict, values: Opt
     v = mp.validate(pack, mp.source_fields_file(sources), cat)
     res = mp.apply(pack, sources, cat)
     steps = [{"entity": ent, "method": im.method_of(ent), "raw": True, "table": None,
-              "batches": [[(k, p) for k, p, _ in rows]]} for ent, rows in res["rows"].items()]
+              "batches": [[(k, {x: v for x, v in p.items() if im._base_prop(x) not in im._read_only(cat, ent)})
+                           for k, p, _ in rows]]} for ent, rows in res["rows"].items()]
+    links = im.link_navigations(steps, cat)  # as the move's _steps does: a navigation code becomes a link
     rules = tr.generate(cat)["rules"]
     meta = im.parse_metadata(meta_xml) if meta_xml else None
     ran = im.dry_run_findings(steps, None, meta, None, (), "no $metadata document given",
@@ -389,6 +391,6 @@ def dry_run(pack: dict, sources: dict[str, pd.DataFrame], cat: dict, values: Opt
             "validation": {"valid": v["valid"], "counts": v["counts"], "errors": v["errors"][:50]},
             "entities": per, "errors_by_reason": dict(sorted(reasons.items(), key=lambda x: -x[1])[:50]),
             "checks_run": ran["checks_run"], "not_run": ran["not_run"],
-            "canonical_rows": {t: n for t, n in rep["rows"].items() if n}, "cells": rep["cells"],
+            "links": links, "canonical_rows": {t: n for t, n in rep["rows"].items() if n}, "cells": rep["cells"],
             "missing_sources": rep["missing_sources"], "unmapped_values": {k: len(x) for k, x in
                                                                           rep["unmapped_values"].items()}}
