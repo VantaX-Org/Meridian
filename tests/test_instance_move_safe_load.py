@@ -82,7 +82,7 @@ def test_full_purge_is_never_split_a_history_over_the_limit_goes_full_then_incre
     step = _step(_history({"a": 2, "long": 1200, "b": 2}), "full")
     assert [len(b) for b in step["batches"]] == [2, 1000, 200, 2]
     assert im.batch_purges(step, step["batches"]) == ["full", "full", "incremental", "full"]
-    rep = im.load([step], c, im.MemoryStore(), dry_run=False)
+    rep = im.load([step], c, im.MemoryStore(), dry_run=False, workers=1)
     assert [p["params"]["purgeType"] for p in posts] == ["full", "full", "incremental", "full"]
     assert posts[1]["ids"][0] == ("long", "/Date(0)/") and posts[2]["ids"][-1] == ("long", "/Date(1199)/")
     assert rep["waves"][0]["steps"][0]["calls"] == {
