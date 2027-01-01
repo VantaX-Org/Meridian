@@ -197,6 +197,7 @@ export function migrationRead(path: string, params: Record<string, unknown> = {}
     if (rest === "/value-candidates") return { target_field: params.target_field, values: [{ source_value: "ZROH", records: 2_904 }, { source_value: "ZFRT", records: 611 }, { source_value: "HALB", records: 4_020 }] };
     return NONE_MIGRATION;
   }
+  if (path === "/migration/mapping-packs") return { packs: [{ pack: "sap_hcm_infotypes", title: "SAP HCM infotypes to the canonical HR model", shipped: true, source_type: "sap", latest_version: null }, { pack: "sf_to_sf", title: "SuccessFactors to the canonical HR model (another tenant)", shipped: true, source_type: "sf", latest_version: null }], canonical: [] };
   const tp = /^\/migration\/templates\/([^/]+)(\/fields)?$/.exec(path);
   if (tp) return tp[2] ? { fields: templateFields } : { module: tp[1], templates: tp[1] === "material_master" ? templates : [] };
   if (path === "/migration/field-map") return { mappings: fieldMap.filter((f) => (!params.module || f.module === params.module) && (!params.dest_system_type || f.dest_system_type === params.dest_system_type)) };
