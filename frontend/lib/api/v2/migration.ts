@@ -617,7 +617,7 @@ export interface StagingReconcile {
   summary: { records: number; found: number; missing: number; records_with_diffs: number; unreadable_tables?: Record<string, string> };
   records: { record_key: string; module: string; found: boolean | null; diff_fields: string[] }[]; records_truncated: boolean;
   undo: { items: number; not_undoable: number; reasons: string[]; notes: string[] };
-  source: "run" | "filled"; by: string | null; at: string;
+  source: "run" | "filled" | "odata"; by: string | null; at: string;
 }
 /** The staging tables read back after a load; kept on the run. */
 export const reconcileStaging = (id: string, filled?: File | null) => stagingPost<StagingReconcile>(id, "/staging/reconcile", stagingForm({ filled }));

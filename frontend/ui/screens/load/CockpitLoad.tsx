@@ -31,7 +31,7 @@ function undoRefusal(e: unknown): string {
  * browser, sees which file they approve: its name, the start of its sha256, its rows per table and its dry-run
  * findings. The approval names those bytes; the server refuses to load any other file with it.
  */
-function WorkbookApproval({ id }: { id: string }) {
+export function WorkbookApproval({ id, records = false }: { id: string; records?: boolean }) {
   const fx = useFixture();
   const qc = useQueryClient();
   const toast = useToast();
@@ -51,18 +51,18 @@ function WorkbookApproval({ id }: { id: string }) {
       {w ? (
         <>
           <dl className="mx-tiles">
-            <StatTile label={t("Workbook")} value={<span title={w.name}>{w.name}</span>} note={t("Checked {d} by {who}", { d: when(w.uploaded_at), who: w.uploaded_by_label || t("Unknown") })} />
-            <StatTile label={t("File fingerprint")} value={<code className="mx-code" title={w.sha256}>{w.sha256.slice(0, 12)}</code>} note={t("SHA-256 of the file's bytes")} />
+            <StatTile label={records ? t("Records") : t("Workbook")} value={<span title={w.name}>{w.name}</span>} note={t("Checked {d} by {who}", { d: when(w.uploaded_at), who: w.uploaded_by_label || t("Unknown") })} />
+            <StatTile label={records ? t("Records fingerprint") : t("File fingerprint")} value={<code className="mx-code" title={w.sha256}>{w.sha256.slice(0, 12)}</code>} note={records ? t("SHA-256 of the records as checked") : t("SHA-256 of the file's bytes")} />
             <StatTile label={t("Dry-run findings")} value={w.ok ? t("Ready") : t("Not ready")}
               note={t("{f, plural, one {# table fails} other {# tables fail}}; {e, plural, one {# blocking finding} other {# blocking findings}}, {n, plural, one {# warning} other {# warnings}}", { f: w.checks_failed, e: w.target_errors, n: w.target_warnings })} />
             <StatTile label={t("Approval of this file")} value={w.decision === "approved" ? (w.decided_by_label || t("Approved")) : w.decision === "rejected" ? t("Rejected") : t("Waiting")} note={when(w.decided_at)} />
           </dl>
           <DataTable<[string, number]>
-            label={t("Rows per table in the workbook")}
+            label={records ? t("Records per entity set") : t("Rows per table in the workbook")}
             rows={Object.entries(w.tables)}
             rowKey={([tb]) => tb}
             columns={[
-              { key: "t", label: t("Table"), render: ([tb]) => <FieldChip code={tb} /> },
+              { key: "t", label: records ? t("Entity set") : t("Table"), render: ([tb]) => <FieldChip code={tb} /> },
               { key: "r", label: t("Rows"), align: "end", sort: ([, n]) => n, render: ([, n]) => formatInt(n) },
             ]}
           />
@@ -70,12 +70,13 @@ function WorkbookApproval({ id }: { id: string }) {
           {!w.decision ? (
             <div className="mx-links">
               <Input aria-label={t("Comment")} placeholder={t("Comment")} value={comment} onChange={(e) => setComment(e.target.value)} />
-              <Button variant="primary" onClick={() => decide.mutate("approved")} disabled={!ok || decide.isPending} title={title}>{t("Approve this workbook")}</Button>
-              <Button onClick={() => decide.mutate("rejected")} disabled={!ok || decide.isPending} title={title}>{t("Reject this workbook")}</Button>
+              <Button variant="primary" onClick={() => decide.mutate("approved")} disabled={!ok || decide.isPending} title={title}>{records ? t("Approve these records") : t("Approve this workbook")}</Button>
+              <Button onClick={() => decide.mutate("rejected")} disabled={!ok || decide.isPending} title={title}>{records ? t("Reject these records") : t("Reject this workbook")}</Button>
             </div>
           ) : null}
         </>
-      ) : <EmptyState heading={t("No workbook checked yet")} body={t("Drop the filled workbook and let its dry run finish. A second user then approves that exact file.")} />}
+      ) : records ? <EmptyState heading={t("No records checked yet")} body={t("Run the dry run on the records. A second user then approves those exact records.")} />
+        : <EmptyState heading={t("No workbook checked yet")} body={t("Drop the filled workbook and let its dry run finish. A second user then approves that exact file.")} />}
     </Gate>
   );
 }

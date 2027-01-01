@@ -17,6 +17,16 @@ POST /api/v1/migration/runs/{run_id}/s4-load/load       the load, behind every g
 GET  /api/v1/migration/runs/{run_id}/s4-load/records    the per-record status of the run's load.
 POST /api/v1/migration/runs/{run_id}/s4-load/reconcile  read each loaded record back by key and compare (slice P1.5's
                                                         report shape), kept on the run (migration_runs.staging_reconcile).
+POST /api/v1/migration/runs/{run_id}/s4-load/template   the data-collection template of the target's loadable sets
+                                                        (slice P2.5, api/services/migration/s4_templates.py), prefilled
+                                                        through a mapping pack. Reads stored documents; no call.
+POST /api/v1/migration/runs/{run_id}/s4-load/template/read
+                                                        a filled template back as {set: [payload]}, the records the
+                                                        dry run, the approval and the load take. No call.
+
+The Migration Cockpit of S/4HANA Cloud (Migrate Your Data, slice P2.4) has no route here: its staging tables live in
+the customer's own remote SAP HANA database, filled by the customer, and its file templates go through the
+Cockpit template routes (api/routes/staging_load.py, api/services/migration/cockpit_templates.py).
 """
 from __future__ import annotations
 
@@ -25,8 +35,8 @@ import uuid
 from datetime import datetime, timezone
 from typing import Any, Literal, Optional
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Request
-from pydantic import BaseModel, Field
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Request, Response, UploadFile
+from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.concurrency import run_in_threadpool
@@ -34,6 +44,7 @@ from starlette.concurrency import run_in_threadpool
 from api.deps import Tenant, get_db, get_tenant
 from api.middleware.licence import licensed_module
 from api.routes.migration import _audit, _load_approval, _set_rls
+from api.routes.staging_load import StagingReconcileOut
 from api.services.rbac import current_user_id, require_permission, scope_from_path
 
 router = APIRouter(prefix="/api/v1/migration", tags=["migration"], dependencies=[Depends(licensed_module())])
@@ -52,6 +63,78 @@ class S4LoadIn(S4Records):
     batch_format: Literal["multipart", "json"] = Field(
         default="multipart", description="V4 only: multipart/mixed (SAP's documented form) or the OData 4.01 JSON "
                                          "batch; a V2 service is always multipart")
+
+
+class S4DryRunOut(BaseModel):
+    """sap.s4_load.dry_run: per set its counts, per record its findings (capped), the rules that could not run."""
+    model_config = ConfigDict(extra="allow")
+    sets: dict[str, dict[str, Any]]
+    records: dict[str, dict[str, list[dict[str, Any]]]]
+    not_run: Any
+    ok: bool
+    test_run: str
+    records_sha256: str
+
+
+class S4LoadRecordOut(BaseModel):
+    model_config = ConfigDict(extra="allow")
+    set: str
+    key: str
+    op: Optional[str] = None
+    status: str
+    http_code: Optional[int] = None
+    message: str = ""
+    target_key: Optional[str] = None
+
+
+class S4LoadOut(BaseModel):
+    """The load: completed with counts and records, refused with the dry run, or skipped in a sandbox."""
+    status: str
+    reason: Optional[str] = None
+    sets: Optional[dict[str, dict[str, int]]] = None
+    records: list[S4LoadRecordOut] = []
+    records_truncated: bool = False
+    test_run: Optional[str] = None
+    dry_run: Optional[S4DryRunOut] = None
+
+
+class S4StoredRecordOut(BaseModel):
+    entity_set: str
+    record_key: str
+    operation: Optional[str] = None
+    status: str
+    http_code: Optional[int] = None
+    message: Optional[str] = None
+    target_key: Optional[str] = None
+    updated_at: Optional[datetime] = None
+
+
+class S4RecordsOut(BaseModel):
+    counts: dict[str, int]
+    records: list[S4StoredRecordOut]
+
+
+class S4TemplateIn(BaseModel):
+    sets: list[str] = Field(default_factory=list, max_length=500,
+                            description="entity sets to collect; none: every set the target loads")
+    pack: Optional[str] = Field(default=None, max_length=120, description="mapping pack that prefills the rows")
+
+
+class S4CellOut(BaseModel):
+    sheet: str
+    row: int
+    field: str
+    reason: str
+
+
+class S4TemplateReadOut(BaseModel):
+    """A filled collection template as the loader's records, with what was refused, skipped and ignored."""
+    records: dict[str, list[dict[str, Any]]]
+    sets: dict[str, dict[str, Any]]
+    refused: list[S4CellOut]
+    skipped: dict[str, str]
+    ignored: dict[str, list[str]]
+    records_sha256: str
 
 
 def _size(records: dict[str, list]) -> None:
@@ -144,7 +227,7 @@ def _load_work(tenant_id: str, run_id: uuid.UUID, body: S4LoadIn) -> dict:
                 "records_truncated": len(got["records"]) > RECORD_CAP, "test_run": s4_load.NO_TEST_RUN}
 
 
-@router.post("/runs/{run_id}/s4-load")
+@router.post("/runs/{run_id}/s4-load", response_model=S4DryRunOut)
 async def s4_load_dry_run(run_id: uuid.UUID, body: S4Records, request: Request, db: AsyncSession = Depends(get_db),
                           tenant: Tenant = Depends(get_tenant),
                           _role: str = Depends(require_permission("export", scope=scope_from_path))) -> dict:
@@ -173,7 +256,7 @@ async def s4_load_dry_run(run_id: uuid.UUID, body: S4Records, request: Request, 
     return out
 
 
-@router.post("/runs/{run_id}/s4-load/load")
+@router.post("/runs/{run_id}/s4-load/load", response_model=S4LoadOut, response_model_exclude_none=True)
 async def s4_load_live(run_id: uuid.UUID, body: S4LoadIn, request: Request, db: AsyncSession = Depends(get_db),
                        tenant: Tenant = Depends(get_tenant),
                        _role: str = Depends(require_permission("apply", scope=scope_from_path))) -> dict:
@@ -204,7 +287,7 @@ async def s4_load_live(run_id: uuid.UUID, body: S4LoadIn, request: Request, db: 
     return out
 
 
-@router.get("/runs/{run_id}/s4-load/records")
+@router.get("/runs/{run_id}/s4-load/records", response_model=S4RecordsOut)
 async def s4_load_records(run_id: uuid.UUID, status: Optional[str] = Query(None, max_length=20),
                           db: AsyncSession = Depends(get_db), tenant: Tenant = Depends(get_tenant),
                           _role: str = Depends(require_permission("view", scope=scope_from_path))) -> dict:
@@ -252,7 +335,7 @@ def _reconcile_work(tenant_id: str, run_id: uuid.UUID, records: dict, by: Option
         return out
 
 
-@router.post("/runs/{run_id}/s4-load/reconcile")
+@router.post("/runs/{run_id}/s4-load/reconcile", response_model=StagingReconcileOut)
 async def s4_load_reconcile(run_id: uuid.UUID, body: S4Records, request: Request, db: AsyncSession = Depends(get_db),
                             tenant: Tenant = Depends(get_tenant),
                             _role: str = Depends(require_permission("apply", scope=scope_from_path))) -> dict:
@@ -266,3 +349,107 @@ async def s4_load_reconcile(run_id: uuid.UUID, body: S4Records, request: Request
                  {k: out["summary"].get(k) for k in ("records", "found", "missing")})
     await db.commit()
     return out
+
+
+# ── collection template (slice P2.5) ─────────────────────────────────────────
+
+XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+
+
+def _documents(s: Any, tenant_id: str, run_id: uuid.UUID) -> tuple[Any, list[dict], dict]:
+    """(run, stored documents with a $metadata, value lists) of the run's S/4HANA Cloud target; no rules needed."""
+    from api.routes.staging_load import _run, _system
+    from api.services import s4_service_documents as s4docs
+    from sap.s4_load import merged_values
+    run = _run(s, tenant_id, run_id)
+    if _system(s, run.dest_system_id).get("system_type") != S4:
+        raise HTTPException(status_code=422, detail="The run's target is not an S/4HANA Cloud system.")
+    p = {"t": tenant_id, "s": str(run.dest_system_id)}
+    docs = [d for d in s4docs.documents(s.execute(s4docs.SELECT_SQL, p).fetchall()) if d["edmx"]]
+    if not docs:
+        raise HTTPException(status_code=409, detail="The target has no service document yet: add or refresh them.")
+    return run, docs, merged_values([tuple(r) for r in s.execute(s4docs.VALUES_SQL, p).fetchall()])
+
+
+def _template_work(tenant_id: str, run_id: uuid.UUID, body: S4TemplateIn) -> tuple[bytes, dict]:
+    """s4_templates.build over the target's stored documents and value lists; prefilled from the run's cleaned
+    tables through the chosen mapping pack (a pack whose target map names the target's sets)."""
+    from api.routes.staging_load import _pack
+    from api.services import s4_service_documents as s4docs
+    from api.services.migration import mapping_packs as mp
+    from api.services.migration import s4_templates as st
+    from api.services.migration.export import load_run_tables
+    from sap.s4_catalogue import merge
+    from workers.db import get_sync_engine, tenant_session
+    with tenant_session(get_sync_engine(), tenant_id) as s:
+        run, docs, values = _documents(s, tenant_id, run_id)
+        cat = merge(docs)
+        pack = _pack(s, tenant_id, body.pack) if body.pack else None
+        tables = load_run_tables(s, run)[0] if pack else {}
+    if unknown := [x for x in body.sets if x not in cat["sets"]]:
+        raise HTTPException(status_code=422, detail=f"Not sets of the target's documents: {', '.join(unknown[:10])}.")
+    loadable = st.loadable_sets(cat)
+    sets = [x for x in body.sets if x in loadable] if body.sets else loadable
+    if not sets:
+        raise HTTPException(status_code=409, detail="No set of the target's documents takes inserts or updates.")
+    prefill: dict[str, list[dict]] = {}
+    if pack:
+        prefill, _ = st.prefill_rows(pack, {t: tables[t] for t in mp.source_tables(pack) if t in tables}, cat)
+    marker = st.marker_of(pack, version_id=str(run_id), destination_system_id=str(run.dest_system_id),
+                          catalogue_hash=s4docs.catalogue_hash(docs))
+    return st.build(cat, values, sets, prefill=prefill, marker=marker)
+
+
+@router.post("/runs/{run_id}/s4-load/template", response_class=Response)
+async def s4_load_template(run_id: uuid.UUID, request: Request,
+                           sets: Optional[str] = Form(None, max_length=20_000,
+                                                      description="entity sets, comma-separated; none: every set "
+                                                                  "the target loads"),
+                           pack: Optional[str] = Form(None, max_length=120),
+                           db: AsyncSession = Depends(get_db), tenant: Tenant = Depends(get_tenant),
+                           _role: str = Depends(require_permission("export", scope=scope_from_path))) -> Response:
+    """The data-collection template of the run's S/4HANA Cloud target: one sheet per loadable set, from its stored
+    service documents, with help, dropdowns from its value lists and enums, and rows a mapping pack prefills.
+    Writes nothing to any system."""
+    body = S4TemplateIn(sets=[x.strip() for x in (sets or "").split(",") if x.strip()], pack=pack or None)
+    await _set_rls(db, tenant.id)
+    content, summary = await run_in_threadpool(_template_work, str(tenant.id), run_id, body)
+    await _audit(db, tenant, request, "s4_load_template", run_id, 200,
+                 {"sets": summary["sheets"], "pack": body.pack, "prefilled_rows": summary["prefilled_rows"]})
+    await db.commit()
+    return Response(content, media_type=XLSX,
+                    headers={"Content-Disposition": f"attachment; filename=s4_collection_{run_id}.xlsx",
+                             "X-Meridian-Prefilled-Rows": str(summary["prefilled_rows"]),
+                             "X-Meridian-Required-Blank": str(summary["required_blank"])})
+
+
+def _read_work(tenant_id: str, run_id: uuid.UUID, data: bytes, name: str) -> dict:
+    from api.services import sf_roundtrip as rt
+    from api.services.migration import s4_templates as st
+    from sap.s4_load import records_hash
+    from workers.db import get_sync_engine, tenant_session
+    from sap.s4_catalogue import merge
+    with tenant_session(get_sync_engine(), tenant_id) as s:
+        cat = merge(_documents(s, tenant_id, run_id)[1])
+    try:
+        got = st.read_back(data, name, cat)
+    except rt.RoundTripError as e:
+        raise HTTPException(status_code=422, detail=str(e))
+    if str(got["marker"].get("version_id") or "") != str(run_id):
+        raise HTTPException(status_code=422, detail="This template was made for another run. Download the template of "
+                                                    "this run and fill that one.")
+    _size(got["records"])
+    return {**{k: got[k] for k in ("records", "sets", "refused", "skipped", "ignored")},
+            "records_sha256": records_hash(got["records"])}
+
+
+@router.post("/runs/{run_id}/s4-load/template/read", response_model=S4TemplateReadOut)
+async def s4_load_template_read(run_id: uuid.UUID, filled: UploadFile = File(...), db: AsyncSession = Depends(get_db),
+                                tenant: Tenant = Depends(get_tenant),
+                                _role: str = Depends(require_permission("export", scope=scope_from_path))) -> dict:
+    """A filled collection template of this run as the records the dry run, the approval and the load take
+    ({set: [payload]}); an Excel error or formula is refused with its cell. Reads the file only."""
+    from api.routes.migration import _read_workbook
+    data = await _read_workbook(filled)
+    await _set_rls(db, tenant.id)
+    return await run_in_threadpool(_read_work, str(tenant.id), run_id, data, filled.filename or "filled.xlsx")
