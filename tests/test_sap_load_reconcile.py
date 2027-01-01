@@ -176,7 +176,7 @@ def test_counts_carry_no_keys_or_values():
 def test_undo_source_is_allowed_by_the_migration():
     from pathlib import Path
 
-    src = (Path(__file__).resolve().parent.parent / "db/migrations/versions/253_undo_item_source.py").read_text()
+    src = (Path(__file__).resolve().parent.parent / "db/migrations/versions/250_undo_item_source.py").read_text()
     assert f"'{sr.PROPOSAL_SOURCE}')" in src
 
 
