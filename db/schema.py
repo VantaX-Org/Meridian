@@ -2680,6 +2680,25 @@ class SfGeneratedTable(Base):
     __table_args__ = (UniqueConstraint("system_id", "set_name", name="sf_generated_tables_system_id_set_name_key"),)
 
 
+class SfTargetRuleSet(Base):
+    """Rules generated from a SuccessFactors destination's catalogue and live values, per system and set
+    (sap/sf_target_rules.py, migration 243)."""
+
+    __tablename__ = "sf_target_rules"
+
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    tenant_id = Column(UUID(as_uuid=True), ForeignKey("tenants.id"), nullable=False)
+    system_id = Column(UUID(as_uuid=True), ForeignKey("sap_systems.id", ondelete="CASCADE"), nullable=False)
+    set_name = Column(Text, nullable=False)
+    rules = Column(JSONB, nullable=False)
+    metadata_hash = Column(Text)
+    params = Column(JSONB, nullable=False, server_default=text("'{}'::jsonb"))
+    gaps = Column(JSONB, nullable=False, server_default=text("'[]'::jsonb"))
+    generated_at = Column(DateTime(timezone=True), server_default=text("now()"))
+
+    __table_args__ = (UniqueConstraint("system_id", "set_name", name="sf_target_rules_system_id_set_name_key"),)
+
+
 class DdicDomain(Base):
     __tablename__ = "ddic_domains"
 

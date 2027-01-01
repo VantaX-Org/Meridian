@@ -54,8 +54,8 @@ Read: `y` when the current extraction plan pulls the field. Rules: all / enabled
 | Table | Field | Description | Read | Rules | Rule IDs | Gap note |
 |---|---|---|---|---|---|---|
 | EMPEMPLOYMENT | IS_CURRENT | true on the record in force today (end date 9999-12-31, else the latest start on or before today); history rows are false | y | 1 / 1 | EC1005 |  |
-| EMPEMPLOYMENT | USERID | User ID | y | 36 / 36 | EC001, EC002, EC041, EC075, EC076, EC077 +30 more |  |
-| EMPEMPLOYMENT | PERSON_ID | Person ID (external) | y | 7 / 7 | EC046, EC085, EC108, EC198, EC442, EC449 +1 more |  |
+| EMPEMPLOYMENT | USERID | User ID | y | 49 / 49 | EC001, EC002, EC041, EC075, EC076, EC077 +43 more |  |
+| EMPEMPLOYMENT | PERSON_ID | Person ID (external) | y | 8 / 8 | EC046, EC085, EC108, EC1511, EC198, EC442 +2 more |  |
 | EMPEMPLOYMENT | START_DATE | Employment start date | y | 21 / 21 | EC005, EC007, EC025, EC044, EC059, EC078 +15 more |  |
 | EMPEMPLOYMENT | END_DATE | Employment end date | y | 14 / 14 | EC025, EC060, EC081, EC082, EC085, EC115 +8 more |  |
 | EMPEMPLOYMENT | CREATED_DATE | Created on | y | 2 / 2 | EC1285, EC604 |  |
@@ -592,7 +592,7 @@ Read: `y` when the current extraction plan pulls the field. Rules: all / enabled
 | PAYMENTINFO | IS_CURRENT | true on the record in force today (end date 9999-12-31, else the latest start on or before today); history rows are false | y | 1 / 1 | EC1018 |  |
 | PAYMENTINFO | USERID |  | y | 1 / 1 | EC230 |  |
 | PAYMENTINFO | EFFECTIVE_DATE |  | y | 2 / 2 | EC636, EC767 |  |
-| PAYMENTINFO | EXTERNAL_CODE |  | y | 1 / 1 | EC637 |  |
+| PAYMENTINFO | EXTERNAL_CODE | Detail code, Edm.Int64 ([G] p.1198 sample keys, externalCode=6853L) | y | 1 / 1 | EC637 |  |
 | PAYMENTINFO | PAY_TYPE | Main payment method or expenses | y | 1 / 1 | EC769 |  |
 | PAYMENTINFO | PAYMENT_METHOD |  | y | 1 / 1 | EC638 |  |
 | PAYMENTINFO | BANK_COUNTRY |  | y | 6 / 6 | EC220, EC222, EC223, EC224, EC225, EC228 |  |
@@ -682,7 +682,7 @@ Read: `y` when the current extraction plan pulls the field. Rules: all / enabled
 | Table | Field | Description | Read | Rules | Rule IDs | Gap note |
 |---|---|---|---|---|---|---|
 | POSITION | IS_CURRENT | true on the record in force today (end date 9999-12-31, else the latest start on or before today); history rows are false | y | 1 / 1 | EC1024 |  |
-| POSITION | CODE | Position code | y | 10 / 10 | EC101, EC114, EC1334, EC257, EC298, EC299 +4 more |  |
+| POSITION | CODE | Position code | y | 12 / 12 | EC101, EC114, EC1334, EC1505, EC1507, EC257 +6 more |  |
 | POSITION | COMPANY | Legal entity of the position | y | 4 / 4 | EC096, EC211, EC400, EC412 |  |
 | POSITION | DEPARTMENT | Department of the position | y | 4 / 4 | EC097, EC310, EC401, EC413 |  |
 | POSITION | JOB_CODE | Job classification of the position | y | 6 / 6 | EC098, EC107, EC1336, EC1337, EC212, EC402 |  |
@@ -804,7 +804,7 @@ Read: `y` when the current extraction plan pulls the field. Rules: all / enabled
 | Table | Field | Description | Read | Rules | Rule IDs | Gap note |
 |---|---|---|---|---|---|---|
 | FOJOBCODE | IS_CURRENT | true on the record in force today (end date 9999-12-31, else the latest start on or before today); history rows are false | y | 1 / 1 | EC1016 |  |
-| FOJOBCODE | EXTERNAL_CODE |  | y | 11 / 11 | EC1041, EC1042, EC1315, EC1316, EC175, EC212 +5 more |  |
+| FOJOBCODE | EXTERNAL_CODE |  | y | 12 / 12 | EC1041, EC1042, EC1315, EC1316, EC1471, EC175 +6 more |  |
 | FOJOBCODE | STATUS |  | y | 11 / 11 | EC1315, EC1316, EC175, EC212, EC255, EC339 +5 more |  |
 | FOJOBCODE | IS_FULLTIME |  | y | 3 / 3 | EC421, EC437, EC494 |  |
 | FOJOBCODE | EMPLOYEE_CLASS |  | y | 3 / 3 | EC201, EC422, EC436 |  |

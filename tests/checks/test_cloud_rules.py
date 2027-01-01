@@ -99,9 +99,13 @@ def _report(rid, owner, status, approver, total="100", cur="USD", policy="P1"):
             "APPROVER_LOGIN_ID": approver, "TOTAL": total, "CURRENCY_CODE": cur, "POLICY_ID": policy}
 
 
+# within CNE034's one-year freshness window whenever the suite runs
+RECENT = (pd.Timestamp.today() - pd.Timedelta(days=30)).strftime("%Y-%m-%d")
+
+
 def _entry(eid, rid, etype="MEALS", amount="50", cur="USD", rate="1", posted=None, image="true",
-           receipt="true", required="true", personal="false", billable="false", date="2026-01-01"):
-    return {"ENTRY_ID": eid, "REPORT_ID": rid, "EXPENSE_TYPE_CODE": etype, "TRANSACTION_DATE": date,
+           receipt="true", required="true", personal="false", billable="false", date=None):
+    return {"ENTRY_ID": eid, "REPORT_ID": rid, "EXPENSE_TYPE_CODE": etype, "TRANSACTION_DATE": date or RECENT,
             "TRANSACTION_AMOUNT": amount, "TRANSACTION_CURRENCY_CODE": cur, "EXCHANGE_RATE": rate,
             "POSTED_AMOUNT": posted or amount, "HAS_IMAGE": image, "RECEIPT_RECEIVED": receipt,
             "IS_IMAGE_REQUIRED": required, "IS_PERSONAL": personal, "IS_BILLABLE": billable}
@@ -141,12 +145,15 @@ def test_concur_dirty_fires():
 
 # ── Ariba ─────────────────────────────────────────────────────────────────
 
-def _po(oid, sup, cur="USD", total="100", date="2026-02-01", cc="1000"):
+PO_DATE = (pd.Timestamp.today() - pd.Timedelta(days=40)).strftime("%Y-%m-%d")  # before RECENT: invoices follow
+
+
+def _po(oid, sup, cur="USD", total="100", date=PO_DATE, cc="1000"):
     return {"ORDER_ID": oid, "SUPPLIER": sup, "CURRENCY_CODE": cur, "TOTAL_AMOUNT": total,
             "ORDER_DATE": date, "COMPANY_CODE": cc}
 
 
-def _inv(iid, po, sup, cur="USD", total="100", date="2026-02-10", num=None, terms="N30"):
+def _inv(iid, po, sup, cur="USD", total="100", date=RECENT, num=None, terms="N30"):
     return {"INVOICE_ID": iid, "PURCHASE_ORDER_ID": po, "SUPPLIER": sup, "CURRENCY_CODE": cur,
             "TOTAL_AMOUNT": total, "INVOICE_DATE": date, "INVOICE_NUMBER": num if num is not None else iid,
             "PAYMENT_TERMS": terms}

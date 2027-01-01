@@ -1,18 +1,17 @@
 "use client";
 
 import { useMutation } from "@tanstack/react-query";
-import { apiDetail, createPlan, type MoveMode } from "@/lib/api/next/move";
+import { useState } from "react";
+import { apiDetail, createPlan, usePolicy, type MoveMode } from "@/lib/api/next/move";
 import { useLicence } from "@/lib/v2/admin-queries";
 import { t } from "@/lib/v2/i18n";
-import { Button, Card, Chip, FieldChip } from "@/ui/kit";
+import { Button, Card, Chip, Field, FieldChip, Input } from "@/ui/kit";
 import { humanize } from "../common";
 import { useLoadPlan } from "../hooks";
+import { Policy } from "./Policy";
 import type { Pick } from "./Systems";
 
 export interface Scope { modules: string[]; mode: MoveMode; pilot?: boolean }
-
-/** Out of scope in the target tenant; matches the server default. */
-export const EXCLUDED_COUNTRIES = ["ZMB"];
 
 /** Step 2: which objects move (all licensed ones by default), cleaned or as they are, with the same IDs and full history. */
 export function Scope({ pick, scope, onScope, onBack, onPlan }: { pick: Pick; scope: Scope; onScope: (s: Scope) => void; onBack: () => void; onPlan: (planId: string) => void }) {
@@ -20,13 +19,17 @@ export function Scope({ pick, scope, onScope, onBack, onPlan }: { pick: Pick; sc
   const known = (useLoadPlan().data?.objects ?? []).map((o) => o.module);
   const licensed = lic.length && !lic.includes("*") ? lic : known;
   const chosen = scope.modules.length ? scope.modules : licensed;
+  const [name, setName] = useState("default");
+  const project = name.trim() || "default";
+  const excluded = usePolicy(project).data?.policy.exclude_countries ?? [];
   const make = useMutation({
-    mutationFn: () => createPlan({ source_system_id: pick.source, target_system_id: pick.target, modules: chosen, mode: scope.mode, exclude_countries: EXCLUDED_COUNTRIES, ...(scope.pilot ? { sample: { per_cell: 10 } } : {}) }),
+    mutationFn: () => createPlan({ source_system_id: pick.source, target_system_id: pick.target, modules: chosen, mode: scope.mode, project, ...(scope.pilot ? { sample: { per_cell: 10 } } : {}) }),
     onSuccess: (p) => onPlan(p.id),
   });
   const flip = (m: string) => onScope({ ...scope, modules: chosen.includes(m) ? chosen.filter((x) => x !== m) : [...chosen, m] });
 
   return (
+    <div className="mx-col">
     <Card title={t("Choose what moves")} sub={t("Every licensed object moves with its full history unless you narrow it.")}>
       <div className="mx-col">
         <div role="group" aria-label={t("Objects to move")} className="mx-actions">
@@ -41,7 +44,10 @@ export function Scope({ pick, scope, onScope, onBack, onPlan }: { pick: Pick; sc
           <Chip selected={!!scope.pilot} onClick={() => onScope({ ...scope, pilot: !scope.pilot })}>{t("Pilot sample")}</Chip>
         </div>
         {scope.pilot ? <p className="mx-muted">{t("Moves 10 people per country, pay band and status, plus their managers, instead of everyone.")}</p> : null}
-        <p><FieldChip code={EXCLUDED_COUNTRIES.join(", ")} description={t("Excluded countries: people here are never loaded.")} /></p>
+        <Field label={t("Project")} hint={t("The plan copies this project's policy when it is made.")}>
+          <Input value={name} maxLength={100} onChange={(e) => setName(e.target.value)} />
+        </Field>
+        <p><FieldChip code={excluded.length ? excluded.join(", ") : t("None")} description={t("Excluded countries: people here are never loaded.")} /></p>
         <p><FieldChip code={t("Keep the same IDs")} description={t("User IDs and keys stay as they are in the source.")} /></p>
         <p><FieldChip code={t("Full history")} description={t("Every module moves with all of its history. This is not optional.")} /></p>
         {make.isError ? <p className="mx-field-e" role="alert">{apiDetail(make.error) ?? t("The plan could not be made.")}</p> : null}
@@ -52,5 +58,7 @@ export function Scope({ pick, scope, onScope, onBack, onPlan }: { pick: Pick; sc
         </div>
       </div>
     </Card>
+    <Policy key={project} project={project} />
+    </div>
   );
 }

@@ -109,7 +109,7 @@ def generate(cat: dict, with_data: set[str], dictionary: Dictionary) -> dict[str
     """{set: definition} for every set in ``with_data`` the dictionary does not map, sorted by set name.
 
     A definition is JSON: set, label, tags, module, keys, effective_dated (with its start and end property), properties
-    ({name: {type, label, picklist, required}}, files and passwords left out) and parents: a navigation ``<prop>Nav``
+    ({name: {type, label, picklist, required, max_length}}, files and passwords left out) and parents: a navigation ``<prop>Nav``
     whose ``<prop>`` is a property and whose target is one set with data and a single business key, given as the
     column that set's records land under (``TABLE.FIELD`` of the canonical table for a dictionary set), and the
     parent of a composite MDF child or of a child holding its parent's key names (sap/sf_children.py)."""
@@ -128,7 +128,8 @@ def generate(cat: dict, with_data: set[str], dictionary: Dictionary) -> dict[str
         if s is None or name in curated:
             continue
         t = cat["types"].get(s["type"], {"properties": {}, "navigations": {}, "keys": []})
-        props = {p: {"type": v["type"], "label": v["label"], "picklist": v["picklist"], "required": v["required"]}
+        props = {p: {"type": v["type"], "label": v["label"], "picklist": v["picklist"], "required": v["required"],
+                     "max_length": v.get("max_length")}
                  for p, v in t["properties"].items() if v["type"] != "Edm.Binary" and "password" not in p.lower()}
         start = next((k for k in s["keys"] if k in _ENDS), None) or (
             "effectiveStartDate" if s["effective_dated"] and "effectiveStartDate" in props else None)
@@ -209,7 +210,8 @@ def tables(definitions: dict[str, dict]) -> list[Table]:
         for p, v in d["properties"].items():
             ct, _, cf = (fk.get(p) or "").partition(".")
             fields.setdefault(p.upper(), Field(
-                table=name, name=p, key=p in d["keys"], type=_TYPES.get(v["type"] or "", "STRING"), length=0,
+                table=name, name=p, key=p in d["keys"], type=_TYPES.get(v["type"] or "", "STRING"),
+                length=v.get("max_length") or 0,  # $metadata MaxLength; 0 on a definition stored before it was kept
                 description=v["label"] or "", check_table=ct or None, check_field=cf or None,
                 picklist=v["picklist"], lowercase=True, source=f"{name}.{p}", provenance=PROVENANCE))
         out.append(Table(name=name, description=d["label"] or "", fields=fields, keys=tuple(d["keys"]),

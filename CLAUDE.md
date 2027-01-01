@@ -6,7 +6,7 @@ You are building **Meridian**, a customer-deployed SAP Data Quality and Master D
 
 ## What you are building
 
-Meridian analyses SAP data quality across **45 modules** and **19,052 YAML validation rules** (17,563 hand-authored, 1,489 DDIC-derived; counts held by `tests/checks/test_claim_hygiene.py`) on data from **7 SAP system types** (ECC, S/4HANA Cloud, SuccessFactors, Concur, Ariba, eWMS, BTP). It ships as a customer-hosted Docker Compose stack — SAP data, findings, and reports never leave the customer's own environment.
+Meridian analyses SAP data quality across **45 modules** and **19,486 YAML validation rules** (17,956 hand-authored, 1,530 DDIC-derived; counts held by `tests/checks/test_claim_hygiene.py`) on data from **7 SAP system types** (ECC, S/4HANA Cloud, SuccessFactors, Concur, Ariba, eWMS, BTP). It ships as a customer-hosted Docker Compose stack — SAP data, findings, and reports never leave the customer's own environment.
 
 The product includes:
 - **Data Quality Engine** — deterministic checks with DAMA DMBOK scoring (6 dimensions, record-level pass rates)
@@ -99,6 +99,9 @@ meridian/
 │                                       (SF sets the dictionary does not map get generated tables and generic rules
 │                                        per system from the tenant's $metadata, sap/sf_tables.py, table
 │                                        sf_generated_tables; those rules are in no YAML and in none of the counts above)
+│                                        (a SuccessFactors load destination gets target rules per system from its own $metadata
+│                                         and live values, sap/sf_target_rules.py, table sf_target_rules, run on target-shaped
+│                                         records before a load; also in no YAML and in no count above)
 │
 ├── sap/                             ← multi-system SAP connector layer
 │   ├── base.py                      ← SAPConnector + CloudSAPConnector abstractions

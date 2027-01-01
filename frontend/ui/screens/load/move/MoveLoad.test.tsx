@@ -27,6 +27,7 @@ describe("MoveLoad", () => {
     const calls = route({ ...SYS, [`GET ${B}/plans/p1`]: PLAN, [`POST ${B}/plans/p1/runs`]: RUN });
     const onRun = vi.fn();
     renderScreen(<MoveLoad planId="p1" runId={null} onRun={onRun} onBack={() => undefined} onNext={() => undefined} />);
+    expect(await screen.findByText(/SuccessFactors has no check-only load/)).toBeTruthy();
     fireEvent.click(await screen.findByRole("button", { name: "Run a dry run" }));
     await waitFor(() => expect(onRun).toHaveBeenCalledWith("r1"));
     expect(calls.find((c) => c.key.endsWith("/runs"))?.body).toEqual({ dry_run: true });
@@ -48,7 +49,9 @@ describe("MoveLoad", () => {
     });
     const onRun = vi.fn();
     renderScreen(<MoveLoad planId="p1" runId="r1" onRun={onRun} onBack={() => undefined} onNext={() => undefined} />);
-    expect(await screen.findByText("Dry run passed")).toBeTruthy();
+    expect(await screen.findByText("Dry run finished")).toBeTruthy();
+    expect(screen.getByText("Passed the checks")).toBeTruthy();
+    expect(screen.queryByText(/validated/i)).toBeNull();
     await waitFor(() => expect((screen.getByRole("button", { name: "Load into New S4" }) as HTMLButtonElement).disabled).toBe(false));
     expect(screen.getByRole("button", { name: "Retry failed" })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Load into New S4" }));

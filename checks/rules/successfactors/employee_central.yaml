@@ -4016,13 +4016,14 @@ rules:
     - U
     - P
     - S
-  severity: low
+  severity: high
   dimension: validity
   message: FTE is greater than 1
   why_it_matters: An FTE above 1 is only correct where the location's standard hours are below the contract hours.
     Usually the percentage (100) or hours (40) were typed into the FTE.
-  rule_authority: best_practice
-  sap_impact: FTE totals and budgets are overstated; prorated pay components are inflated.
+  rule_authority: sap_hard_constraint
+  sap_impact: SuccessFactors refuses the job record on save (seen on a test tenant's EmpJob upsert), so the person's
+    job history does not load. FTE totals and budgets would otherwise be overstated.
   fix_map:
     __other__: 'Check the FTE: it is contract hours divided by the standard hours of the location or position.'
   record_fix_template: 'Employee {EMPEMPLOYMENT.USERID}: FTE {EMPEMPLOYMENT.FTE} is greater than 1.'
@@ -20685,14 +20686,14 @@ rules:
 - id: EC1312
   field: EMPEMPLOYMENT.PAY_SCALE_AREA
   check_class: cross_field_check
-  fail_when: "`EMPEMPLOYMENT.PAY_SCALE_AREA`.notna() & `FOPAYSCALEAREA.COUNTRY`.notna() & `EMPEMPLOYMENT.COUNTRY_OF_COMPANY`.isin(['ZAF', 'BWA', 'MOZ', 'NAM']) & (`FOPAYSCALEAREA.COUNTRY` != `EMPEMPLOYMENT.COUNTRY_OF_COMPANY`)"
+  fail_when: "`EMPEMPLOYMENT.PAY_SCALE_AREA`.notna() & `FOPAYSCALEAREA.COUNTRY`.notna() & `EMPEMPLOYMENT.COUNTRY_OF_COMPANY`.notna() & (`FOPAYSCALEAREA.COUNTRY` != `EMPEMPLOYMENT.COUNTRY_OF_COMPANY`)"
   applies_when:
     EMPEMPLOYMENT.ASSIGNMENT_CLASS:
       not_in: [GA]
   severity: high
   dimension: consistency
   message: Pay scale area belongs to a different country than the employee's legal entity
-  why_it_matters: A pay scale area is defined for one country's collective agreements. An employee of a South African, Botswana, Mozambique or Namibia legal entity on another country's pay scale area is paid against the wrong tariff structure.
+  why_it_matters: A pay scale area is defined for one country's collective agreements. An employee of a legal entity on another country's pay scale area is paid against the wrong tariff structure.
   rule_authority: best_practice
   sap_impact: Pay scale tables (T510) and indirect valuation of basic pay read the wrong country grouping; Employee Central Payroll replication of infotype 0008 fails or pays the wrong tariff.
   fix_map:
@@ -20701,14 +20702,14 @@ rules:
 - id: EC1313
   field: EMPEMPLOYMENT.PAY_SCALE_TYPE
   check_class: cross_field_check
-  fail_when: "`EMPEMPLOYMENT.PAY_SCALE_TYPE`.notna() & `FOPAYSCALETYPE.COUNTRY`.notna() & `EMPEMPLOYMENT.COUNTRY_OF_COMPANY`.isin(['ZAF', 'BWA', 'MOZ', 'NAM']) & (`FOPAYSCALETYPE.COUNTRY` != `EMPEMPLOYMENT.COUNTRY_OF_COMPANY`)"
+  fail_when: "`EMPEMPLOYMENT.PAY_SCALE_TYPE`.notna() & `FOPAYSCALETYPE.COUNTRY`.notna() & `EMPEMPLOYMENT.COUNTRY_OF_COMPANY`.notna() & (`FOPAYSCALETYPE.COUNTRY` != `EMPEMPLOYMENT.COUNTRY_OF_COMPANY`)"
   applies_when:
     EMPEMPLOYMENT.ASSIGNMENT_CLASS:
       not_in: [GA]
   severity: high
   dimension: consistency
   message: Pay scale type belongs to a different country than the employee's legal entity
-  why_it_matters: A pay scale type names a collective agreement of one country. An employee of a South African, Botswana, Mozambique or Namibia legal entity on another country's pay scale type is bound to an agreement that does not apply to them.
+  why_it_matters: A pay scale type names a collective agreement of one country. An employee of a legal entity on another country's pay scale type is bound to an agreement that does not apply to them.
   rule_authority: best_practice
   sap_impact: Pay scale groups and levels resolve against the wrong agreement; Employee Central Payroll replication of infotype 0008 fails or applies the wrong tariff progression.
   fix_map:
@@ -21364,3 +21365,2721 @@ rules:
   fix_map:
     __other__: Finish the copy's logic, or delete it and attach the SAP rule.
   record_fix_template: 'Rule {SF_RULE.RULE_ID} has the same body as an SFCC_ rule.'
+# Role-based permissions (slice L10f). SAP SuccessFactors API Reference Guide (OData V2, 2H 2026), 6.7.1.10 Role-Based
+# Permissions, p.348-392. Security data: a move loads groups only when the project's policy move_security is on.
+- id: EC1344
+  field: PERMISSION_GROUP.GROUP_NAME
+  check_class: null_check
+  severity: high
+  dimension: completeness
+  message: Permission group has no name
+  why_it_matters: A group's id is a system key the target makes ("groupId ... can't be modified", SAP API guide OData V2 p.357), so
+    a move can only find a group again by its name. A nameless group cannot be matched, reviewed or created in the target.
+  rule_authority: best_practice
+  sap_impact: The group is left out of the move, and the roles granted to or over it lose their population.
+  fix_map:
+    __blank__: Name the group in Manage Permission Groups before the move.
+  record_fix_template: 'Permission group {PERMISSION_GROUP.GROUP_ID} has no name.'
+- id: EC1345
+  field: PERMISSION_GROUP.GROUP_TYPE
+  check_class: null_check
+  severity: high
+  dimension: completeness
+  message: Permission group has no group type
+  why_it_matters: '"The groupType property is mandatory in the POST body of an upsert" (SAP API guide OData V2 p.357). A group
+    without one cannot be created in the target.'
+  rule_authority: sap_hard_constraint
+  sap_impact: The group upsert is refused; roles that name the group grant nothing.
+  fix_map:
+    __blank__: Set the type, permission or ectworkflow, as the group is used.
+  record_fix_template: 'Permission group {PERMISSION_GROUP.GROUP_NAME}: no group type.'
+- id: EC1346
+  field: PERMISSION_GROUP.GROUP_TYPE
+  check_class: domain_value_check
+  allowed_values:
+  - permission
+  - ectworkflow
+  valid_values_with_labels:
+    permission: Permission group (role-based permissions)
+    ectworkflow: Workflow group (Employee Central workflows)
+  severity: high
+  dimension: validity
+  message: Permission group type is not one the API takes
+  why_it_matters: '"The supported group types for RBP are permission and ectworkflow" (SAP API guide OData V2 p.358). Any other
+    type cannot be written through the DynamicGroup upsert.'
+  rule_authority: sap_hard_constraint
+  sap_impact: The group is refused on load and must be rebuilt by hand in Manage Permission Groups.
+  fix_map:
+    __other__: Re-create the group by hand in the target, or correct the type if it was mistyped.
+  record_fix_template: 'Permission group {PERMISSION_GROUP.GROUP_NAME}: type ''{actual_value}''.'
+- id: EC1347
+  field: PERMISSION_GROUP.GROUP_NAME
+  check_class: uniqueness_check
+  fields:
+  - PERMISSION_GROUP.GROUP_NAME
+  normalize: space
+  severity: medium
+  dimension: uniqueness
+  message: Two permission groups share one name
+  why_it_matters: '"groupName is not guaranteed to be unique" (SAP API guide OData V2 p.386), yet a move can match a group only by
+    its name, because the id is made by the target (p.357). Two groups of one name cannot be told apart on load.'
+  rule_authority: best_practice
+  sap_impact: The second group is taken for the first and left out, or a role reaches the wrong people.
+  fix_map:
+    __other__: Rename one of the groups in Manage Permission Groups so each name is unique.
+  record_fix_template: 'Permission group {PERMISSION_GROUP.GROUP_ID}: name {PERMISSION_GROUP.GROUP_NAME} is used by another group.'
+- id: EC1348
+  field: PERMISSION_GROUP.ACTIVE_MEMBERS
+  check_class: cross_field_check
+  fail_when: '`PERMISSION_GROUP.ACTIVE_MEMBERS` == 0'
+  severity: low
+  dimension: consistency
+  message: Permission group matches no active user
+  why_it_matters: activeMembershipCount is the count of active users the group definition matches (SAP API guide OData V2 p.358).
+    A group that matches no one grants nothing and is usually left over from a reorganisation.
+  rule_authority: best_practice
+  sap_impact: Roles granted to the group reach no one; the group clutters role assignments in the target.
+  fix_map:
+    __other__: Delete the group, or correct its definition so it matches the intended people.
+  record_fix_template: 'Permission group {PERMISSION_GROUP.GROUP_NAME}: no active member.'
+- id: EC1349
+  field: PERMISSION_GROUP.USER_TYPE
+  check_class: cross_field_check
+  fail_when: '`PERMISSION_GROUP.USER_TYPE`.astype(''string'').str.upper().isin([''ONB'',''LMS'',''ALM''])'
+  severity: medium
+  dimension: validity
+  message: Permission group is for external users and cannot be created through the API
+  why_it_matters: The DynamicGroup API can query groups of user type ONB, LMS or ALM but "doesn't support creating or updating user
+    types in dynamic groups" (SAP API guide OData V2 p.358). Such a group must be made by hand in the target.
+  rule_authority: sap_hard_constraint
+  sap_impact: The group loads as an internal-user group, or not at all, and external users lose their access.
+  fix_map:
+    __other__: Create the group by hand in Manage Permission Groups with its user type, after the move.
+  record_fix_template: 'Permission group {PERMISSION_GROUP.GROUP_NAME}: user type {PERMISSION_GROUP.USER_TYPE}.'
+- id: EC1350
+  field: PERMISSION_ROLE.ROLE_NAME
+  check_class: null_check
+  severity: high
+  dimension: completeness
+  message: Permission role has no name
+  why_it_matters: Role name is the only value SAP's own role insert sends besides the description (SAP API guide OData V2 p.350),
+    and a role is re-created in Manage Permission Roles by name (p.348).
+  rule_authority: sap_hard_constraint
+  sap_impact: The role cannot be re-created or matched in the target; its assignments are lost.
+  fix_map:
+    __blank__: Name the role in Manage Permission Roles before the move.
+  record_fix_template: 'Permission role {PERMISSION_ROLE.ROLE_ID} has no name.'
+- id: EC1351
+  field: PERMISSION_ROLE.ROLE_NAME
+  check_class: uniqueness_check
+  fields:
+  - PERMISSION_ROLE.ROLE_NAME
+  normalize: space
+  severity: medium
+  dimension: uniqueness
+  message: Two permission roles share one name
+  why_it_matters: A role's id is made by the target (SAP API guide OData V2 p.350, "RBPRole/roleId=119" returned on insert), so
+    roles are re-created and checked by name. Two of one name cannot be told apart.
+  rule_authority: best_practice
+  sap_impact: Assignments are re-created on the wrong role and grant the wrong permissions.
+  fix_map:
+    __other__: Rename one of the roles so each name is unique.
+  record_fix_template: 'Permission role {PERMISSION_ROLE.ROLE_ID}: name {PERMISSION_ROLE.ROLE_NAME} is used by another role.'
+- id: EC1352
+  field: PERMISSION_RULE.RULE_CONDITION
+  check_class: domain_value_check
+  allowed_values:
+  - NONE
+  - EXCLUDE_SELF_BY_PERSON
+  valid_values_with_labels:
+    NONE: No condition (default)
+    EXCLUDE_SELF_BY_PERSON: Target excludes the granted user by person
+  severity: medium
+  dimension: validity
+  message: Role assignment condition is not a documented value
+  why_it_matters: ruleCondition takes NONE (default) or EXCLUDE_SELF_BY_PERSON (SAP API guide OData V2 p.353).
+  rule_authority: sap_hard_constraint
+  sap_impact: The assignment cannot be re-created as it is; the target population differs from the source.
+  fix_map:
+    __other__: Set NONE or EXCLUDE_SELF_BY_PERSON in Manage Permission Roles.
+  record_fix_template: 'Role assignment {PERMISSION_RULE.RULE_ID}: condition ''{actual_value}''.'
+- id: EC1353
+  field: PERMISSION_RULE.MY_FILTER
+  check_class: domain_value_check
+  allowed_values: [DEPARTMENT, DIVISION, LOCATION, CUSTOM01, CUSTOM02, CUSTOM03, CUSTOM04, CUSTOM05, CUSTOM06, CUSTOM07,
+    CUSTOM08, CUSTOM09, CUSTOM10, CUSTOM11, CUSTOM12, CUSTOM13, CUSTOM14, CUSTOM15]
+  valid_values_with_labels: {DEPARTMENT: Department, DIVISION: Division, LOCATION: Location, CUSTOM01: Custom field 1,
+    CUSTOM02: Custom field 2, CUSTOM03: Custom field 3, CUSTOM04: Custom field 4, CUSTOM05: Custom field 5, CUSTOM06: Custom field 6,
+    CUSTOM07: Custom field 7, CUSTOM08: Custom field 8, CUSTOM09: Custom field 9, CUSTOM10: Custom field 10, CUSTOM11: Custom field 11,
+    CUSTOM12: Custom field 12, CUSTOM13: Custom field 13, CUSTOM14: Custom field 14, CUSTOM15: Custom field 15}
+  severity: medium
+  dimension: validity
+  message: Role assignment filter is not a documented field
+  why_it_matters: '"Accepted values for myFilter are: DEPARTMENT, DIVISION, LOCATION, and CUSTOM01-15" (SAP API guide OData V2 p.354).'
+  rule_authority: sap_hard_constraint
+  sap_impact: The assignment's "same department as the granted user" target cannot be re-created; access widens or narrows.
+  fix_map:
+    __other__: Choose one of the documented fields in Manage Permission Roles.
+  record_fix_template: 'Role assignment {PERMISSION_RULE.RULE_ID}: filter ''{actual_value}''.'
+- id: EC1354
+  field: PERMISSION_RULE.RELATION_ROLE
+  check_class: domain_value_check
+  allowed_values: [EM, EH, EX, EA, EC, GA_HOME, GA_HOST, GA_HOME_HR, GA_HOST_HR]
+  valid_values_with_labels: {EM: Manager, EH: HR manager, EX: Matrix manager, EA: Second manager, EC: Custom manager,
+    GA_HOME: Global assignment home manager, GA_HOST: Global assignment host manager, GA_HOME_HR: Global assignment home HR manager,
+    GA_HOST_HR: Global assignment host HR manager}
+  severity: medium
+  dimension: validity
+  message: Role assignment relationship is not a documented value
+  why_it_matters: relationRole takes EM, EH, EX, EA, EC and the four global assignment managers (SAP API guide OData V2 p.354).
+  rule_authority: sap_hard_constraint
+  sap_impact: The relationship-based grant (manager, HR manager) cannot be re-created; the people it covered lose access.
+  fix_map:
+    __other__: Choose one of the documented relationships in Manage Permission Roles.
+  record_fix_template: 'Role assignment {PERMISSION_RULE.RULE_ID}: relationship ''{actual_value}''.'
+- id: EC1355
+  field: PERMISSION_RULE.VALID_FROM
+  check_class: cross_field_check
+  fail_when: '`PERMISSION_RULE.VALID_FROM` > `PERMISSION_RULE.VALID_TO`'
+  require_populated: true
+  severity: high
+  dimension: consistency
+  message: Role assignment starts after it ends
+  why_it_matters: '"The effectiveDateFrom value can''t be greater than the effectiveDateTo value" (SAP API guide OData V2 p.353).'
+  rule_authority: sap_hard_constraint
+  sap_impact: The assignment is refused when re-created, and the access it gave is lost.
+  fix_map:
+    __other__: Correct the start or the end date of the assignment.
+  record_fix_template: 'Role assignment {PERMISSION_RULE.RULE_ID}: from {PERMISSION_RULE.VALID_FROM} after to {PERMISSION_RULE.VALID_TO}.'
+- id: EC1356
+  field: PERMISSION_RULE.DATE_ENFORCED
+  check_class: cross_field_check
+  fail_when: '(`PERMISSION_RULE.DATE_ENFORCED`.astype(''string'').str.lower() == ''true'') & `PERMISSION_RULE.VALID_FROM`.isna()
+    & `PERMISSION_RULE.VALID_TO`.isna()'
+  severity: high
+  dimension: completeness
+  message: Role assignment enforces effective dates but has none
+  why_it_matters: '"When effectiveDateEnforcement is true, you must set at least one of effectiveDateFrom or effectiveDateTo" (SAP
+    API guide OData V2 p.353).'
+  rule_authority: sap_hard_constraint
+  sap_impact: The assignment is refused when re-created.
+  fix_map:
+    __other__: Set a start or an end date, or stop enforcing effective dates on the assignment.
+  record_fix_template: 'Role assignment {PERMISSION_RULE.RULE_ID}: effective dates enforced, none set.'
+# Slice LZ: curated rules for sets that held data but had only generated rules (sap_reference cites the API guide)
+- id: EC1357
+  field: BG_AWARDS.USERID
+  check_class: null_check
+  severity: critical
+  dimension: completeness
+  message: Background award has no user
+  why_it_matters: The background record belongs to one employee. userId is its business key and the guide requires it for every insert,
+    update and delete.
+  rule_authority: sap_hard_constraint
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, Background Entities, p.1716: userId is a business key,
+    required for insert, update and delete'
+  sap_impact: The upsert is rejected; the employee's profile loses the record.
+  fix_map:
+    __blank__: Set the user the record belongs to, or drop the record.
+  record_fix_template: '{BG_AWARDS.USERID}, award {BG_AWARDS.ELEMENT_ID}: the user is blank.'
+- id: EC1358
+  field: BG_AWARDS.USERID
+  check_class: exists_check
+  target_table: EMPEMPLOYMENT
+  target_fields:
+  - USERID
+  severity: high
+  dimension: consistency
+  message: Background award belongs to a user with no employment
+  why_it_matters: Background data hangs on a user of the target. A record whose user is not loaded has no profile to land on.
+  rule_authority: best_practice
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, Background Entities, p.1716: userId is a business key,
+    required for insert, update and delete'
+  sap_impact: The upsert fails for an unknown user, or the record lands on nobody.
+  fix_map:
+    __other__: Load the employee first, map the user to the target user, or drop the record.
+  record_fix_template: '{BG_AWARDS.USERID}, award {BG_AWARDS.ELEMENT_ID}: the user has no employment.'
+- id: EC1359
+  field: BG_AWARDS.NAME
+  check_class: null_check
+  severity: high
+  dimension: completeness
+  message: Background award has no award name
+  why_it_matters: The award name is what the record says. A record without it shows an empty row in the employee's profile and in talent
+    searches.
+  rule_authority: best_practice
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, Background Entities, p.1716: userId and backgroundElementId
+    are the business keys'
+  sap_impact: An empty row is loaded and shown on the People Profile.
+  fix_map:
+    __blank__: Enter the award name from the source, or drop the record.
+  record_fix_template: '{BG_AWARDS.USERID}, award {BG_AWARDS.ELEMENT_ID}: the award name is blank.'
+- id: EC1360
+  field: BG_CERTIFICATES.USERID
+  check_class: null_check
+  severity: critical
+  dimension: completeness
+  message: Background certificate has no user
+  why_it_matters: The background record belongs to one employee. userId is its business key and the guide requires it for every insert,
+    update and delete.
+  rule_authority: sap_hard_constraint
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, Background Entities, p.1716: userId is a business key,
+    required for insert, update and delete'
+  sap_impact: The upsert is rejected; the employee's profile loses the record.
+  fix_map:
+    __blank__: Set the user the record belongs to, or drop the record.
+  record_fix_template: '{BG_CERTIFICATES.USERID}, certificate {BG_CERTIFICATES.ELEMENT_ID}: the user is blank.'
+- id: EC1361
+  field: BG_CERTIFICATES.USERID
+  check_class: exists_check
+  target_table: EMPEMPLOYMENT
+  target_fields:
+  - USERID
+  severity: high
+  dimension: consistency
+  message: Background certificate belongs to a user with no employment
+  why_it_matters: Background data hangs on a user of the target. A record whose user is not loaded has no profile to land on.
+  rule_authority: best_practice
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, Background Entities, p.1716: userId is a business key,
+    required for insert, update and delete'
+  sap_impact: The upsert fails for an unknown user, or the record lands on nobody.
+  fix_map:
+    __other__: Load the employee first, map the user to the target user, or drop the record.
+  record_fix_template: '{BG_CERTIFICATES.USERID}, certificate {BG_CERTIFICATES.ELEMENT_ID}: the user has no employment.'
+- id: EC1362
+  field: BG_CERTIFICATES.NAME
+  check_class: null_check
+  severity: high
+  dimension: completeness
+  message: Background certificate has no certificate or licence name
+  why_it_matters: The certificate or licence name is what the record says. A record without it shows an empty row in the employee's
+    profile and in talent searches.
+  rule_authority: best_practice
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, Background Entities, p.1716: userId and backgroundElementId
+    are the business keys'
+  sap_impact: An empty row is loaded and shown on the People Profile.
+  fix_map:
+    __blank__: Enter the certificate or licence name from the source, or drop the record.
+  record_fix_template: '{BG_CERTIFICATES.USERID}, certificate {BG_CERTIFICATES.ELEMENT_ID}: the certificate or licence name is blank.'
+- id: EC1363
+  field: BG_CERTIFICATES.START_DATE
+  check_class: cross_field_check
+  fail_when: '`BG_CERTIFICATES.START_DATE` > `BG_CERTIFICATES.END_DATE`'
+  require_populated: true
+  severity: medium
+  dimension: consistency
+  message: Background certificate effective date is after its expiration date
+  why_it_matters: A certificate cannot end before it starts. The dates were swapped or mistyped in the source.
+  rule_authority: best_practice
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, Background Entities, p.1716: userId and backgroundElementId
+    are the business keys'
+  sap_impact: Tenure and experience reports count negative periods; talent searches by period miss the record.
+  fix_map:
+    __other__: Correct the effective date or the expiration date of the record.
+  record_fix_template: '{BG_CERTIFICATES.USERID}, certificate {BG_CERTIFICATES.ELEMENT_ID}: effective date {BG_CERTIFICATES.START_DATE}
+    after expiration date {BG_CERTIFICATES.END_DATE}.'
+- id: EC1364
+  field: BG_COURSES.USERID
+  check_class: null_check
+  severity: critical
+  dimension: completeness
+  message: Background course has no user
+  why_it_matters: The background record belongs to one employee. userId is its business key and the guide requires it for every insert,
+    update and delete.
+  rule_authority: sap_hard_constraint
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, Background Entities, p.1716: userId is a business key,
+    required for insert, update and delete'
+  sap_impact: The upsert is rejected; the employee's profile loses the record.
+  fix_map:
+    __blank__: Set the user the record belongs to, or drop the record.
+  record_fix_template: '{BG_COURSES.USERID}, course {BG_COURSES.ELEMENT_ID}: the user is blank.'
+- id: EC1365
+  field: BG_COURSES.USERID
+  check_class: exists_check
+  target_table: EMPEMPLOYMENT
+  target_fields:
+  - USERID
+  severity: high
+  dimension: consistency
+  message: Background course belongs to a user with no employment
+  why_it_matters: Background data hangs on a user of the target. A record whose user is not loaded has no profile to land on.
+  rule_authority: best_practice
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, Background Entities, p.1716: userId is a business key,
+    required for insert, update and delete'
+  sap_impact: The upsert fails for an unknown user, or the record lands on nobody.
+  fix_map:
+    __other__: Load the employee first, map the user to the target user, or drop the record.
+  record_fix_template: '{BG_COURSES.USERID}, course {BG_COURSES.ELEMENT_ID}: the user has no employment.'
+- id: EC1366
+  field: BG_COURSES.COURSE
+  check_class: null_check
+  severity: high
+  dimension: completeness
+  message: Background course has no course name
+  why_it_matters: The course name is what the record says. A record without it shows an empty row in the employee's profile and in talent
+    searches.
+  rule_authority: best_practice
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, Background Entities, p.1716: userId and backgroundElementId
+    are the business keys'
+  sap_impact: An empty row is loaded and shown on the People Profile.
+  fix_map:
+    __blank__: Enter the course name from the source, or drop the record.
+  record_fix_template: '{BG_COURSES.USERID}, course {BG_COURSES.ELEMENT_ID}: the course name is blank.'
+- id: EC1367
+  field: BG_EDUCATION.USERID
+  check_class: null_check
+  severity: critical
+  dimension: completeness
+  message: Background education record has no user
+  why_it_matters: The background record belongs to one employee. userId is its business key and the guide requires it for every insert,
+    update and delete.
+  rule_authority: sap_hard_constraint
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, Background Entities, p.1716: userId is a business key,
+    required for insert, update and delete'
+  sap_impact: The upsert is rejected; the employee's profile loses the record.
+  fix_map:
+    __blank__: Set the user the record belongs to, or drop the record.
+  record_fix_template: '{BG_EDUCATION.USERID}, education record {BG_EDUCATION.ELEMENT_ID}: the user is blank.'
+- id: EC1368
+  field: BG_EDUCATION.USERID
+  check_class: exists_check
+  target_table: EMPEMPLOYMENT
+  target_fields:
+  - USERID
+  severity: high
+  dimension: consistency
+  message: Background education record belongs to a user with no employment
+  why_it_matters: Background data hangs on a user of the target. A record whose user is not loaded has no profile to land on.
+  rule_authority: best_practice
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, Background Entities, p.1716: userId is a business key,
+    required for insert, update and delete'
+  sap_impact: The upsert fails for an unknown user, or the record lands on nobody.
+  fix_map:
+    __other__: Load the employee first, map the user to the target user, or drop the record.
+  record_fix_template: '{BG_EDUCATION.USERID}, education record {BG_EDUCATION.ELEMENT_ID}: the user has no employment.'
+- id: EC1369
+  field: BG_EDUCATION.SCHOOL
+  check_class: null_check
+  severity: high
+  dimension: completeness
+  message: Background education record has no school
+  why_it_matters: The school is what the record says. A record without it shows an empty row in the employee's profile and in talent
+    searches.
+  rule_authority: best_practice
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, Background Entities, p.1716: userId and backgroundElementId
+    are the business keys'
+  sap_impact: An empty row is loaded and shown on the People Profile.
+  fix_map:
+    __blank__: Enter the school from the source, or drop the record.
+  record_fix_template: '{BG_EDUCATION.USERID}, education record {BG_EDUCATION.ELEMENT_ID}: the school is blank.'
+- id: EC1370
+  field: BG_EDUCATION.START_DATE
+  check_class: cross_field_check
+  fail_when: '`BG_EDUCATION.START_DATE` > `BG_EDUCATION.END_DATE`'
+  require_populated: true
+  severity: medium
+  dimension: consistency
+  message: Background education record start is after its end
+  why_it_matters: A education record cannot end before it starts. The dates were swapped or mistyped in the source.
+  rule_authority: best_practice
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, Background Entities, p.1716: userId and backgroundElementId
+    are the business keys'
+  sap_impact: Tenure and experience reports count negative periods; talent searches by period miss the record.
+  fix_map:
+    __other__: Correct the start or the end of the record.
+  record_fix_template: '{BG_EDUCATION.USERID}, education record {BG_EDUCATION.ELEMENT_ID}: start {BG_EDUCATION.START_DATE} after end
+    {BG_EDUCATION.END_DATE}.'
+- id: EC1371
+  field: BG_INSIDE_WORK.USERID
+  check_class: null_check
+  severity: critical
+  dimension: completeness
+  message: Background internal work experience record has no user
+  why_it_matters: The background record belongs to one employee. userId is its business key and the guide requires it for every insert,
+    update and delete.
+  rule_authority: sap_hard_constraint
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, Background Entities, p.1716: userId is a business key,
+    required for insert, update and delete'
+  sap_impact: The upsert is rejected; the employee's profile loses the record.
+  fix_map:
+    __blank__: Set the user the record belongs to, or drop the record.
+  record_fix_template: '{BG_INSIDE_WORK.USERID}, internal work experience record {BG_INSIDE_WORK.ELEMENT_ID}: the user is blank.'
+- id: EC1372
+  field: BG_INSIDE_WORK.USERID
+  check_class: exists_check
+  target_table: EMPEMPLOYMENT
+  target_fields:
+  - USERID
+  severity: high
+  dimension: consistency
+  message: Background internal work experience record belongs to a user with no employment
+  why_it_matters: Background data hangs on a user of the target. A record whose user is not loaded has no profile to land on.
+  rule_authority: best_practice
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, Background Entities, p.1716: userId is a business key,
+    required for insert, update and delete'
+  sap_impact: The upsert fails for an unknown user, or the record lands on nobody.
+  fix_map:
+    __other__: Load the employee first, map the user to the target user, or drop the record.
+  record_fix_template: '{BG_INSIDE_WORK.USERID}, internal work experience record {BG_INSIDE_WORK.ELEMENT_ID}: the user has no employment.'
+- id: EC1373
+  field: BG_INSIDE_WORK.TITLE
+  check_class: null_check
+  severity: high
+  dimension: completeness
+  message: Background internal work experience record has no job title
+  why_it_matters: The job title is what the record says. A record without it shows an empty row in the employee's profile and in talent
+    searches.
+  rule_authority: best_practice
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, Background Entities, p.1716: userId and backgroundElementId
+    are the business keys'
+  sap_impact: An empty row is loaded and shown on the People Profile.
+  fix_map:
+    __blank__: Enter the job title from the source, or drop the record.
+  record_fix_template: '{BG_INSIDE_WORK.USERID}, internal work experience record {BG_INSIDE_WORK.ELEMENT_ID}: the job title is blank.'
+- id: EC1374
+  field: BG_INSIDE_WORK.START_DATE
+  check_class: cross_field_check
+  fail_when: '`BG_INSIDE_WORK.START_DATE` > `BG_INSIDE_WORK.END_DATE`'
+  require_populated: true
+  severity: medium
+  dimension: consistency
+  message: Background internal work experience record start is after its end
+  why_it_matters: A internal work experience record cannot end before it starts. The dates were swapped or mistyped in the source.
+  rule_authority: best_practice
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, Background Entities, p.1716: userId and backgroundElementId
+    are the business keys'
+  sap_impact: Tenure and experience reports count negative periods; talent searches by period miss the record.
+  fix_map:
+    __other__: Correct the start or the end of the record.
+  record_fix_template: '{BG_INSIDE_WORK.USERID}, internal work experience record {BG_INSIDE_WORK.ELEMENT_ID}: start {BG_INSIDE_WORK.START_DATE}
+    after end {BG_INSIDE_WORK.END_DATE}.'
+- id: EC1375
+  field: BG_LANGUAGES.USERID
+  check_class: null_check
+  severity: critical
+  dimension: completeness
+  message: Background language record has no user
+  why_it_matters: The background record belongs to one employee. userId is its business key and the guide requires it for every insert,
+    update and delete.
+  rule_authority: sap_hard_constraint
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, Background Entities, p.1716: userId is a business key,
+    required for insert, update and delete'
+  sap_impact: The upsert is rejected; the employee's profile loses the record.
+  fix_map:
+    __blank__: Set the user the record belongs to, or drop the record.
+  record_fix_template: '{BG_LANGUAGES.USERID}, language record {BG_LANGUAGES.ELEMENT_ID}: the user is blank.'
+- id: EC1376
+  field: BG_LANGUAGES.USERID
+  check_class: exists_check
+  target_table: EMPEMPLOYMENT
+  target_fields:
+  - USERID
+  severity: high
+  dimension: consistency
+  message: Background language record belongs to a user with no employment
+  why_it_matters: Background data hangs on a user of the target. A record whose user is not loaded has no profile to land on.
+  rule_authority: best_practice
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, Background Entities, p.1716: userId is a business key,
+    required for insert, update and delete'
+  sap_impact: The upsert fails for an unknown user, or the record lands on nobody.
+  fix_map:
+    __other__: Load the employee first, map the user to the target user, or drop the record.
+  record_fix_template: '{BG_LANGUAGES.USERID}, language record {BG_LANGUAGES.ELEMENT_ID}: the user has no employment.'
+- id: EC1377
+  field: BG_LANGUAGES.LANGUAGE
+  check_class: null_check
+  severity: high
+  dimension: completeness
+  message: Background language record has no language
+  why_it_matters: The language is what the record says. A record without it shows an empty row in the employee's profile and in talent
+    searches.
+  rule_authority: best_practice
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, Background Entities, p.1716: userId and backgroundElementId
+    are the business keys'
+  sap_impact: An empty row is loaded and shown on the People Profile.
+  fix_map:
+    __blank__: Enter the language from the source, or drop the record.
+  record_fix_template: '{BG_LANGUAGES.USERID}, language record {BG_LANGUAGES.ELEMENT_ID}: the language is blank.'
+- id: EC1378
+  field: BG_MEMBERSHIPS.USERID
+  check_class: null_check
+  severity: critical
+  dimension: completeness
+  message: Background membership has no user
+  why_it_matters: The background record belongs to one employee. userId is its business key and the guide requires it for every insert,
+    update and delete.
+  rule_authority: sap_hard_constraint
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, Background Entities, p.1716: userId is a business key,
+    required for insert, update and delete'
+  sap_impact: The upsert is rejected; the employee's profile loses the record.
+  fix_map:
+    __blank__: Set the user the record belongs to, or drop the record.
+  record_fix_template: '{BG_MEMBERSHIPS.USERID}, membership {BG_MEMBERSHIPS.ELEMENT_ID}: the user is blank.'
+- id: EC1379
+  field: BG_MEMBERSHIPS.USERID
+  check_class: exists_check
+  target_table: EMPEMPLOYMENT
+  target_fields:
+  - USERID
+  severity: high
+  dimension: consistency
+  message: Background membership belongs to a user with no employment
+  why_it_matters: Background data hangs on a user of the target. A record whose user is not loaded has no profile to land on.
+  rule_authority: best_practice
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, Background Entities, p.1716: userId is a business key,
+    required for insert, update and delete'
+  sap_impact: The upsert fails for an unknown user, or the record lands on nobody.
+  fix_map:
+    __other__: Load the employee first, map the user to the target user, or drop the record.
+  record_fix_template: '{BG_MEMBERSHIPS.USERID}, membership {BG_MEMBERSHIPS.ELEMENT_ID}: the user has no employment.'
+- id: EC1380
+  field: BG_MEMBERSHIPS.ORGANIZATION
+  check_class: null_check
+  severity: high
+  dimension: completeness
+  message: Background membership has no organisation
+  why_it_matters: The organisation is what the record says. A record without it shows an empty row in the employee's profile and in
+    talent searches.
+  rule_authority: best_practice
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, Background Entities, p.1716: userId and backgroundElementId
+    are the business keys'
+  sap_impact: An empty row is loaded and shown on the People Profile.
+  fix_map:
+    __blank__: Enter the organisation from the source, or drop the record.
+  record_fix_template: '{BG_MEMBERSHIPS.USERID}, membership {BG_MEMBERSHIPS.ELEMENT_ID}: the organisation is blank.'
+- id: EC1381
+  field: BG_MEMBERSHIPS.START_DATE
+  check_class: cross_field_check
+  fail_when: '`BG_MEMBERSHIPS.START_DATE` > `BG_MEMBERSHIPS.END_DATE`'
+  require_populated: true
+  severity: medium
+  dimension: consistency
+  message: Background membership start is after its end
+  why_it_matters: A membership cannot end before it starts. The dates were swapped or mistyped in the source.
+  rule_authority: best_practice
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, Background Entities, p.1716: userId and backgroundElementId
+    are the business keys'
+  sap_impact: Tenure and experience reports count negative periods; talent searches by period miss the record.
+  fix_map:
+    __other__: Correct the start or the end of the record.
+  record_fix_template: '{BG_MEMBERSHIPS.USERID}, membership {BG_MEMBERSHIPS.ELEMENT_ID}: start {BG_MEMBERSHIPS.START_DATE} after end
+    {BG_MEMBERSHIPS.END_DATE}.'
+- id: EC1382
+  field: BG_MOBILITY.USERID
+  check_class: null_check
+  severity: critical
+  dimension: completeness
+  message: Background mobility record has no user
+  why_it_matters: The background record belongs to one employee. userId is its business key and the guide requires it for every insert,
+    update and delete.
+  rule_authority: sap_hard_constraint
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, Background Entities, p.1716: userId is a business key,
+    required for insert, update and delete'
+  sap_impact: The upsert is rejected; the employee's profile loses the record.
+  fix_map:
+    __blank__: Set the user the record belongs to, or drop the record.
+  record_fix_template: '{BG_MOBILITY.USERID}, mobility record {BG_MOBILITY.ELEMENT_ID}: the user is blank.'
+- id: EC1383
+  field: BG_MOBILITY.USERID
+  check_class: exists_check
+  target_table: EMPEMPLOYMENT
+  target_fields:
+  - USERID
+  severity: high
+  dimension: consistency
+  message: Background mobility record belongs to a user with no employment
+  why_it_matters: Background data hangs on a user of the target. A record whose user is not loaded has no profile to land on.
+  rule_authority: best_practice
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, Background Entities, p.1716: userId is a business key,
+    required for insert, update and delete'
+  sap_impact: The upsert fails for an unknown user, or the record lands on nobody.
+  fix_map:
+    __other__: Load the employee first, map the user to the target user, or drop the record.
+  record_fix_template: '{BG_MOBILITY.USERID}, mobility record {BG_MOBILITY.ELEMENT_ID}: the user has no employment.'
+- id: EC1384
+  field: BG_MOBILITY.WILLINGNESS
+  check_class: null_check
+  severity: high
+  dimension: completeness
+  message: Background mobility record has no willingness to relocate
+  why_it_matters: The willingness to relocate is what the record says. A record without it shows an empty row in the employee's profile
+    and in talent searches.
+  rule_authority: best_practice
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, Background Entities, p.1716: userId and backgroundElementId
+    are the business keys'
+  sap_impact: An empty row is loaded and shown on the People Profile.
+  fix_map:
+    __blank__: Enter the willingness to relocate from the source, or drop the record.
+  record_fix_template: '{BG_MOBILITY.USERID}, mobility record {BG_MOBILITY.ELEMENT_ID}: the willingness to relocate is blank.'
+- id: EC1385
+  field: BG_OUTSIDE_WORK.USERID
+  check_class: null_check
+  severity: critical
+  dimension: completeness
+  message: Background previous employment record has no user
+  why_it_matters: The background record belongs to one employee. userId is its business key and the guide requires it for every insert,
+    update and delete.
+  rule_authority: sap_hard_constraint
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, Background Entities, p.1716: userId is a business key,
+    required for insert, update and delete'
+  sap_impact: The upsert is rejected; the employee's profile loses the record.
+  fix_map:
+    __blank__: Set the user the record belongs to, or drop the record.
+  record_fix_template: '{BG_OUTSIDE_WORK.USERID}, previous employment record {BG_OUTSIDE_WORK.ELEMENT_ID}: the user is blank.'
+- id: EC1386
+  field: BG_OUTSIDE_WORK.USERID
+  check_class: exists_check
+  target_table: EMPEMPLOYMENT
+  target_fields:
+  - USERID
+  severity: high
+  dimension: consistency
+  message: Background previous employment record belongs to a user with no employment
+  why_it_matters: Background data hangs on a user of the target. A record whose user is not loaded has no profile to land on.
+  rule_authority: best_practice
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, Background Entities, p.1716: userId is a business key,
+    required for insert, update and delete'
+  sap_impact: The upsert fails for an unknown user, or the record lands on nobody.
+  fix_map:
+    __other__: Load the employee first, map the user to the target user, or drop the record.
+  record_fix_template: '{BG_OUTSIDE_WORK.USERID}, previous employment record {BG_OUTSIDE_WORK.ELEMENT_ID}: the user has no employment.'
+- id: EC1387
+  field: BG_OUTSIDE_WORK.EMPLOYER
+  check_class: null_check
+  severity: high
+  dimension: completeness
+  message: Background previous employment record has no employer
+  why_it_matters: The employer is what the record says. A record without it shows an empty row in the employee's profile and in talent
+    searches.
+  rule_authority: best_practice
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, Background Entities, p.1716: userId and backgroundElementId
+    are the business keys'
+  sap_impact: An empty row is loaded and shown on the People Profile.
+  fix_map:
+    __blank__: Enter the employer from the source, or drop the record.
+  record_fix_template: '{BG_OUTSIDE_WORK.USERID}, previous employment record {BG_OUTSIDE_WORK.ELEMENT_ID}: the employer is blank.'
+- id: EC1388
+  field: BG_OUTSIDE_WORK.START_DATE
+  check_class: cross_field_check
+  fail_when: '`BG_OUTSIDE_WORK.START_DATE` > `BG_OUTSIDE_WORK.END_DATE`'
+  require_populated: true
+  severity: medium
+  dimension: consistency
+  message: Background previous employment record start is after its end
+  why_it_matters: A previous employment record cannot end before it starts. The dates were swapped or mistyped in the source.
+  rule_authority: best_practice
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, Background Entities, p.1716: userId and backgroundElementId
+    are the business keys'
+  sap_impact: Tenure and experience reports count negative periods; talent searches by period miss the record.
+  fix_map:
+    __other__: Correct the start or the end of the record.
+  record_fix_template: '{BG_OUTSIDE_WORK.USERID}, previous employment record {BG_OUTSIDE_WORK.ELEMENT_ID}: start {BG_OUTSIDE_WORK.START_DATE}
+    after end {BG_OUTSIDE_WORK.END_DATE}.'
+- id: EC1389
+  field: BG_COURSES.INSTRUCTION_TYPE
+  check_class: referential_check
+  severity: high
+  dimension: validity
+  message: Background instruction type is not a value of its picklist
+  why_it_matters: The instruction type is a picklist field of the background element. The API does not check which picklist an option
+    belongs to, so a value from another picklist or a retired option is stored as it is.
+  rule_authority: sap_hard_constraint
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, Background Entities, p.1716: the API can''t tell which
+    picklist option ID belongs to which picklist ID'
+  sap_impact: The profile shows a wrong or blank label; searches by the value miss the employee.
+  fix_map:
+    __other__: Map the source value to an option of the target picklist.
+  record_fix_template: '{BG_COURSES.USERID}, record {BG_COURSES.ELEMENT_ID}: instruction type ''{actual_value}''.'
+- id: EC1390
+  field: BG_COURSES.LENGTH
+  check_class: referential_check
+  severity: high
+  dimension: validity
+  message: Background length is not a value of its picklist
+  why_it_matters: The length is a picklist field of the background element. The API does not check which picklist an option belongs
+    to, so a value from another picklist or a retired option is stored as it is.
+  rule_authority: sap_hard_constraint
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, Background Entities, p.1716: the API can''t tell which
+    picklist option ID belongs to which picklist ID'
+  sap_impact: The profile shows a wrong or blank label; searches by the value miss the employee.
+  fix_map:
+    __other__: Map the source value to an option of the target picklist.
+  record_fix_template: '{BG_COURSES.USERID}, record {BG_COURSES.ELEMENT_ID}: length ''{actual_value}''.'
+- id: EC1391
+  field: BG_EDUCATION.DEGREE
+  check_class: referential_check
+  severity: high
+  dimension: validity
+  message: Background degree is not a value of its picklist
+  why_it_matters: The degree is a picklist field of the background element. The API does not check which picklist an option belongs
+    to, so a value from another picklist or a retired option is stored as it is.
+  rule_authority: sap_hard_constraint
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, Background Entities, p.1716: the API can''t tell which
+    picklist option ID belongs to which picklist ID'
+  sap_impact: The profile shows a wrong or blank label; searches by the value miss the employee.
+  fix_map:
+    __other__: Map the source value to an option of the target picklist.
+  record_fix_template: '{BG_EDUCATION.USERID}, record {BG_EDUCATION.ELEMENT_ID}: degree ''{actual_value}''.'
+- id: EC1392
+  field: BG_EDUCATION.MAJOR
+  check_class: referential_check
+  severity: high
+  dimension: validity
+  message: Background major is not a value of its picklist
+  why_it_matters: The major is a picklist field of the background element. The API does not check which picklist an option belongs to,
+    so a value from another picklist or a retired option is stored as it is.
+  rule_authority: sap_hard_constraint
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, Background Entities, p.1716: the API can''t tell which
+    picklist option ID belongs to which picklist ID'
+  sap_impact: The profile shows a wrong or blank label; searches by the value miss the employee.
+  fix_map:
+    __other__: Map the source value to an option of the target picklist.
+  record_fix_template: '{BG_EDUCATION.USERID}, record {BG_EDUCATION.ELEMENT_ID}: major ''{actual_value}''.'
+- id: EC1393
+  field: BG_LANGUAGES.LANGUAGE
+  check_class: referential_check
+  severity: high
+  dimension: validity
+  message: Background language is not a value of its picklist
+  why_it_matters: The language is a picklist field of the background element. The API does not check which picklist an option belongs
+    to, so a value from another picklist or a retired option is stored as it is.
+  rule_authority: sap_hard_constraint
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, Background Entities, p.1716: the API can''t tell which
+    picklist option ID belongs to which picklist ID'
+  sap_impact: The profile shows a wrong or blank label; searches by the value miss the employee.
+  fix_map:
+    __other__: Map the source value to an option of the target picklist.
+  record_fix_template: '{BG_LANGUAGES.USERID}, record {BG_LANGUAGES.ELEMENT_ID}: language ''{actual_value}''.'
+- id: EC1394
+  field: BG_LANGUAGES.READING
+  check_class: referential_check
+  severity: high
+  dimension: validity
+  message: Background reading is not a value of its picklist
+  why_it_matters: The reading is a picklist field of the background element. The API does not check which picklist an option belongs
+    to, so a value from another picklist or a retired option is stored as it is.
+  rule_authority: sap_hard_constraint
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, Background Entities, p.1716: the API can''t tell which
+    picklist option ID belongs to which picklist ID'
+  sap_impact: The profile shows a wrong or blank label; searches by the value miss the employee.
+  fix_map:
+    __other__: Map the source value to an option of the target picklist.
+  record_fix_template: '{BG_LANGUAGES.USERID}, record {BG_LANGUAGES.ELEMENT_ID}: reading ''{actual_value}''.'
+- id: EC1395
+  field: BG_LANGUAGES.SPEAKING
+  check_class: referential_check
+  severity: high
+  dimension: validity
+  message: Background speaking is not a value of its picklist
+  why_it_matters: The speaking is a picklist field of the background element. The API does not check which picklist an option belongs
+    to, so a value from another picklist or a retired option is stored as it is.
+  rule_authority: sap_hard_constraint
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, Background Entities, p.1716: the API can''t tell which
+    picklist option ID belongs to which picklist ID'
+  sap_impact: The profile shows a wrong or blank label; searches by the value miss the employee.
+  fix_map:
+    __other__: Map the source value to an option of the target picklist.
+  record_fix_template: '{BG_LANGUAGES.USERID}, record {BG_LANGUAGES.ELEMENT_ID}: speaking ''{actual_value}''.'
+- id: EC1396
+  field: BG_LANGUAGES.WRITING
+  check_class: referential_check
+  severity: high
+  dimension: validity
+  message: Background writing is not a value of its picklist
+  why_it_matters: The writing is a picklist field of the background element. The API does not check which picklist an option belongs
+    to, so a value from another picklist or a retired option is stored as it is.
+  rule_authority: sap_hard_constraint
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, Background Entities, p.1716: the API can''t tell which
+    picklist option ID belongs to which picklist ID'
+  sap_impact: The profile shows a wrong or blank label; searches by the value miss the employee.
+  fix_map:
+    __other__: Map the source value to an option of the target picklist.
+  record_fix_template: '{BG_LANGUAGES.USERID}, record {BG_LANGUAGES.ELEMENT_ID}: writing ''{actual_value}''.'
+- id: EC1397
+  field: BG_LANGUAGES.VARIANT
+  check_class: referential_check
+  severity: high
+  dimension: validity
+  message: Background variant is not a value of its picklist
+  why_it_matters: The variant is a picklist field of the background element. The API does not check which picklist an option belongs
+    to, so a value from another picklist or a retired option is stored as it is.
+  rule_authority: sap_hard_constraint
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, Background Entities, p.1716: the API can''t tell which
+    picklist option ID belongs to which picklist ID'
+  sap_impact: The profile shows a wrong or blank label; searches by the value miss the employee.
+  fix_map:
+    __other__: Map the source value to an option of the target picklist.
+  record_fix_template: '{BG_LANGUAGES.USERID}, record {BG_LANGUAGES.ELEMENT_ID}: variant ''{actual_value}''.'
+- id: EC1398
+  field: BG_MOBILITY.WILLINGNESS
+  check_class: referential_check
+  severity: high
+  dimension: validity
+  message: Background willingness is not a value of its picklist
+  why_it_matters: The willingness is a picklist field of the background element. The API does not check which picklist an option belongs
+    to, so a value from another picklist or a retired option is stored as it is.
+  rule_authority: sap_hard_constraint
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, Background Entities, p.1716: the API can''t tell which
+    picklist option ID belongs to which picklist ID'
+  sap_impact: The profile shows a wrong or blank label; searches by the value miss the employee.
+  fix_map:
+    __other__: Map the source value to an option of the target picklist.
+  record_fix_template: '{BG_MOBILITY.USERID}, record {BG_MOBILITY.ELEMENT_ID}: willingness ''{actual_value}''.'
+- id: EC1399
+  field: BG_OUTSIDE_WORK.BUSINESS_TYPE
+  check_class: referential_check
+  severity: high
+  dimension: validity
+  message: Background business type is not a value of its picklist
+  why_it_matters: The business type is a picklist field of the background element. The API does not check which picklist an option belongs
+    to, so a value from another picklist or a retired option is stored as it is.
+  rule_authority: sap_hard_constraint
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, Background Entities, p.1716: the API can''t tell which
+    picklist option ID belongs to which picklist ID'
+  sap_impact: The profile shows a wrong or blank label; searches by the value miss the employee.
+  fix_map:
+    __other__: Map the source value to an option of the target picklist.
+  record_fix_template: '{BG_OUTSIDE_WORK.USERID}, record {BG_OUTSIDE_WORK.ELEMENT_ID}: business type ''{actual_value}''.'
+- id: EC1400
+  field: BG_LANGUAGES.LANGUAGE
+  fields:
+  - BG_LANGUAGES.USERID
+  - BG_LANGUAGES.LANGUAGE
+  check_class: uniqueness_check
+  severity: medium
+  dimension: uniqueness
+  message: Employee has the same language twice
+  why_it_matters: One employee holds one proficiency per language. Two records for the same language give two different answers to a
+    talent search.
+  rule_authority: best_practice
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, Background Entities, p.1716: userId and backgroundElementId
+    are the business keys'
+  sap_impact: Language searches and reports count the employee twice with conflicting proficiency.
+  fix_map:
+    __other__: Keep one record per language with the current proficiency.
+  record_fix_template: '{BG_LANGUAGES.USERID}: language {BG_LANGUAGES.LANGUAGE} more than once.'
+- id: EC1401
+  field: BG_COURSES.END_DATE
+  check_class: cross_field_check
+  fail_when: '`BG_COURSES.END_DATE` > @today'
+  require_populated: true
+  severity: medium
+  dimension: accuracy
+  message: Background course completed in the future
+  why_it_matters: The date is the date the course was completed. A future date is a planned course or a mistyped year.
+  rule_authority: best_practice
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, Background Entities, p.1716: userId and backgroundElementId
+    are the business keys'
+  sap_impact: Qualification reports count a course the employee has not finished.
+  fix_map:
+    __other__: Correct the completion date, or drop the course until it is completed.
+  record_fix_template: '{BG_COURSES.USERID}, course {BG_COURSES.ELEMENT_ID}: completed {BG_COURSES.END_DATE}.'
+- id: EC1402
+  field: BG_AWARDS.ISSUE_DATE
+  check_class: cross_field_check
+  fail_when: '`BG_AWARDS.ISSUE_DATE` > @today'
+  require_populated: true
+  severity: low
+  dimension: accuracy
+  message: Background award issued in the future
+  why_it_matters: An award is recorded once it is given. A future issue date is a mistyped year.
+  rule_authority: best_practice
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, Background Entities, p.1716: userId and backgroundElementId
+    are the business keys'
+  sap_impact: The award appears with a date that has not happened.
+  fix_map:
+    __other__: Correct the issue date.
+  record_fix_template: '{BG_AWARDS.USERID}, award {BG_AWARDS.ELEMENT_ID}: issued {BG_AWARDS.ISSUE_DATE}.'
+- id: EC1403
+  field: ALERT_MESSAGE.EXTERNAL_CODE
+  check_class: null_check
+  severity: critical
+  dimension: completeness
+  message: Alert message has no code
+  why_it_matters: externalCode is the key of the alert message. Alert rules name the message by it.
+  rule_authority: sap_hard_constraint
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, p.94: sap:required marks a property whose value is required
+    (AlertMessage.externalCode)'
+  sap_impact: The message cannot be created; rules that raise it fail.
+  fix_map:
+    __blank__: Give the message its source code.
+  record_fix_template: 'Alert message ''{ALERT_MESSAGE.NAME}'': no code.'
+- id: EC1404
+  field: ALERT_MESSAGE.HEADER
+  check_class: null_check
+  severity: medium
+  dimension: completeness
+  message: Alert message has no header
+  why_it_matters: The header is the line the recipient sees in the alert. A message with no header raises an alert that says nothing.
+  rule_authority: best_practice
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, p.94: sap:required marks a property whose value is required
+    (AlertMessage)'
+  sap_impact: Recipients get empty alerts and ignore them.
+  fix_map:
+    __blank__: Enter the header text of the alert.
+  record_fix_template: 'Alert message {ALERT_MESSAGE.EXTERNAL_CODE}: no header.'
+- id: EC1405
+  field: COMPETENCY.NAME
+  check_class: null_check
+  severity: high
+  dimension: completeness
+  message: Competency has no name
+  why_it_matters: Managers and employees pick and rate a competency by its name in job profiles and forms.
+  rule_authority: best_practice
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, CompetencyEntity, p.1756: the competency library of Job
+    Profile Builder, mapped to job roles and families'
+  sap_impact: A blank line is shown in job profiles and rating forms.
+  fix_map:
+    __blank__: Enter the competency name.
+  record_fix_template: 'Competency {COMPETENCY.EXTERNAL_CODE}: no name.'
+- id: EC1406
+  field: COMPETENCY.NAME
+  fields:
+  - COMPETENCY.LIBRARY
+  - COMPETENCY.NAME
+  check_class: uniqueness_check
+  severity: medium
+  dimension: uniqueness
+  message: Two competencies share one name in one library
+  why_it_matters: A library holds a competency once. Two with the same name split the ratings between them and confuse the person choosing.
+  rule_authority: best_practice
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, CompetencyEntity, p.1756: the competency library of Job
+    Profile Builder, mapped to job roles and families'
+  sap_impact: Ratings are spread over two codes; competency reports undercount both.
+  fix_map:
+    __other__: Merge the two competencies and repoint their mappings.
+  record_fix_template: 'Competency {COMPETENCY.EXTERNAL_CODE}: name used twice in library {COMPETENCY.LIBRARY}.'
+- id: EC1407
+  field: SF_COUNTRY.CODE
+  check_class: regex_check
+  pattern: ^[A-Z]{3}$
+  severity: high
+  dimension: validity
+  message: Country code is not three capital letters
+  why_it_matters: The country code is the 3-character ISO code. Every country field of Employee Central points at it.
+  rule_authority: sap_hard_constraint
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, Country, p.293: code is a 3-character country or region
+    code'
+  sap_impact: Addresses, national IDs and legal entities cannot point at the country.
+  fix_map:
+    __other__: Use the 3-letter ISO 3166 code.
+  record_fix_template: 'Country ''{actual_value}'': not a 3-letter code.'
+- id: EC1408
+  field: SF_COUNTRY.TWO_CHAR_CODE
+  check_class: regex_check
+  pattern: ^[A-Z]{2}$
+  severity: medium
+  dimension: validity
+  message: Two-character country code is not two capital letters
+  why_it_matters: The 2-character code is the ISO 3166 alpha-2 code used by integrations and by the payroll replication.
+  rule_authority: best_practice
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, Country, p.293: code is a 3-character country or region
+    code'
+  sap_impact: Integrations that send the alpha-2 code fail for the country.
+  fix_map:
+    __other__: Use the 2-letter ISO 3166 code.
+  record_fix_template: 'Country {SF_COUNTRY.CODE}: two-character code ''{actual_value}''.'
+- id: EC1409
+  field: SF_COUNTRY.START_DATE
+  fields:
+  - SF_COUNTRY.TWO_CHAR_CODE
+  - SF_COUNTRY.START_DATE
+  check_class: uniqueness_check
+  severity: medium
+  dimension: uniqueness
+  message: Two countries share one two-character code
+  why_it_matters: The alpha-2 code identifies one country. Two countries with the same code send the wrong country to integrations.
+  rule_authority: best_practice
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, Country, p.293: code is a 3-character country or region
+    code'
+  sap_impact: Integrations map both countries to one.
+  fix_map:
+    __other__: Correct the alpha-2 code of one country.
+  record_fix_template: 'Country {SF_COUNTRY.CODE}: two-character code {SF_COUNTRY.TWO_CHAR_CODE} used twice.'
+- id: EC1410
+  field: SF_COUNTRY.CURRENCY
+  check_class: referential_check
+  severity: medium
+  dimension: validity
+  message: Country currency is not a currency of the target
+  why_it_matters: The country's currency is a navigation to Currency (currencyNav). A code the target does not hold cannot be set.
+  rule_authority: sap_hard_constraint
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, Country, p.293: currencyNav navigates to Currency'
+  sap_impact: The country record is refused.
+  fix_map:
+    __other__: Use an active currency code of the target.
+  record_fix_template: 'Country {SF_COUNTRY.CODE}: currency ''{actual_value}''.'
+- id: EC1411
+  field: SF_CURRENCY.CODE
+  check_class: regex_check
+  pattern: ^[A-Z]{3}$
+  severity: high
+  dimension: validity
+  message: Currency code is not three capital letters
+  why_it_matters: A currency is named by its ISO 4217 code; pay components, exchange rates and countries point at it.
+  rule_authority: best_practice
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, Currency, p.296: the currency entity every currency field
+    points at'
+  sap_impact: Pay and exchange rate records cannot point at the currency.
+  fix_map:
+    __other__: Use the 3-letter ISO 4217 code.
+  record_fix_template: 'Currency ''{actual_value}'': not a 3-letter code.'
+- id: EC1412
+  field: SF_CURRENCY.DEFAULT_DECIMALS
+  check_class: cross_field_check
+  fail_when: (`SF_CURRENCY.DEFAULT_DECIMALS` < 0) | (`SF_CURRENCY.DEFAULT_DECIMALS` > 4)
+  require_populated: true
+  severity: medium
+  dimension: validity
+  message: Currency has more than four or fewer than zero decimals
+  why_it_matters: ISO 4217 currencies have 0 to 4 minor-unit decimals. Another value rounds every amount in the currency wrongly.
+  rule_authority: best_practice
+  sap_reference: SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, Currency, p.296
+  sap_impact: Amounts in the currency are rounded wrongly on forms and in payroll output.
+  fix_map:
+    __other__: Set the currency's ISO 4217 decimals.
+  record_fix_template: 'Currency {SF_CURRENCY.CODE}: {SF_CURRENCY.DEFAULT_DECIMALS} decimals.'
+- id: EC1413
+  field: CURRENCY_EXCHANGE_RATE.SOURCE_CURRENCY
+  check_class: null_check
+  severity: critical
+  dimension: completeness
+  message: Exchange rate has no source currency
+  why_it_matters: The source currency is a business key and a required field of the exchange rate.
+  rule_authority: sap_hard_constraint
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, CurrencyExchangeRate, p.924: business keys sourceCurrency,
+    targetCurrency, currencyExchangeRateType; required sourceCurrency, targetCurrency, effectiveStartDate, exchangeRate, currencyExchangeRateType'
+  sap_impact: The exchange rate is refused; conversions that need it fail.
+  fix_map:
+    __blank__: Set the source currency of the rate.
+  record_fix_template: 'Exchange rate {CURRENCY_EXCHANGE_RATE.EXTERNAL_CODE}: no source currency.'
+- id: EC1414
+  field: CURRENCY_EXCHANGE_RATE.TARGET_CURRENCY
+  check_class: null_check
+  severity: critical
+  dimension: completeness
+  message: Exchange rate has no target currency
+  why_it_matters: The target currency is a business key and a required field of the exchange rate.
+  rule_authority: sap_hard_constraint
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, CurrencyExchangeRate, p.924: business keys sourceCurrency,
+    targetCurrency, currencyExchangeRateType; required sourceCurrency, targetCurrency, effectiveStartDate, exchangeRate, currencyExchangeRateType'
+  sap_impact: The exchange rate is refused; conversions that need it fail.
+  fix_map:
+    __blank__: Set the target currency of the rate.
+  record_fix_template: 'Exchange rate {CURRENCY_EXCHANGE_RATE.EXTERNAL_CODE}: no target currency.'
+- id: EC1415
+  field: CURRENCY_EXCHANGE_RATE.RATE_TYPE
+  check_class: null_check
+  severity: critical
+  dimension: completeness
+  message: Exchange rate has no rate type
+  why_it_matters: The rate type is a business key and a required field of the exchange rate.
+  rule_authority: sap_hard_constraint
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, CurrencyExchangeRate, p.924: business keys sourceCurrency,
+    targetCurrency, currencyExchangeRateType; required sourceCurrency, targetCurrency, effectiveStartDate, exchangeRate, currencyExchangeRateType'
+  sap_impact: The exchange rate is refused; conversions that need it fail.
+  fix_map:
+    __blank__: Set the rate type of the rate.
+  record_fix_template: 'Exchange rate {CURRENCY_EXCHANGE_RATE.EXTERNAL_CODE}: no rate type.'
+- id: EC1416
+  field: CURRENCY_EXCHANGE_RATE.SOURCE_CURRENCY
+  check_class: referential_check
+  severity: high
+  dimension: validity
+  message: Exchange rate source currency is not a currency of the target
+  why_it_matters: The source currency points at Currency. A code the target does not hold cannot be stored.
+  rule_authority: sap_hard_constraint
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, CurrencyExchangeRate, p.924: business keys sourceCurrency,
+    targetCurrency, currencyExchangeRateType; required sourceCurrency, targetCurrency, effectiveStartDate, exchangeRate, currencyExchangeRateType'
+  sap_impact: The exchange rate is refused.
+  fix_map:
+    __other__: Use a currency code of the target.
+  record_fix_template: 'Exchange rate {CURRENCY_EXCHANGE_RATE.EXTERNAL_CODE}: source currency ''{actual_value}''.'
+- id: EC1417
+  field: CURRENCY_EXCHANGE_RATE.TARGET_CURRENCY
+  check_class: referential_check
+  severity: high
+  dimension: validity
+  message: Exchange rate target currency is not a currency of the target
+  why_it_matters: The target currency points at Currency. A code the target does not hold cannot be stored.
+  rule_authority: sap_hard_constraint
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, CurrencyExchangeRate, p.924: business keys sourceCurrency,
+    targetCurrency, currencyExchangeRateType; required sourceCurrency, targetCurrency, effectiveStartDate, exchangeRate, currencyExchangeRateType'
+  sap_impact: The exchange rate is refused.
+  fix_map:
+    __other__: Use a currency code of the target.
+  record_fix_template: 'Exchange rate {CURRENCY_EXCHANGE_RATE.EXTERNAL_CODE}: target currency ''{actual_value}''.'
+- id: EC1418
+  field: CURRENCY_EXCHANGE_RATE.RATE_TYPE
+  check_class: referential_check
+  severity: high
+  dimension: validity
+  message: Exchange rate type is not a value of its picklist
+  why_it_matters: The currency exchange rate type is a picklist (DEFAULT is the Compensation conversion table). A value the picklist
+    does not hold is refused.
+  rule_authority: sap_hard_constraint
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, CurrencyExchangeRate, p.924: the currency exchange rate
+    type is defined as a picklist'
+  sap_impact: The exchange rate is refused.
+  fix_map:
+    __other__: Map the rate type to an option of the target picklist.
+  record_fix_template: 'Exchange rate {CURRENCY_EXCHANGE_RATE.EXTERNAL_CODE}: type ''{actual_value}''.'
+- id: EC1419
+  field: CURRENCY_EXCHANGE_RATE.EXCHANGE_RATE
+  check_class: cross_field_check
+  fail_when: '`CURRENCY_EXCHANGE_RATE.EXCHANGE_RATE` <= 0'
+  require_populated: true
+  severity: critical
+  dimension: validity
+  message: Exchange rate is zero or negative
+  why_it_matters: The rate is the amount of target currency one unit of source currency buys. Zero or a negative rate converts every
+    amount to nothing or below.
+  rule_authority: best_practice
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, CurrencyExchangeRate, p.924: business keys sourceCurrency,
+    targetCurrency, currencyExchangeRateType; required sourceCurrency, targetCurrency, effectiveStartDate, exchangeRate, currencyExchangeRateType'
+  sap_impact: Converted salaries and budgets are zero or negative.
+  fix_map:
+    __other__: Enter the rate from the source table.
+  record_fix_template: 'Exchange rate {CURRENCY_EXCHANGE_RATE.EXTERNAL_CODE}: rate {CURRENCY_EXCHANGE_RATE.EXCHANGE_RATE}.'
+- id: EC1420
+  field: CURRENCY_EXCHANGE_RATE.TARGET_CURRENCY
+  check_class: cross_field_check
+  fail_when: '`CURRENCY_EXCHANGE_RATE.SOURCE_CURRENCY` == `CURRENCY_EXCHANGE_RATE.TARGET_CURRENCY`'
+  require_populated: true
+  severity: medium
+  dimension: consistency
+  message: Exchange rate converts a currency into itself
+  why_it_matters: A rate from a currency to the same currency is 1 by definition and is not needed; another value changes amounts that
+    should not change.
+  rule_authority: best_practice
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, CurrencyExchangeRate, p.924: business keys sourceCurrency,
+    targetCurrency, currencyExchangeRateType; required sourceCurrency, targetCurrency, effectiveStartDate, exchangeRate, currencyExchangeRateType'
+  sap_impact: Amounts in the currency are multiplied by a wrong factor.
+  fix_map:
+    __other__: Drop the rate.
+  record_fix_template: 'Exchange rate {CURRENCY_EXCHANGE_RATE.EXTERNAL_CODE}: {CURRENCY_EXCHANGE_RATE.SOURCE_CURRENCY} to itself.'
+- id: EC1421
+  field: CURRENCY_EXCHANGE_RATE.START_DATE
+  fields:
+  - CURRENCY_EXCHANGE_RATE.SOURCE_CURRENCY
+  - CURRENCY_EXCHANGE_RATE.TARGET_CURRENCY
+  - CURRENCY_EXCHANGE_RATE.RATE_TYPE
+  - CURRENCY_EXCHANGE_RATE.START_DATE
+  check_class: uniqueness_check
+  severity: high
+  dimension: uniqueness
+  message: Two exchange rates for one currency pair, type and date
+  why_it_matters: Source, target and rate type are the business keys. Two rates for the same keys and date overwrite each other.
+  rule_authority: sap_hard_constraint
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, CurrencyExchangeRate, p.924: business keys sourceCurrency,
+    targetCurrency, currencyExchangeRateType; required sourceCurrency, targetCurrency, effectiveStartDate, exchangeRate, currencyExchangeRateType'
+  sap_impact: One of the rates is lost; which one survives depends on load order.
+  fix_map:
+    __other__: Keep the rate that is in force.
+  record_fix_template: 'Exchange rate {CURRENCY_EXCHANGE_RATE.SOURCE_CURRENCY} to {CURRENCY_EXCHANGE_RATE.TARGET_CURRENCY}, {CURRENCY_EXCHANGE_RATE.RATE_TYPE}:
+    more than one on {CURRENCY_EXCHANGE_RATE.START_DATE}.'
+- id: EC1422
+  field: EM_EVENT.EVENT_NAME
+  check_class: null_check
+  severity: medium
+  dimension: completeness
+  message: Execution Manager event has no name
+  why_it_matters: The event name is how the event is found and filtered in the Execution Manager dashboard.
+  rule_authority: sap_hard_constraint
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, p.94: sap:required marks a property whose value is required
+    (EMEvent.eventName)'
+  sap_impact: The event is refused; the process history has a gap.
+  fix_map:
+    __blank__: Set the event name from the source log.
+  record_fix_template: 'Event {EM_EVENT.EVENT_ID}: no name.'
+- id: EC1423
+  field: EM_EVENT.EVENT_TYPE
+  check_class: null_check
+  severity: medium
+  dimension: completeness
+  message: Execution Manager event has no type
+  why_it_matters: The event type is how the event is found and filtered in the Execution Manager dashboard.
+  rule_authority: sap_hard_constraint
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, p.94: sap:required marks a property whose value is required
+    (EMEvent.eventType)'
+  sap_impact: The event is refused; the process history has a gap.
+  fix_map:
+    __blank__: Set the event type from the source log.
+  record_fix_template: 'Event {EM_EVENT.EVENT_ID}: no type.'
+- id: EC1424
+  field: EM_EVENT.EVENT_TIME
+  check_class: cross_field_check
+  fail_when: '`EM_EVENT.EVENT_TIME` > @today'
+  require_populated: true
+  severity: low
+  dimension: accuracy
+  message: Execution Manager event is dated in the future
+  why_it_matters: An event is logged when it happens. A future time is a clock or time zone error in the source.
+  rule_authority: best_practice
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, EMEvent, p.1729-1737: an event of a process logged in
+    Execution Manager, with its attributes and payload'
+  sap_impact: The process history is out of order.
+  fix_map:
+    __other__: Correct the event time.
+  record_fix_template: 'Event {EM_EVENT.EVENT_ID}: time {EM_EVENT.EVENT_TIME}.'
+- id: EC1425
+  field: EM_EVENT_ATTRIBUTE.NAME
+  check_class: null_check
+  severity: medium
+  dimension: completeness
+  message: Execution Manager event attribute has no name
+  why_it_matters: Attributes are key-value pairs of an event. A value without its key cannot be read.
+  rule_authority: sap_hard_constraint
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, EMEventAttribute, p.1737: the attributes are key-value
+    pairs for a particular event'
+  sap_impact: The attribute is refused.
+  fix_map:
+    __blank__: Set the attribute name or drop the attribute.
+  record_fix_template: 'Event attribute {EM_EVENT_ATTRIBUTE.ATTRIBUTE_ID}: no name.'
+- id: EC1426
+  field: EM_EVENT_ATTRIBUTE.VALUE
+  check_class: null_check
+  severity: low
+  dimension: completeness
+  message: Execution Manager event attribute has no value
+  why_it_matters: An attribute without its value carries nothing.
+  rule_authority: sap_hard_constraint
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, p.94: sap:required marks a property whose value is required
+    (EMEventAttribute.value)'
+  sap_impact: The attribute is refused.
+  fix_map:
+    __blank__: Set the attribute value or drop the attribute.
+  record_fix_template: 'Event attribute {EM_EVENT_ATTRIBUTE.ATTRIBUTE_ID}: no value.'
+- id: EC1427
+  field: EM_EVENT_PAYLOAD.TYPE
+  check_class: null_check
+  severity: low
+  dimension: completeness
+  message: Execution Manager event payload has no type
+  why_it_matters: The payload type says how the payload is shown (XML, JSON, a file or a stack trace).
+  rule_authority: sap_hard_constraint
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, EMEventPayload, p.1740: a payload can be an XML file,
+    JSON, a binary file or a stack trace'
+  sap_impact: The payload is refused.
+  fix_map:
+    __blank__: Set the payload type.
+  record_fix_template: 'Event payload {EM_EVENT_PAYLOAD.PAYLOAD_ID}: no type.'
+- id: EC1428
+  field: EM_MONITORED_PROCESS.DEFINITION_ID
+  check_class: null_check
+  severity: medium
+  dimension: completeness
+  message: Monitored process has no process definition id
+  why_it_matters: The process definition id is part of the process's composite key. Events name their process by it.
+  rule_authority: sap_hard_constraint
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, EMMonitoredProcess, p.1743: composite key processType,
+    processDefinitionId, processInstanceId'
+  sap_impact: The process and its events are refused.
+  fix_map:
+    __blank__: Set the process definition id.
+  record_fix_template: 'Process {EM_MONITORED_PROCESS.DEFINITION_NAME}: no process definition id.'
+- id: EC1429
+  field: EM_MONITORED_PROCESS.INSTANCE_ID
+  check_class: null_check
+  severity: medium
+  dimension: completeness
+  message: Monitored process has no process instance id
+  why_it_matters: The process instance id is part of the process's composite key. Events name their process by it.
+  rule_authority: sap_hard_constraint
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, EMMonitoredProcess, p.1743: composite key processType,
+    processDefinitionId, processInstanceId'
+  sap_impact: The process and its events are refused.
+  fix_map:
+    __blank__: Set the process instance id.
+  record_fix_template: 'Process {EM_MONITORED_PROCESS.DEFINITION_NAME}: no process instance id.'
+- id: EC1430
+  field: EM_MONITORED_PROCESS.INSTANCE_ID
+  fields:
+  - EM_MONITORED_PROCESS.PROCESS_TYPE
+  - EM_MONITORED_PROCESS.DEFINITION_ID
+  - EM_MONITORED_PROCESS.INSTANCE_ID
+  check_class: uniqueness_check
+  severity: medium
+  dimension: uniqueness
+  message: Two monitored processes share one key
+  why_it_matters: Type, definition and instance make one process. Two rows with that key merge their events.
+  rule_authority: sap_hard_constraint
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, EMMonitoredProcess, p.1743: composite key processType,
+    processDefinitionId, processInstanceId'
+  sap_impact: Events of two runs show as one.
+  fix_map:
+    __other__: Give each run its own instance id.
+  record_fix_template: 'Process {EM_MONITORED_PROCESS.DEFINITION_ID} {EM_MONITORED_PROCESS.INSTANCE_ID}: more than one.'
+- id: EC1431
+  field: EM_MONITORED_PROCESS.FIRST_EVENT_TIME
+  check_class: cross_field_check
+  fail_when: '`EM_MONITORED_PROCESS.FIRST_EVENT_TIME` > `EM_MONITORED_PROCESS.LAST_EVENT_TIME`'
+  require_populated: true
+  severity: low
+  dimension: consistency
+  message: Monitored process's first event is after its last
+  why_it_matters: The first event of a process cannot come after the last one.
+  rule_authority: best_practice
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, EMMonitoredProcess, p.1743: composite key processType,
+    processDefinitionId, processInstanceId'
+  sap_impact: The process duration is negative in monitoring.
+  fix_map:
+    __other__: Correct the event times of the process.
+  record_fix_template: 'Process {EM_MONITORED_PROCESS.INSTANCE_ID}: first event after last event.'
+- id: EC1432
+  field: EMP_TERMINATION.END_DATE
+  check_class: null_check
+  severity: critical
+  dimension: completeness
+  message: Termination has no termination date
+  why_it_matters: endDate is a business key of the termination record.
+  rule_authority: sap_hard_constraint
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, EmpEmploymentTermination, p.746-747: personIdExternal,
+    userId and endDate are business keys; eventReason is required on upsert'
+  sap_impact: The termination is refused; the employee stays active.
+  fix_map:
+    __blank__: Set the termination date.
+  record_fix_template: 'Termination of {EMP_TERMINATION.USERID}: no termination date.'
+- id: EC1433
+  field: EMP_TERMINATION.EVENT_REASON
+  check_class: null_check
+  severity: critical
+  dimension: completeness
+  message: Termination has no event reason
+  why_it_matters: The guide makes eventReason required when a termination is upserted. It is write-only, so it must come from the source
+    job history.
+  rule_authority: sap_hard_constraint
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, EmpEmploymentTermination, p.746-747: personIdExternal,
+    userId and endDate are business keys; eventReason is required on upsert'
+  sap_impact: The termination is refused; the employee stays active.
+  fix_map:
+    __blank__: Take the termination event reason from the source job record.
+  record_fix_template: 'Termination of {EMP_TERMINATION.USERID} on {EMP_TERMINATION.END_DATE}: no event reason.'
+- id: EC1434
+  field: EMP_TERMINATION.EVENT_REASON
+  check_class: referential_check
+  severity: high
+  dimension: validity
+  message: Termination event reason is not an event reason of the target
+  why_it_matters: Event reasons are defined by FOEventReason. A code the target does not hold is refused.
+  rule_authority: sap_hard_constraint
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, EmpEmploymentTermination, p.746-747: personIdExternal,
+    userId and endDate are business keys; eventReason is required on upsert'
+  sap_impact: The termination is refused.
+  fix_map:
+    __other__: Map the reason to a termination event reason of the target.
+  record_fix_template: 'Termination of {EMP_TERMINATION.USERID}: event reason ''{actual_value}''.'
+- id: EC1435
+  field: EMP_TERMINATION.USERID
+  check_class: exists_check
+  target_table: EMPEMPLOYMENT
+  target_fields:
+  - USERID
+  severity: high
+  dimension: consistency
+  message: Termination for a user with no employment
+  why_it_matters: A termination ends an employment. An employment that is not loaded cannot be ended.
+  rule_authority: sap_hard_constraint
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, EmpEmploymentTermination, p.746-747: personIdExternal,
+    userId and endDate are business keys; eventReason is required on upsert'
+  sap_impact: The termination is refused.
+  fix_map:
+    __other__: Load the employment first or drop the termination.
+  record_fix_template: 'Termination of {EMP_TERMINATION.USERID}: no employment.'
+- id: EC1436
+  field: EMP_TERMINATION.LAST_DATE_WORKED
+  check_class: cross_field_check
+  fail_when: '`EMP_TERMINATION.LAST_DATE_WORKED` > `EMP_TERMINATION.END_DATE`'
+  require_populated: true
+  severity: medium
+  dimension: consistency
+  message: Last day worked is after the termination date
+  why_it_matters: An employee cannot work after the employment ends.
+  rule_authority: best_practice
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, EmpEmploymentTermination, p.746-747: personIdExternal,
+    userId and endDate are business keys; eventReason is required on upsert'
+  sap_impact: Final pay and service length are calculated on the wrong day.
+  fix_map:
+    __other__: Correct the last day worked or the termination date.
+  record_fix_template: 'Termination of {EMP_TERMINATION.USERID}: last worked {EMP_TERMINATION.LAST_DATE_WORKED} after {EMP_TERMINATION.END_DATE}.'
+- id: EC1437
+  field: EXT_ADDRESS.COUNTRY
+  check_class: null_check
+  severity: high
+  dimension: completeness
+  message: External user address has no country
+  why_it_matters: The country decides the address format and is required.
+  rule_authority: sap_hard_constraint
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, p.94: sap:required marks a property whose value is required
+    (ExtAddressInfo.country)'
+  sap_impact: The address is refused.
+  fix_map:
+    __blank__: Set the country of the address.
+  record_fix_template: 'External address {EXT_ADDRESS.ADDRESS_ID}: no country.'
+- id: EC1438
+  field: EXT_ADDRESS.COUNTRY
+  check_class: referential_check
+  severity: medium
+  dimension: validity
+  message: External user address country is not a country of the target
+  why_it_matters: The country must be one the target holds.
+  rule_authority: sap_hard_constraint
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, ExternalUser entities, p.548-551: personal, phone, e-mail
+    and address information of an external user'
+  sap_impact: The address is refused.
+  fix_map:
+    __other__: Use a country code of the target.
+  record_fix_template: 'External address {EXT_ADDRESS.ADDRESS_ID}: country ''{actual_value}''.'
+- id: EC1439
+  field: EXT_ADDRESS.ADDRESS_TYPE
+  check_class: null_check
+  severity: medium
+  dimension: completeness
+  message: External user address has no type
+  why_it_matters: The address type is required and says which address it is.
+  rule_authority: sap_hard_constraint
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, p.94: sap:required marks a property whose value is required
+    (ExtAddressInfo.addressType)'
+  sap_impact: The address is refused.
+  fix_map:
+    __blank__: Set the address type.
+  record_fix_template: 'External address {EXT_ADDRESS.ADDRESS_ID}: no type.'
+- id: EC1440
+  field: EXT_EMAIL.EMAIL_ADDRESS
+  check_class: null_check
+  severity: high
+  dimension: completeness
+  message: External user e-mail has no address
+  why_it_matters: The e-mail address is required; it is how the external user is reached.
+  rule_authority: sap_hard_constraint
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, p.94: sap:required marks a property whose value is required
+    (ExtEmailInfo.emailAddress)'
+  sap_impact: The e-mail record is refused.
+  fix_map:
+    __blank__: Enter the e-mail address or drop the record.
+  record_fix_template: 'External e-mail {EXT_EMAIL.EMAIL_INFO_ID}: no address.'
+- id: EC1441
+  field: EXT_EMAIL.EMAIL_ADDRESS
+  check_class: regex_check
+  pattern: ^[^@\s]+@[^@\s]+\.[A-Za-z]{2,}$
+  severity: medium
+  dimension: validity
+  message: External user e-mail address is not an e-mail address
+  why_it_matters: Notifications and onboarding invitations go to this address.
+  rule_authority: best_practice
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, ExternalUser entities, p.548-551: personal, phone, e-mail
+    and address information of an external user'
+  sap_impact: Mail to the external user bounces.
+  fix_map:
+    __other__: Correct the e-mail address.
+  record_fix_template: 'External e-mail {EXT_EMAIL.EMAIL_INFO_ID}: not a valid address.'
+- id: EC1442
+  field: EXT_EMAIL.EMAIL_TYPE
+  check_class: null_check
+  severity: medium
+  dimension: completeness
+  message: External user e-mail has no type
+  why_it_matters: The e-mail type is required.
+  rule_authority: sap_hard_constraint
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, p.94: sap:required marks a property whose value is required
+    (ExtEmailInfo.emailType)'
+  sap_impact: The e-mail record is refused.
+  fix_map:
+    __blank__: Set the e-mail type.
+  record_fix_template: 'External e-mail {EXT_EMAIL.EMAIL_INFO_ID}: no type.'
+- id: EC1443
+  field: EXT_PERSONAL.LAST_NAME
+  check_class: null_check
+  severity: high
+  dimension: completeness
+  message: External user has no last name
+  why_it_matters: The external user is shown and searched by name in Learning and Onboarding.
+  rule_authority: best_practice
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, ExternalUser entities, p.548-551: personal, phone, e-mail
+    and address information of an external user'
+  sap_impact: The user shows without a name.
+  fix_map:
+    __blank__: Enter the last name.
+  record_fix_template: 'External user {EXT_PERSONAL.PERSONAL_INFO_ID}: no last name.'
+- id: EC1444
+  field: EXT_PERSONAL.FIRST_NAME
+  check_class: null_check
+  severity: medium
+  dimension: completeness
+  message: External user has no first name
+  why_it_matters: The external user is shown and searched by name in Learning and Onboarding.
+  rule_authority: best_practice
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, ExternalUser entities, p.548-551: personal, phone, e-mail
+    and address information of an external user'
+  sap_impact: The user shows with half a name.
+  fix_map:
+    __blank__: Enter the first name.
+  record_fix_template: 'External user {EXT_PERSONAL.PERSONAL_INFO_ID}: no first name.'
+- id: EC1445
+  field: EXT_PHONE.PHONE_NUMBER
+  check_class: null_check
+  severity: high
+  dimension: completeness
+  message: External user phone has no number
+  why_it_matters: The phone number is required.
+  rule_authority: sap_hard_constraint
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, p.94: sap:required marks a property whose value is required
+    (ExtPhoneInfo.phoneNumber)'
+  sap_impact: The phone record is refused.
+  fix_map:
+    __blank__: Set the phone number or drop the record.
+  record_fix_template: 'External phone {EXT_PHONE.PHONE_INFO_ID}: no number.'
+- id: EC1446
+  field: EXT_PHONE.PHONE_TYPE
+  check_class: null_check
+  severity: medium
+  dimension: completeness
+  message: External user phone has no type
+  why_it_matters: The phone type is required.
+  rule_authority: sap_hard_constraint
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, p.94: sap:required marks a property whose value is required
+    (ExtPhoneInfo.phoneType)'
+  sap_impact: The phone record is refused.
+  fix_map:
+    __blank__: Set the phone type or drop the record.
+  record_fix_template: 'External phone {EXT_PHONE.PHONE_INFO_ID}: no type.'
+- id: EC1447
+  field: FO_DYNAMIC_ROLE.EXTERNAL_CODE
+  check_class: null_check
+  severity: critical
+  dimension: completeness
+  message: Dynamic role has no id
+  why_it_matters: Workflows name the dynamic role by its id.
+  rule_authority: sap_hard_constraint
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, p.94: sap:required marks a property whose value is required
+    (FODynamicRole.externalCode)'
+  sap_impact: The role is refused; workflows that use it stop.
+  fix_map:
+    __blank__: Give the role its source id.
+  record_fix_template: 'Dynamic role assignment {FO_DYNAMIC_ROLE.ASSIGNMENT_ID}: no role id.'
+- id: EC1448
+  field: FO_DYNAMIC_ROLE.RESOLVER_TYPE
+  check_class: null_check
+  severity: high
+  dimension: completeness
+  message: Dynamic role has no approver type
+  why_it_matters: The approver type says whether the approver is a person, a position or a dynamic group.
+  rule_authority: sap_hard_constraint
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, p.94: sap:required marks a property whose value is required
+    (FODynamicRole.resolverType)'
+  sap_impact: The role is refused.
+  fix_map:
+    __blank__: Set the approver type.
+  record_fix_template: 'Dynamic role {FO_DYNAMIC_ROLE.EXTERNAL_CODE}: no approver type.'
+- id: EC1449
+  field: FO_DYNAMIC_ROLE.PERSON
+  check_class: cross_field_check
+  fail_when: '`FO_DYNAMIC_ROLE.PERSON`.isna() & `FO_DYNAMIC_ROLE.POSITION`.isna() & `FO_DYNAMIC_ROLE.DYNAMIC_GROUP`.isna()'
+  severity: high
+  dimension: completeness
+  message: Dynamic role assignment names no approver
+  why_it_matters: An assignment resolves to a person, a position or a dynamic group. With none of them the workflow finds no approver
+    for the matching job data.
+  rule_authority: best_practice
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, FODynamicRole, p.879: dynamic roles are workflow approvers;
+    dynamicRoleAssignmentId is generated'
+  sap_impact: Workflows routed to the role stop or skip the step.
+  fix_map:
+    __other__: Set the approving person, position or group.
+  record_fix_template: 'Dynamic role {FO_DYNAMIC_ROLE.EXTERNAL_CODE}, assignment {FO_DYNAMIC_ROLE.ASSIGNMENT_ID}: no approver.'
+- id: EC1450
+  field: FO_DYNAMIC_ROLE.PERSON
+  check_class: exists_check
+  target_table: EMPEMPLOYMENT
+  target_fields:
+  - USERID
+  severity: high
+  dimension: consistency
+  message: Dynamic role approver is not an employee
+  why_it_matters: The approver must be a user of the target. An approver who is not loaded cannot approve.
+  rule_authority: best_practice
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, FODynamicRole, p.879: dynamic roles are workflow approvers;
+    dynamicRoleAssignmentId is generated'
+  sap_impact: Workflows stop at the step.
+  fix_map:
+    __other__: Name an approver who is loaded.
+  record_fix_template: 'Dynamic role {FO_DYNAMIC_ROLE.EXTERNAL_CODE}: approver {FO_DYNAMIC_ROLE.PERSON} not found.'
+- id: EC1451
+  field: FO_DYNAMIC_ROLE.COMPANY
+  check_class: referential_check
+  severity: high
+  dimension: validity
+  message: Dynamic role legal entity is not one of the target
+  why_it_matters: The legal entity is a condition of the assignment. A value the target does not hold never matches and the assignment
+    is dead.
+  rule_authority: sap_hard_constraint
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, FODynamicRole, p.879: dynamic roles are workflow approvers;
+    dynamicRoleAssignmentId is generated'
+  sap_impact: Approvals for the matching employees go nowhere.
+  fix_map:
+    __other__: Map the legal entity to one the target holds.
+  record_fix_template: 'Dynamic role {FO_DYNAMIC_ROLE.EXTERNAL_CODE}: legal entity ''{actual_value}''.'
+- id: EC1452
+  field: FO_DYNAMIC_ROLE.DEPARTMENT
+  check_class: referential_check
+  severity: high
+  dimension: validity
+  message: Dynamic role department is not one of the target
+  why_it_matters: The department is a condition of the assignment. A value the target does not hold never matches and the assignment
+    is dead.
+  rule_authority: sap_hard_constraint
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, FODynamicRole, p.879: dynamic roles are workflow approvers;
+    dynamicRoleAssignmentId is generated'
+  sap_impact: Approvals for the matching employees go nowhere.
+  fix_map:
+    __other__: Map the department to one the target holds.
+  record_fix_template: 'Dynamic role {FO_DYNAMIC_ROLE.EXTERNAL_CODE}: department ''{actual_value}''.'
+- id: EC1453
+  field: FO_DYNAMIC_ROLE.LOCATION
+  check_class: referential_check
+  severity: high
+  dimension: validity
+  message: Dynamic role location is not one of the target
+  why_it_matters: The location is a condition of the assignment. A value the target does not hold never matches and the assignment is
+    dead.
+  rule_authority: sap_hard_constraint
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, FODynamicRole, p.879: dynamic roles are workflow approvers;
+    dynamicRoleAssignmentId is generated'
+  sap_impact: Approvals for the matching employees go nowhere.
+  fix_map:
+    __other__: Map the location to one the target holds.
+  record_fix_template: 'Dynamic role {FO_DYNAMIC_ROLE.EXTERNAL_CODE}: location ''{actual_value}''.'
+- id: EC1454
+  field: FO_DYNAMIC_ROLE.JOB_CODE
+  check_class: referential_check
+  severity: high
+  dimension: validity
+  message: Dynamic role job classification is not one of the target
+  why_it_matters: The job classification is a condition of the assignment. A value the target does not hold never matches and the assignment
+    is dead.
+  rule_authority: sap_hard_constraint
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, FODynamicRole, p.879: dynamic roles are workflow approvers;
+    dynamicRoleAssignmentId is generated'
+  sap_impact: Approvals for the matching employees go nowhere.
+  fix_map:
+    __other__: Map the job classification to one the target holds.
+  record_fix_template: 'Dynamic role {FO_DYNAMIC_ROLE.EXTERNAL_CODE}: job classification ''{actual_value}''.'
+- id: EC1455
+  field: FO_DYNAMIC_ROLE.EVENT_REASON
+  check_class: referential_check
+  severity: high
+  dimension: validity
+  message: Dynamic role event reason is not one of the target
+  why_it_matters: The event reason is a condition of the assignment. A value the target does not hold never matches and the assignment
+    is dead.
+  rule_authority: sap_hard_constraint
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, FODynamicRole, p.879: dynamic roles are workflow approvers;
+    dynamicRoleAssignmentId is generated'
+  sap_impact: Approvals for the matching employees go nowhere.
+  fix_map:
+    __other__: Map the event reason to one the target holds.
+  record_fix_template: 'Dynamic role {FO_DYNAMIC_ROLE.EXTERNAL_CODE}: event reason ''{actual_value}''.'
+- id: EC1456
+  field: FO_WF_CONFIG.APPROVER_TYPE
+  check_class: null_check
+  severity: critical
+  dimension: completeness
+  message: Workflow step has no approver type
+  why_it_matters: The approver type says who approves the step.
+  rule_authority: sap_hard_constraint
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, FOWfConfig, p.900-903: externalCode and stepNum are business
+    keys; approverType and approverRole define the approver of a step'
+  sap_impact: The workflow is refused or stops at the step.
+  fix_map:
+    __blank__: Set the approver type of the step.
+  record_fix_template: 'Workflow {FO_WF_CONFIG.EXTERNAL_CODE} step {FO_WF_CONFIG.STEP_NUM}: no approver type.'
+- id: EC1457
+  field: FO_WF_CONFIG.APPROVER_ROLE
+  check_class: null_check
+  severity: critical
+  dimension: completeness
+  message: Workflow step has no approver role
+  why_it_matters: The approver role says who approves the step.
+  rule_authority: sap_hard_constraint
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, FOWfConfig, p.900-903: externalCode and stepNum are business
+    keys; approverType and approverRole define the approver of a step'
+  sap_impact: The workflow is refused or stops at the step.
+  fix_map:
+    __blank__: Set the approver role of the step.
+  record_fix_template: 'Workflow {FO_WF_CONFIG.EXTERNAL_CODE} step {FO_WF_CONFIG.STEP_NUM}: no approver role.'
+- id: EC1458
+  field: FO_WF_CONFIG.STEP_NUM
+  fields:
+  - FO_WF_CONFIG.EXTERNAL_CODE
+  - FO_WF_CONFIG.STEP_NUM
+  check_class: uniqueness_check
+  severity: high
+  dimension: uniqueness
+  message: Two workflow steps share one number
+  why_it_matters: externalCode and stepNum are the business keys. Two steps with one number overwrite each other.
+  rule_authority: sap_hard_constraint
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, FOWfConfig, p.900-903: externalCode and stepNum are business
+    keys; approverType and approverRole define the approver of a step'
+  sap_impact: An approval step is lost.
+  fix_map:
+    __other__: Renumber the steps in order.
+  record_fix_template: 'Workflow {FO_WF_CONFIG.EXTERNAL_CODE}: step {FO_WF_CONFIG.STEP_NUM} twice.'
+- id: EC1459
+  field: FO_WF_CONFIG.AUTO_APPROVE_DAYS
+  check_class: cross_field_check
+  fail_when: '`FO_WF_CONFIG.AUTO_APPROVE_DAYS` < 0'
+  require_populated: true
+  severity: medium
+  dimension: validity
+  message: Workflow step has negative days until auto approval
+  why_it_matters: The days until auto approval count days after the step starts. A negative number is not a period.
+  rule_authority: best_practice
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, FOWfConfig, p.900-903: externalCode and stepNum are business
+    keys; approverType and approverRole define the approver of a step'
+  sap_impact: Steps approve or remind at once.
+  fix_map:
+    __other__: Set the days until auto approval to zero or more.
+  record_fix_template: 'Workflow {FO_WF_CONFIG.EXTERNAL_CODE} step {FO_WF_CONFIG.STEP_NUM}: days until auto approval {FO_WF_CONFIG.AUTO_APPROVE_DAYS}.'
+- id: EC1460
+  field: FO_WF_CONFIG.REMIND_DAYS
+  check_class: cross_field_check
+  fail_when: '`FO_WF_CONFIG.REMIND_DAYS` < 0'
+  require_populated: true
+  severity: medium
+  dimension: validity
+  message: Workflow step has negative reminder days
+  why_it_matters: The reminder days count days after the step starts. A negative number is not a period.
+  rule_authority: best_practice
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, FOWfConfig, p.900-903: externalCode and stepNum are business
+    keys; approverType and approverRole define the approver of a step'
+  sap_impact: Steps approve or remind at once.
+  fix_map:
+    __other__: Set the reminder days to zero or more.
+  record_fix_template: 'Workflow {FO_WF_CONFIG.EXTERNAL_CODE} step {FO_WF_CONFIG.STEP_NUM}: reminder days {FO_WF_CONFIG.REMIND_DAYS}.'
+- id: EC1461
+  field: FO_WF_CONFIG.ALTERNATE_WORKFLOW
+  check_class: cross_field_check
+  fail_when: '`FO_WF_CONFIG.ALTERNATE_WORKFLOW` == `FO_WF_CONFIG.EXTERNAL_CODE`'
+  require_populated: true
+  severity: medium
+  dimension: consistency
+  message: Workflow names itself as its alternate workflow
+  why_it_matters: The alternate workflow replaces this one for future-dated changes. Pointing it at itself means no alternate route.
+  rule_authority: best_practice
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, FOWfConfig, p.900-903: externalCode and stepNum are business
+    keys; approverType and approverRole define the approver of a step'
+  sap_impact: Future-dated changes follow the normal route.
+  fix_map:
+    __other__: Point the alternate workflow at another workflow, or clear it.
+  record_fix_template: 'Workflow {FO_WF_CONFIG.EXTERNAL_CODE}: alternate workflow is itself.'
+- id: EC1462
+  field: EMERGENCY_CONTACT_ADDRESS.COUNTRY
+  check_class: null_check
+  severity: high
+  dimension: completeness
+  message: Emergency contact address has no country
+  why_it_matters: The country decides which address fields apply.
+  rule_authority: sap_hard_constraint
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, FOCorporateAddressDEFLT / HrisEmergencyContactAddressDEFLT,
+    p.643: country-specific address fields'
+  sap_impact: The address is refused.
+  fix_map:
+    __blank__: Set the country.
+  record_fix_template: 'Emergency contact address {EMERGENCY_CONTACT_ADDRESS.ADDRESS_ID}: no country.'
+- id: EC1463
+  field: EMERGENCY_CONTACT_ADDRESS.COUNTRY
+  check_class: referential_check
+  severity: medium
+  dimension: validity
+  message: Emergency contact address country is not a country of the target
+  why_it_matters: The country must be one the target holds.
+  rule_authority: sap_hard_constraint
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, FOCorporateAddressDEFLT / HrisEmergencyContactAddressDEFLT,
+    p.643: country-specific address fields'
+  sap_impact: The address is refused.
+  fix_map:
+    __other__: Use a country of the target.
+  record_fix_template: 'Emergency contact address {EMERGENCY_CONTACT_ADDRESS.ADDRESS_ID}: country ''{actual_value}''.'
+- id: EC1464
+  field: EMERGENCY_CONTACT_ADDRESS.START_DATE
+  check_class: null_check
+  severity: high
+  dimension: completeness
+  message: Emergency contact address has no start date
+  why_it_matters: The address is effective dated from its start date.
+  rule_authority: sap_hard_constraint
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, p.94: sap:required marks a property whose value is required
+    (HrisEmergencyContactAddressDEFLT.startDate)'
+  sap_impact: The address is refused.
+  fix_map:
+    __blank__: Set the start date.
+  record_fix_template: 'Emergency contact address {EMERGENCY_CONTACT_ADDRESS.ADDRESS_ID}: no start date.'
+- id: EC1465
+  field: EMERGENCY_CONTACT_ADDRESS.START_DATE
+  check_class: cross_field_check
+  fail_when: '`EMERGENCY_CONTACT_ADDRESS.START_DATE` > `EMERGENCY_CONTACT_ADDRESS.END_DATE`'
+  require_populated: true
+  severity: medium
+  dimension: consistency
+  message: Emergency contact address starts after it ends
+  why_it_matters: The address is never in force.
+  rule_authority: best_practice
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, FOCorporateAddressDEFLT / HrisEmergencyContactAddressDEFLT,
+    p.643: country-specific address fields'
+  sap_impact: No address is found for the contact.
+  fix_map:
+    __other__: Correct the start or end date.
+  record_fix_template: 'Emergency contact address {EMERGENCY_CONTACT_ADDRESS.ADDRESS_ID}: start after end.'
+- id: EC1466
+  field: JD_TEMPLATE_FAMILY.TEMPLATE
+  check_class: exists_check
+  target_table: JOBDESCTEMPLATE
+  target_fields:
+  - EXTERNAL_CODE
+  severity: high
+  dimension: consistency
+  message: Template-to-family mapping names an unknown template
+  why_it_matters: The mapping assigns a job description template to job families. A template that is not loaded cannot be assigned.
+  rule_authority: best_practice
+  sap_reference: SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, Job Profile Builder, FamilyEntity p.1796, JobDescTemplate
+    p.1798, JobProfile p.1800
+  sap_impact: Job profiles of the family are built without a template.
+  fix_map:
+    __other__: Load the template or drop the mapping.
+  record_fix_template: 'Template mapping {JD_TEMPLATE_FAMILY.EXTERNAL_CODE}: template {JD_TEMPLATE_FAMILY.TEMPLATE} not found.'
+- id: EC1467
+  field: JD_TEMPLATE_FAMILY.FAMILY
+  check_class: null_check
+  severity: high
+  dimension: completeness
+  message: Template-to-family mapping has no family
+  why_it_matters: A mapping without the family assigns the template to nothing.
+  rule_authority: best_practice
+  sap_reference: SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, Job Profile Builder, FamilyEntity p.1796, JobDescTemplate
+    p.1798, JobProfile p.1800
+  sap_impact: The template is used by no family.
+  fix_map:
+    __blank__: Set the job family, or drop the mapping.
+  record_fix_template: 'Template mapping {JD_TEMPLATE_FAMILY.EXTERNAL_CODE}: no family.'
+- id: EC1468
+  field: JD_TEMPLATE_FAMILY.FAMILY
+  check_class: exists_check
+  target_table: FAMILYENTITY
+  target_fields:
+  - EXTERNAL_CODE
+  severity: high
+  dimension: consistency
+  message: Template-to-family mapping names an unknown family
+  why_it_matters: The family must be a Job Profile Builder family of the target.
+  rule_authority: best_practice
+  sap_reference: SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, Job Profile Builder, FamilyEntity p.1796, JobDescTemplate
+    p.1798, JobProfile p.1800
+  sap_impact: The mapping is refused or dead.
+  fix_map:
+    __other__: Load the family or map to one that exists.
+  record_fix_template: 'Template mapping {JD_TEMPLATE_FAMILY.EXTERNAL_CODE}: family {JD_TEMPLATE_FAMILY.FAMILY} not found.'
+- id: EC1469
+  field: JOB_CLASS_COUNTRY.COUNTRY
+  check_class: null_check
+  severity: critical
+  dimension: completeness
+  message: Job classification country record has no country
+  why_it_matters: country is a business key of the record.
+  rule_authority: sap_hard_constraint
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, JobClassificationCountry, p.964: business keys JobClassification_effectiveStartDate,
+    JobClassification_externalCode, country'
+  sap_impact: The record is refused; the job's country fields are lost.
+  fix_map:
+    __blank__: Set the country.
+  record_fix_template: 'Job classification {JOB_CLASS_COUNTRY.JOB_CODE}: country record with no country.'
+- id: EC1470
+  field: JOB_CLASS_COUNTRY.COUNTRY
+  check_class: referential_check
+  severity: high
+  dimension: validity
+  message: Job classification country is not a country of the target
+  why_it_matters: The country must be one the target holds.
+  rule_authority: sap_hard_constraint
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, JobClassificationCountry, p.964: business keys JobClassification_effectiveStartDate,
+    JobClassification_externalCode, country'
+  sap_impact: The record is refused.
+  fix_map:
+    __other__: Use a country of the target.
+  record_fix_template: 'Job classification {JOB_CLASS_COUNTRY.JOB_CODE}: country ''{actual_value}''.'
+- id: EC1471
+  field: JOB_CLASS_COUNTRY.JOB_CODE
+  check_class: exists_check
+  target_table: FOJOBCODE
+  target_fields:
+  - EXTERNAL_CODE
+  severity: high
+  dimension: consistency
+  message: Job classification country record for an unknown job classification
+  why_it_matters: The country record is a child of the job classification. A job code that is not loaded has nowhere to hang it.
+  rule_authority: sap_hard_constraint
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, JobClassificationCountry, p.964: business keys JobClassification_effectiveStartDate,
+    JobClassification_externalCode, country'
+  sap_impact: The record is refused.
+  fix_map:
+    __other__: Load the job classification first or drop the record.
+  record_fix_template: 'Job classification {JOB_CLASS_COUNTRY.JOB_CODE}: not found for its country record.'
+- id: EC1472
+  field: JOB_CLASS_LOCAL.COUNTRY
+  fields:
+  - JOB_CLASS_LOCAL.JOB_CODE
+  - JOB_CLASS_LOCAL.JOB_START_DATE
+  - JOB_CLASS_LOCAL.COUNTRY
+  check_class: exists_check
+  target_table: JOB_CLASS_COUNTRY
+  target_fields:
+  - JOB_CODE
+  - JOB_START_DATE
+  - COUNTRY
+  severity: high
+  dimension: consistency
+  message: Country-specific job classification fields without their country record
+  why_it_matters: The country-specific record is a child of the job classification's country record, and its keys include that record's
+    keys.
+  rule_authority: sap_hard_constraint
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, JobClassificationCountry, p.964: business keys JobClassification_effectiveStartDate,
+    JobClassification_externalCode, country'
+  sap_impact: The record is refused.
+  fix_map:
+    __other__: Load the job classification country record first.
+  record_fix_template: 'Job classification {JOB_CLASS_LOCAL.JOB_CODE}, {JOB_CLASS_LOCAL.COUNTRY}: no country record.'
+- id: EC1473
+  field: JOB_DESC_SECTION.TEMPLATE
+  check_class: exists_check
+  target_table: JOBDESCTEMPLATE
+  target_fields:
+  - EXTERNAL_CODE
+  severity: high
+  dimension: consistency
+  message: Template section of an unknown template
+  why_it_matters: A section is a composite child of its job description template.
+  rule_authority: sap_hard_constraint
+  sap_reference: SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, Job Profile Builder, FamilyEntity p.1796, JobDescTemplate
+    p.1798, JobProfile p.1800
+  sap_impact: The section is refused.
+  fix_map:
+    __other__: Load the template first or drop the section.
+  record_fix_template: 'Section {JOB_DESC_SECTION.EXTERNAL_CODE}: template {JOB_DESC_SECTION.TEMPLATE} not found.'
+- id: EC1474
+  field: JOB_DESC_SECTION.NAME
+  check_class: null_check
+  severity: medium
+  dimension: completeness
+  message: Template section has no name
+  why_it_matters: The section name is the heading shown in every job profile built from the template.
+  rule_authority: best_practice
+  sap_reference: SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, Job Profile Builder, FamilyEntity p.1796, JobDescTemplate
+    p.1798, JobProfile p.1800
+  sap_impact: Job profiles show a section with no heading.
+  fix_map:
+    __blank__: Enter the section name.
+  record_fix_template: 'Template {JOB_DESC_SECTION.TEMPLATE}, section {JOB_DESC_SECTION.EXTERNAL_CODE}: no name.'
+- id: EC1475
+  field: JOB_DESC_SECTION.ORDER
+  fields:
+  - JOB_DESC_SECTION.TEMPLATE
+  - JOB_DESC_SECTION.ORDER
+  check_class: uniqueness_check
+  severity: medium
+  dimension: uniqueness
+  message: Two sections of one template share a position
+  why_it_matters: order places the section in the profile. Two sections in one position print in an arbitrary order.
+  rule_authority: best_practice
+  sap_reference: SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, Job Profile Builder, FamilyEntity p.1796, JobDescTemplate
+    p.1798, JobProfile p.1800
+  sap_impact: Job profiles and postings print sections in a changing order.
+  fix_map:
+    __other__: Give each section its own position.
+  record_fix_template: 'Template {JOB_DESC_SECTION.TEMPLATE}: position {JOB_DESC_SECTION.ORDER} used twice.'
+- id: EC1476
+  field: JOB_DESC_SECTION.REMOVABLE
+  check_class: cross_field_check
+  fail_when: '`JOB_DESC_SECTION.REQUIRED`.astype(''string'').str.lower() == ''true'' & `JOB_DESC_SECTION.REMOVABLE`.astype(''string'').str.lower()
+    == ''true'''
+  severity: low
+  dimension: consistency
+  message: Template section is required and removable
+  why_it_matters: A required section must appear in every profile; a removable one can be taken out. Both at once contradict.
+  rule_authority: best_practice
+  sap_reference: SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, Job Profile Builder, FamilyEntity p.1796, JobDescTemplate
+    p.1798, JobProfile p.1800
+  sap_impact: Profiles are built without a section the template requires.
+  fix_map:
+    __other__: Clear one of the two flags.
+  record_fix_template: 'Template {JOB_DESC_SECTION.TEMPLATE}, section {JOB_DESC_SECTION.EXTERNAL_CODE}: required and removable.'
+- id: EC1477
+  field: JOB_PROFILE_LOCALIZED.PROFILE
+  check_class: exists_check
+  target_table: JOBPROFILE
+  target_fields:
+  - EXTERNAL_CODE
+  severity: high
+  dimension: consistency
+  message: Job profile text of an unknown job profile
+  why_it_matters: The text is a composite child of the job profile.
+  rule_authority: sap_hard_constraint
+  sap_reference: SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, Job Profile Builder, FamilyEntity p.1796, JobDescTemplate
+    p.1798, JobProfile p.1800
+  sap_impact: The text is refused.
+  fix_map:
+    __other__: Load the job profile first.
+  record_fix_template: 'Profile text {JOB_PROFILE_LOCALIZED.EXTERNAL_CODE}: profile {JOB_PROFILE_LOCALIZED.PROFILE} not found.'
+- id: EC1478
+  field: JOB_PROFILE_LOCALIZED.TEXT
+  check_class: null_check
+  severity: medium
+  dimension: completeness
+  message: Job profile text section is empty
+  why_it_matters: The section prints empty in the job profile and in postings built from it.
+  rule_authority: best_practice
+  sap_reference: SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, Job Profile Builder, FamilyEntity p.1796, JobDescTemplate
+    p.1798, JobProfile p.1800
+  sap_impact: Job postings go out with an empty section.
+  fix_map:
+    __blank__: Enter the text or drop the section.
+  record_fix_template: 'Profile {JOB_PROFILE_LOCALIZED.PROFILE}, section {JOB_PROFILE_LOCALIZED.SECTION_ID}: empty.'
+- id: EC1479
+  field: JOB_RESP_CONTENT.PROFILE
+  check_class: exists_check
+  target_table: JOBPROFILE
+  target_fields:
+  - EXTERNAL_CODE
+  severity: high
+  dimension: consistency
+  message: Job responsibility placed on an unknown job profile
+  why_it_matters: The content is a composite child of the job profile.
+  rule_authority: sap_hard_constraint
+  sap_reference: SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, Job Profile Builder, FamilyEntity p.1796, JobDescTemplate
+    p.1798, JobProfile p.1800
+  sap_impact: The content is refused.
+  fix_map:
+    __other__: Load the job profile first.
+  record_fix_template: 'Responsibility content {JOB_RESP_CONTENT.EXTERNAL_CODE}: profile {JOB_RESP_CONTENT.PROFILE} not found.'
+- id: EC1480
+  field: JOB_RESP_CONTENT.RESPONSIBILITY
+  check_class: null_check
+  severity: high
+  dimension: completeness
+  message: Job profile responsibility names no responsibility
+  why_it_matters: The content places one library responsibility on the profile. Without it the entry is empty.
+  rule_authority: best_practice
+  sap_reference: SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, Job Profile Builder, FamilyEntity p.1796, JobDescTemplate
+    p.1798, JobProfile p.1800
+  sap_impact: The profile shows an empty responsibility.
+  fix_map:
+    __blank__: Set the responsibility or drop the entry.
+  record_fix_template: 'Profile {JOB_RESP_CONTENT.PROFILE}, entry {JOB_RESP_CONTENT.EXTERNAL_CODE}: no responsibility.'
+- id: EC1481
+  field: JOB_RESP_CONTENT.RESPONSIBILITY
+  check_class: exists_check
+  target_table: JOB_RESP_ENTITY
+  target_fields:
+  - EXTERNAL_CODE
+  severity: high
+  dimension: consistency
+  message: Job profile responsibility not in the library
+  why_it_matters: The responsibility must be a library entry of the target.
+  rule_authority: sap_hard_constraint
+  sap_reference: SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, Job Profile Builder, FamilyEntity p.1796, JobDescTemplate
+    p.1798, JobProfile p.1800
+  sap_impact: The entry is refused.
+  fix_map:
+    __other__: Load the responsibility to the library first.
+  record_fix_template: 'Profile {JOB_RESP_CONTENT.PROFILE}: responsibility {JOB_RESP_CONTENT.RESPONSIBILITY} not found.'
+- id: EC1482
+  field: JOB_RESP_CONTENT.RESPONSIBILITY
+  fields:
+  - JOB_RESP_CONTENT.PROFILE
+  - JOB_RESP_CONTENT.SECTION_ID
+  - JOB_RESP_CONTENT.RESPONSIBILITY
+  check_class: uniqueness_check
+  severity: low
+  dimension: uniqueness
+  message: Job profile lists one responsibility twice in a section
+  why_it_matters: The same duty printed twice in a profile is noise.
+  rule_authority: best_practice
+  sap_reference: SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, Job Profile Builder, FamilyEntity p.1796, JobDescTemplate
+    p.1798, JobProfile p.1800
+  sap_impact: The job profile and postings repeat a duty.
+  fix_map:
+    __other__: Drop the second entry.
+  record_fix_template: 'Profile {JOB_RESP_CONTENT.PROFILE}: responsibility {JOB_RESP_CONTENT.RESPONSIBILITY} twice.'
+- id: EC1483
+  field: JOB_RESP_ENTITY.NAME
+  check_class: null_check
+  severity: high
+  dimension: completeness
+  message: Job responsibility has no name
+  why_it_matters: Profile writers pick responsibilities by name.
+  rule_authority: best_practice
+  sap_reference: SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, Job Profile Builder, FamilyEntity p.1796, JobDescTemplate
+    p.1798, JobProfile p.1800
+  sap_impact: The library shows an empty entry.
+  fix_map:
+    __blank__: Enter the name.
+  record_fix_template: 'Responsibility {JOB_RESP_ENTITY.EXTERNAL_CODE}: no name.'
+- id: EC1484
+  field: JOB_RESP_ENTITY.NAME
+  fields:
+  - JOB_RESP_ENTITY.LIBRARY
+  - JOB_RESP_ENTITY.NAME
+  check_class: uniqueness_check
+  severity: medium
+  dimension: uniqueness
+  message: Two job responsibilities share a name in one library
+  why_it_matters: Duplicates split the profiles that use them and confuse the writer.
+  rule_authority: best_practice
+  sap_reference: SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, Job Profile Builder, FamilyEntity p.1796, JobDescTemplate
+    p.1798, JobProfile p.1800
+  sap_impact: Profiles use two codes for one duty.
+  fix_map:
+    __other__: Merge the two and repoint the profiles.
+  record_fix_template: 'Responsibility {JOB_RESP_ENTITY.EXTERNAL_CODE}: name used twice in {JOB_RESP_ENTITY.LIBRARY}.'
+- id: EC1485
+  field: PAY_SCALE_GROUP.COUNTRY
+  check_class: null_check
+  severity: high
+  dimension: completeness
+  message: Pay scale group has no country
+  why_it_matters: Pay scale structures are country specific; the group is chosen by country, type and area.
+  rule_authority: best_practice
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, EmpJob, p.767 and p.770: payScaleGroup is the pay scale
+    group and payScaleLevel the employee''s level within it'
+  sap_impact: The group cannot be offered on job information.
+  fix_map:
+    __blank__: Set the country of the group.
+  record_fix_template: 'Pay scale group {PAY_SCALE_GROUP.CODE}: no country.'
+- id: EC1486
+  field: PAY_SCALE_GROUP.COUNTRY
+  check_class: referential_check
+  severity: medium
+  dimension: validity
+  message: Pay scale group country is not a country of the target
+  why_it_matters: The country must be one the target holds.
+  rule_authority: sap_hard_constraint
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, EmpJob, p.767 and p.770: payScaleGroup is the pay scale
+    group and payScaleLevel the employee''s level within it'
+  sap_impact: The group is refused.
+  fix_map:
+    __other__: Use a country of the target.
+  record_fix_template: 'Pay scale group {PAY_SCALE_GROUP.CODE}: country ''{actual_value}''.'
+- id: EC1487
+  field: PAY_SCALE_GROUP.PAY_SCALE_TYPE
+  check_class: exists_check
+  target_table: FOPAYSCALETYPE
+  target_fields:
+  - CODE
+  severity: high
+  dimension: consistency
+  message: Pay scale group of an unknown pay scale type
+  why_it_matters: The group belongs to a pay scale type of the target.
+  rule_authority: sap_hard_constraint
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, EmpJob, p.767 and p.770: payScaleGroup is the pay scale
+    group and payScaleLevel the employee''s level within it'
+  sap_impact: The group is refused.
+  fix_map:
+    __other__: Load the pay scale type first.
+  record_fix_template: 'Pay scale group {PAY_SCALE_GROUP.CODE}: type {PAY_SCALE_GROUP.PAY_SCALE_TYPE} not found.'
+- id: EC1488
+  field: PAY_SCALE_GROUP.PAY_SCALE_AREA
+  check_class: exists_check
+  target_table: FOPAYSCALEAREA
+  target_fields:
+  - CODE
+  severity: high
+  dimension: consistency
+  message: Pay scale group of an unknown pay scale area
+  why_it_matters: The group belongs to a pay scale area of the target.
+  rule_authority: sap_hard_constraint
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, EmpJob, p.767 and p.770: payScaleGroup is the pay scale
+    group and payScaleLevel the employee''s level within it'
+  sap_impact: The group is refused.
+  fix_map:
+    __other__: Load the pay scale area first.
+  record_fix_template: 'Pay scale group {PAY_SCALE_GROUP.CODE}: area {PAY_SCALE_GROUP.PAY_SCALE_AREA} not found.'
+- id: EC1489
+  field: PAY_SCALE_LEVEL.PAY_SCALE_LEVEL
+  check_class: null_check
+  severity: high
+  dimension: completeness
+  message: Pay scale level has no level
+  why_it_matters: The level is the value chosen on job information.
+  rule_authority: sap_hard_constraint
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, p.94: sap:required marks a property whose value is required
+    (PayScaleLevel.payScaleLevel)'
+  sap_impact: The level is refused.
+  fix_map:
+    __blank__: Set the level.
+  record_fix_template: 'Pay scale level {PAY_SCALE_LEVEL.CODE}: no level.'
+- id: EC1490
+  field: PAY_SCALE_LEVEL.NEXT_LEVEL
+  check_class: cross_field_check
+  fail_when: '`PAY_SCALE_LEVEL.NEXT_LEVEL` == `PAY_SCALE_LEVEL.CODE`'
+  require_populated: true
+  severity: medium
+  dimension: consistency
+  message: Pay scale level progresses to itself
+  why_it_matters: The next level is where an employee moves on pay scale progression. Pointing at itself stops progression.
+  rule_authority: best_practice
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, EmpJob, p.767 and p.770: payScaleGroup is the pay scale
+    group and payScaleLevel the employee''s level within it'
+  sap_impact: Automatic pay scale progression never moves the employee.
+  fix_map:
+    __other__: Point the next level at the following level, or clear it.
+  record_fix_template: 'Pay scale level {PAY_SCALE_LEVEL.CODE}: next level is itself.'
+- id: EC1491
+  field: PAY_SCALE_PAY_COMPONENT.LEVEL_CODE
+  fields:
+  - PAY_SCALE_PAY_COMPONENT.LEVEL_CODE
+  - PAY_SCALE_PAY_COMPONENT.LEVEL_START_DATE
+  check_class: exists_check
+  target_table: PAY_SCALE_LEVEL
+  target_fields:
+  - CODE
+  - START_DATE
+  severity: high
+  dimension: consistency
+  message: Pay scale pay component of an unknown level
+  why_it_matters: The pay component is a composite child of its pay scale level.
+  rule_authority: sap_hard_constraint
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, EmpJob, p.767 and p.770: payScaleGroup is the pay scale
+    group and payScaleLevel the employee''s level within it'
+  sap_impact: The component is refused.
+  fix_map:
+    __other__: Load the level first.
+  record_fix_template: 'Pay component {PAY_SCALE_PAY_COMPONENT.PAY_COMPONENT}: level {PAY_SCALE_PAY_COMPONENT.LEVEL_CODE} not found.'
+- id: EC1492
+  field: PAY_SCALE_PAY_COMPONENT.PAY_COMPONENT
+  check_class: referential_check
+  severity: high
+  dimension: validity
+  message: Pay scale pay component is not a pay component of the target
+  why_it_matters: The component must be a FOPayComponent of the target.
+  rule_authority: sap_hard_constraint
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, EmpJob, p.767 and p.770: payScaleGroup is the pay scale
+    group and payScaleLevel the employee''s level within it'
+  sap_impact: The component is refused.
+  fix_map:
+    __other__: Map to a pay component of the target.
+  record_fix_template: 'Level {PAY_SCALE_PAY_COMPONENT.LEVEL_CODE}: pay component ''{actual_value}''.'
+- id: EC1493
+  field: PAY_SCALE_PAY_COMPONENT.CURRENCY
+  check_class: referential_check
+  severity: medium
+  dimension: validity
+  message: Pay scale pay component currency is not a currency of the target
+  why_it_matters: The currency must be one the target holds.
+  rule_authority: sap_hard_constraint
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, EmpJob, p.767 and p.770: payScaleGroup is the pay scale
+    group and payScaleLevel the employee''s level within it'
+  sap_impact: The component is refused.
+  fix_map:
+    __other__: Use a currency of the target.
+  record_fix_template: 'Level {PAY_SCALE_PAY_COMPONENT.LEVEL_CODE}: currency ''{actual_value}''.'
+- id: EC1494
+  field: PAY_SCALE_PAY_COMPONENT.FREQUENCY
+  check_class: referential_check
+  severity: medium
+  dimension: validity
+  message: Pay scale pay component frequency is not a frequency of the target
+  why_it_matters: The frequency must be a FOFrequency of the target.
+  rule_authority: sap_hard_constraint
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, EmpJob, p.767 and p.770: payScaleGroup is the pay scale
+    group and payScaleLevel the employee''s level within it'
+  sap_impact: The component is refused.
+  fix_map:
+    __other__: Use a frequency of the target.
+  record_fix_template: 'Level {PAY_SCALE_PAY_COMPONENT.LEVEL_CODE}: frequency ''{actual_value}''.'
+- id: EC1495
+  field: PAY_SCALE_PAY_COMPONENT.CURRENCY
+  check_class: cross_field_check
+  fail_when: '`PAY_SCALE_PAY_COMPONENT.AMOUNT`.notna() & `PAY_SCALE_PAY_COMPONENT.CURRENCY`.isna()'
+  severity: high
+  dimension: completeness
+  message: Pay scale amount has no currency
+  why_it_matters: An amount without a currency cannot be paid or converted.
+  rule_authority: best_practice
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, EmpJob, p.767 and p.770: payScaleGroup is the pay scale
+    group and payScaleLevel the employee''s level within it'
+  sap_impact: Employees on the level get an amount in no currency.
+  fix_map:
+    __other__: Set the currency of the amount.
+  record_fix_template: 'Level {PAY_SCALE_PAY_COMPONENT.LEVEL_CODE}, pay component {PAY_SCALE_PAY_COMPONENT.PAY_COMPONENT}: amount without
+    currency.'
+- id: EC1496
+  field: SF_PHOTO.USERID
+  check_class: null_check
+  severity: critical
+  dimension: completeness
+  message: Photo has no user
+  why_it_matters: userId is a business key of the photo.
+  rule_authority: sap_hard_constraint
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, Photo, p.304-306: userId and photoType are the business
+    keys; only LIVE_PROFILE (1) and USER_EXPRESSIVE_PHOTO (14) can be edited, the others are generated'
+  sap_impact: The photo is refused.
+  fix_map:
+    __blank__: Set the user.
+  record_fix_template: 'Photo {SF_PHOTO.PHOTO_ID}: no user.'
+- id: EC1497
+  field: SF_PHOTO.USERID
+  check_class: exists_check
+  target_table: EMPEMPLOYMENT
+  target_fields:
+  - USERID
+  severity: medium
+  dimension: consistency
+  message: Photo of a user with no employment
+  why_it_matters: A photo is shown on a user's profile.
+  rule_authority: best_practice
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, Photo, p.304-306: userId and photoType are the business
+    keys; only LIVE_PROFILE (1) and USER_EXPRESSIVE_PHOTO (14) can be edited, the others are generated'
+  sap_impact: The photo is refused.
+  fix_map:
+    __other__: Load the user first or drop the photo.
+  record_fix_template: 'Photo of {SF_PHOTO.USERID}: no employment.'
+- id: EC1498
+  field: SF_PHOTO.PHOTO_TYPE
+  check_class: domain_value_check
+  allowed_values:
+  - '1'
+  - '14'
+  valid_values_with_labels:
+    '1': LIVE_PROFILE
+    '14': USER_EXPRESSIVE_PHOTO
+  severity: medium
+  dimension: validity
+  message: Photo type is generated by SF and cannot be loaded
+  why_it_matters: Only LIVE_PROFILE (1) and USER_EXPRESSIVE_PHOTO (14) support edit operations. The other types are made by SF from
+    the live profile photo.
+  rule_authority: sap_hard_constraint
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, Photo, p.304-306: userId and photoType are the business
+    keys; only LIVE_PROFILE (1) and USER_EXPRESSIVE_PHOTO (14) can be edited, the others are generated'
+  sap_impact: The upsert is refused; SF makes these images itself from the profile photo.
+  fix_map:
+    __other__: Load the LIVE_PROFILE photo only; drop the generated sizes.
+  record_fix_template: 'Photo of {SF_PHOTO.USERID}: type {SF_PHOTO.PHOTO_TYPE}.'
+- id: EC1499
+  field: SF_PHOTO.WIDTH
+  check_class: cross_field_check
+  fail_when: (`SF_PHOTO.PHOTO_TYPE` == 14) & ((`SF_PHOTO.WIDTH` != 980) | (`SF_PHOTO.HEIGHT` != 580))
+  require_populated: true
+  severity: medium
+  dimension: validity
+  message: Background photo is not 980 by 580
+  why_it_matters: The USER_EXPRESSIVE_PHOTO must be a 980*580 image, otherwise the upsert fails.
+  rule_authority: sap_hard_constraint
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, Photo, p.304-306: userId and photoType are the business
+    keys; only LIVE_PROFILE (1) and USER_EXPRESSIVE_PHOTO (14) can be edited, the others are generated'
+  sap_impact: The upsert fails.
+  fix_map:
+    __other__: Resize the image to 980 by 580 before loading.
+  record_fix_template: 'Photo of {SF_PHOTO.USERID}: background image {SF_PHOTO.WIDTH} by {SF_PHOTO.HEIGHT}.'
+- id: EC1500
+  field: PICKLISTV2.NAME
+  check_class: null_check
+  severity: medium
+  dimension: completeness
+  message: Picklist has no name
+  why_it_matters: Admins find and maintain the picklist by its name.
+  rule_authority: best_practice
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, PickListV2 and PickListValueV2, p.330-339: MDF picklists
+    and their values; at least one label is required'
+  sap_impact: The picklist shows by code only.
+  fix_map:
+    __blank__: Enter the picklist name.
+  record_fix_template: 'Picklist {PICKLISTV2.ID}: no name.'
+- id: EC1501
+  field: PICKLISTV2.PARENT
+  check_class: cross_field_check
+  fail_when: '`PICKLISTV2.PARENT` == `PICKLISTV2.ID`'
+  require_populated: true
+  severity: medium
+  dimension: consistency
+  message: Picklist is its own parent
+  why_it_matters: A parent picklist filters the values of its child (cascading picklists). A picklist cannot filter itself.
+  rule_authority: best_practice
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, PickListV2 and PickListValueV2, p.330-339: MDF picklists
+    and their values; at least one label is required'
+  sap_impact: Cascading values do not filter.
+  fix_map:
+    __other__: Clear the parent or point it at the real parent picklist.
+  record_fix_template: 'Picklist {PICKLISTV2.ID}: parent is itself.'
+- id: EC1502
+  field: PICKLISTV2_VALUE.PICKLIST_ID
+  check_class: exists_check
+  target_table: PICKLISTV2
+  target_fields:
+  - ID
+  severity: high
+  dimension: consistency
+  message: Picklist value of an unknown picklist
+  why_it_matters: A value is a composite child of its picklist.
+  rule_authority: sap_hard_constraint
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, PickListV2 and PickListValueV2, p.330-339: MDF picklists
+    and their values; at least one label is required'
+  sap_impact: The value is refused.
+  fix_map:
+    __other__: Load the picklist first.
+  record_fix_template: 'Picklist value {PICKLISTV2_VALUE.EXTERNAL_CODE}: picklist {PICKLISTV2_VALUE.PICKLIST_ID} not found.'
+- id: EC1503
+  field: PICKLISTV2_VALUE.LABEL
+  check_class: null_check
+  severity: high
+  dimension: completeness
+  message: Picklist value has no label
+  why_it_matters: You must include at least one label property when a value is created.
+  rule_authority: sap_hard_constraint
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, PickListV2 and PickListValueV2, p.330-339: MDF picklists
+    and their values; at least one label is required'
+  sap_impact: The value is refused, and every record that uses it fails its picklist check.
+  fix_map:
+    __blank__: Enter the label.
+  record_fix_template: 'Picklist {PICKLISTV2_VALUE.PICKLIST_ID}, value {PICKLISTV2_VALUE.EXTERNAL_CODE}: no label.'
+- id: EC1504
+  field: PICKLISTV2_VALUE.LABEL
+  fields:
+  - PICKLISTV2_VALUE.PICKLIST_ID
+  - PICKLISTV2_VALUE.LABEL
+  check_class: uniqueness_check
+  applies_when:
+    PICKLISTV2_VALUE.LABEL:
+      populated: true
+  severity: medium
+  dimension: uniqueness
+  message: Two values of one picklist share a label
+  why_it_matters: Users pick values by label. Two values with one label are chosen at random and split the data.
+  rule_authority: best_practice
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, PickListV2 and PickListValueV2, p.330-339: MDF picklists
+    and their values; at least one label is required'
+  sap_impact: Reports split one answer into two codes.
+  fix_map:
+    __other__: Rename one value or merge them.
+  record_fix_template: 'Picklist {PICKLISTV2_VALUE.PICKLIST_ID}: label used twice.'
+- id: EC1505
+  field: POSITION_MATRIX.POSITION
+  check_class: exists_check
+  target_table: POSITION
+  target_fields:
+  - CODE
+  severity: high
+  dimension: consistency
+  message: Matrix relationship of an unknown position
+  why_it_matters: The relationship is a child of the position.
+  rule_authority: sap_hard_constraint
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, PositionMatrixRelationship, p.1316: the matrix relationship
+    of a position, Position_code to relatedPosition'
+  sap_impact: The relationship is refused.
+  fix_map:
+    __other__: Load the position first.
+  record_fix_template: 'Matrix relationship: position {POSITION_MATRIX.POSITION} not found.'
+- id: EC1506
+  field: POSITION_MATRIX.RELATED_POSITION
+  check_class: null_check
+  severity: high
+  dimension: completeness
+  message: Matrix relationship has no related position
+  why_it_matters: The relationship links the position to a matrix manager position. Without it there is no relationship.
+  rule_authority: best_practice
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, PositionMatrixRelationship, p.1316: the matrix relationship
+    of a position, Position_code to relatedPosition'
+  sap_impact: The matrix manager is lost.
+  fix_map:
+    __blank__: Set the related position or drop the relationship.
+  record_fix_template: 'Position {POSITION_MATRIX.POSITION}: matrix relationship with no position.'
+- id: EC1507
+  field: POSITION_MATRIX.RELATED_POSITION
+  check_class: exists_check
+  target_table: POSITION
+  target_fields:
+  - CODE
+  severity: high
+  dimension: consistency
+  message: Matrix relationship names an unknown position
+  why_it_matters: The related position must be a position of the target.
+  rule_authority: sap_hard_constraint
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, PositionMatrixRelationship, p.1316: the matrix relationship
+    of a position, Position_code to relatedPosition'
+  sap_impact: The relationship is refused.
+  fix_map:
+    __other__: Load the related position first.
+  record_fix_template: 'Position {POSITION_MATRIX.POSITION}: related position {POSITION_MATRIX.RELATED_POSITION} not found.'
+- id: EC1508
+  field: POSITION_MATRIX.RELATED_POSITION
+  check_class: cross_field_check
+  fail_when: '`POSITION_MATRIX.RELATED_POSITION` == `POSITION_MATRIX.POSITION`'
+  require_populated: true
+  severity: medium
+  dimension: consistency
+  message: Position is its own matrix manager
+  why_it_matters: A position cannot report to itself.
+  rule_authority: best_practice
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, PositionMatrixRelationship, p.1316: the matrix relationship
+    of a position, Position_code to relatedPosition'
+  sap_impact: Matrix approvals route back to the same person.
+  fix_map:
+    __other__: Point the relationship at the matrix manager's position.
+  record_fix_template: 'Position {POSITION_MATRIX.POSITION}: matrix relationship to itself.'
+- id: EC1509
+  field: POSITION_MATRIX.TYPE
+  check_class: referential_check
+  severity: medium
+  dimension: validity
+  message: Matrix relationship type is not a value of its picklist
+  why_it_matters: The relationship type is a picklist value.
+  rule_authority: sap_hard_constraint
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, PositionMatrixRelationship, p.1316: the matrix relationship
+    of a position, Position_code to relatedPosition'
+  sap_impact: The relationship is refused.
+  fix_map:
+    __other__: Map the type to a value of the target picklist.
+  record_fix_template: 'Position {POSITION_MATRIX.POSITION}: matrix type ''{actual_value}''.'
+- id: EC1510
+  field: SECONDARY_ASSIGNMENT.PERSON_ID
+  check_class: null_check
+  severity: critical
+  dimension: completeness
+  message: Secondary assignment has no person
+  why_it_matters: The person is the key of the secondary assignment.
+  rule_authority: sap_hard_constraint
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, SecondaryAssignments and SecondaryAssignmentsItem, p.818-823:
+    the item is a composite child upserted with its parent; usersSysId is the secondary employment'
+  sap_impact: The record is refused; concurrent employments replicate as primary.
+  fix_map:
+    __blank__: Set the person.
+  record_fix_template: 'Secondary assignment from {SECONDARY_ASSIGNMENT.START_DATE}: no person.'
+- id: EC1511
+  field: SECONDARY_ASSIGNMENT.PERSON_ID
+  check_class: exists_check
+  target_table: EMPEMPLOYMENT
+  target_fields:
+  - PERSON_ID
+  severity: high
+  dimension: consistency
+  message: Secondary assignment of a person with no employment
+  why_it_matters: Secondary assignments mark which of a person's employments are secondary. A person who is not loaded has none.
+  rule_authority: sap_hard_constraint
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, SecondaryAssignments and SecondaryAssignmentsItem, p.818-823:
+    the item is a composite child upserted with its parent; usersSysId is the secondary employment'
+  sap_impact: The record is refused.
+  fix_map:
+    __other__: Load the person's employments first.
+  record_fix_template: 'Secondary assignment of {SECONDARY_ASSIGNMENT.PERSON_ID}: no employment.'
+- id: EC1512
+  field: SECONDARY_ASSIGNMENT_ITEM.USERID
+  check_class: null_check
+  severity: critical
+  dimension: completeness
+  message: Secondary assignment item names no employment
+  why_it_matters: The item names the secondary employment by its user ID.
+  rule_authority: sap_hard_constraint
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, SecondaryAssignments and SecondaryAssignmentsItem, p.818-823:
+    the item is a composite child upserted with its parent; usersSysId is the secondary employment'
+  sap_impact: The item is refused.
+  fix_map:
+    __blank__: Set the secondary employment's user ID.
+  record_fix_template: 'Secondary assignment of {SECONDARY_ASSIGNMENT_ITEM.PERSON_ID}: item with no employment.'
+- id: EC1513
+  field: SECONDARY_ASSIGNMENT_ITEM.USERID
+  check_class: exists_check
+  target_table: EMPEMPLOYMENT
+  target_fields:
+  - USERID
+  severity: high
+  dimension: consistency
+  message: Secondary assignment item names an unknown employment
+  why_it_matters: The secondary employment must be loaded.
+  rule_authority: sap_hard_constraint
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, SecondaryAssignments and SecondaryAssignmentsItem, p.818-823:
+    the item is a composite child upserted with its parent; usersSysId is the secondary employment'
+  sap_impact: The item is refused.
+  fix_map:
+    __other__: Load the employment first.
+  record_fix_template: 'Secondary assignment of {SECONDARY_ASSIGNMENT_ITEM.PERSON_ID}: employment {SECONDARY_ASSIGNMENT_ITEM.USERID}
+    not found.'
+- id: EC1514
+  field: SECONDARY_ASSIGNMENT_ITEM.PERSON_ID
+  fields:
+  - SECONDARY_ASSIGNMENT_ITEM.PERSON_ID
+  - SECONDARY_ASSIGNMENT_ITEM.START_DATE
+  check_class: exists_check
+  target_table: SECONDARY_ASSIGNMENT
+  target_fields:
+  - PERSON_ID
+  - START_DATE
+  severity: high
+  dimension: consistency
+  message: Secondary assignment item without its parent
+  why_it_matters: The item can only be upserted with its SecondaryAssignments parent.
+  rule_authority: sap_hard_constraint
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, SecondaryAssignments and SecondaryAssignmentsItem, p.818-823:
+    the item is a composite child upserted with its parent; usersSysId is the secondary employment'
+  sap_impact: The item is refused.
+  fix_map:
+    __other__: Load the parent record with the item.
+  record_fix_template: 'Secondary assignment of {SECONDARY_ASSIGNMENT_ITEM.PERSON_ID} from {SECONDARY_ASSIGNMENT_ITEM.START_DATE}: no
+    parent.'
+- id: EC1515
+  field: TODO_ENTRY.CATEGORY_ID
+  check_class: domain_value_check
+  allowed_values:
+  - '41'
+  - '57'
+  valid_values_with_labels:
+    '41': External to-do (editable)
+    '57': External to-do (editable)
+  severity: medium
+  dimension: validity
+  message: To-do item category cannot be created through the API
+  why_it_matters: Only the external categories 41 and 57 can be created or edited. Other to-do items are made by their own processes
+    (forms, workflows).
+  rule_authority: sap_hard_constraint
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, TodoEntryV2, p.409-410: editing is limited to categories
+    41 and 57; status 0 None, 1 New, 2 Current, 3 Done, 4 Deleted'
+  sap_impact: The to-do is refused; it reappears only when its process runs in the target.
+  fix_map:
+    __other__: Drop the to-do; rerun or complete its process in the target.
+  record_fix_template: 'To-do {TODO_ENTRY.TODO_ID}: category {TODO_ENTRY.CATEGORY_ID}.'
+- id: EC1516
+  field: TODO_ENTRY.STATUS
+  check_class: domain_value_check
+  allowed_values:
+  - '0'
+  - '1'
+  - '2'
+  - '3'
+  - '4'
+  valid_values_with_labels:
+    '0': None
+    '1': New
+    '2': Current
+    '3': Done
+    '4': Deleted
+  severity: medium
+  dimension: validity
+  message: To-do item status is not a documented status
+  why_it_matters: The status is 0 None, 1 New, 2 Current, 3 Done or 4 Deleted.
+  rule_authority: sap_hard_constraint
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, TodoEntryV2, p.409-410: editing is limited to categories
+    41 and 57; status 0 None, 1 New, 2 Current, 3 Done, 4 Deleted'
+  sap_impact: The to-do is refused.
+  fix_map:
+    __other__: Set one of the documented statuses.
+  record_fix_template: 'To-do {TODO_ENTRY.TODO_ID}: status {TODO_ENTRY.STATUS}.'
+- id: EC1517
+  field: TODO_ENTRY.NAME
+  check_class: null_check
+  severity: medium
+  dimension: completeness
+  message: To-do item has no name
+  why_it_matters: The name is what the user sees in the to-do list.
+  rule_authority: sap_hard_constraint
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, p.94: sap:required marks a property whose value is required
+    (TodoEntryV2.todoEntryName)'
+  sap_impact: The to-do is refused.
+  fix_map:
+    __blank__: Enter the to-do name.
+  record_fix_template: 'To-do {TODO_ENTRY.TODO_ID}: no name.'

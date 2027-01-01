@@ -1,0 +1,510 @@
+# Meridian canonical HR model: the shape every HR source maps into and every HR destination reads from.
+#
+# Target-agnostic. No SuccessFactors, S/4 or vendor name appears here: a source pack maps its own tables
+# into these tables, and a target map (targets/<target>.yaml) maps these tables to the destination's
+# entities. Interval tables carry valid_from and valid_to (ISO dates, valid_to 9999-12-31 when open);
+# api/services/migration/history_split.py (slice L4) turns them into the destination's effective-dated rows.
+#
+# Types: string, date (ISO yyyy-mm-dd), decimal, integer, boolean ("true"/"false").
+# keys: the business key within one interval (valid_from is added for interval tables).
+# Used by api/services/migration/mapping_packs.py.
+
+model: canonical_hr
+version: 1
+tables:
+  # ── person ──────────────────────────────────────────────────────────────
+  person:
+    description: A person, once, with birth data
+    keys: [person_id]
+    fields:
+      person_id: {type: string, description: The person's id in the destination (carried from the source key)}
+      birth_date: {type: date}
+      birth_country: {type: string, description: ISO 3166 country}
+      birth_place: {type: string}
+  person_name:
+    description: Name and personal data, over time
+    interval: true
+    keys: [person_id]
+    fields:
+      person_id: {type: string}
+      valid_from: {type: date}
+      valid_to: {type: date}
+      first_name: {type: string}
+      last_name: {type: string}
+      middle_name: {type: string}
+      second_last_name: {type: string}
+      preferred_name: {type: string}
+      initials: {type: string}
+      salutation: {type: string}
+      display_name: {type: string}
+      gender: {type: string}
+      nationality: {type: string, description: ISO 3166 country}
+      marital_status: {type: string}
+      marital_status_since: {type: date}
+      native_language: {type: string}
+  national_id:
+    description: National ids (identity numbers, tax numbers)
+    keys: [person_id, country, id_type]
+    fields:
+      person_id: {type: string}
+      country: {type: string}
+      id_type: {type: string}
+      id_number: {type: string}
+      is_primary: {type: boolean}
+  address:
+    description: Addresses by type, over time
+    interval: true
+    keys: [person_id, address_type]
+    fields:
+      person_id: {type: string}
+      address_type: {type: string}
+      valid_from: {type: date}
+      valid_to: {type: date}
+      address1: {type: string}
+      address2: {type: string}
+      address3: {type: string}
+      city: {type: string}
+      postal_code: {type: string}
+      state: {type: string}
+      county: {type: string}
+      country: {type: string}
+  email:
+    description: E-mail addresses by type
+    keys: [person_id, email_type]
+    fields:
+      person_id: {type: string}
+      email_type: {type: string}
+      email: {type: string}
+      is_primary: {type: boolean}
+  phone:
+    description: Phone numbers by type
+    keys: [person_id, phone_type]
+    fields:
+      person_id: {type: string}
+      phone_type: {type: string}
+      phone_number: {type: string}
+      country_code: {type: string}
+      area_code: {type: string}
+      extension: {type: string}
+      is_primary: {type: boolean}
+  emergency_contact:
+    description: Emergency contacts
+    keys: [person_id, name, relationship]
+    fields:
+      person_id: {type: string}
+      name: {type: string}
+      relationship: {type: string}
+      phone: {type: string}
+      email: {type: string}
+      is_primary: {type: boolean}
+      is_dependant: {type: boolean}
+  dependant:
+    description: Family members and dependants, over time
+    interval: true
+    keys: [person_id, related_person_id]
+    fields:
+      person_id: {type: string}
+      related_person_id: {type: string, description: The family member's own person id}
+      valid_from: {type: date}
+      valid_to: {type: date}
+      relationship: {type: string}
+      first_name: {type: string}
+      last_name: {type: string}
+      birth_date: {type: date}
+      gender: {type: string}
+      country: {type: string}
+      is_beneficiary: {type: boolean}
+
+  # ── employment ──────────────────────────────────────────────────────────
+  employment:
+    description: One employment of a person (primary, global assignment or concurrent)
+    keys: [person_id, user_id]
+    fields:
+      person_id: {type: string}
+      user_id: {type: string, description: The employment's id; the person id for a single employment}
+      assignment_type: {type: string, description: primary, global or concurrent}
+      hire_date: {type: date}
+      original_start_date: {type: date}
+      seniority_date: {type: date}
+      service_date: {type: date}
+      professional_service_date: {type: date}
+      is_contingent: {type: boolean}
+      termination_date: {type: date, description: Last day of employment}
+      termination_reason: {type: string}
+      last_date_worked: {type: date}
+      ok_to_rehire: {type: boolean}
+      regret_termination: {type: boolean}
+      global_assignment_type: {type: string}
+      planned_end_date: {type: date}
+  employment_date:
+    description: Dated employment facts by kind (original start, seniority, service), before they are placed on employment
+    keys: [person_id, date_type]
+    fields:
+      person_id: {type: string}
+      date_type: {type: string}
+      date: {type: date}
+  employment_event:
+    description: Personnel actions (hire, transfer, leave) with reason and status, over time
+    interval: true
+    keys: [person_id]
+    fields:
+      person_id: {type: string}
+      valid_from: {type: date}
+      valid_to: {type: date}
+      event: {type: string}
+      event_reason: {type: string}
+      employment_status: {type: string, description: active, inactive, retired or withdrawn after the pack's value map}
+  working_time:
+    description: Planned working time, over time
+    interval: true
+    keys: [person_id]
+    fields:
+      person_id: {type: string}
+      valid_from: {type: date}
+      valid_to: {type: date}
+      work_schedule: {type: string}
+      fte: {type: decimal}
+      standard_hours: {type: decimal, description: Hours per week}
+      working_days_per_week: {type: decimal}
+  pay_scale:
+    description: Pay scale placement, over time
+    interval: true
+    keys: [person_id]
+    fields:
+      person_id: {type: string}
+      valid_from: {type: date}
+      valid_to: {type: date}
+      pay_scale_type: {type: string}
+      pay_scale_area: {type: string}
+      pay_scale_group: {type: string}
+      pay_scale_level: {type: string}
+      currency: {type: string}
+
+  # ── job history ─────────────────────────────────────────────────────────
+  job:
+    description: Job and organisational assignment, over time
+    interval: true
+    keys: [user_id, seq]
+    fields:
+      person_id: {type: string}
+      user_id: {type: string}
+      valid_from: {type: date}
+      valid_to: {type: date}
+      seq: {type: integer, description: Order of changes on the same day}
+      event: {type: string}
+      event_reason: {type: string}
+      employment_status: {type: string}
+      legal_entity: {type: string}
+      business_unit: {type: string}
+      division: {type: string}
+      department: {type: string}
+      location: {type: string}
+      cost_centre: {type: string}
+      position: {type: string}
+      job_code: {type: string}
+      job_title: {type: string}
+      pay_grade: {type: string}
+      pay_group: {type: string}
+      employee_class: {type: string}
+      employment_type: {type: string}
+      fte: {type: decimal}
+      standard_hours: {type: decimal}
+      working_days_per_week: {type: decimal}
+      manager_id: {type: string, description: The manager's user id}
+      pay_scale_type: {type: string}
+      pay_scale_area: {type: string}
+      pay_scale_group: {type: string}
+      pay_scale_level: {type: string}
+      timezone: {type: string}
+
+  # ── compensation and pay ────────────────────────────────────────────────
+  compensation:
+    description: Compensation header (pay group, pay type), over time
+    interval: true
+    keys: [user_id, seq]
+    fields:
+      person_id: {type: string}
+      user_id: {type: string}
+      valid_from: {type: date}
+      valid_to: {type: date}
+      seq: {type: integer}
+      pay_group: {type: string}
+      pay_type: {type: string}
+      event_reason: {type: string}
+  pay_recurring:
+    description: Recurring pay components, over time
+    interval: true
+    keys: [user_id, pay_component, seq]
+    fields:
+      person_id: {type: string}
+      user_id: {type: string}
+      valid_from: {type: date}
+      valid_to: {type: date}
+      seq: {type: integer}
+      pay_component: {type: string}
+      amount: {type: decimal}
+      currency: {type: string}
+      frequency: {type: string}
+      units: {type: decimal}
+  pay_non_recurring:
+    description: One-time payments
+    keys: [user_id, pay_component, pay_date]
+    fields:
+      person_id: {type: string}
+      user_id: {type: string}
+      seq: {type: integer}
+      pay_component: {type: string}
+      amount: {type: decimal}
+      currency: {type: string}
+      pay_date: {type: date}
+      units: {type: decimal}
+  payment_info:
+    description: Bank details and payment split, over time
+    interval: true
+    keys: [user_id, line]
+    fields:
+      person_id: {type: string}
+      user_id: {type: string}
+      valid_from: {type: date}
+      valid_to: {type: date}
+      line: {type: string, description: The payment line (main bank, other bank, ...)}
+      payment_method: {type: string}
+      bank_country: {type: string}
+      bank: {type: string}
+      account_number: {type: string}
+      iban: {type: string}
+      swift: {type: string}
+      routing_number: {type: string}
+      account_owner: {type: string}
+      currency: {type: string}
+      amount: {type: decimal}
+      percent: {type: decimal}
+      purpose: {type: string}
+      pay_type: {type: string}
+      job_country: {type: string, description: ISO 3166 alpha-3 country whose country payment fields apply}
+      account_type: {type: string, description: Country field (account type)}
+      account_holder_relationship: {type: string, description: Country field (whose account it is)}
+  recurring_deduction:
+    description: Recurring deductions from pay, over time
+    interval: true
+    keys: [user_id, pay_component]
+    fields:
+      person_id: {type: string}
+      user_id: {type: string}
+      valid_from: {type: date}
+      valid_to: {type: date}
+      pay_component: {type: string}
+      amount: {type: decimal, description: Amount, percentage or number of units}
+      currency: {type: string}
+      frequency: {type: string}
+      end_date: {type: date, description: Last date the deduction is taken}
+      unit: {type: string}
+      reference: {type: string}
+  one_time_deduction:
+    description: One-time deductions from pay
+    keys: [user_id, pay_component, deduction_date]
+    fields:
+      person_id: {type: string}
+      user_id: {type: string}
+      pay_component: {type: string}
+      amount: {type: decimal}
+      currency: {type: string}
+      deduction_date: {type: date}
+      unit: {type: string}
+      reference: {type: string}
+  bank:
+    description: Banks that payment details name
+    keys: [bank_id]
+    fields:
+      bank_id: {type: string}
+      name: {type: string}
+      country: {type: string}
+      bic: {type: string}
+      routing_number: {type: string}
+      branch: {type: string}
+      city: {type: string}
+      status: {type: string}
+
+  # ── time off and time recording ─────────────────────────────────────────
+  time_account:
+    description: Time accounts (leave and other balances), one per person, account type and period
+    keys: [user_id, account_id]
+    fields:
+      person_id: {type: string}
+      user_id: {type: string}
+      account_id: {type: string}
+      account_type: {type: string}
+      start_date: {type: date}
+      end_date: {type: date}
+      booking_from: {type: date, description: First date bookable against the account}
+      booking_to: {type: date, description: Last date bookable against the account}
+      closed: {type: boolean}
+  time_account_opening:
+    description: >-
+      The balance of a time account at cut-over, as one booking per account. The destination books it as a
+      manual adjustment; accruals and entitlements are calculated again by the destination's own time off.
+    keys: [account_id, booking_id]
+    fields:
+      person_id: {type: string}
+      user_id: {type: string}
+      account_id: {type: string}
+      booking_id: {type: string}
+      booking_type: {type: string}
+      amount: {type: decimal}
+      unit: {type: string, description: Days or hours, as the account type counts}
+      booking_date: {type: date}
+      comment: {type: string}
+  absence:
+    description: Absences (leave, sickness and other time off)
+    keys: [user_id, absence_id]
+    fields:
+      person_id: {type: string}
+      user_id: {type: string}
+      absence_id: {type: string}
+      time_type: {type: string}
+      start_date: {type: date}
+      end_date: {type: date}
+      start_time: {type: string}
+      end_time: {type: string}
+      undetermined_end: {type: boolean}
+  time_record:
+    description: Recorded working time, from a time sheet or an external time system
+    keys: [user_id, record_id]
+    fields:
+      person_id: {type: string}
+      user_id: {type: string}
+      record_id: {type: string}
+      date: {type: date}
+      time_type: {type: string}
+      hours: {type: decimal, description: Duration recording}
+      start_time: {type: string, description: Clock time recording}
+      end_time: {type: string, description: Clock time recording}
+
+  # ── work permits ────────────────────────────────────────────────────────
+  work_permit:
+    description: Work permits and visas
+    keys: [user_id, country, document_type, document_number]
+    fields:
+      person_id: {type: string}
+      user_id: {type: string}
+      country: {type: string}
+      document_type: {type: string}
+      document_number: {type: string}
+      issue_date: {type: date}
+      expiry_date: {type: date}
+      issue_place: {type: string}
+      issuing_authority: {type: string}
+
+  # ── organisation ────────────────────────────────────────────────────────
+  org_unit:
+    description: Legal entities, business units, divisions, departments, locations and cost centres, over time
+    interval: true
+    keys: [org_type, org_id]
+    fields:
+      org_id: {type: string}
+      org_type: {type: string, description: legal_entity, business_unit, division, department, location or cost_centre}
+      valid_from: {type: date}
+      valid_to: {type: date}
+      name: {type: string}
+      short_name: {type: string}
+      description: {type: string}
+      parent_id: {type: string}
+      status: {type: string}
+      country: {type: string}
+      currency: {type: string}
+      legal_entity: {type: string}
+      cost_centre: {type: string}
+      head_of_unit: {type: string}
+  position:
+    description: Positions and the position hierarchy, over time
+    interval: true
+    keys: [position_id]
+    fields:
+      position_id: {type: string}
+      valid_from: {type: date}
+      valid_to: {type: date}
+      name: {type: string}
+      job_code: {type: string}
+      department: {type: string}
+      division: {type: string}
+      business_unit: {type: string}
+      legal_entity: {type: string}
+      location: {type: string}
+      cost_centre: {type: string}
+      parent_position_id: {type: string}
+      incumbent: {type: string, description: The holder's person id}
+      reports_to_person_id: {type: string, description: The holder of the parent position}
+      pay_grade: {type: string}
+      fte: {type: decimal}
+      standard_hours: {type: decimal}
+      employee_class: {type: string}
+      status: {type: string}
+  job_code:
+    description: Job classifications, over time
+    interval: true
+    keys: [job_code]
+    fields:
+      job_code: {type: string}
+      valid_from: {type: date}
+      valid_to: {type: date}
+      name: {type: string}
+      description: {type: string}
+      pay_grade: {type: string}
+      job_function: {type: string}
+      job_level: {type: string}
+      status: {type: string}
+
+  # ── talent ──────────────────────────────────────────────────────────────
+  performance_rating:
+    description: Overall ratings per review period (performance, potential, competency, objective)
+    keys: [user_id, kind, period_start]
+    fields:
+      person_id: {type: string}
+      user_id: {type: string}
+      kind: {type: string, description: performance, potential, competency or objective}
+      period_start: {type: date}
+      period_end: {type: date}
+      rating: {type: decimal}
+      rating_label: {type: string}
+      scale_min: {type: decimal}
+      scale_max: {type: decimal}
+  goal:
+    description: Goals
+    keys: [user_id, goal_id]
+    fields:
+      person_id: {type: string}
+      user_id: {type: string}
+      goal_id: {type: string}
+      name: {type: string}
+      metric: {type: string}
+      category: {type: string}
+      start_date: {type: date}
+      due_date: {type: date}
+      state: {type: string}
+      weight: {type: decimal}
+  succession_nomination:
+    description: Successors nominated for a position or a talent pool
+    keys: [target_id, nominee_user_id]
+    fields:
+      target_id: {type: string, description: The position or talent pool}
+      target_type: {type: string, description: position or talent_pool}
+      nominee_person_id: {type: string}
+      nominee_user_id: {type: string}
+      readiness: {type: string}
+      rank: {type: integer}
+      status: {type: string}
+      is_emergency_cover: {type: boolean}
+      note: {type: string}
+  talent_pool:
+    description: Talent pools, over time
+    interval: true
+    keys: [pool_id]
+    fields:
+      pool_id: {type: string}
+      valid_from: {type: date}
+      valid_to: {type: date}
+      name: {type: string}
+      description: {type: string}
+      pool_type: {type: string}
+      owner: {type: string}
+      status: {type: string}

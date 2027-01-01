@@ -6,24 +6,28 @@ data dictionary (``Field.source`` is ``Entity.property``) or from the target's $
 
 SuccessFactors waves are ``SF_MOVE_STAGES`` (index = wave): picklists and MDF config, Foundation in check-table
 order, job architecture, Position, User, person, employment, job history (two passes), compensation and pay,
-cust_ MDF, time config, time data, PMGM and development, recruiting, onboarding, workflow history, attachments.
+cust_ MDF, time config, time data, PMGM and development, recruiting, onboarding, onboarding start through its
+function import (module_api), workflow history.
 Dictionary tables load through their mapped fields; every other set of a stage is a raw full-history copy
 (``SFRAW_<set>``, every property the tenant returns). Effective-dated rows load oldest first per key.
 SAP objects follow the DDIC load plan (``load_plan.build_plan``) as waves ``SAP_WAVE_BASE`` onwards.
 """
 from __future__ import annotations
 
+import functools
 import hashlib
 import json
 import re
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
+from pathlib import Path
 from typing import Any, Callable, Iterable, Optional, Protocol
 
 import pandas as pd
 
 from api.services.migration.load_plan import OWNED_TABLES, build_plan, load_orders
+from sap.successfactors import UPSERT_MAX
 
 _EC = ("employee_central",)
 # (label, modules whose move extracts the stage's raw sets, entity sets in load order). A trailing * is a family the
@@ -44,6 +48,9 @@ SF_MOVE_STAGES: tuple[tuple[str, tuple[str, ...], tuple[str, ...]], ...] = (
         "JobProfileLocalizedData", "JobDescSection", "JobResponsibilityContent")),
     ("Position", _EC, ("Position",)),
     ("User", _EC, ("User", "UserAccount")),
+    # files next: SF makes each attachment's id on upload and an entity links it by that id (API guide p.281-282),
+    # so Attachment goes before every set that names an attachmentId; an attachment and a photo need their user
+    ("Attachments", _EC, ("Attachment", "Photo")),
     ("Person", _EC, (
         "PerPerson", "PersonKey", "PerPersonal", "PerGlobalInfo*", "PerAddressDEFLT", "PerPhone", "PerEmail",
         "PerNationalId", "PerPersonRelationship", "PerEmergencyContacts")),
@@ -59,7 +66,8 @@ SF_MOVE_STAGES: tuple[tuple[str, tuple[str, ...], tuple[str, ...]], ...] = (
         "TimeType", "TimeAccountType", "TimeTypeProfile", "HolidayCalendar", "Holiday", "HolidayAssignment",
         "WorkSchedule", "WorkScheduleDayModelAssignment", "AvailableTimeType")),
     ("Time data", ("time_attendance",), (
-        "TimeAccount", "TimeAccountDetail", "EmployeeTime", "EmployeeTimeCalendar", "EmployeeTimeSheetEntry")),
+        "TimeAccount", "TimeAccountDetail", "EmployeeTime", "EmployeeTimeCalendar", "EmployeeTimeSheetEntry",
+        "TimeRecording")),
     ("PMGM and development", ("performance_goals", "succession_planning"), (
         "FormTemplate", "FormFolder", "FormHeader", "FormContent", "FormAuditTrail", "CompetencyContent", "Goal_*",
         "SimpleGoal", "TalentRatings", "CalibrationSession",
@@ -74,12 +82,16 @@ SF_MOVE_STAGES: tuple[tuple[str, tuple[str, ...], tuple[str, ...]], ...] = (
         "JobApplicationAudit", "JobApplicationStatusAuditTrail", "JobReqFwdCandidates", "JobOffer",
         "JobOfferApprover", "OfferLetter")),
     ("Onboarding", ("recruiting_onboarding",), (
-        "ONB2Process", "ONB2ProcessTask", "ONB2ProcessTrigger", "ONB2ProcessUserTask", "OnboardingInfo",
-        "ONB2EquipmentActivity")),
+        "ONB2ProcessTask", "ONB2ProcessTrigger", "ONB2ProcessUserTask", "OnboardingInfo", "ONB2EquipmentActivity")),
+    # not an upsert: initiateOnboardingForUser starts each process once its EC records are in (slice L10b,
+    # move_order.DOC_ROUTES, sf_module_api)
+    ("Onboarding start (module API)", ("recruiting_onboarding",), ("ONB2Process",)),
     ("Workflow history", _EC, (
         "WfRequest", "WfRequestStep", "WfRequestComments", "WfRequestParticipator", "EMEvent", "EMEventAttribute",
         "EMMonitoredProcess", "TodoEntryV2")),
-    ("Attachments", _EC, ("Attachment", "Photo")),
+    # security data, last: groups name users and role assignments name groups. In a plan only when the project's
+    # policy move_security is on (slice L10f, move_order.SECURITY); a group loads through sf_module_api.group_call
+    ("Security: permission groups and role assignments", _EC, ("DynamicGroup", "RBPRole", "RBPRule")),
 )
 # Audit trails, snapshots, trend data, workflow and event history: the target API has no create for them, so they
 # go out as a read-only history archive (method history_import, exported, never upserted).
@@ -88,8 +100,10 @@ SF_HISTORY_IMPORT = ("FormAuditTrail", "JobApplicationAudit", "JobApplicationSta
                      "TodoEntryV2")
 SF_FILE_LOAD = ("FormHeader", "FormContent")  # forms are created by the form engine, not by OData upsert
 WAVE_LABELS = {i: label for i, (label, _, _) in enumerate(SF_MOVE_STAGES)}
+_RECRUITING = next(sets for label, _, sets in SF_MOVE_STAGES if label == "Recruiting")
 SAP_WAVE_BASE = len(SF_MOVE_STAGES)
-_OTHER_WAVE = 12  # an SF entity no stage names loads with PMGM and development
+_OTHER_WAVE = next(i for i, (label, _, _) in enumerate(SF_MOVE_STAGES) if label == "PMGM and development")
+# an SF entity no stage names loads with PMGM and development
 _PERSON_COLS = ("USERID", "PERSON_ID", "USER_ID", "PERSON_ID_EXTERNAL")
 _EFFECTIVE_KEYS = ("START_DATE", "EFFECTIVE_DATE", "EFFECTIVESTARTDATE")
 _EFFECTIVE_PROPS = ("effectiveStartDate", "startDate")  # sap.successfactors.HISTORY_DATES
@@ -105,6 +119,12 @@ _CHANGE_DOCS = ("CDHDR", "CDPOS")
 _PICKLIST = "PickListValueV2"
 _CLOUD_KEYS = {_PICKLIST: ["PickListV2_id", "externalCode"]}  # mirrors sap/config_loader._CLOUD_KEYS
 BATCH_PERSONS = 200
+API_BATCH = 50  # records per checkpoint of a module_api step (one function call each)
+# purgeType per step is data: incremental unless the plan lists the entity in ``full_purge`` (see build_move_plan).
+# SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, p.161: incremental is the default and replaces only the
+# slices sent; full deletes every time slice of the key and creates those sent. An EC upsert with no purgeType falls
+# back to a full purge on an entity that does not support incremental (p.663), so every call names one.
+PURGE_DEFAULT = "incremental"
 UPSERT_WORKERS = 4  # batches upserted at once within one step; steps and waves stay in order
 ERROR_THRESHOLD = 0.05
 SAMPLE_CAP = 100
@@ -218,11 +238,10 @@ def _order(steps: list[dict], rank: dict[str, int]) -> list[dict]:
     return out
 
 
-# D7: dictionary tables whose entity the source metadata does not have; PayScaleType/Area load instead
-NOT_IN_SOURCE = {"FOPayScaleType", "FOPayScaleArea", "PerSocialAccount", "BenefitEnrollment"}
-
-
-def _sf_steps(module: str, dictionary, frames, unplaced: list, tables: Iterable[str] = ()) -> list[dict]:
+def _sf_steps(module: str, dictionary, frames, unplaced: list, tables: Iterable[str] = (),
+              not_in_source: Iterable[str] = ()) -> list[dict]:
+    """``not_in_source``: the project's D7 list (move_policy): entities the source has no set for."""
+    not_in_source = set(not_in_source)
     out = []
     for t in tables:
         tb = dictionary.table(t)
@@ -231,8 +250,8 @@ def _sf_steps(module: str, dictionary, frames, unplaced: list, tables: Iterable[
             continue
         # a table generated from the tenant's $metadata (sap/sf_tables.py) is named after its entity set
         ent, why = (tb.name, "") if tb.provenance == "generated:successfactors" else table_entity(tb)
-        if ent in NOT_IN_SOURCE:
-            ent, why = None, f"{ent} is not an entity set on the source tenant (D7)"
+        if ent in not_in_source:
+            ent, why = None, f"{ent} is not an entity set on the source tenant (project policy not_in_source, D7)"
         if ent is None:
             unplaced.append({"module": module, "table": t, "reason": why})
             continue
@@ -244,7 +263,7 @@ def _sf_steps(module: str, dictionary, frames, unplaced: list, tables: Iterable[
         eff = _effective(tb, ent)
         rows, hist = _rows(frames, t)
         out.append({"module": module, "table": t, "entity": ent, "wave": stage_of(ent), "method": method_of(ent),
-                    "rows": rows, "history_rows": hist, "purge_type": "full" if eff else None, "effective": eff,
+                    "rows": rows, "history_rows": hist, "purge_type": PURGE_DEFAULT, "effective": eff,
                     "pass": 1, "fields": None, "_refs": refs, "_ref_props": refs,
                     # a reference to itself (parent division, manager) can only point at a record already loaded
                     "_late": sorted(p for p, r in refs.items() if r == ent)
@@ -262,7 +281,7 @@ def _second_passes(steps: list[dict], dictionary) -> list[dict]:
             continue
         props = entity_fields(dictionary.table(s["table"]), s["entity"])
         s["exclude"] = fields
-        late.append({**s, "pass": 2, "purge_type": None, "exclude": [],
+        late.append({**s, "pass": 2, "purge_type": PURGE_DEFAULT, "exclude": [],  # never full: keys + late refs only
                      "fields": list(dict.fromkeys([
                          *(props[p].name for p in _key_props(dictionary.table(s["table"]), s["entity"])),
                          *(props[p].name for p in fields), *([s["effective"]] if s.get("effective") else [])]))})
@@ -297,15 +316,40 @@ def _raw_steps(modules: list[str], covered: set[str], frames, unplaced: list) ->
                 df = frames.frames.get(RAW_PREFIX + ent) if frames is not None else None
                 out.append({"module": mod, "table": RAW_PREFIX + ent, "entity": ent, "wave": wave,
                             "method": method_of(ent), "rows": 0 if df is None else len(df), "history_rows": 0,
-                            "purge_type": None, "effective": None, "pass": 1, "fields": None, "raw": True})
+                            "purge_type": PURGE_DEFAULT, "effective": None, "pass": 1, "fields": None, "raw": True})
                 covered = covered | {ent}
+    # a set no stage names still loads when the move holds rows for it: the mapping stage wrote it (a pack's target
+    # entity, a template's new set: mapping_packs.into_frames), and move_order.place gives it a wave with its reason
+    mod = next((m for _, mods, _ in SF_MOVE_STAGES for m in modules if m in mods), modules[0] if modules else None)
+    for ent in have:
+        df = frames.frames.get(RAW_PREFIX + ent)
+        if mod is None or ent in covered or ent in unread or df is None or not len(df):
+            continue
+        out.append({"module": mod, "table": RAW_PREFIX + ent, "entity": ent, "wave": stage_of(ent),
+                    "method": method_of(ent), "rows": len(df), "history_rows": 0, "purge_type": PURGE_DEFAULT,
+                    "effective": None, "pass": 1, "fields": None, "raw": True})
+        covered = covered | {ent}
     return out
 
 
 def build_move_plan(modules: Iterable[str], dictionary, frames=None, columns_of=None,
-                    config_lists: Optional[dict] = None, mode: str = "cleansed") -> dict:
+                    config_lists: Optional[dict] = None, mode: str = "cleansed", full_purge: Iterable[str] = (),
+                    policy: Optional[dict] = None, cat: Optional[dict] = None,
+                    order_edges: Iterable[dict] = ()) -> dict:
     """Waves of steps for ``modules``. ``config_lists`` is the result of ``config_diff`` (picklists and FO/MDF
-    lists), which adds one config step to wave 0 and narrows FO steps to the values the target lacks."""
+    lists), which adds one config step to wave 0 and narrows FO steps to the values the target lacks.
+
+    Every upsert step sends purgeType incremental, except the pass-1 upsert steps of the entities in ``full_purge``
+    (the plan's own choice), which send full; the plan then carries a warning naming what each full purge deletes.
+
+    ``policy`` is the project's (move_policy.resolve). ``cat`` is the destination catalogue: with it each SF step's
+    wave comes from the catalogue's references and ``order_edges`` (a mapping pack's load_order), SF_MOVE_STAGES
+    being the fallback (move_order.place), and a set the destination does not take on /upsert gets its route.
+    Every SF step carries the ``reason`` for its wave."""
+    from api.services.migration.move_order import GOAL_INSERT, function_of, is_security, module_send, place, route_of
+    from api.services.migration.move_policy import resolve
+    policy = policy or resolve(None)
+    security_warning = None
     modules = list(dict.fromkeys(modules))
     unplaced: list[dict] = []
     steps: list[dict] = []
@@ -318,16 +362,46 @@ def build_move_plan(modules: Iterable[str], dictionary, frames=None, columns_of=
         first = dictionary.table(OWNED_TABLES[m][0]) if OWNED_TABLES.get(m) else None
         if _is_sf(first):
             sf_modules.append(m)
-            sf.extend(_sf_steps(m, dictionary, frames, unplaced, orders.get(m, ())))
+            sf.extend(_sf_steps(m, dictionary, frames, unplaced, orders.get(m, ()), policy["not_in_source"]))
         else:
             sap_modules.append(m)
+    raw = _raw_steps(sf_modules, {s["entity"] for s in sf}, frames, unplaced)
+    held = [s for s in sf + raw if is_security(s["entity"])]
+    if held and not policy.get("move_security"):  # off by default: listed, never loaded or archived
+        unplaced += [{"module": s["module"], "table": s["table"], "entity": s["entity"], "reason": SECURITY_OFF}
+                     for s in held]
+        sf = [s for s in sf if not is_security(s["entity"])]
+        raw = [s for s in raw if not is_security(s["entity"])]
+    elif held:
+        security_warning = SECURITY_ON.format(", ".join(sorted({s["entity"] for s in held})))
+    unplaced, learning = _learning(unplaced, frames, policy.get("learning_licensed", False))
+    from api.services.migration.move_order import goal_edges, goal_of
+    ents = [s["entity"] for s in sf + raw]
+    placed = place(ents, cat, [*order_edges, *goal_edges(cat, ents)])
+    for s in sf + raw:
+        s.update(wave=placed[s["entity"]]["wave"], reason=placed[s["entity"]]["reason"])
+        route = route_of(s["entity"], cat)
+        if route and s["method"] == "upsert":  # never sent to /upsert as itself
+            send = module_send(s["entity"], cat)
+            fn = function_of(s["entity"], cat)
+            if send:  # a module route Meridian builds (L10c): the records go to ``send`` (module_records)
+                s.update(source_entity=s["entity"], entity=send, route=route)
+            else:  # a built function import (L10b) is called, every other route's rows go to the archive file (L13)
+                s.update(method="module_api" if fn else "archive_only", route=route, **({"function": fn} if fn else {}))
+                if fn == GOAL_INSERT:  # the goal set whose inserted ids a milestone's objId takes
+                    s["goal_set"] = goal_of(s["entity"], cat)
+        elif route:  # a form or an audit trail already goes to a file: the plan still names SAP's reason (L10e)
+            s["route"] = route
+        if s.get("function") == "upsertNomination":  # nominations come from the position and pool link tables
+            from api.services.migration.sf_module_api import nomination_rows
+            s["rows"] += nomination_rows(frames)
     by_wave: dict[int, list[dict]] = {}
     for s in sf:
         by_wave.setdefault(s["wave"], []).append(s)
     for w in sorted(by_wave):
         ordered = _order(by_wave[w], rank)
         steps += ordered + _second_passes(ordered, dictionary)  # pass 2 runs once the whole wave is in
-    steps += _raw_steps(sf_modules, {s["entity"] for s in sf}, frames, unplaced)
+    steps += sorted(raw, key=lambda s: (s["wave"], placed[s.get("source_entity", s["entity"])]["rank"])) + learning
     if sap_modules:
         from checks.runner import get_required_columns
         lp = build_plan(sap_modules, dictionary, columns_of or get_required_columns)
@@ -340,11 +414,12 @@ def build_move_plan(modules: Iterable[str], dictionary, frames=None, columns_of=
                               "method": "archive_only" if t in _CHANGE_DOCS else
                               ("bapi" if o.module == "material_master" else "file_load"),
                               "rows": rows, "history_rows": hist, "purge_type": None, "pass": 1, "fields": None})
+    warnings = full_purge_warnings(steps, full_purge) + ([security_warning] if security_warning else [])
     loaded = {s["entity"] for s in steps}
     for name, v in sorted((config_lists or {}).items()):
-        if name not in loaded and (v["create_values"] or (source_wins(name) and v["conflicts"])):  # lists with a data step are narrowed by config_filter
+        if name not in loaded and (v["create_values"] or (v.get("source_wins") and v["conflicts"])):  # lists with a data step are narrowed by config_filter
             steps.insert(0, {"module": "config", "table": None, "entity": name, "wave": 0, "method": "config_create",
-                             "rows": len(v["create_values"]), "history_rows": 0, "purge_type": None, "pass": 1,
+                             "rows": len(v["create_values"]), "history_rows": 0, "purge_type": PURGE_DEFAULT, "pass": 1,
                              "fields": None})
     waves: dict[int, list[dict]] = {}
     for s in steps:
@@ -356,15 +431,65 @@ def build_move_plan(modules: Iterable[str], dictionary, frames=None, columns_of=
             s["depends_on"] = prev
         prev = sorted({s["entity"] for s in waves[w]})
         out.append({"wave": w, "label": WAVE_LABELS.get(w, f"SAP load step {w - SAP_WAVE_BASE}"), "steps": waves[w]})
-    return {"modules": modules, "mode": mode, "waves": out, "unplaced": unplaced,
+    return {"modules": modules, "mode": mode, "waves": out, "unplaced": unplaced, "warnings": warnings,
             "not_reachable": [{"entity": e, "reason": why} for e, why in sorted(_unread(frames).items())
                               if any(_match(e, sets) for _, _, sets in SF_MOVE_STAGES)] if sf_modules else [],
             "config": {k: {n: v[n] for n in ("present", "create", "conflict")} for k, v in (config_lists or {}).items()}}
 
 
+SECURITY_OFF = ("security data (permission groups and role assignments): left out. The project's policy "
+                "move_security is off, which is the default; switch it on to move them in their own last wave")
+SECURITY_ON = ("Security data moves: {} load in their own last wave because the project's policy move_security is on. "
+               "Groups decide who may see and change what in SuccessFactors. Each group is created with its listed "
+               "members only (user names), never with criteria that reach everyone, and a group name the target "
+               "already holds is left as it is. Role assignments go to the archive file: re-create them in "
+               "Manage Permission Roles. Check every group and member before the live run.")
+
+
+def _learning(unplaced: list[dict], frames, licensed: bool) -> tuple[list[dict], list[dict]]:
+    """Slice L10g. The Learning tables (learning_management) name no SF OData entity: the Learning OData V4 services
+    take them (move_order.LEARNING_ROUTE) and no writer is built. Licensed (the project's policy learning_licensed),
+    each becomes an archive_only step with that route, its rows going to the archive file; else it stays listed as
+    not licensed. Returns (unplaced, learning steps)."""
+    from api.services.migration.move_order import LEARNING_MODULE, LEARNING_ROUTE
+    owned = set(OWNED_TABLES.get(LEARNING_MODULE, ()))
+    mine = [u for u in unplaced if u.get("module") == LEARNING_MODULE and u.get("table") in owned and "entity" not in u]
+    rest = [u for u in unplaced if u not in mine]
+    if not licensed:
+        return rest + [{**u, "reason": "SAP SuccessFactors Learning is not licensed for this project (policy "
+                                      f"learning_licensed off). Route when it is: {LEARNING_ROUTE}"} for u in mine], []
+    steps = []
+    for u in mine:
+        rows, hist = _rows(frames, u["table"])
+        steps.append({"module": LEARNING_MODULE, "table": u["table"], "entity": u["table"], "wave": _OTHER_WAVE,
+                      "method": "archive_only", "route": LEARNING_ROUTE, "rows": rows, "history_rows": hist,
+                      "purge_type": None, "pass": 1, "fields": None,
+                      "reason": "Learning data: no SF OData entity; archive file until a Learning writer is built"})
+    return rest, steps
+
+
+def full_purge_warnings(steps: list[dict], full_purge: Iterable[str]) -> list[str]:
+    """Set purgeType full on the pass-1 upsert steps of ``full_purge`` and return what each one deletes. Pass 2
+    (keys and late references only) stays incremental: a full purge there would wipe every other field."""
+    chosen, out = set(full_purge), []
+    hit: set[str] = set()
+    for s in steps:
+        if s["entity"] in chosen and s["method"] == "upsert" and s.get("pass", 1) == 1:
+            s["purge_type"] = "full"
+            hit.add(s["entity"])
+    for e in sorted(hit):
+        out.append(f"purgeType=full on {e}: SuccessFactors deletes every {e} record (every time slice) of each key "
+                   f"this move sends and keeps only the records in the call. Records of {e} that exist only in "
+                   "the target are lost for those keys.")
+    for e in sorted(chosen - hit):
+        out.append(f"{e} is listed for a full purge but the plan has no pass-1 upsert step for it; ignored.")
+    return out
+
+
 def public_plan(plan: dict) -> dict:
     """The plan as the API returns it (internal step fields dropped)."""
-    keep = ("module", "entity", "method", "rows", "history_rows", "purge_type", "depends_on", "raw")
+    keep = ("module", "entity", "method", "rows", "history_rows", "purge_type", "depends_on", "raw", "reason", "route",
+            "function")
     return {**plan, "waves": [{"wave": w["wave"], "label": w["label"],
                                "steps": [{k: s.get(k) for k in keep} for s in w["steps"]]} for w in plan["waves"]]}
 
@@ -384,7 +509,7 @@ def step_records(step: dict, frames, dictionary, id_map: Optional[dict] = None) 
     """(record key, SF payload) for each row of the step's table. Blank values are left out, dates become
     OData dates, and ``id_map`` (old id -> new id, identity when absent) rewrites keys, person ids and
     references to User or PerPerson."""
-    if step["method"] != "upsert":
+    if step["method"] not in ("upsert", "module_api"):
         return []
     tb = dictionary.table(step["table"])
     df = frames.plain(step["table"]) if frames is not None else None
@@ -413,9 +538,13 @@ def step_records(step: dict, frames, dictionary, id_map: Optional[dict] = None) 
     return out
 
 
-def raw_records(step: dict, frames, id_map: Optional[dict] = None) -> list[tuple[str, dict]]:
+def raw_records(step: dict, frames, id_map: Optional[dict] = None, cat: Optional[dict] = None) -> list[tuple[str, dict]]:
     """(record key, payload) for a raw SFRAW_ step: every property the extract read, blanks left out, oldest
-    effective-dated record first. The key is the $metadata key the extract wrote to ``__raw_key__``."""
+    effective-dated record first. The key is the $metadata key the extract wrote to ``__raw_key__``.
+
+    With the destination catalogue ``cat``, a property the destination marks ``sap:upsertable="false"`` (audit
+    stamps, ``lastModifiedDateTime``, SF-computed fields) is left out, with its file markers: SF refuses it per
+    record (gaps.md 14). The step's ``dropped_read_only`` names each dropped property and its count."""
     df = frames.frames.get(step["table"]) if frames is not None else None
     if df is None or len(df) == 0:
         return []
@@ -425,12 +554,153 @@ def raw_records(step: dict, frames, id_map: Optional[dict] = None) -> list[tuple
     if eff:
         df = df.iloc[pd.to_datetime(df[eff], errors="coerce", utc=True).argsort(kind="stable")]
     out = []
+    read_only = _read_only(cat, step["entity"])
+    dropped: dict[str, int] = {}
     for i, row in enumerate(df.to_dict("records")):
         key = str(row.pop("__raw_key__", "") or f"row:{i}")
         rec = {p: (id_map or {}).get(str(v), v) if p in _RAW_PERSON_PROPS else v for p, v in row.items()
                if not (v is None or (isinstance(v, float) and pd.isna(v)) or str(v).strip() == "")}
+        for p in [p for p in rec if _base_prop(p) in read_only]:
+            rec.pop(p)
+            dropped[_base_prop(p)] = dropped.get(_base_prop(p), 0) + 1
         out.append((key, rec))
+    if dropped:
+        step["dropped_read_only"] = dict(sorted(dropped.items()))
     return out
+
+
+def _base_prop(p: str) -> str:
+    return p.removesuffix(BLOB_REF).removesuffix(FILE_BYTES)
+
+
+def _read_only(cat: Optional[dict], entity: str) -> set[str]:
+    """Properties of ``entity`` the destination marks not upsertable (L1 catalogue flags); none without a catalogue.
+    A set whose route is not /upsert keeps what that route writes (move_order.sent_props: an import file's columns,
+    a goal insert's creatable properties)."""
+    from api.services.migration.move_order import sent_props
+    s = (cat or {}).get("sets", {}).get(entity)
+    t = cat["types"].get(s["type"]) if cat and s else None
+    sent = sent_props(cat, entity) if t else None
+    return {p for p, d in ((t or {}).get("properties") or {}).items()
+            if (not d.get("upsertable", True) if sent is None else p not in sent)}
+
+
+# ── module routes (slice L10) ─────────────────────────────────────────────────
+# ExternalTimeData property <- source column, first present wins: TimeRecording ([G] 6.7.4.16.2.6 p.1593-1595),
+# EmployeeTimeSheetEntry, and the TIMESHEET table of the SF dictionary. [G] 6.7.4.16.2.1 p.1575-1576.
+_EXTERNAL_TIME_FROM = {"userId": ("userId", "USERID"), "startDate": ("startDate", "date", "DATE"),
+                       "timeType": ("timeType", "ENTRY_TIME_TYPE"), "startTime": ("startTime", "ENTRY_START_TIME"),
+                       "endTime": ("endTime", "ENTRY_END_TIME"), "hours": ("quantityInHours", "HOURS")}
+_EXTERNAL_TIME_NEEDS = ("userId", "startDate", "timeType")
+
+
+def _blank(v) -> bool:
+    return v is None or (isinstance(v, float) and pd.isna(v)) or str(v).strip() == ""
+
+
+def _edm_time(v) -> str:
+    """HH:MM[:SS] as the Edm.Time ExternalTimeData takes (``PT13H20M``, [G] p.1576); an Edm.Time passes."""
+    v = str(v).strip()
+    m = re.fullmatch(r"(\d{1,2}):(\d{2})(?::(\d{2}))?", v)
+    if not m:
+        return v
+    h, mi, sec = int(m[1]), int(m[2]), int(m[3] or 0)
+    return f"PT{h}H{mi}M" + (f"{sec}S" if sec else "")
+
+
+def module_records(step: dict, frames, id_map: Optional[dict] = None) -> tuple[list[tuple[str, dict]], int]:
+    """(record key, ExternalTimeData payload) for a time sheet step the module route writes, and the number of
+    records left out for want of user, date or time type. Duration records send ``hours``
+    (TimeRecording.durationInMinutes / 60), clock records ``startTime`` and ``endTime`` and no hours ([G] p.1575).
+    ``externalCode`` is fixed per source record, so a rerun updates the same entry."""
+    df = frames.frames.get(step["table"]) if step.get("raw") else frames.plain(step["table"])
+    if df is None or len(df) == 0:
+        return [], 0
+    pre = step["table"] + "."
+    df = df.rename(columns=lambda c: c[len(pre):] if c.startswith(pre) else c)
+    out, held = [], 0
+    for i, row in enumerate(df.to_dict("records")):
+        key = str(row.get("__raw_key__") or row.get("__key__") or f"row:{i}")
+        rec = {}
+        for p, cols in _EXTERNAL_TIME_FROM.items():
+            v = next((row[c] for c in cols if c in row and not _blank(row[c])), None)
+            if v is not None:
+                rec[p] = v
+        if "hours" not in rec and not _blank(row.get("durationInMinutes")):
+            rec["hours"] = str(round(float(row["durationInMinutes"]) / 60, 4))
+        if "startTime" in rec and "endTime" in rec:
+            rec["startTime"], rec["endTime"] = _edm_time(rec["startTime"]), _edm_time(rec["endTime"])
+            rec.pop("hours", None)
+        else:
+            rec.pop("startTime", None), rec.pop("endTime", None)
+        if any(p not in rec for p in _EXTERNAL_TIME_NEEDS):
+            held += 1
+            continue
+        rec["userId"] = (id_map or {}).get(str(rec["userId"]), rec["userId"])
+        rec["startDate"] = _odata_date(rec["startDate"])
+        rec["externalCode"] = hashlib.sha1(f"{step.get('source_entity')}|{key}".encode()).hexdigest()[:32]
+        out.append((f"USERID={rec['userId']}|{key}", rec))
+    return out, held
+
+
+def route_filter(step: dict, records: list[tuple[str, dict]]) -> tuple[list[tuple[str, dict]], int]:
+    """``records`` narrowed to the values a module API creates (sf_target_rules.ROUTE_VALUES: TimeAccountDetail
+    bookingType MANUAL_ADJUSTMENT only, [G] p.1441), and how many were held back (accruals, entitlements:
+    the destination calculates them itself)."""
+    from sap.sf_target_rules import ROUTE_VALUES
+
+    rules = [(p, set(v)) for (e, p), v in ROUTE_VALUES.items() if e == step["entity"]]
+    if not rules:
+        return records, 0
+    kept = [kr for kr in records if all(str(kr[1].get(p, "")) in allowed for p, allowed in rules)]
+    return kept, len(records) - len(kept)
+
+
+BALANCE_USERS = 50  # users per EmpTimeAccountBalance read: the $filter stays well inside a URL
+
+
+def balance_reconcile(source: list[dict], target: list[dict], tolerance: float = 0.0001) -> dict:
+    """Time account balances, source against destination, by user and time account type (EmpTimeAccountBalance
+    rows: userId, timeAccountType, balance). Counts only; the destination calculates accruals itself, so a
+    difference is a lead to check, not an error."""
+    def by(rows):
+        out: dict[tuple, float] = {}
+        for r in rows:
+            try:
+                k = (str(r.get("userId")), str(r.get("timeAccountType")))
+                out[k] = out.get(k, 0.0) + float(r.get("balance") or 0)
+            except (TypeError, ValueError):
+                continue
+        return out
+    s, t = by(source), by(target)
+    both = set(s) & set(t)
+    return {"source_accounts": len(s), "target_accounts": len(t), "matched": len(both),
+            "equal": sum(1 for k in both if abs(s[k] - t[k]) <= tolerance),
+            "different": sum(1 for k in both if abs(s[k] - t[k]) > tolerance),
+            "missing_in_target": len(set(s) - set(t)), "extra_in_target": len(set(t) - set(s))}
+
+
+def read_balances(conn, time_accounts: list[dict], frames) -> dict:
+    """GET EmpTimeAccountBalance for the users and account types of the time accounts sent, and reconcile them
+    with the source's (SFRAW_EmpTimeAccountBalance, when the move extract read it). The set is query only and
+    needs userId and timeAccountType in $filter ([G] 6.7.4.6.13 p.797-799); balanceAsOfDate defaults to today."""
+    src_df = frames.frames.get(RAW_PREFIX + "EmpTimeAccountBalance") if frames is not None else None
+    if src_df is None:
+        return {"reason": "the move extract has no EmpTimeAccountBalance: balances not compared"}
+    pre = RAW_PREFIX + "EmpTimeAccountBalance."
+    source = src_df.rename(columns=lambda c: c[len(pre):] if c.startswith(pre) else c).to_dict("records")
+    users = sorted({str(r["userId"]) for r in time_accounts if r.get("userId")})
+    types = sorted({str(r["accountType"]) for r in time_accounts if r.get("accountType")})
+    if not users or not types:
+        return {"reason": "the time accounts sent name no user or account type"}
+    q = lambda vs: ",".join("'" + v.replace("'", "''") + "'" for v in vs)  # noqa: E731
+    target: list[dict] = []
+    for i in range(0, len(users), BALANCE_USERS):
+        part = users[i:i + BALANCE_USERS]
+        target += conn.read_entity_set("EmpTimeAccountBalance", filter_expr=(
+            f"userId in {q(part)} and timeAccountType in {q(types)}")).to_dict("records")
+    mine = set(users)
+    return balance_reconcile([r for r in source if str(r.get("userId")) in mine], target)
 
 
 def spool_blobs(prefix: str, prop: str, put: Callable[[str, bytes], None]) -> Callable[[list[dict]], None]:
@@ -449,6 +719,7 @@ def spool_blobs(prefix: str, prop: str, put: Callable[[str, bytes], None]) -> Ca
 
 
 FILE_BYTES = "@bytes"
+FILE_NAME = "@name"  # a template file's name in its zip (sf_files.zip_files): the inline attachment's fileName
 FILE_SETTING = "sf_file_content"  # tenant_settings key "sf_file_content.<system id>": true reads file content
 
 
@@ -474,46 +745,81 @@ def file_hook(prefix: str, props: set[str] | list[str],
     return hook
 
 
-def with_blobs(records: list[dict], fetch: Callable[[str], bytes]) -> list[dict]:
-    """``records`` with every ``prop@ref`` read back into ``prop`` (base64 text, as the source returned it)."""
-    return [{(p[:-len(BLOB_REF)] if p.endswith(BLOB_REF) else p): (fetch(v).decode() if p.endswith(BLOB_REF) else v)
-             for p, v in r.items()} for r in records]
-
-
 def _fetch_blob(name: str) -> bytes:
     from api.config import settings
     from api.services.storage import download_file
     return download_file(settings.minio_bucket_uploads, name)
 
 
-def person_batches(step: dict, records: list[tuple[str, dict]], size: int = BATCH_PERSONS) -> list[list]:
-    """Batches of whole persons (every effective-dated row of one person in one call), at most ``size`` persons
-    per batch; records with no person go ``size`` to a batch."""
-    def person(key: str) -> str:
-        parts = dict(p.split("=", 1) for p in key.split("|") if "=" in p)
-        who = next((parts[c] for c in (*_PERSON_COLS, *_RAW_PERSON_PROPS) if c in parts), None)
-        # no person: one key's effective-dated records still travel together
-        return who or "|".join(f"{k}={v}" for k, v in parts.items() if k not in _HISTORY_PARTS) or key
+def person_of(key: str) -> str:
+    """The person (or, with none, the parent key) a record key belongs to: every effective-dated record of one
+    person shares it. ``USERID=u1|START_DATE=..`` -> ``u1``; a key with no person column drops its history parts."""
+    parts = dict(p.split("=", 1) for p in key.split("|") if "=" in p)
+    who = next((parts[c] for c in (*_PERSON_COLS, *_RAW_PERSON_PROPS) if c in parts), None)
+    return who or "|".join(f"{k}={v}" for k, v in parts.items() if k not in _HISTORY_PARTS) or key
+
+
+def person_batches(step: dict, records: list[tuple[str, dict]], size: int = BATCH_PERSONS,
+                   max_records: int = UPSERT_MAX) -> list[list]:
+    """Batches of whole persons: every record of one person (``person_of``) in one batch, at most ``size``
+    persons and ``max_records`` records (SAP's 1,000 per upsert, API guide p.263-264) per batch. Each batch is
+    sent as one call, so a full purge never deletes what an earlier call wrote for the same person.
+
+    A person with more than ``max_records`` records cannot fit one call. Their records, oldest first, get
+    batches of their own; ``batch_purges`` sends the first with the step's purge type and the rest incremental,
+    which adds the later slices without deleting the earlier ones (p.161)."""
     groups: dict[str, list] = {}
     for kr in records:
-        groups.setdefault(person(kr[0]), []).append(kr)
-    batches, cur = [], []
+        groups.setdefault(person_of(kr[0]), []).append(kr)
+    batches: list[list] = []
+    cur: list = []
+    people = 0
     for g in groups.values():
-        cur.append(g)
-        if len(cur) >= size:
-            batches.append([r for p in cur for r in p])
-            cur = []
+        if len(g) > max_records:
+            if cur:
+                batches.append(cur)
+                cur, people = [], 0
+            batches += [g[i:i + max_records] for i in range(0, len(g), max_records)]
+            continue
+        if cur and (len(cur) + len(g) > max_records or people >= size):
+            batches.append(cur)
+            cur, people = [], 0
+        cur += g
+        people += 1
     if cur:
-        batches.append([r for p in cur for r in p])
+        batches.append(cur)
     return batches
+
+
+def batch_purges(step: dict, batches: list[list]) -> list[str]:
+    """The purgeType of each batch: the step's (incremental unless the plan chose full), except that a batch
+    holding a person an earlier batch already wrote goes incremental, so it cannot purge that earlier call."""
+    pt = step.get("purge_type") or PURGE_DEFAULT
+    if pt != "full":
+        return [pt] * len(batches)
+    seen: set[str] = set()
+    out = []
+    for b in batches:
+        who = {person_of(k) for k, _ in b}
+        out.append("incremental" if who & seen else "full")
+        seen |= who
+    return out
+
+
+def whole_people(step: dict, batches: list[list], keys: set[str]) -> list[list]:
+    """``batches`` narrowed to the records of every person one of ``keys`` belongs to. A full-purge step resends
+    the whole person (a retry or delta of one slice under purgeType=full would delete the others); any other
+    step resends just ``keys``."""
+    if (step.get("purge_type") or PURGE_DEFAULT) == "full":
+        who = {person_of(k) for k in keys}
+        return [[kr for kr in b if person_of(kr[0]) in who] for b in batches]
+    return [[kr for kr in b if kr[0] in keys] for b in batches]
 
 
 # ── pilot sample and country scope ───────────────────────────────────────────
 
 PILOT_PER_CELL = 10
 PILOT_CLOSURE_CAP = 1000  # D8: full manager chain; a pilot with a deep manager chain needed about 280 (cap 200 cut it)
-EXCLUDED_COUNTRIES = ("ZMB",)  # out of scope: no country rules in the target tenant
-ACTIVE_STATUS = ("A", "U", "P", "S")  # EmpJob.emplStatus codes the EC rule pack treats as active
 _MANAGER_REFS = ("EmpJob.managerId", "EmpJobRelationships.relUserId")
 OUT_OF_SAMPLE = "manager outside pilot sample"
 OUT_OF_SCOPE = "manager in an excluded country"
@@ -642,12 +948,13 @@ _USER_IDS = ("User.userId", "EmpEmployment.userId", "EmpJob.userId")
 
 
 def move_scope(frames, dictionary, sample: Optional[dict] = None,
-               exclude_countries: Iterable[str] = EXCLUDED_COUNTRIES) -> dict:
+               exclude_countries: Iterable[str] = ()) -> dict:
     """Which users a move loads. Users whose latest country is excluded never load. Without ``sample`` every
     other user loads (full move); with one, ``per_cell`` users per (country, band, status) cell by userId,
     plus every person they reference in any history row (managerId, relUserId of any relationship type),
     transitively, at most ``closure_cap`` added. The report lists what the cap cut, references to excluded
-    users and references to IDs found in no frame (never guessed)."""
+    users and references to IDs found in no frame (never guessed). ``exclude_countries`` and the sample's
+    ``active_status`` come from the project's policy (move_policy); a pilot without active status codes is refused."""
     people = _people(frames, dictionary)
     excl = {str(c) for c in exclude_countries or ()}
     excluded = Counter(p["country"] for p in people.values() if p["country"] in excl)
@@ -660,7 +967,10 @@ def move_scope(frames, dictionary, sample: Optional[dict] = None,
         return scope
     per_cell = int(sample.get("per_cell", PILOT_PER_CELL))
     cap = int(sample.get("closure_cap", PILOT_CLOSURE_CAP))
-    active = {str(a) for a in sample.get("active_status", ACTIVE_STATUS)}
+    active = {str(a) for a in sample.get("active_status") or ()}
+    if not active:
+        raise ValueError("A pilot needs the EmpJob.emplStatus codes that count as active: set active_status in "
+                         "the project's policy.")
     cells: dict[str, list[str]] = {}
     for u, p in sorted(people.items()):
         if u in out_users:
@@ -762,6 +1072,7 @@ D3_TERMINATED = "active user's current manager is terminated"
 D3_NO_MANAGER = "active user has NO_MANAGER"
 D3_NOT_FOUND = "manager ID not found in the source"
 D3_REL_TERMINATED = "current relationship of an active user points at a terminated user"
+D3_NO_JOB_ON_DATE = "the manager has no job record on this job record's date"
 D5_MISSING = "pay scale code not in the source pay scale objects"
 _PAYSCALE = {"payScaleType": "PayScaleType", "payScaleArea": "PayScaleArea", "payScaleGroup": "PayScaleGroup",
              "payScaleLevel": "PayScaleLevel"}
@@ -877,17 +1188,41 @@ def _d2(frames, dictionary, review: list, changed: dict) -> dict:
     return rep
 
 
+def _manager_without_job(users: pd.Series, managers: pd.Series, starts: pd.Series) -> list:
+    """Index labels of job records whose manager is a user of the same records with no job record in force on the
+    record's start date (in force from each of the manager's starts until the next). A manager the records do not
+    hold, a blank one or NO_MANAGER is out of scope (D3's other checks own them)."""
+    day = pd.to_datetime(starts, errors="coerce", utc=True).dt.tz_localize(None)
+    first = pd.Series(day.values, index=users.values).groupby(level=0).min()
+    have = set(first.index)
+    out = []
+    for i, mgr, d in zip(users.index, managers, day):
+        if mgr is None or mgr != mgr or mgr in ("", NO_MANAGER) or mgr not in have or pd.isna(d):
+            continue
+        if pd.isna(first[mgr]) or first[mgr] > d:
+            out.append(i)
+    return out
+
+
 def _d3(frames, dictionary, people: dict, known: set, review: list) -> dict:
     rep: dict[str, Any] = {"current_terminated_manager": 0, "current_no_manager": 0, "current_relationship_terminated": 0,
            "manager_ids_not_found": {}}
     terminated = {u for u, p in people.items() if p["status"] in TERMINATED_STATUS}
     is_active = lambda u: u in people and people[u]["status"] not in TERMINATED_STATUS  # noqa: E731
+    rep["history_manager_without_job"] = 0
     for n, pc in _with(frames, dictionary, "EmpJob.userId", "EmpJob.managerId"):
         df = _frame(frames, n)
         m = _strs(df[pc["EmpJob.managerId"]])
         miss = m[m.notna() & (m != "") & (m != NO_MANAGER) & ~m.isin(known)]
         for mid, cnt in miss.value_counts().items():
             rep["manager_ids_not_found"][str(mid)] = rep["manager_ids_not_found"].get(str(mid), 0) + int(cnt)
+        # every job record, history included: SF refuses a record whose manager has no job record on its date
+        if "EmpJob.startDate" in pc and pc["EmpJob.startDate"] in df.columns:
+            bad = _manager_without_job(_strs(df[pc["EmpJob.userId"]]), m, df[pc["EmpJob.startDate"]])
+            rk = _row_keys(df, n, dictionary) if bad else pd.Series(dtype="string")
+            for i in bad:
+                rep["history_manager_without_job"] += 1
+                review.append(_review("D3", "EmpJob", rk[i], "managerId", m[i], D3_NO_JOB_ON_DATE))
     for u, p in sorted(people.items()):
         mgr = p.get("manager")
         if not is_active(u) or not mgr:
@@ -946,18 +1281,20 @@ def _d5(frames, dictionary, review: list) -> dict:
     return rep
 
 
-def apply_defaults(frames, dictionary, scope: dict) -> tuple[Any, list[dict], dict]:
-    """The agreed move defaults on the (scoped) frames. Returns (frames, needs_review, summary per decision).
-    D1 user accounts, D2 duplicate addresses, D3 manager flags (history loads as is), D5 pay scale check.
-    D4 (locale kept) and D7 (stage list) need no row change; D6 has no attachment data in the extract."""
+def apply_defaults(frames, dictionary, scope: dict, decisions: Iterable[str] = ()) -> tuple[Any, list[dict], dict]:
+    """The move defaults the project's policy names (``decisions``, move_policy) on the (scoped) frames. Returns
+    (frames, needs_review, summary per decision). D1 user accounts, D2 duplicate addresses, D3 manager flags
+    (history loads as is), D5 pay scale check. None applies unless the policy names it."""
+    decisions = set(decisions)
     people = _people(frames, dictionary)
     known = set(scope.get("known") or ()) | set(people) | _values(frames, dictionary, _USER_IDS)
     review: list[dict] = []
     changed: dict[str, pd.DataFrame] = {}
-    summary = {"D1": _d1(frames, dictionary, people, review, changed),
-               "D2": _d2(frames, dictionary, review, changed),
-               "D3": _d3(frames, dictionary, people, known, review),
-               "D5": _d5(frames, dictionary, review)}
+    run = {"D1": lambda: _d1(frames, dictionary, people, review, changed),
+           "D2": lambda: _d2(frames, dictionary, review, changed),
+           "D3": lambda: _d3(frames, dictionary, people, known, review),
+           "D5": lambda: _d5(frames, dictionary, review)}
+    summary: dict[str, Any] = {d: f() for d, f in run.items() if d in decisions}
     summary["needs_review"] = dict(Counter(r["decision"] for r in review))
     return _replace(frames, changed), review, summary
 
@@ -978,13 +1315,14 @@ def _list_keys(name: str, dictionary=None) -> list[str]:
 
 
 def config_diff(source_lists: dict[str, list[dict]], target_lists: dict[str, list[dict]],
-                dictionary=None) -> dict[str, dict]:
+                dictionary=None, source_wins_stages: Iterable[str] = ()) -> dict[str, dict]:
     """Per list: values already in the target, matched by external code (present, listed in mapped), values to
     create (create) and values whose label or status differ in the target (conflict). Conflicts are skipped,
-    except in source-wins stages (D8: Foundation, Job architecture, Position), where the source replaces them.
-    Nothing in the target is deleted."""
+    except in the project's source-wins stages (policy source_wins_stages, D8), where the source replaces them;
+    each list carries ``source_wins``. Nothing in the target is deleted."""
     out = {}
     for name, rows in source_lists.items():
+        wins = source_wins(name, source_wins_stages)
         keys = _list_keys(name, dictionary)
         tgt = {tuple(str(r.get(k)) for k in keys): r for r in target_lists.get(name) or []}
         present, create, conflict = [], [], []
@@ -999,23 +1337,21 @@ def config_diff(source_lists: dict[str, list[dict]], target_lists: dict[str, lis
             if not diff:
                 present.append(r)
             else:  # source-wins lists (D8) keep the source row so a config-only step can upsert it
-                conflict.append({"key": dict(zip(keys, k)), "differs": diff, **({"row": r} if source_wins(name) else {})})
+                conflict.append({"key": dict(zip(keys, k)), "differs": diff, **({"row": r} if wins else {})})
         out[name] = {"present": len(present), "create": len(create), "conflict": len(conflict),
                      "mapped": [{c: r.get(c) for c in keys} for r in present], "create_values": create,
-                     "conflicts": conflict, "keys": keys,
+                     "conflicts": conflict, "keys": keys, "source_wins": wins,
                      "target_keys": sorted(list(k) for k in tgt),
                      "target_codes": sorted([list(k) for k in tgt] + [[str(r.get(c)) for c in keys] for r in create])}
     return out
 
 
-SOURCE_WINS_STAGES = ("Foundation", "Job architecture", "Position")  # D8: base data comes from the source
-
-
-def source_wins(entity: str) -> bool:
-    """True when the source record replaces a differing target record with the same key (D8). Picklists
-    and everything else keep create-only: a value the target already holds is never changed."""
+def source_wins(entity: str, stages: Iterable[str] = ()) -> bool:
+    """True when the source record replaces a differing target record with the same key: the entity's stage is
+    one of the project's source-wins ``stages`` (policy source_wins_stages, D8). Otherwise create-only: a value
+    the target already holds is never changed."""
     w = stage_of(entity)
-    return w < len(SF_MOVE_STAGES) and SF_MOVE_STAGES[w][0] in SOURCE_WINS_STAGES
+    return w < len(SF_MOVE_STAGES) and SF_MOVE_STAGES[w][0] in set(stages)
 
 
 def config_filter(step: dict, records: list[tuple[str, dict]], config: dict) -> list[tuple[str, dict]]:
@@ -1027,7 +1363,7 @@ def config_filter(step: dict, records: list[tuple[str, dict]], config: dict) -> 
     if not c:
         return records
     have = {tuple(k) for k in c["target_keys"]}
-    if source_wins(step["entity"]):
+    if c.get("source_wins"):
         have -= {tuple(str(x["key"].get(k)) for k in c["keys"]) for x in c.get("conflicts") or ()}
     return [(k, r) for k, r in records if tuple(str(r.get(x)) for x in c["keys"]) not in have]
 
@@ -1037,14 +1373,14 @@ def overwrites(config: dict) -> list[dict]:
     value before the change and the source value after it."""
     return [{"entity": name, "key": x["key"],
              "fields": {f: {"target_before": t, "source": s} for f, (s, t) in sorted(x["differs"].items())}}
-            for name, c in sorted(config.items()) if source_wins(name) for x in c.get("conflicts") or ()]
+            for name, c in sorted(config.items()) if c.get("source_wins") for x in c.get("conflicts") or ()]
 
 
 def config_records(name: str, config: dict) -> list[tuple[str, dict]]:
     """(key, payload) for the values of one list the target lacks, plus, in a source-wins stage (D8), the
     source rows that replace differing target values."""
     c = config[name]
-    rows = list(c["create_values"]) + [x["row"] for x in c.get("conflicts") or () if source_wins(name) and "row" in x]
+    rows = list(c["create_values"]) + [x["row"] for x in c.get("conflicts") or () if c.get("source_wins") and "row" in x]
     return [("|".join(f"{k}={r.get(k)}" for k in c["keys"]), {p: v for p, v in r.items() if p != "__metadata"})
             for r in rows]
 
@@ -1077,23 +1413,123 @@ def reference_issues(step: dict, records: list[tuple[str, dict]], dictionary, co
 
 
 def parse_metadata(xml: str) -> dict[str, dict]:
-    """entity -> {properties: {name: {required}}, upsertable, creatable, updatable} from a $metadata document
-    (its catalogue, sap.successfactors.catalogue: parsed once per document)."""
+    """entity -> {properties: {name: {required, upsertable, max_length, type}}, upsertable, creatable, updatable}
+    from a $metadata document (its catalogue, sap.successfactors.catalogue: parsed once per document). A set's flags
+    are its entity type's and its own together."""
     from sap.successfactors import catalogue
 
     cat = catalogue(xml)
     flags = ("upsertable", "creatable", "updatable")
-    types = {n: {"properties": {p: {"required": d["required"]} for p, d in t["properties"].items()},
+    types = {n: {"properties": {p: {a: d[a] for a in ("required", "upsertable", "max_length", "type")}
+                                for p, d in t["properties"].items()},
+                 "navigations": {v: tt for v, tt in (t.get("navigations") or {}).items() if v not in t.get("many", ())},
                  **{a: t[a] for a in flags}} for n, t in cat["types"].items()}
     for name, st in cat["sets"].items():
         if name in types:
             types[name].update({a: types[name][a] and st[a] for a in flags})
+    from sap.sf_target import fills
+    for f in fills(cat):  # required fields SF can fill on save from a code the record names (Position)
+        if f["set"] in types:
+            types[f["set"]].setdefault("fills", {}).setdefault(f["field"], []).append(f"{f['via']}:{f['code_set']}")
     return types
 
 
+def is_link(v: Any) -> bool:
+    return isinstance(v, dict) and "uri" in (v.get("__metadata") or {})
+
+
+def _key_literal(v: Any, typ: str) -> str:
+    """An OData V2 key predicate literal: 'text' (quotes doubled), datetime'YYYY-MM-DDT00:00:00', 499L, 7."""
+    from api.services.migration.mapping_packs import _date
+
+    s = str(v)
+    if typ in ("Edm.DateTime", "Edm.DateTimeOffset"):
+        return f"datetime'{_date(s)}T00:00:00'"
+    if typ == "Edm.Int64":
+        return f"{s}L"
+    if typ in ("Edm.Int32", "Edm.Int16", "Edm.Byte", "Edm.Decimal", "Edm.Boolean", "Edm.Double"):
+        return s
+    return "'" + s.replace("'", "''") + "'"
+
+
+def link_navigations(steps: list[dict], cat: Optional[dict]) -> dict[str, int]:
+    """A navigation a record carries as a plain code (``Position.parentPosition: "P1"``, the way an SF extract or a
+    mapping pack reads it) becomes the link SF's upsert takes: ``{"__metadata": {"uri": "Position(code='P1',
+    effectiveStartDate=datetime'2021-01-01T00:00:00')"}}``. SAP SuccessFactors API Reference Guide (OData V2), 2H
+    2026: an upsert payload references another entity by its ``__metadata.uri`` (p.158, ``subjectUserIdNav``;
+    p.244, ``cust_attachmentNav``); a link to an effective-dated record names one of its time slices, and the
+    source slice must start after the target record's earliest slice (p.172-174). So a target keyed by one code
+    and a start date links to the earliest slice of that code this load holds; a code the load does not hold is
+    left as it is and metadata_issues refuses it (never a guessed key). Changes batches in place; returns
+    {linked, unresolved}."""
+    out = {"linked": 0, "unresolved": 0}
+    if not cat:
+        return out
+    by_type: dict[str, list[str]] = {}
+    for name, s in cat["sets"].items():
+        by_type.setdefault(s["type"], []).append(name)
+    earliest: dict[str, dict[str, str]] = {}  # target set -> {code: earliest start}
+
+    def slices(target: str, code_key: str, date_key: str) -> dict[str, str]:
+        if target not in earliest:
+            from api.services.migration.mapping_packs import _date
+            got: dict[str, str] = {}
+            for s in steps:
+                if s["entity"] != target:
+                    continue
+                for b in s.get("batches") or []:
+                    for _, r in b:
+                        c, d = r.get(code_key), _date(str(r.get(date_key) or ""))
+                        if c not in (None, "") and d and (str(c) not in got or d < got[str(c)]):
+                            got[str(c)] = d
+            earliest[target] = got
+        return earliest[target]
+
+    for s in steps:
+        st = cat["sets"].get(s["entity"])
+        t = cat["types"].get(st["type"]) if st else None
+        if not t:
+            continue
+        navs = {p: tt for p, tt in (t.get("navigations") or {}).items() if p not in t.get("many", ())
+                and p not in t["properties"]}
+        for b in s.get("batches") or []:
+            for _, r in b:
+                for p in set(r) & set(navs):
+                    v = r[p]
+                    if v in (None, "") or is_link(v):
+                        continue
+                    sets = by_type.get(navs[p]) or []
+                    tt = cat["types"].get(navs[p]) or {}
+                    keys, props = tt.get("keys") or [], tt.get("properties") or {}
+                    dates = [k for k in keys if (props.get(k) or {}).get("type") in ("Edm.DateTime", "Edm.DateTimeOffset")]
+                    codes = [k for k in keys if k not in dates]
+                    uri = None
+                    if len(sets) == 1 and len(codes) == 1 and len(dates) <= 1:
+                        vals = {codes[0]: v}
+                        if dates:
+                            d = slices(sets[0], codes[0], dates[0]).get(str(v))
+                            vals = {**vals, dates[0]: d} if d else {}
+                        if vals:
+                            uri = sets[0] + ("(" + _key_literal(v, props[codes[0]]["type"]) + ")" if len(keys) == 1 else
+                                             "(" + ",".join(f"{k}={_key_literal(vals[k], props[k]['type'])}"
+                                                            for k in keys) + ")")
+                    if uri:
+                        r[p] = {"__metadata": {"uri": uri}}
+                        out["linked"] += 1
+                    else:
+                        out["unresolved"] += 1
+    return out
+
+
 def metadata_issues(step: dict, records: list[tuple[str, dict]], meta: dict) -> list[dict]:
-    """Errors for a missing entity, a missing field or an empty required field; a warning (and the step goes
-    archive_only) when the target does not accept upserts on the entity."""
+    """Errors for a missing entity, a missing field or an empty required field; a warning for a field the target
+    will not take on upsert (``sap:upsertable="false"``); a warning (and the step goes archive_only) when the target
+    does not accept upserts on the entity.
+
+    Both methods write through ``/upsert`` (SuccessFactorsConnector.upsert), so the set's ``sap:upsertable`` alone
+    decides. ``sap:creatable`` and ``sap:updatable`` are POST and MERGE (SAP SuccessFactors API Reference Guide,
+    OData V2, 6.2.3 "OData Annotations for EntitySet", p.93): EmpJob, PerPersonal and the FO objects are
+    upsertable with both false, because SuccessFactors writes them through /upsert only."""
     ent = step["entity"]
     if step["method"] not in ("upsert", "config_create"):
         return []
@@ -1102,27 +1538,48 @@ def metadata_issues(step: dict, records: list[tuple[str, dict]], meta: dict) -> 
         return [{"entity": ent, "field": None, "records": [], "severity": "error",
                  "reason": f"{ent} is not in the target's $metadata"}]
     out = []
-    if not (m["upsertable"] and (m["creatable"] or m["updatable"])):
+    if not m["upsertable"]:
         step["method"] = "archive_only"
+        step.setdefault("route", "archive file")
         out.append({"entity": ent, "field": None, "records": [], "severity": "warning",
                     "reason": f"the target does not accept upserts on {ent}; its rows go to the archive file"})
         return out
-    sent = {p.removesuffix(BLOB_REF) for _, r in records for p in r}
-    for p in sorted(sent - set(m["properties"]) - {"__metadata"}):
+    sent = {p.removesuffix(BLOB_REF) for _, r in records for p in r if not p.endswith((FILE_BYTES, FILE_NAME))}
+    navs = m.get("navigations") or {}
+    for p in sorted(sent - set(m["properties"]) - set(navs) - {"__metadata"}):
         out.append({"entity": ent, "field": p, "records": [], "severity": "error",
                     "reason": f"{ent}.{p} is not in the target's $metadata"})
+    for p in sorted(sent & set(navs)):  # link_navigations made a link of every value it could resolve
+        bare = [k for k, r in records if p in r and not is_link(r[p])]
+        if bare:
+            out.append({"entity": ent, "field": p, "records": bare[:SAMPLE_CAP], "severity": "error",
+                        "reason": f"{ent}.{p} is a navigation to {navs[p]}: it is sent as a link, and {len(bare)} "
+                                  f"value(s) name no {navs[p]} record this load holds, so no link key can be formed"})
+    for p in sorted(sent & {p for p, d in m["properties"].items() if not d.get("upsertable", True)}):
+        out.append({"entity": ent, "field": p, "records": [k for k, r in records if p in r][:SAMPLE_CAP],
+                    "severity": "warning",
+                    "reason": f"the target does not take {ent}.{p} on upsert (sap:upsertable=\"false\")"})
+    fills = m.get("fills") or {}
     for p, d in m["properties"].items():
-        if not d["required"]:
+        # a required field the target does not take on upsert is set by SF itself (EmpEmployment.endDate): a load
+        # cannot send it, so it is never demanded
+        if not d["required"] or not d.get("upsertable", True) or step.get("pass", 1) != 1:
             continue
-        missing = [k for k, r in records if p not in r]
-        if missing and step.get("pass", 1) == 1:
-            out.append({"entity": ent, "field": p, "records": missing[:SAMPLE_CAP], "severity": "error",
-                        "reason": f"{len(missing)} record(s) have no value for the required field {p}"})
+        via = [v.split(":") for v in fills.get(p, ())]
+        missing = [(k, r) for k, r in records if p not in r]
+        filled = [k for k, r in missing if any(v in r for v, _ in via)]
+        bare = [k for k, r in missing if not any(v in r for v, _ in via)]
+        if bare:
+            out.append({"entity": ent, "field": p, "records": bare[:SAMPLE_CAP], "severity": "error",
+                        "reason": f"{len(bare)} record(s) have no value for the required field {p}"})
+        if filled:
+            src = ", ".join(f"{c}.{p} of the record's {v}" for v, c in via)
+            out.append({"entity": ent, "field": p, "records": filled[:SAMPLE_CAP], "severity": "warning",
+                        "reason": f"loads with side effects: {len(filled)} record(s) send no {p}; SuccessFactors "
+                                  f"fills it on save from {src} when its configuration copies it"})
     return out
 
 
-# Job Profile Builder objects with translatable labels, and the label property each is listed by.
-JPB_LABELS = {"FamilyEntity": "name", "RoleEntity": "name", "JobProfile": "name", "JobDescTemplate": "title"}
 _LOCALE_SUFFIX = re.compile(r"_[a-z]{2}_[A-Z]{2}$")
 
 
@@ -1137,17 +1594,22 @@ def active_codes(records: list[tuple[str, dict]]) -> set[str]:
 
 
 def jpb_issues(step: dict, records: list[tuple[str, dict]], meta: dict,
-               job_codes: Optional[set[str]] = None) -> list[dict]:
+               job_codes: Optional[set[str]] = None, labels: Optional[dict[str, str]] = None) -> list[dict]:
     """Errors that make a Job Profile Builder load fail or leave it unusable, found before the load:
 
     * a label left empty in a locale the target switched on (its $metadata has ``<label>_<locale>``): the
       object is hidden in that language and saving a job code mapping fails to sync;
     * two active job profiles with one name in a locale (SuccessFactors needs a unique name per locale);
     * a job code mapped to more than one role, or to a job code that is not active (``job_codes``, the
-      active FOJobCode codes this move holds; None skips that check)."""
+      active FOJobCode codes this move holds; None skips that check).
+
+    ``labels``: the label property per JPB entity (the project's policy jpb_labels; default the SAP standard)."""
     ent, out = step["entity"], []
     rows = [(k, r) for k, r in records if _active(r)]
-    label = JPB_LABELS.get(ent)
+    if labels is None:
+        from api.services.migration.move_policy import DEFAULTS
+        labels = DEFAULTS["jpb_labels"]
+    label = labels.get(ent)
     if label:
         locales = sorted(p for p in (meta.get(ent) or {}).get("properties", {})
                          if p.startswith(f"{label}_") and _LOCALE_SUFFIX.search(p))
@@ -1396,20 +1858,156 @@ class MemoryStore:
         return self.stop
 
 
+NOT_CHECKED = "not_checked"
+OK_STATUSES = ("ok", "checked", "exported")  # a dry run's not_checked is neither ok nor failed
+NO_CHECK_MSG = "No check ran on this step. Nothing was sent."
+
+
+def _attach(found: dict[str, list], issue: dict, part: list[tuple[str, dict]]) -> None:
+    """Put ``issue`` on each record it names; an issue naming none (a missing entity, a property the target does
+    not have) goes on every record of ``part`` that carries its field, or on all of them when it names no field."""
+    fld = issue.get("field")
+    keys = issue.get("records") or [k for k, r in part if fld is None or fld in r or f"{fld}{BLOB_REF}" in r]
+    for k in keys:
+        found.setdefault(k, []).append((issue.get("severity", "error"), issue["reason"]))
+
+
+@functools.lru_cache(maxsize=1)
+def load_blocking_rules() -> frozenset[str]:
+    """Ids of the SF YAML rules of authority ``sap_hard_constraint``: SuccessFactors refuses the record on save
+    (checks/migration_scenarios.py reads the authority the same way), so the dry run calls their failures errors."""
+    import yaml
+    root = Path(__file__).resolve().parents[3] / "checks" / "rules" / "successfactors"
+    loader = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
+    return frozenset(r["id"] for f in sorted(root.glob("*.yaml"))
+                     for r in (yaml.load(f.read_text(), Loader=loader) or {}).get("rules") or []
+                     if isinstance(r, dict) and r.get("id") and r.get("rule_authority") == "sap_hard_constraint")
+
+
+def dry_run_findings(steps: list[dict], dictionary, meta: Optional[dict] = None, config: Optional[dict] = None,
+                     rule_results: Iterable = (), meta_missing: Optional[str] = None,
+                     target: Optional[dict] = None) -> dict:
+    """Run every check Meridian holds on each record of ``steps`` and put them on the step as ``findings``
+    ({record key: [(severity, text)]}) for ``load``'s dry run. Nothing is sent to the target: SF OData V2 has no
+    upsert that checks without committing (API guide p.150-163 list no such parameter; the no-commit routes are
+    Import Employee Data's validate step, MDF import validate and ``?preview=true`` on the newer REST APIs).
+
+    * rules: each record a rule in ``rule_results`` still fails: an error when SuccessFactors enforces the rule on
+      save (``load_blocking_rules``), else a warning (the record loads as it is);
+    * target rules (``target``: {cat, values, rules}, sap/sf_target_rules.py): generated from the destination's own
+      catalogue and live values, on each record as it will be sent: required, length, type, picklist value active
+      (sf_target.active_values), code in force on the record's date (codes_on), event reason pairs, first record,
+      keys, dates, country families, manager in force; and the side effects SF applies on save that the catalogue
+      and the destination's values show (a required field filled from the record's position);
+    * the target's $metadata (``meta``, parse_metadata): the entity, each property sent, required fields;
+    * references to picklists and FO/MDF lists against the target's codes plus the planned ones (``config``);
+    * Job Profile Builder labels, unique names and job code mappings.
+
+    Returns {"checks_run": [...], "not_run": [...]}. Key conflicts with target records need a read of every target
+    record and stay in the pre-flight."""
+    fails: dict[tuple, list[tuple[str, str]]] = {}
+    n_rules = 0
+    for r in rule_results:
+        n_rules += 1
+        if r.passed or r.error:
+            continue
+        hard = r.check_id in load_blocking_rules()
+        text_ = (f"rule {r.check_id} fails on {r.field}: SuccessFactors refuses it on save" if hard
+                 else f"rule {r.check_id} fails on {r.field}")
+        for k in r.failing_record_keys or []:
+            fails.setdefault((getattr(r, "grain", None), str(k)), []).append(("error" if hard else "warning", text_))
+    run = [f"rules ({n_rules} results)"] if n_rules else []
+    not_run = [] if n_rules else ["rules: no rule results for these objects"]
+    if meta is not None:
+        run += ["target $metadata: entity, properties, required fields", "Job Profile Builder checks"]
+    else:
+        not_run.append(f"target $metadata checks: {meta_missing or 'the target catalogue was not read'}")
+    if config:
+        run.append("references to picklists and foundation lists")
+    else:
+        not_run.append("reference checks: no pre-flight config diff yet; run the pre-flight first")
+    not_run.append("key conflicts with records already in the target: checked by the pre-flight, which reads them")
+    if target and target.get("rules"):
+        run.append(f"target rules ({len(target['rules'])} from the destination's catalogue and live values)")
+    else:
+        not_run.append("target rules: the destination's catalogue was not read")
+    job_codes: Optional[set[str]] = None
+    from api.services.migration.sf_files import file_issues
+    for s in steps:
+        found: dict[str, list] = {}
+        recs = [kr for b in s.get("batches") or [] for kr in b]
+        tb = s.get("table")
+        for k, _ in recs:
+            for cand in {k, k.rsplit("|", 1)[0]}:
+                for grain in (tb, None):
+                    for sev, m in fails.get((grain, cand), ()):
+                        found.setdefault(k, []).append((sev, m))
+        # each check lists at most SAMPLE_CAP records per issue: check SAMPLE_CAP at a time so none is cut
+        for i in range(0, len(recs), SAMPLE_CAP):
+            part = recs[i:i + SAMPLE_CAP]
+            issues = metadata_issues(dict(s), part, meta) if meta is not None else []
+            if config and tb and not s.get("raw"):
+                issues += reference_issues(s, part, dictionary, config)
+            issues += file_issues(s, part)
+            for x in issues:
+                _attach(found, x, part)
+        if target and target.get("rules") and recs:
+            from sap.sf_target_rules import step_findings
+            for k, fs in step_findings(target["cat"], target["rules"], s["entity"], recs,
+                                       target.get("values")).items():
+                found.setdefault(k, []).extend(fs)
+        if meta is not None:
+            if s["entity"] == "FOJobCode":
+                job_codes = (job_codes or set()) | active_codes(recs)
+            for x in jpb_issues(s, recs, meta, job_codes):
+                _attach(found, x, recs)
+        s["findings"] = found
+    return {"checks_run": run, "not_run": not_run}
+
+
+def _dry_rows(step: dict, batch: list[tuple[str, dict]]) -> list[dict]:
+    """Per-record dry-run status: failed when a check found an error, checked otherwise (warnings in the message),
+    not_checked when no check ran on the step. Never "validated": only SuccessFactors can accept a record."""
+    found = step.get("findings")
+    if found is None:
+        return [{"key": k, "status": NOT_CHECKED, "http_code": None, "message": NO_CHECK_MSG} for k, _ in batch]
+    out = []
+    for k, _ in batch:
+        msgs = found.get(k, [])
+        out.append({"key": k, "status": "failed" if any(sev == "error" for sev, _ in msgs) else "checked",
+                    "http_code": None, "message": "; ".join(f"{sev}: {m}" for sev, m in msgs)[:2000]})
+    return out
+
+
+def _call_label(purge: str) -> str:
+    """What one upsert call sends. strictTransactionIsolate=true (API guide p.163: one record's failure does not
+    fail the others) on every call except a full purge, which sends false: isolated, a failed slice of a person
+    would be purged and not recreated, while with false the whole call fails and nothing of it is purged."""
+    return f"purgeType={purge}&strictTransactionIsolate={'false' if purge == 'full' else 'true'}"
+
+
 def load(plan_steps: list[dict], connector, store: Store, dry_run: bool = True, waves: Optional[set] = None,
          threshold: float = ERROR_THRESHOLD, only: Optional[set] = None,
          fetch: Callable[[str], bytes] = _fetch_blob, workers: int = UPSERT_WORKERS) -> dict:
-    """Send the steps' batches wave by wave. ``plan_steps`` carry ``batches`` (lists of (key, payload)).
+    """Send the steps' batches wave by wave. ``plan_steps`` carry ``batches`` (lists of (key, payload)); each
+    batch is one upsert call (``person_batches``: whole people, at most 1,000 records), with the purgeType of
+    ``batch_purges`` and the isolation of ``_call_label``. Each step's report counts its calls by what they send.
 
-    A dry run never touches the target and marks every record validated. A live run sends one ping first and
-    stops the whole move on any auth failure, sending nothing. A wave whose error rate passes ``threshold``
-    stops the run. Checkpointed batches are skipped (resume); ``only`` = {(entity, key)} resends just those
-    records (retry failed). Steps that are not upserts are marked exported: their rows go out as files."""
+    A dry run never touches the target: each record's status comes from the checks ``dry_run_findings`` put on
+    its step (failed, checked or not_checked), and the run never stops on the error rate, so every record is
+    reported. A live run sends one ping first and stops the whole move on any auth failure, sending nothing. A
+    wave whose error rate passes ``threshold`` stops the run. Checkpointed batches are skipped (resume); ``only``
+    = {(entity, key)} resends those records (retry failed), each with the whole person when the step purges in
+    full (``whole_people``); resending is idempotent because upsert replaces the same keys and slices. Steps that
+    are not upserts are marked exported: their rows go out as files."""
     report: dict[str, Any] = {"status": "completed", "reason": None, "waves": []}
     if not dry_run:
         why = auth_preflight(connector)
         if why:
             return {**report, "status": "failed", "reason": why}
+    from api.services.migration import sf_module_api
+    from api.services.migration.sf_files import FileLoad
+    files = FileLoad(plan_steps, connector, fetch)  # attachments and photos (slice L12); used on live sends only
     by_wave: dict[int, list[dict]] = {}
     for s in plan_steps:
         if waves is None or s["wave"] in waves:
@@ -1419,25 +2017,47 @@ def load(plan_steps: list[dict], connector, store: Store, dry_run: bool = True, 
         report["waves"].append(wrep)
         for s in by_wave[w]:
             srep: dict[str, Any] = {"entity": s["entity"], "pass": s.get("pass", 1), "sent": 0, "ok": 0, "failed": 0, "error_rate": 0.0}
+            if s.get("held_back"):  # records a module API does not create (route_filter, module_records)
+                srep["held_back"] = s["held_back"]
+            if s.get("source_entity"):
+                srep["source_entity"] = s["source_entity"]
             wrep["steps"].append(srep)
-            todo = []
-            for b, batch in enumerate(s.get("batches") or []):
-                if only is not None:
-                    batch = [kr for kr in batch if (s["entity"], kr[0]) in only]
-                elif store.done(s["entity"], srep["pass"], b):
-                    continue
-                if batch:
-                    todo.append((b, batch))
-            live = not dry_run and s["method"] in ("upsert", "config_create")
+            batches = s.get("batches") or []
+            purges = batch_purges(s, batches)
+            if only is not None:
+                batches = whole_people(s, batches, {k for e, k in only if e == s["entity"]})
+            todo = [(b, batch) for b, batch in enumerate(batches)
+                    if batch and (only is not None or not store.done(s["entity"], srep["pass"], b))]
+            upsert = s["method"] in ("upsert", "config_create")
+            delete = s["method"] == "delete"  # an undo's DELETE per record (api/services/migration/reconcile.py)
+            api = s["method"] == "module_api"
+            if upsert:
+                srep["calls"] = dict(Counter(_call_label(purges[b]) for b, _ in todo))
+            elif delete:
+                srep["calls"] = {"DELETE": sum(len(batch) for _, batch in todo)}
+            if api:
+                srep["calls"] = {s["function"]: sum(len(b) for _, b in todo)}
+            live = not dry_run and (upsert or delete or api)
 
-            def send(item, s=s, live=live):
-                _, batch = item
+            def send(item, s=s, live=live, purges=purges, api=api):
+                b, batch = item
+                if api:  # one function call per record; the dry run checks each payload and sends nothing
+                    return sf_module_api.send(s, batch, connector, dry_run)
+                if dry_run:
+                    return _dry_rows(s, batch)
                 if not live:
-                    status = "validated" if dry_run else "exported"
-                    return [{"key": k, "status": status, "http_code": None, "message": ""} for k, _ in batch]
-                res = connector.upsert(s["entity"], with_blobs([r for _, r in batch], fetch),
-                                       purge_type=s.get("purge_type"))
-                return [{**x, "key": batch[i][0]} for i, x in enumerate(res)]
+                    return [{"key": k, "status": "exported", "http_code": None, "message": ""} for k, _ in batch]
+                if s["method"] == "delete":
+                    return [{**connector.delete(r["path"]), "key": k} for k, r in batch]
+                # a file the target refuses fails before the call, an attachment it holds is not sent again
+                rows, idx, payloads = files.prepare(s["entity"], batch)
+                if _match(s["entity"], _RECRUITING):  # a Recruiting set takes no null (sf_module_api.no_nulls)
+                    payloads = sf_module_api.no_nulls(payloads)
+                res = connector.upsert(s["entity"], payloads, purge_type=purges[b], chunk_size=max(1, len(payloads)),
+                                       strict_isolate=purges[b] != "full") if payloads else []
+                files.sent(s["entity"], batch, idx, res)
+                rows.update(zip(idx, res))
+                return [{**files.note(s["entity"], r, rows[i]), "key": k} for i, (k, r) in enumerate(batch)]
             # ponytail: windows of `workers` batches in flight; the store is written only here, in batch order
             n = workers if live else 1
             with ThreadPoolExecutor(max_workers=n) as pool:
@@ -1453,11 +2073,11 @@ def load(plan_steps: list[dict], connector, store: Store, dry_run: bool = True, 
                         store.checkpoint(w, s["entity"], srep["pass"], b)
                         srep["sent"] += len(rows)
                         srep["failed"] += sum(r["status"] == "failed" for r in rows)
-                        srep["ok"] = srep["sent"] - srep["failed"]
+                        srep["ok"] += sum(r["status"] in OK_STATUSES for r in rows)
                         srep["error_rate"] = round(srep["failed"] / srep["sent"], 4)
             sent = sum(x["sent"] for x in wrep["steps"])
             failed = sum(x["failed"] for x in wrep["steps"])
-            if sent and failed / sent > threshold:
+            if not dry_run and sent and failed / sent > threshold:
                 wrep["status"] = report["status"] = "stopped_error_rate"
                 report["reason"] = f"wave {w} error rate {failed / sent:.1%} passed {threshold:.0%}"
                 return report

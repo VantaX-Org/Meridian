@@ -1,0 +1,369 @@
+# Canonical HR model (../canonical_hr.yaml) to SuccessFactors entity sets, for any SF tenant.
+#
+# Shared by every source pack whose target is successfactors; a pack can override an entity or add
+# value maps and defaults keyed Entity.property. Names are SAP's standard Employee Central, Foundation,
+# Position, Talent and Goal entity sets (SAP SuccessFactors HCM OData API Reference); every name is checked
+# at run time against the destination's own $metadata (sap.successfactors.catalogue): an entity or
+# property the tenant lacks is reported as an error, a property it marks sap:upsertable="false" as a
+# warning. Nothing here is tenant data.
+#
+# from:   the canonical table the rows come from
+# where:  a df.eval filter on the canonical rows (engine python)
+# fields: target property: canonical field
+# An entity set ending in "*" is a numbered family (Goal_1, Goal_2, ...): the pack parameter
+# family.<base> names the member, else the lowest plan the tenant has. With ``family_member: <canonical field>`` it is
+# a country family (PaymentInformationDetailV3ZAF, ...): each row goes to the member of its own country.
+# inverse: false  -- written only; the SF-to-SF pack (mapping_packs.sf_to_sf_pack) does not read it back.
+
+target: successfactors
+version: 1
+# A boolean canonical field (is_primary) written to a destination property the catalogue types Edm.String rather
+# than Edm.Boolean is sent as this text when it fits the property's MaxLength; an Edm.Boolean property gets
+# true/false. SF's own one-character flags use Y/N: PerEmergencyContacts?$filter=primaryFlag ne 'Y' (SAP
+# SuccessFactors API Reference Guide, OData V2, 2H 2026, p.1266). The type and length are read per tenant.
+boolean_text: {"true": "Y", "false": "N"}
+entities:
+  # ── person ──
+  PerPerson:
+    from: person
+    fields: {personIdExternal: person_id, dateOfBirth: birth_date, countryOfBirth: birth_country}
+  PerPersonal:
+    from: person_name
+    fields:
+      personIdExternal: person_id
+      startDate: valid_from
+      firstName: first_name
+      lastName: last_name
+      middleName: middle_name
+      secondLastName: second_last_name
+      preferredName: preferred_name
+      initials: initials
+      salutation: salutation
+      displayName: display_name
+      gender: gender
+      nationality: nationality
+      maritalStatus: marital_status
+      since: marital_status_since
+      nativePreferredLang: native_language
+  PerNationalId:
+    from: national_id
+    fields: {personIdExternal: person_id, country: country, cardType: id_type, nationalId: id_number, isPrimary: is_primary}
+  PerAddressDEFLT:
+    from: address
+    fields:
+      personIdExternal: person_id
+      addressType: address_type
+      startDate: valid_from
+      address1: address1
+      address2: address2
+      address3: address3
+      city: city
+      zipCode: postal_code
+      state: state
+      county: county
+      country: country
+  PerEmail:
+    from: email
+    fields: {personIdExternal: person_id, emailType: email_type, emailAddress: email, isPrimary: is_primary}
+  PerPhone:
+    from: phone
+    fields:
+      personIdExternal: person_id
+      phoneType: phone_type
+      phoneNumber: phone_number
+      countryCode: country_code
+      areaCode: area_code
+      extension: extension
+      isPrimary: is_primary
+  PerEmergencyContacts:
+    from: emergency_contact
+    fields:
+      personIdExternal: person_id
+      name: name
+      relationship: relationship
+      phone: phone
+      email: email
+      primaryFlag: is_primary
+      isDependent: is_dependant
+  PerPersonRelationship:
+    from: dependant
+    fields:
+      personIdExternal: person_id
+      relatedPersonIdExternal: related_person_id
+      startDate: valid_from
+      relationshipType: relationship
+      firstName: first_name
+      lastName: last_name
+      country: country
+      isBeneficiary: is_beneficiary
+
+  # ── employment ──
+  EmpEmployment:
+    from: employment
+    where: "assignment_type != 'global'"
+    fields:
+      personIdExternal: person_id
+      userId: user_id
+      startDate: hire_date
+      originalStartDate: original_start_date
+      seniorityDate: seniority_date
+      serviceDate: service_date
+      professionalServiceDate: professional_service_date
+      isContingentWorker: is_contingent
+  EmpEmploymentTermination:
+    from: employment
+    where: "termination_date != ''"
+    fields:
+      personIdExternal: person_id
+      userId: user_id
+      endDate: termination_date
+      eventReason: termination_reason
+      lastDateWorked: last_date_worked
+      okToRehire: ok_to_rehire
+      regretTermination: regret_termination
+  EmpGlobalAssignment:
+    from: employment
+    where: "assignment_type == 'global'"
+    fields:
+      personIdExternal: person_id
+      userId: user_id
+      assignmentType: global_assignment_type
+      startDate: hire_date
+      plannedEndDate: planned_end_date
+  EmpJob:
+    from: job
+    fields:
+      userId: user_id
+      startDate: valid_from
+      seqNumber: seq
+      eventReason: event_reason
+      company: legal_entity
+      businessUnit: business_unit
+      division: division
+      department: department
+      location: location
+      costCenter: cost_centre
+      position: position
+      jobCode: job_code
+      jobTitle: job_title
+      payGrade: pay_grade
+      employeeClass: employee_class
+      employmentType: employment_type
+      fte: fte
+      standardHours: standard_hours
+      workingDaysPerWeek: working_days_per_week
+      managerId: manager_id
+      payScaleType: pay_scale_type
+      payScaleArea: pay_scale_area
+      payScaleGroup: pay_scale_group
+      payScaleLevel: pay_scale_level
+      timezone: timezone
+
+  # ── compensation and pay ──
+  EmpCompensation:
+    from: compensation
+    fields: {userId: user_id, startDate: valid_from, seqNumber: seq, payGroup: pay_group, payType: pay_type, eventReason: event_reason}
+  EmpPayCompRecurring:
+    from: pay_recurring
+    fields:
+      userId: user_id
+      startDate: valid_from
+      seqNumber: seq
+      payComponent: pay_component
+      paycompvalue: amount
+      currencyCode: currency
+      frequency: frequency
+      numberOfUnits: units
+  EmpPayCompNonRecurring:
+    from: pay_non_recurring
+    fields:
+      userId: user_id
+      sequenceNumber: seq
+      payComponentCode: pay_component
+      value: amount
+      currencyCode: currency
+      payDate: pay_date
+      numberOfUnits: units
+  PaymentInformationV3:
+    from: payment_info
+    distinct: true
+    fields: {worker: user_id, effectiveStartDate: valid_from}
+  PaymentInformationDetailV3:
+    from: payment_info
+    fields:
+      PaymentInformationV3_worker: user_id
+      PaymentInformationV3_effectiveStartDate: valid_from
+      externalCode: line
+      paymentMethod: payment_method
+      bankCountry: bank_country
+      bank: bank
+      accountNumber: account_number
+      iban: iban
+      businessIdentifierCode: swift
+      routingNumber: routing_number
+      accountOwner: account_owner
+      currency: currency
+      amount: amount
+      percent: percent
+      purpose: purpose
+      payType: pay_type
+  # a country member per row's job country ([G] 6.7.4.11 p.1194-1219: one set per country, a child of the detail);
+  # SF-to-SF moves them through the raw path, so the inverse pack skips them
+  PaymentInformationDetailV3*:
+    from: payment_info
+    family_member: job_country
+    inverse: false
+    fields:
+      PaymentInformationV3_worker: user_id
+      PaymentInformationV3_effectiveStartDate: valid_from
+      PaymentInformationDetailV3_externalCode: line
+      accountType: account_type
+      accountHolderRelationship: account_holder_relationship
+  Bank:
+    from: bank
+    fields: {externalCode: bank_id, bankName: name, bankCountry: country, businessIdentifierCode: bic, routingNumber: routing_number, bankBranch: branch, city: city, effectiveStatus: status}
+  # deductions: [G] 6.7.4.5.3 RecurringDeduction p.708 (items carry the amounts), 6.7.4.5.2 OneTimeDeduction p.701
+  RecurringDeduction:  # the header, one per user and date, from the items' own key parts
+    from: recurring_deduction
+    distinct: true
+    inverse: false
+    fields: {userSysId: user_id, effectiveStartDate: valid_from}
+  RecurringDeductionItem:
+    from: recurring_deduction
+    fields:
+      RecurringDeduction_userSysId: user_id
+      RecurringDeduction_effectiveStartDate: valid_from
+      payComponentType: pay_component
+      amount: amount
+      currency: currency
+      frequency: frequency
+      endDate: end_date
+      unitOfMeasure: unit
+      referenceId: reference
+  OneTimeDeduction:
+    from: one_time_deduction
+    fields: {userSysId: user_id, payComponentType: pay_component, amount: amount, currency: currency, deductionDate: deduction_date, unitOfMeasure: unit, referenceId: reference}
+
+  # ── time off and time recording ──
+  # [G] TimeAccount 6.7.4.16.1.20 p.1434; TimeAccountDetail 6.7.4.16.1.21 p.1441 (the API creates manual
+  # adjustments only: the opening balance, never accruals); EmployeeTime 6.7.4.16.1.5 p.1350; ExternalTimeData
+  # 6.7.4.16.2.1 p.1574-1576 (external time data goes into the time sheet through it; EmployeeTimeSheet and
+  # TimeRecording are query only, p.1593)
+  TimeAccount:
+    from: time_account
+    fields: {externalCode: account_id, userId: user_id, accountType: account_type, startDate: start_date, endDate: end_date, bookingStartDate: booking_from, bookingEndDate: booking_to, accountClosed: closed}
+  TimeAccountDetail:
+    from: time_account_opening
+    inverse: false
+    fields: {TimeAccount_externalCode: account_id, externalCode: booking_id, bookingType: booking_type, bookingAmount: amount, bookingUnit: unit, bookingDate: booking_date, comment: comment}
+  EmployeeTime:
+    from: absence
+    fields: {externalCode: absence_id, userId: user_id, timeType: time_type, startDate: start_date, endDate: end_date, startTime: start_time, endTime: end_time, undeterminedEndDate: undetermined_end}
+  ExternalTimeData:
+    from: time_record
+    inverse: false
+    fields: {externalCode: record_id, userId: user_id, startDate: date, timeType: time_type, hours: hours, startTime: start_time, endTime: end_time}
+
+  # ── work permits ──
+  EmpWorkPermit:
+    from: work_permit
+    fields:
+      userId: user_id
+      country: country
+      documentType: document_type
+      documentNumber: document_number
+      issueDate: issue_date
+      expirationDate: expiry_date
+      issuePlace: issue_place
+      issuingAuthority: issuing_authority
+
+  # ── organisation ──
+  FOCompany:
+    from: org_unit
+    where: "org_type == 'legal_entity'"
+    fields: {externalCode: org_id, startDate: valid_from, name: name, description: description, country: country, currency: currency, status: status}
+  FOBusinessUnit:
+    from: org_unit
+    where: "org_type == 'business_unit'"
+    fields: {externalCode: org_id, startDate: valid_from, name: name, description: description, status: status, headOfUnit: head_of_unit}
+  FODivision:
+    from: org_unit
+    where: "org_type == 'division'"
+    fields: {externalCode: org_id, startDate: valid_from, name: name, description: description, status: status, parent: parent_id, headOfUnit: head_of_unit}
+  FODepartment:
+    from: org_unit
+    where: "org_type == 'department'"
+    fields: {externalCode: org_id, startDate: valid_from, name: name, description: description, status: status, parent: parent_id, costCenter: cost_centre, headOfUnit: head_of_unit}
+  FOLocation:
+    from: org_unit
+    where: "org_type == 'location'"
+    fields: {externalCode: org_id, startDate: valid_from, name: name, description: description, status: status, addressCountry: country}
+  FOCostCenter:
+    from: org_unit
+    where: "org_type == 'cost_centre'"
+    fields: {externalCode: org_id, startDate: valid_from, name: name, description: description, status: status, legalEntity: legal_entity, parent: parent_id}
+  Position:
+    from: position
+    fields:
+      code: position_id
+      effectiveStartDate: valid_from
+      externalName_defaultValue: name
+      jobCode: job_code
+      department: department
+      division: division
+      businessUnit: business_unit
+      company: legal_entity
+      location: location
+      costCenter: cost_centre
+      parentPosition: parent_position_id
+      payGrade: pay_grade
+      targetFTE: fte
+      standardHours: standard_hours
+      employeeClass: employee_class
+      effectiveStatus: status
+  FOJobCode:
+    from: job_code
+    fields: {externalCode: job_code, startDate: valid_from, name: name, description: description, grade: pay_grade, jobFunction: job_function, jobLevel: job_level, status: status}
+
+  # ── talent ──
+  TrendData_SysOverallPerformance:
+    from: performance_rating
+    where: "kind == 'performance'"
+    fields: {userId: user_id, startDate: period_start, endDate: period_end, rating: rating}
+  TrendData_SysOverallPotential:
+    from: performance_rating
+    where: "kind == 'potential'"
+    fields: {userId: user_id, startDate: period_start, endDate: period_end, rating: rating}
+  TrendData_SysOverallCompetency:
+    from: performance_rating
+    where: "kind == 'competency'"
+    fields: {userId: user_id, startDate: period_start, endDate: period_end, rating: rating}
+  TrendData_SysOverallObjective:
+    from: performance_rating
+    where: "kind == 'objective'"
+    fields: {userId: user_id, startDate: period_start, endDate: period_end, rating: rating}
+  Goal_*:
+    from: goal
+    fields: {userId: user_id, id: goal_id, name: name, metric: metric, category: category, start: start_date, due: due_date, state: state, weight: weight}
+  Successor:
+    from: succession_nomination
+    fields: {nomineeUserId: nominee_user_id, readiness: readiness, rank: rank, status: status, isEmergencyCover: is_emergency_cover, note: note}
+  TalentPool:
+    from: talent_pool
+    fields:
+      code: pool_id
+      effectiveStartDate: valid_from
+      name_defaultValue: name
+      description_defaultValue: description
+      type: pool_type
+      owner: owner
+      effectiveStatus: status
+
+defaults:
+  job.manager_id: NO_MANAGER     # SF's own value for "no manager" (instance_move.NO_MANAGER)
+  org_unit.status: A
+  position.status: A
+  job_code.status: A
+  talent_pool.status: A
+  bank.status: A
+  time_account_opening.booking_type: MANUAL_ADJUSTMENT   # [G] p.1441: the only posting type the API is meant to create

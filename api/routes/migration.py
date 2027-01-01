@@ -2263,6 +2263,72 @@ async def blank_template(module: str, request: Request, system_id: Optional[str]
                     headers={"Content-Disposition": f"attachment; filename={module}_template.xlsx"})
 
 
+@router.get("/templates/{module}/collection", response_class=Response)
+async def collection_template(module: str, request: Request, destination_system_id: str = Query(...),
+                              all_entities: bool = Query(False), prefill_from_version: Optional[str] = Query(None),
+                              pack: Optional[str] = Query(None, max_length=120), pack_version: Optional[int] = Query(None),
+                              rebase_template_id: Optional[str] = Query(None),
+                              tenant: Tenant = Depends(get_tenant), db: AsyncSession = Depends(get_db),
+                              _=Depends(require_permission("export", scope=scope_from_path))):
+    """A data-collection template for every writable set of a SuccessFactors destination (the module's sets, or
+    every set with `all_entities`), read from the destination's own $metadata and live values (GET only, through
+    the catalogue cache). `prefill_from_version` writes a run's source values in through the mapping `pack`;
+    `latest` takes the module's latest finished run. `rebase_template_id` (a kept template of the module) gives the tenant's own headers. The file carries a hidden
+    _meridian marker for the upload back."""
+    from starlette.concurrency import run_in_threadpool
+
+    _module_rules(module)
+    if prefill_from_version and not pack:
+        raise HTTPException(status_code=422, detail="Name the mapping pack the prefill goes through.")
+    if prefill_from_version == "latest":
+        prefill_from_version = await _latest_run(db, tenant, module, None)
+    rebase_file = await _template(db, tenant, module, rebase_template_id, content=True) if rebase_template_id else None
+
+    def _build() -> tuple[bytes, dict]:
+        from api.services.migration import mapping_packs as mp
+        from api.services.migration import sf_templates as st
+        from api.services.migration.workbook_formats import WorkbookError, read_source
+        from workers.db import get_sync_engine, tenant_session
+
+        engine = get_sync_engine()
+        with tenant_session(engine, tenant.id) as s:
+            cat, values, h = st.destination(s, str(tenant.id), destination_system_id)
+            sets = st.writable_sets(cat, None if all_entities else module)
+            chosen, rows = None, None
+            if pack:
+                chosen, _v = mp.pick(s.execute(text(mp.BODY_SQL), {"t": str(tenant.id), "p": pack,
+                                                                   "v": pack_version}).first(), pack)
+            if prefill_from_version and chosen:
+                rows, _report = st.prefill_from_run(s, engine, str(tenant.id), prefill_from_version, chosen, module, cat)
+        rebase = None
+        if rebase_file:
+            try:
+                src = read_source(bytes(rebase_file["content"]), rebase_file["filename"])
+            except WorkbookError as e:
+                raise HTTPException(status_code=422, detail=str(e))
+            rebase = st.rebase_headers(cat, sets, [(n, list(r)) for n, r in src.sheets])
+        marker = st.marker_of(chosen, version_id=prefill_from_version, module=module,
+                              destination_system_id=destination_system_id, metadata_hash=h,
+                              rebase_file=rebase_file["filename"] if rebase_file else None)
+        return st.build(cat, values, sets, prefill=rows, rebase=rebase, marker=marker)
+
+    try:
+        content, summary = await run_in_threadpool(_build)
+    except ValueError as e:  # no pack, no stored dataset, the destination unreachable: the message names it
+        raise HTTPException(status_code=409, detail=f"The template could not be built: {e}")
+    await _set_rls(db, tenant.id)
+    await write_audit(db, tenant.id, request, "migration.template.collection", "module", module, None,
+                      {"destination_system_id": destination_system_id, "sheets": summary["sheets"],
+                       "prefilled_rows": summary["prefilled_rows"], "pack": pack,
+                       "prefill_from_version": prefill_from_version, "rebase_template_id": rebase_template_id})
+    await db.commit()
+    return Response(content, media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                    headers={"Content-Disposition": f"attachment; filename={module}_collection.xlsx",
+                             "X-Meridian-Sheets": str(summary["sheets"]),
+                             "X-Meridian-Prefilled-Rows": str(summary["prefilled_rows"]),
+                             "X-Meridian-Required-Blank": str(summary["required_blank"])})
+
+
 @router.get("/templates/{module}/{template_id}/file", response_class=Response)
 async def template_file(module: str, template_id: str, tenant: Tenant = Depends(get_tenant),
                         db: AsyncSession = Depends(get_db),

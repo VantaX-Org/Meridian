@@ -75,15 +75,23 @@ export function MoveLoad({ planId, runId, onRun, onBack, onNext }: { planId: str
 
   return (
     <div className="mx-col">
-      <Card title={r ? (r.dry_run ? t("Dry run") : t("Load into {name}", { name })) : t("Start with a dry run")} sub={r ? t("Status: {status}", { status: labelText(r.status) }) : t("A dry run goes through every step and writes nothing to {name}.", { name })}>
+      <Card title={r ? (r.dry_run ? t("Dry run") : t("Load into {name}", { name })) : t("Start with a dry run")} sub={r ? t("Status: {status}", { status: labelText(r.status) }) : t("A dry run checks every record against the rules, the required fields, the references and the metadata of {name}, and writes nothing. SuccessFactors has no check-only load, so only a real load into a test system shows that it accepts a record.", { name })}>
         <div className="mx-col">
           {r ? (
             <>
-              <dl className="mx-tiles">
-                <StatTile label={t("Loaded")} value={num(rows.reduce((a, x) => a + x.ok, 0))} note={t("Records the target accepted")} />
-                <StatTile label={t("Failed")} value={num(failed)} note={t("Records the target rejected")} />
-                <StatTile label={t("Sent")} value={num(rows.reduce((a, x) => a + x.sent, 0))} note={t("Records sent to the target")} />
-              </dl>
+              {r.dry_run ? (
+                <dl className="mx-tiles">
+                  <StatTile label={t("Passed the checks")} value={num(rows.reduce((a, x) => a + x.ok, 0))} note={t("No error from the rules, required fields, references or target metadata")} />
+                  <StatTile label={t("Failed a check")} value={num(failed)} note={t("Download the errors for the reason per record")} />
+                  <StatTile label={t("Checked")} value={num(rows.reduce((a, x) => a + x.sent, 0))} note={t("Records the dry run went through; none was sent")} />
+                </dl>
+              ) : (
+                <dl className="mx-tiles">
+                  <StatTile label={t("Loaded")} value={num(rows.reduce((a, x) => a + x.ok, 0))} note={t("Records the target accepted")} />
+                  <StatTile label={t("Failed")} value={num(failed)} note={t("Records the target rejected")} />
+                  <StatTile label={t("Sent")} value={num(rows.reduce((a, x) => a + x.sent, 0))} note={t("Records sent to the target")} />
+                </dl>
+              )}
               <WaveProgress waves={r.waves} planned={planned} label={t("Progress by wave")} />
             </>
           ) : null}
@@ -104,7 +112,7 @@ export function MoveLoad({ planId, runId, onRun, onBack, onNext }: { planId: str
       {r?.cleansing ? <RunCleansingCard c={r.cleansing} /> : null}
       {dryOk ? <LiveApprovalCard planId={planId} /> : null}
       {dryOk ? (
-        <Card title={t("Dry run passed")} sub={t("Nothing has been written yet. The next button writes real data.")}>
+        <Card title={t("Dry run finished")} sub={t("Nothing has been written yet. The checks cannot prove the target accepts every record; the next button writes real data.")}>
           <div className="mx-col">{gate ? <p className="mx-muted" role="status">{gate}</p> : null}<div className="mx-actions"><Button variant="primary" disabled={start.isPending || !!gate} title={gate ?? (start.isPending ? t("Working…") : undefined)} onClick={() => setAsk(true)}>{t("Load into {name}", { name })}</Button></div></div>
         </Card>
       ) : null}

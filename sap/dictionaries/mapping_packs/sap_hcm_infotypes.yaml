@@ -1,0 +1,339 @@
+# SAP HCM (ECC 6.0 or S/4HANA on-premise, PA and OM) to the canonical HR model.
+#
+# Every table and field name is in Meridian's SAP standard DDIC bundle (sap/dictionaries/ecc6/tables,
+# sapdatasheet.org snapshot of the ECC 6.0 DDIC) and is checked against it (mapping_packs.validate).
+# Subtypes, action types, reasons, wage types, date types, status values and org codes are configured per
+# customer (tables T591A, T529A/T530, T512W, T548Y, T529U, T778V): the value maps and filters below are
+# the SAP standard delivery where one exists and otherwise empty, for the consultant to fill per project.
+# A value no map covers passes through and is listed in the apply report (unmapped_values).
+#
+# Job history (api/services/migration/history_split.py): a job and a compensation row at every date a PA0000,
+# PA0001, PA0007 or PA0008 record starts, the PA0001 values carried forward; PA0000, PA0007 and PA0008 are placed on
+# each row as of its start (derive). The action and reason go only on the row their own date opens (same_day).
+# OM objects are cut at each HRP1001 relation's start and end.
+
+pack: sap_hcm_infotypes
+version: 1
+title: SAP HCM infotypes and OM objects to the canonical HR model
+source:
+  type: sap
+  dictionary: ecc6
+  modules: [hcm]
+target: successfactors
+parameters:
+  family: {Goal_: null}      # goal plan of the destination; null = its lowest plan
+
+maps:
+  # ── person: IT0002 Personal data ──
+  - to: person
+    from: PA0002
+    latest: BEGDA
+    fields: {person_id: PERNR, birth_date: GBDAT, birth_country: GBLND, birth_place: GBORT}
+  - to: person_name
+    from: PA0002
+    fields:
+      person_id: PERNR
+      valid_from: BEGDA
+      valid_to: ENDDA
+      first_name: VORNA
+      last_name: NACHN
+      middle_name: MIDNM
+      second_last_name: NACH2
+      preferred_name: RUFNM
+      initials: INITS
+      salutation: ANRED
+      gender: GESCH
+      nationality: NATIO
+      marital_status: FAMST
+      marital_status_since: FAMDT
+      native_language: SPRSL
+  # ── IT0185 Personal IDs ──
+  - to: national_id
+    from: PA0185
+    latest: BEGDA
+    fields: {person_id: PERNR, id_type: ICTYP, id_number: ICNUM, country: ISCOT}
+  # ── IT0006 Addresses ──
+  - to: address
+    from: PA0006
+    fields:
+      person_id: PERNR
+      address_type: SUBTY
+      valid_from: BEGDA
+      valid_to: ENDDA
+      address1: STRAS
+      address2: HSNMR
+      address3: LOCAT
+      city: ORT01
+      postal_code: PSTLZ
+      state: STATE
+      county: COUNC
+      country: LAND1
+  # ── IT0105 Communication: SAP standard subtypes 0010 e-mail, 0020 first telephone at work (T591A) ──
+  - to: email
+    from: PA0105
+    where: "USRTY == '0010'"
+    latest: BEGDA
+    fields: {person_id: PERNR, email_type: USRTY, email: USRID_LONG}
+  - to: phone
+    from: PA0105
+    where: "USRTY == '0020'"
+    latest: BEGDA
+    fields: {person_id: PERNR, phone_type: USRTY, phone_number: USRID}
+  # ── IT0021 Family: every member a dependant; EMRGN marks an emergency contact ──
+  - to: dependant
+    from: PA0021
+    fields:
+      person_id: PERNR
+      related_person_id: {concat: [PERNR, "'-'", SUBTY, OBJPS]}
+      valid_from: BEGDA
+      valid_to: ENDDA
+      relationship: FAMSA
+      first_name: FAVOR
+      last_name: FANAM
+      birth_date: FGBDT
+      gender: FASEX
+      country: FANAT
+  - to: emergency_contact
+    from: PA0021
+    where: "EMRGN == 'X'"
+    latest: BEGDA
+    fields: {person_id: PERNR, name: {concat: [FAVOR, "' '", FANAM]}, relationship: FAMSA}
+
+  # ── employment: IT0000 Actions, IT0041 Date specifications ──
+  - to: employment_event
+    from: PA0000
+    fields: {person_id: PERNR, valid_from: BEGDA, valid_to: ENDDA, event: MASSN, event_reason: MASSG, employment_status: STAT2}
+  - to: employment
+    from: PA0000
+    distinct: true
+    fields: {person_id: PERNR}
+  - to: employment_date
+    from: PA0041
+    repeat: {from: 1, to: 12, width: 2}
+    where: "DAR{i} != ''"
+    fields: {person_id: PERNR, date_type: "DAR{i}", date: "DAT{i}"}
+  # ── IT0007 Planned working time, IT0008 Basic pay ──
+  - to: working_time
+    from: PA0007
+    fields: {person_id: PERNR, valid_from: BEGDA, valid_to: ENDDA, work_schedule: SCHKZ, fte: EMPCT, standard_hours: WOSTD, working_days_per_week: WKWDY}
+  - to: pay_scale
+    from: PA0008
+    fields: {person_id: PERNR, valid_from: BEGDA, valid_to: ENDDA, pay_scale_type: TRFAR, pay_scale_area: TRFGB, pay_scale_group: TRFGR, pay_scale_level: TRFST, currency: WAERS}
+
+  # ── job history: IT0001 Organizational assignment ──
+  - to: job
+    from: PA0001
+    fields:
+      person_id: PERNR
+      valid_from: BEGDA
+      valid_to: ENDDA
+      legal_entity: BUKRS
+      location: WERKS
+      cost_centre: KOSTL
+      department: ORGEH
+      position: PLANS
+      job_code: STELL
+      employee_class: PERSG
+      employment_type: PERSK
+      pay_group: ABKRS
+
+  # ── compensation: IT0008 wage types 01-40, IT0014 recurring, IT0015 additional payments ──
+  - to: compensation
+    from: PA0008
+    fields: {person_id: PERNR, valid_from: BEGDA, valid_to: ENDDA}
+  - to: pay_recurring
+    from: PA0008
+    repeat: {from: 1, to: 40, width: 2}
+    where: "LGA{i} != ''"
+    fields: {person_id: PERNR, valid_from: BEGDA, valid_to: ENDDA, pay_component: "LGA{i}", amount: "BET{i}", currency: WAERS, units: "ANZ{i}"}
+  - to: pay_recurring
+    from: PA0014
+    fields: {person_id: PERNR, valid_from: BEGDA, valid_to: ENDDA, pay_component: LGART, amount: BETRG, currency: WAERS, units: ANZHL}
+  - to: pay_non_recurring
+    from: PA0015
+    fields: {person_id: PERNR, pay_component: LGART, amount: BETRG, currency: WAERS, pay_date: BEGDA, units: ANZHL}
+  # ── IT0009 Bank details ──
+  - to: payment_info
+    from: PA0009
+    fields:
+      person_id: PERNR
+      valid_from: BEGDA
+      valid_to: ENDDA
+      line: SUBTY
+      payment_method: ZLSCH
+      bank_country: BANKS
+      bank: BANKL
+      account_number: BANKN
+      iban: IBAN
+      swift: SWIFT
+      account_owner: EMFTX
+      currency: WAERS
+      amount: BETRG
+      purpose: ZWECK
+  # ── bank master (BNKA): the banks IT0009 names by bank key. SF keys a Bank by its code alone, BNKA by country
+  # and key: a project whose bank keys repeat across countries gives the code a value map ──
+  - to: bank
+    from: BNKA
+    fields: {bank_id: BANKL, name: BANKA, country: BANKS, bic: SWIFT, branch: BRNCH, city: ORT01}
+
+  # ── organisation: OM objects (HRP1000) and relationships (HRP1001), SAP standard T778V ──
+  # O organisational unit, S position, C job; A002 reports to, A003 belongs to, B007 is described by,
+  # A008 holder, A011 cost centre assignment
+  - to: org_unit
+    from: HRP1000
+    where: "OTYPE == 'O'"
+    fields: {org_id: OBJID, org_type: {value: department}, valid_from: BEGDA, valid_to: ENDDA, name: STEXT, short_name: SHORT}
+  - to: org_unit
+    from: HRP1001
+    where: "OTYPE == 'O' and RSIGN == 'A' and RELAT == '002'"
+    merge: true
+    fields: {org_id: OBJID, org_type: {value: department}, valid_from: BEGDA, valid_to: ENDDA, parent_id: SOBID}
+  - to: org_unit
+    from: HRP1001
+    where: "OTYPE == 'O' and RSIGN == 'A' and RELAT == '011'"
+    merge: true
+    fields: {org_id: OBJID, org_type: {value: department}, valid_from: BEGDA, valid_to: ENDDA, cost_centre: SOBID}
+  - to: org_unit
+    from: PA0001
+    distinct: true
+    fields: {org_id: BUKRS, org_type: {value: legal_entity}, valid_from: {value: "1900-01-01"}}
+  - to: org_unit
+    from: PA0001
+    distinct: true
+    fields: {org_id: WERKS, org_type: {value: location}, valid_from: {value: "1900-01-01"}}
+  - to: org_unit
+    from: PA0001
+    distinct: true
+    fields: {org_id: KOSTL, org_type: {value: cost_centre}, legal_entity: BUKRS, valid_from: {value: "1900-01-01"}}
+  - to: position
+    from: HRP1000
+    where: "OTYPE == 'S'"
+    fields: {position_id: OBJID, valid_from: BEGDA, valid_to: ENDDA, name: STEXT}
+  - to: position
+    from: HRP1001
+    where: "OTYPE == 'S' and RSIGN == 'A' and RELAT == '003'"
+    merge: true
+    fields: {position_id: OBJID, valid_from: BEGDA, valid_to: ENDDA, department: SOBID}
+  - to: position
+    from: HRP1001
+    where: "OTYPE == 'S' and RSIGN == 'B' and RELAT == '007'"
+    merge: true
+    fields: {position_id: OBJID, valid_from: BEGDA, valid_to: ENDDA, job_code: SOBID}
+  - to: position
+    from: HRP1001
+    where: "OTYPE == 'S' and RSIGN == 'A' and RELAT == '002'"
+    merge: true
+    fields: {position_id: OBJID, valid_from: BEGDA, valid_to: ENDDA, parent_position_id: SOBID}
+  - to: position
+    from: HRP1001
+    where: "OTYPE == 'S' and RSIGN == 'A' and RELAT == '008'"
+    merge: true
+    fields: {position_id: OBJID, valid_from: BEGDA, valid_to: ENDDA, incumbent: SOBID}
+  - to: job_code
+    from: HRP1000
+    where: "OTYPE == 'C'"
+    fields: {job_code: OBJID, valid_from: BEGDA, valid_to: ENDDA, name: STEXT}
+
+value_maps:
+  person_name.gender: {"1": M, "2": F}               # domain GESCH fixed values
+  dependant.gender: {"1": M, "2": F}
+  person_name.nationality: "@iso_alpha3"             # T005 is ISO 3166 alpha-2
+  dependant.country: "@iso_alpha3"
+  address.country: "@iso_alpha3"
+  person.birth_country: "@iso_alpha3"
+  national_id.country: "@iso_alpha3"
+  payment_info.bank_country: "@iso_alpha3"
+  bank.country: "@iso_alpha3"
+  employment_event.employment_status: {"0": withdrawn, "1": inactive, "2": retired, "3": active}  # T529U, status 2
+  employment_date.date_type: {}      # T548Y date types to original_start, seniority, service, professional_service
+  employment_event.event: {}         # T529A action types (MASSN) to the destination's events
+  employment_event.event_reason: {}  # T530 reasons (MASSG) to the destination's event reasons
+
+derive:
+  - set: employment.user_id
+    from: [{expr: person_id}]
+  - set: employment.hire_date
+    from: [{lookup: employment_event.valid_from, match: {person_id: person_id}, where: "employment_status == 'active'", agg: min}]
+  - set: employment.termination_date
+    from: [{lookup: employment_event.valid_from, match: {person_id: person_id}, where: "employment_status == 'withdrawn'", agg: max, shift_days: -1}]
+  - set: employment.original_start_date
+    from: [{lookup: employment_date.date, match: {person_id: person_id}, where: "date_type == 'original_start'", agg: min}]
+  - set: employment.seniority_date
+    from: [{lookup: employment_date.date, match: {person_id: person_id}, where: "date_type == 'seniority'", agg: min}]
+  - set: employment.service_date
+    from: [{lookup: employment_date.date, match: {person_id: person_id}, where: "date_type == 'service'", agg: min}]
+  - set: employment.professional_service_date
+    from: [{lookup: employment_date.date, match: {person_id: person_id}, where: "date_type == 'professional_service'", agg: min}]
+  - set: employment.termination_reason
+    from: [{lookup: employment_event.event_reason, match: {person_id: person_id}, where: "employment_status == 'withdrawn'", agg: last}]
+  - set: job.user_id
+    from: [{expr: person_id}]
+  - set: job.event
+    from: [{lookup: employment_event.event, match: {person_id: person_id}, same_day: true}]
+  - set: job.event_reason
+    from: [{lookup: employment_event.event_reason, match: {person_id: person_id}, same_day: true}]
+  - set: job.employment_status
+    from: [{lookup: employment_event.employment_status, match: {person_id: person_id}}]
+  - set: job.fte
+    from: [{lookup: working_time.fte, match: {person_id: person_id}}]
+  - set: job.standard_hours
+    from: [{lookup: working_time.standard_hours, match: {person_id: person_id}}]
+  - set: job.working_days_per_week
+    from: [{lookup: working_time.working_days_per_week, match: {person_id: person_id}}]
+  - set: job.pay_scale_type
+    from: [{lookup: pay_scale.pay_scale_type, match: {person_id: person_id}}]
+  - set: job.pay_scale_area
+    from: [{lookup: pay_scale.pay_scale_area, match: {person_id: person_id}}]
+  - set: job.pay_scale_group
+    from: [{lookup: pay_scale.pay_scale_group, match: {person_id: person_id}}]
+  - set: job.pay_scale_level
+    from: [{lookup: pay_scale.pay_scale_level, match: {person_id: person_id}}]
+  - set: job.job_title
+    from: [{lookup: job_code.name, match: {job_code: job_code}}]
+  - set: position.reports_to_person_id
+    from: [{lookup: position.incumbent, match: {parent_position_id: position_id}}]
+  - set: position.legal_entity
+    from: [{lookup: job.legal_entity, match: {position_id: position}, agg: last}]
+  - set: position.location
+    from: [{lookup: job.location, match: {position_id: position}, agg: last}]
+  - set: position.cost_centre
+    from: [{lookup: job.cost_centre, match: {position_id: position}, agg: last}]
+  - set: position.pay_grade
+    from: [{lookup: job_code.pay_grade, match: {job_code: job_code}}]
+  - set: job.pay_grade
+    from:
+      - {lookup: position.pay_grade, match: {position: position_id}}
+      - {lookup: job_code.pay_grade, match: {job_code: job_code}}
+  - set: job.manager_id
+    from: [{lookup: position.reports_to_person_id, match: {position: position_id}}]
+  - set: compensation.user_id
+    from: [{expr: person_id}]
+  - set: compensation.event_reason
+    from: [{lookup: employment_event.event_reason, match: {person_id: person_id}, same_day: true}]
+  - set: compensation.pay_group
+    from: [{lookup: job.pay_group, match: {person_id: person_id}}]
+  - set: pay_recurring.user_id
+    from: [{expr: person_id}]
+  - set: pay_non_recurring.user_id
+    from: [{expr: person_id}]
+  - set: payment_info.user_id
+    from: [{expr: person_id}]
+
+defaults:
+  employment.assignment_type: primary
+  national_id.is_primary: "true"
+  email.is_primary: "true"
+  phone.is_primary: "true"
+  emergency_contact.is_primary: "true"
+  job.seq: "1"
+  compensation.seq: "1"
+  pay_recurring.seq: "1"
+  pay_non_recurring.seq: "1"
+
+history:
+  mode: intervals               # history_split: intervals into effective-dated rows
+  slice_on: [PA0000, PA0001, PA0007, PA0008]
+  split: {job: person_id, compensation: person_id}
+  change_reason: {}             # {working_time or pay_scale: destination event reason} for a row no action opens
+merge_policy:
+  template: fill_blanks         # template values fill blanks; template_wins overwrites

@@ -4942,3 +4942,168 @@ rules:
     fix_map:
       __other__: Obtain the 6-digit branch code from the employee's bank details and correct it.
     record_fix_template: 'Employee {PAYMENTINFO.USERID}: Botswana branch code is not 6 digits.'
+
+  # L10 module depth: load-side rules on the Time Off and payment tables, with SAP evidence (sap_reference)
+  - id: PAY228
+    field: PAYMENTINFO.EXTERNAL_CODE
+    check_class: regex_check
+    pattern: ^\d{1,19}$
+    severity: high
+    dimension: validity
+    message: Payment detail code is not a whole number
+    why_it_matters: SuccessFactors keys a payment information detail by an Edm.Int64 code. Text such as MAIN or a code with
+      letters cannot be sent.
+    rule_authority: sap_hard_constraint
+    sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, 6.7.4.11 p.1194-1219: PaymentInformationDetailV3
+      and its country members are keyed by worker, effective start date and an Edm.Int64 externalCode (sample keys externalCode=6853L,
+      p.1198)'
+    sap_impact: The PaymentInformationDetailV3 upsert is rejected; the employee has no bank details.
+    fix_map:
+      __other__: Number the payment details 1, 2, 3 per worker and effective date.
+    record_fix_template: 'Employee {PAYMENTINFO.USERID}: the payment detail code is not a whole number.'
+  - id: PAY229
+    field: PAYMENTINFO_HEADER.USERID
+    check_class: null_check
+    severity: critical
+    dimension: completeness
+    message: Payment information has no worker
+    why_it_matters: The payment information header belongs to one worker; its details are children of it.
+    rule_authority: sap_hard_constraint
+    sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, 6.7.4.11 p.1194-1219: PaymentInformationDetailV3
+      and its country members are keyed by worker, effective start date and an Edm.Int64 externalCode (sample keys externalCode=6853L,
+      p.1198)'
+    sap_impact: The PaymentInformationV3 upsert is rejected, and every detail under it with it.
+    fix_map:
+      __blank__: Set the worker.
+    record_fix_template: 'Payment information of {PAYMENTINFO_HEADER.EFFECTIVE_DATE}: the worker is blank.'
+  - id: PAY230
+    field: PAYMENTINFO_HEADER.EFFECTIVE_DATE
+    check_class: null_check
+    severity: critical
+    dimension: completeness
+    message: Payment information has no effective start date
+    why_it_matters: The header is effective dated; its details are keyed by the same date.
+    rule_authority: sap_hard_constraint
+    sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, 6.7.4.11 p.1194-1219: PaymentInformationDetailV3
+      and its country members are keyed by worker, effective start date and an Edm.Int64 externalCode (sample keys externalCode=6853L,
+      p.1198)'
+    sap_impact: The PaymentInformationV3 upsert is rejected.
+    fix_map:
+      __blank__: Set the effective start date.
+    record_fix_template: 'Payment information of {PAYMENTINFO_HEADER.USERID}: the effective start date is blank.'
+  - id: PAY231
+    field: PAYMENTINFO_LOCAL.DETAIL_CODE
+    check_class: null_check
+    severity: critical
+    dimension: completeness
+    message: Country payment fields name no payment detail
+    why_it_matters: A country member (PaymentInformationDetailV3<country>) is a child of one payment detail, keyed by its code.
+    rule_authority: sap_hard_constraint
+    sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, 6.7.4.11 p.1194-1219: PaymentInformationDetailV3
+      and its country members are keyed by worker, effective start date and an Edm.Int64 externalCode (sample keys externalCode=6853L,
+      p.1198)'
+    sap_impact: The country fields are rejected; the bank transfer lacks its country data.
+    fix_map:
+      __blank__: Set the code of the payment detail the country fields belong to.
+    record_fix_template: 'Employee {PAYMENTINFO_LOCAL.USERID}: country payment fields for {PAYMENTINFO_LOCAL.COUNTRY} name no
+      payment detail.'
+  - id: PAY232
+    field: PAYMENTINFO_LOCAL.DETAIL_CODE
+    check_class: regex_check
+    pattern: ^\d{1,19}$
+    severity: high
+    dimension: validity
+    message: Country payment fields name a payment detail code that is not a whole number
+    why_it_matters: The parent detail's code is an Edm.Int64.
+    rule_authority: sap_hard_constraint
+    sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, 6.7.4.11 p.1194-1219: PaymentInformationDetailV3
+      and its country members are keyed by worker, effective start date and an Edm.Int64 externalCode (sample keys externalCode=6853L,
+      p.1198)'
+    sap_impact: The country fields are rejected.
+    fix_map:
+      __other__: Use the numeric code of the payment detail.
+    record_fix_template: 'Employee {PAYMENTINFO_LOCAL.USERID}: country payment fields name a non-numeric payment detail code.'
+  - id: PAY233
+    field: BANK.BANK_NAME
+    check_class: null_check
+    severity: high
+    dimension: completeness
+    message: Bank has no name
+    why_it_matters: The bank name is what payroll and the employee see on a payment detail.
+    rule_authority: best_practice
+    sap_reference: SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, 6.7.4.11.1 Bank, p.1191-1192
+    sap_impact: The Bank upsert is rejected where the destination requires the name.
+    fix_map:
+      __blank__: Set the bank name.
+    record_fix_template: 'Bank {BANK.EXTERNAL_CODE}: the name is blank.'
+  - id: PAY234
+    field: BANK.BANK_COUNTRY
+    check_class: null_check
+    severity: high
+    dimension: completeness
+    message: Bank has no country
+    why_it_matters: A payment detail's bank must be a bank of the bank country; the country filters the bank list.
+    rule_authority: best_practice
+    sap_reference: SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, 6.7.4.11.1 Bank, p.1191-1192
+    sap_impact: The bank cannot be chosen on a payment detail of its country.
+    fix_map:
+      __blank__: Set the bank country.
+    record_fix_template: 'Bank {BANK.EXTERNAL_CODE}: the country is blank.'
+  - id: PAY235
+    field: BANK.BIC
+    check_class: regex_check
+    pattern: ^[A-Z]{4}[A-Z]{2}[A-Z0-9]{2}([A-Z0-9]{3})?$
+    severity: high
+    dimension: validity
+    message: Bank BIC/SWIFT code is not 8 or 11 characters in the ISO 9362 format
+    why_it_matters: A BIC is 4 letters (bank), 2 letters (country), 2 letters or digits (location) and an optional 3-character
+      branch.
+    rule_authority: sap_hard_constraint
+    sap_reference: SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, 6.7.4.11.1 Bank, p.1191-1192
+    sap_impact: Cross-border and SEPA payments to the bank are rejected.
+    fix_map:
+      __other__: Correct the BIC from the bank's own data.
+    record_fix_template: 'Bank {BANK.EXTERNAL_CODE}: the BIC is not a valid SWIFT code.'
+  - id: PAY236
+    field: BANK.EXTERNAL_CODE
+    check_class: uniqueness_check
+    fields:
+    - BANK.EXTERNAL_CODE
+    severity: high
+    dimension: uniqueness
+    message: Two banks share one code
+    why_it_matters: 'The bank code is the Bank key: the second record overwrites the first on upsert.'
+    rule_authority: sap_hard_constraint
+    sap_reference: SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, 6.7.4.11.1 Bank, p.1191-1192
+    sap_impact: Payment details point at the wrong bank.
+    fix_map:
+      __other__: Give each bank its own code.
+    record_fix_template: 'Bank {BANK.EXTERNAL_CODE}: the code is used twice.'
+  - id: PAY237
+    field: PAYMENTMETHOD.EXTERNAL_CODE
+    check_class: null_check
+    severity: critical
+    dimension: completeness
+    message: Payment method has no code
+    why_it_matters: A payment detail names its payment method by this code.
+    rule_authority: sap_hard_constraint
+    sap_reference: 'PaymentMethodV3 and PaymentMethodAssignmentV3: no section in the API guide; names from the OData API dictionary
+      ($metadata)'
+    sap_impact: The PaymentMethodV3 upsert is rejected; details naming the method cannot load.
+    fix_map:
+      __blank__: Set the payment method code.
+    record_fix_template: 'Payment method {PAYMENTMETHOD.NAME}: the code is blank.'
+  - id: PAY238
+    field: PAYMENTMETHOD_COUNTRY.COUNTRY
+    check_class: null_check
+    severity: high
+    dimension: completeness
+    message: Payment method assignment has no country
+    why_it_matters: A payment method is offered per country by its assignments; an assignment with no country offers it nowhere.
+    rule_authority: best_practice
+    sap_reference: 'PaymentMethodV3 and PaymentMethodAssignmentV3: no section in the API guide; names from the OData API dictionary
+      ($metadata)'
+    sap_impact: The method is not offered on payment details of the intended country.
+    fix_map:
+      __blank__: Set the country.
+    record_fix_template: 'Payment method {PAYMENTMETHOD_COUNTRY.PAYMENT_METHOD}: an assignment has no country.'

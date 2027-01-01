@@ -56,6 +56,10 @@ _RETRY_STATUS = (429, 500, 502, 503, 504)
 # Rows per server page (SF's customPageSize, at most 1000). 0 sends neither paging=snapshot nor customPageSize.
 PAGE_SIZE = int(os.getenv("MERIDIAN_SF_PAGE_SIZE", "1000"))
 UPSERT_CHUNK = 200
+# SAP SuccessFactors API Reference Guide (OData V2), 2H 2026: at most 1,000 records in one upsert payload (Access
+# Limits, p.263-264); purgeType values incremental (the default), full and record (MDF and User only) (p.161).
+UPSERT_MAX = 1000
+PURGE_TYPES = ("incremental", "full", "record")
 # LGN0014 account locked, LGN0015 wrong username or password, LGN0016 password expired, LGN0022 user inactive.
 _LOCKOUT_CODES = re.compile(r"LGN00(?:14|15|16|22)")
 
@@ -570,18 +574,28 @@ class SuccessFactorsConnector(CloudSAPConnector):
         self.metadata_etag = resp.headers.get("ETag")
         return resp.text
 
-    def upsert(self, entity: str, records: list[dict], purge_type: str | None = None,
-               chunk_size: int = UPSERT_CHUNK) -> list[dict]:
+    def upsert(self, entity: str, records: list[dict], purge_type: str = "incremental",
+               chunk_size: int = UPSERT_CHUNK, strict_isolate: bool | None = None) -> list[dict]:
         """Write ``records`` to ``entity`` through /odata/v2/upsert, ``chunk_size`` records per call.
 
-        Each record gets ``__metadata.uri`` set to the entity name when absent. ``purge_type="full"`` replaces
-        every effective-dated row of the person with the rows sent. Returns one status per record in the order
-        sent: {index, key, status: "ok"|"failed", http_code, message}. A chunk whose call fails outright marks
-        all its records failed with the masked error; transient errors are retried by ``_request_with_retry``."""
+        Every call sends an explicit ``purgeType`` (API guide p.161): with none, the EC upsert falls back to a full
+        purge on an entity that does not support incremental (p.663). ``full`` deletes every time slice of each
+        key and keeps only those in the call, so a full-purge write is never split: it raises when ``records``
+        does not fit one call. ``strict_isolate`` sends ``strictTransactionIsolate`` (p.163): true keeps one
+        record's failure from failing the rest of the call; None leaves SAP's default (false).
+
+        Each record gets ``__metadata.uri`` set to the entity name when absent. Returns one status per record in
+        the order sent: {index, key, status: "ok"|"failed", http_code, message}. A chunk whose call fails outright
+        marks all its records failed with the masked error; transient errors are retried by ``_request_with_retry``."""
+        if purge_type not in PURGE_TYPES:
+            raise ValueError(f"purgeType must be one of {PURGE_TYPES}, not {purge_type!r}")
+        if purge_type == "full" and len(records) > chunk_size:
+            raise ValueError("A full-purge upsert must go in one call: a second call would delete what the first "
+                             "wrote. Batch whole keys (instance_move.person_batches).")
         self._ensure_connected()
-        params = {"$format": "json"}
-        if purge_type:
-            params["purgeType"] = purge_type
+        params = {"$format": "json", "purgeType": purge_type}
+        if strict_isolate is not None:
+            params["strictTransactionIsolate"] = "true" if strict_isolate else "false"
         out: list[dict] = []
         for start in range(0, len(records), max(1, chunk_size)):
             chunk = [r if "__metadata" in r else {"__metadata": {"uri": entity}, **r}
@@ -599,6 +613,83 @@ class SuccessFactorsConnector(CloudSAPConnector):
             for i, row in enumerate(rows):
                 out.append({"index": start + i, **row, "message": self._mask(row.get("message") or "")[:500]})
         return out
+
+    def delete(self, path: str) -> dict:
+        """DELETE one record at ``path`` (``Set(key='v',...)``, api.services.migration.reconcile.key_path): only on a
+        set $metadata marks sap:deletable, and only from an undo run behind the live guards. Returns
+        {status: "ok"|"failed", http_code, message}; a refusal never raises."""
+        self._ensure_connected()
+        try:
+            resp = self._request_with_retry("DELETE", f"/odata/v2/{path}")
+            return {"status": "ok", "http_code": resp.status_code, "message": ""}
+        except SAPConnectorError as exc:
+            cause = exc.__cause__
+            code = cause.response.status_code if isinstance(cause, httpx.HTTPStatusError) else None
+            return {"status": "failed", "http_code": code, "message": self._mask(str(exc))[:500]}
+
+    def call_function(self, name: str, payload: dict) -> dict:
+        """POST ``payload`` to the function import ``name`` (/odata/v2/<name>), which takes its parameters as the JSON
+        body (sap:support-payload; SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, initiateOnboardingForUser
+        p.2527-2528: "HTTP Method: POST ... Support Payload: true", sample payload on p.2528). One call per record; a
+        transient error is retried by ``_request_with_retry``. Returns {status: "ok"|"failed", value, http_code,
+        message}: ``value`` is the string the function returns (p.2528-2529: the new onboarding processId)."""
+        self._ensure_connected()
+        try:
+            resp = self._request_with_retry("POST", f"/odata/v2/{name}", params={"$format": "json"},
+                                            json_body=payload, headers={"Content-Type": "application/json"})
+        except SAPConnectorError as exc:
+            return {"status": "failed", "value": None, "http_code": None, "message": self._mask(str(exc))[:500]}
+        try:
+            body = resp.json()
+        except ValueError:
+            body = resp.text
+        d = body.get("d", body) if isinstance(body, dict) else body
+        value = d.get(name, next(iter(d.values()), None)) if isinstance(d, dict) else d
+        return {"status": "ok", "value": None if value is None else str(value).strip(), "http_code": resp.status_code,
+                "message": ""}
+
+    def insert(self, entity: str, payload: dict) -> dict:
+        """POST one record to ``entity`` (OData Insert, /odata/v2/<entity>): for a set whose key SF numbers itself
+        (SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, Goal_<plan> "Use Case 2: Create a goal"
+        p.2739-2740, GoalMilestone_<plan> p.2743-2744). Only from a live move behind its guards. Returns {status:
+        "ok"|"failed", value (the new record's id), http_code, message}; a refusal never raises."""
+        self._ensure_connected()
+        try:
+            resp = self._request_with_retry("POST", f"/odata/v2/{entity}", params={"$format": "json"},
+                                            json_body=payload, headers={"Content-Type": "application/json"})
+        except SAPConnectorError as exc:
+            cause = exc.__cause__
+            code = cause.response.status_code if isinstance(cause, httpx.HTTPStatusError) else None
+            return {"status": "failed", "value": None, "http_code": code, "message": self._mask(str(exc))[:500]}
+        try:
+            d = resp.json().get("d") or {}
+        except (ValueError, AttributeError):
+            d = {}
+        new = d.get("id") if isinstance(d, dict) else None
+        return {"status": "ok", "value": None if new is None else str(new), "http_code": resp.status_code,
+                "message": ""}
+
+    def call_action(self, service: str, name: str, payload: dict) -> dict:
+        """POST ``payload`` to the unbound OData V4 action ``name`` of ``service`` (a path under the API host, such as
+        /odatav4/talent/succession/NominationService.svc/v1; SAP SuccessFactors API Reference Guide, 2H 2026, OData V4,
+        upsertNomination p.3137-3138: "HTTP Method POST", bearer token). The action's parameters are the JSON body. One
+        call per record; a transient error is retried by ``_request_with_retry``. Returns {status: "ok"|"failed",
+        action, value, http_code, message}: ``action`` and ``value`` as the service answers them ({"action": "add",
+        "value": true}, p.3138)."""
+        self._ensure_connected()
+        try:
+            resp = self._request_with_retry("POST", f"{service.rstrip('/')}/{name}", json_body=payload,
+                                            headers={"Content-Type": "application/json", "Accept": "application/json"})
+        except SAPConnectorError as exc:
+            return {"status": "failed", "action": None, "value": None, "http_code": None,
+                    "message": self._mask(str(exc))[:500]}
+        try:
+            body = resp.json()
+        except ValueError:
+            body = {}
+        body = body if isinstance(body, dict) else {}
+        return {"status": "ok", "action": body.get("action"), "value": body.get("value"),
+                "http_code": resp.status_code, "message": ""}
 
     # ------------------------------------------------------------------
     # Report reading
@@ -989,20 +1080,48 @@ def _entity_type(cat: dict, entity: str) -> dict | None:
     return cat["types"].get(cat["sets"].get(entity, {}).get("type", entity))
 
 
+_PROPERTY_FLAGS = ("creatable", "updatable", "upsertable", "visible", "sortable", "filterable")
+
+
+def _int(v: str | None) -> int | None:
+    return int(v) if v and v.isdigit() else None
+
+
+def _property(el: ET.Element, key: bool) -> dict:
+    """One <Property> as the catalogue keeps it. SAP SuccessFactors API Reference Guide (OData V2), 6.2.4 "OData
+    Annotations for Properties" (p.93-94, https://help.sap.com/doc/a7c08a422cc14e1eaaffee83610a981d/2611/en-US/
+    SF_HCM_OData_API_DEV.pdf): ``Nullable`` (default true) says a value may be empty; ``sap:required`` (default
+    false) says a value is required; the sap: write flags default to true. So ``required`` is sap:required alone,
+    never Nullable="false" (EmpJob.seqNumber, User.assignmentUUID are Nullable="false" sap:required="false"); a key
+    property the document annotates with no sap:required at all counts as required. MaxLength, Precision and Scale
+    are the OData CSDL facets, kept as numbers."""
+    req = _annotation(el, "required")
+    return {"type": el.get("Type"), "label": _annotation(el, "label"), "picklist": _annotation(el, "picklist"),
+            "required": req.lower() == "true" if req is not None else key, "nullable": el.get("Nullable") != "false",
+            "key": key, "max_length": _int(el.get("MaxLength")), "precision": _int(el.get("Precision")),
+            "scale": _int(el.get("Scale")), "display_format": _annotation(el, "display-format"),
+            **{a: _flag(el, a) for a in _PROPERTY_FLAGS}}
+
+
 @functools.lru_cache(maxsize=8)
 def catalogue(edmx: str) -> dict:
     """The tenant's API surface from one parse of a $metadata document, cached per document: names,
     types and annotations only, never data.
 
-    ``types``: {entity type: {keys, properties: {name: {type, label, picklist, required}}, navigations:
+    ``types``: {entity type: {keys, properties: {name: {type, label, picklist, required, nullable, key, max_length,
+    precision, scale, display_format, creatable, updatable, upsertable, visible, sortable, filterable}} (see
+    ``_property``), navigations:
     {name: target type}, many (its one-to-many navigations), upsertable, creatable, updatable}}.
     ``sets``: {entity set: {type, label, tags (sap:tagcollection module tags), keys, binary (Edm.Binary
     properties), picklists ({property: sap:picklist}), effective_dated, results_list, upsertable, creatable,
-    updatable, deletable, last_modified: [property, Edm type] of the filterable last-change stamp, or None}}.
+    updatable, deletable, last_modified: [property, Edm type] of the filterable last-change stamp, or None,
+    family: [base, member] when the set is a member of a family below, else None}}.
+    ``functions``: {function import: {method (m:HttpMethod), payload (sap:support-payload: its parameters go in the
+    JSON body)}}.
     ``families``: {base: {member suffix: entity set}}: a base with at least two three-letter country members
     (``PaymentInformationDetailV3`` → ZAF, USA, ...) or any number of numbered plan members (``Goal_`` → 1, 2).
     A document that does not parse keeps its entity set names only (``<EntitySet Name=...>``), nothing more."""
-    out: dict = {"types": {}, "sets": {}, "families": {}}
+    out: dict = {"types": {}, "sets": {}, "families": {}, "functions": {}}
     try:
         root = ET.fromstring(edmx) if edmx else None
     except ET.ParseError:
@@ -1023,15 +1142,11 @@ def catalogue(edmx: str) -> dict:
     for el in root.iter():
         tag = _local(el.tag)
         if tag == "EntityType":
-            props = {}
-            for c in el:
-                if _local(c.tag) == "Property":
-                    props[c.get("Name", "")] = {
-                        "type": c.get("Type"), "label": _annotation(c, "label"), "picklist": _annotation(c, "picklist"),
-                        "required": (_annotation(c, "required") or "").lower() == "true" or c.get("Nullable") == "false"}
+            keys = [r.get("Name", "") for k in el if _local(k.tag) == "Key" for r in k if _local(r.tag) == "PropertyRef"]
+            props = {c.get("Name", ""): _property(c, c.get("Name", "") in keys) for c in el
+                     if _local(c.tag) == "Property"}
             out["types"][el.get("Name", "")] = {
-                "keys": [r.get("Name", "") for k in el if _local(k.tag) == "Key" for r in k
-                         if _local(r.tag) == "PropertyRef"],
+                "keys": keys,
                 "properties": props,
                 "navigations": {c.get("Name", ""): end(c, "ToRole")[0]
                                 for c in el if _local(c.tag) == "NavigationProperty"},
@@ -1057,7 +1172,10 @@ def catalogue(edmx: str) -> dict:
             "effective_dated": any(k in HISTORY_DATES for k in keys)
             or {"effectiveStartDate", "effectiveEndDate"} <= set(props),
             "results_list": RESULTS_LIST_NOT_SUPPORTED not in tags, "last_modified": t.get("last_modified"),
-            **{a: _flag(el, a) for a in ("upsertable", "creatable", "updatable", "deletable")}}
+            "family": None, **{a: _flag(el, a) for a in ("upsertable", "creatable", "updatable", "deletable")}}
+    out["functions"] = {el.get("Name", ""): {"method": _annotation(el, "HttpMethod"),
+                                             "payload": _annotation(el, "support-payload") == "true"}
+                        for el in root.iter() if _local(el.tag) == "FunctionImport"}
     countries: dict[str, dict[str, str]] = {}
     for name in sorted(out["sets"]):
         if m := _PLAN_MEMBER.match(name):
@@ -1067,6 +1185,9 @@ def catalogue(edmx: str) -> dict:
     for base in out["families"]:
         out["families"][base] = dict(sorted(out["families"][base].items(), key=lambda kv: int(kv[0])))
     out["families"].update({b: m for b, m in countries.items() if len(m) > 1})
+    for base, members in out["families"].items():
+        for member, name in members.items():
+            out["sets"][name]["family"] = [base, member]
     return out
 
 
@@ -1145,7 +1266,7 @@ def legacy_picklist_options(options: list[dict], labels: list[dict]) -> list[dic
         if pl and o.get("externalCode") is not None:
             lab = by.get(oid, {})
             out.append({"picklist": pl, "optionId": oid, "externalCode": o["externalCode"],
-                        "label": pick_label(lab)[0], "labels": lab, "source": "legacy"})
+                        "label": pick_label(lab)[0], "labels": lab, "source": "legacy", "status": o.get("status")})
     return out
 
 

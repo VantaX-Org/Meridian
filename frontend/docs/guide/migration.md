@@ -40,6 +40,19 @@ The panel **Template library** keeps the new system's load templates for each ob
 
 Uploading and mapping need the right to analyse. The downloads and the check need the right to export.
 
+## A source that is not SAP
+
+The card **Bring in a source that is not SAP** reads an HR or payroll export, a workbook or a SQLite database and checks it against a SuccessFactors destination before anything moves.
+
+1. Choose the file (CSV, TSV, Excel, OpenDocument or SQLite, up to 25 MB). It is read, not kept.
+2. Check the profile Meridian proposes: the header row (title lines above it are skipped), the delimiter, the encoding, the date format and which columns hold dates, and whether numbers use a decimal comma. When day-first and month-first both fit every date, a **Check the date format** note asks you to pick.
+3. Under **Which column is which**, give each column the pack's name for it, for example your "Emp No" is `employee_id`. The **generic_hr_csv** pack names neutral columns; a column your export does not have stays blank and the collection template asks for it.
+4. Choose the mapping pack and the destination and select **Dry run**. The records are built as the load would send them and checked against the destination's own metadata and the rules generated from it. **Clean** means no record would be refused; otherwise the result lists the records per object and why. Nothing is sent to the destination.
+
+A database server is read through a registered database connection (read-only session, checked address, row cap); its dry run is `POST /api/v1/migration/source-profiles/connections/{id}/dry-run` and needs the right to manage systems.
+
+The card **Mapping packs** shows each pack as JSON. **Check the names** checks every name the saved pack uses against the destination's cached metadata. **Save as a new version** keeps the edit as the next version, with the reason you give; it needs the right to manage rules.
+
 ## Clean SuccessFactors data in Excel and load it back
 
 Use this when the people who know the data would rather fix it in a spreadsheet than record by record. The file goes out, comes back cleaned, and Meridian shows you whether the score improved.
@@ -85,6 +98,16 @@ The failures are grouped by load object, field and kind of error into one messag
 Configuration to transport lists every check table with values the records use but the target lacks, with the count of records for each value. Transport these entries before the load, or map the values to ones the target holds.
 
 When no target system is connected, Meridian checks values against the SAP standard baseline. A record that fails only on such values is marked provisional, because the target may already hold them. Connect the target and analyse again to confirm. The load simulation reads the run's stored findings; it does not touch the target system. The load plan gives the order in which the objects load.
+
+## Moving to a new SuccessFactors system: dry run and load
+
+**Project policy.** The decisions of one move project live in its policy, not in Meridian's code: the countries whose people never load, the status codes a pilot counts as active, which move defaults apply (user accounts, duplicate addresses, manager checks, pay scale check), the stages where the source replaces values the target already holds, and the objects the source has no set for. You set the project under **Choose what moves** and edit its policy below it. A project with nothing saved follows SAP standard: every country loads, no value the target holds is replaced and no record is changed. A plan copies the policy when it is made, so a later edit changes new plans only, and one project's policy never reaches another project.
+
+**Load order and routes.** Each step of the plan shows why it sits in its wave: after a set it must reference in the target's own metadata, after a set the mapping pack names, or, where the target says nothing, in its stage. A set the target does not take on upsert shows its route instead: the module interface SAP documents for it, a SuccessFactors import, or the archive file. Until that route is built, its records go to the archive file and are never sent.
+
+**Dry run.** The dry run of a move checks every record and sends nothing. It runs the rules on the records the move holds, reads the target's metadata to check each entity, each field sent and each required field, checks references to picklists and foundation values against the target's values and the planned ones, and runs the Job Profile Builder checks. Each record is **Checked**, **Failed** with the reason, or **Not checked** when no check could run on its step; the run lists the checks that ran and the ones that did not. **Download errors** gives the reason per record. A dry run never calls a record validated: SuccessFactors OData has no load that checks without writing, so only a real load, into a test system first, shows that the target accepts a record.
+
+**How the load writes.** Each call carries whole people: every record of one person, all of their history, goes in one call, at most 1,000 records. Every call names its purge type. It is incremental unless the plan lists the object for a full purge. A full purge deletes every record of the person for that object that the call does not carry, so the plan shows a warning for each object it purges in full. Incremental calls isolate each record, so one bad record does not fail the others. A retry or a resume sends only what did not load; under a full purge it resends the whole person.
 
 ## Load prediction and the evidence pack
 

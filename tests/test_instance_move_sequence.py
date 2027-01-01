@@ -30,7 +30,7 @@ def test_fo_wave_is_topological_with_second_passes_for_cycles_and_self_reference
     assert {"FODivision", "FODepartment", "FOPayComponent"} <= set(late)  # self parent + the pay component cycle
     for ent, s in late.items():
         p1 = next(x for x in fo if x["entity"] == ent and x["pass"] == 1)
-        assert p1["exclude"] and s["purge_type"] is None
+        assert p1["exclude"] and s["purge_type"] == "incremental"
         assert len(s["fields"]) == len(set(s["fields"]))
     # pass 2 runs after every pass 1 of the wave
     assert max(i for i, s in enumerate(fo) if s["pass"] == 1) < min(i for i, s in enumerate(fo) if s["pass"] == 2)
@@ -42,7 +42,8 @@ def test_required_order_of_the_move():
     assert wave["PickListV2"] == 0 < wave["FOCompany"] < wave["Position"] < wave["User"] < wave["PerPersonal"]
     assert wave["PerPersonal"] < wave["EmpEmployment"] < wave["EmpJob"] < wave["EmpCompensation"]
     labels = [w["label"] for w in plan["waves"]]
-    assert labels.index("Workflow history") < labels.index("Attachments") == len(labels) - 1  # attachments last
+    # files right after their users and before every set that links one by attachmentId (API guide p.281-282)
+    assert labels.index("User") + 1 == labels.index("Attachments") < labels.index("Person") < labels.index("Job history (two passes)")
 
 
 def test_methods_per_set():
@@ -171,6 +172,7 @@ def test_attachment_content_is_paged_to_storage_never_kept_in_the_frame():
     refs = list(df["SFRAW_Attachment.fileContent@ref"])
     assert all(r.startswith("move-blobs/t1/Attachment/") for r in refs)
     assert [stored[r] for r in refs] == [b"QUFB", b"QkJC"]
-    # the load puts the content back one batch at a time
-    rec = {"attachmentId": "1", "fileContent@ref": refs[0]}
-    assert im.with_blobs([rec], stored.__getitem__) == [{"attachmentId": "1", "fileContent": "QUFB"}]
+    # the load puts the content back one batch at a time; the target makes its own attachmentId
+    from api.services.migration.sf_files import payload
+    rec = {"attachmentId": "1", "fileName": "a.pdf", "fileContent@ref": refs[0], "fileContent@bytes": 3}
+    assert payload("Attachment", rec, stored.__getitem__) == {"fileName": "a.pdf", "fileContent": "QUFB"}

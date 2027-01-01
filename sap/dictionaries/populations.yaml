@@ -427,6 +427,8 @@ tables:
     - *contingent
   GOALPLAN:
     - *leaver
+  DEVGOAL:
+    - *leaver
   PMREVIEWRESULT:
     - *leaver
   LEARNINGASSIGNMENT:

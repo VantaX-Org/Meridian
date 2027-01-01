@@ -276,12 +276,23 @@ edges:
   - {parent: EMPEMPLOYMENT, child: PAYRESULT, join: {USERID: USERID}, cardinality: many}
   - {parent: EMPEMPLOYMENT, child: PAYCOMPNONREC, join: {USERID: USERID}, cardinality: many}
   - {parent: EMPEMPLOYMENT, child: PAYMENTINFO, join: {USERID: USERID}, cardinality: many}
+  - {parent: EMPEMPLOYMENT, child: PAYMENTINFO_HEADER, join: {USERID: USERID}, cardinality: many}
+  - {parent: EMPEMPLOYMENT, child: PAYMENTINFO_LOCAL, join: {USERID: USERID}, cardinality: many}
+  - {parent: EMPEMPLOYMENT, child: RECURRINGDEDUCTION, join: {USERID: USERID}, cardinality: many}
+  - {parent: EMPEMPLOYMENT, child: ONETIMEDEDUCTION, join: {USERID: USERID}, cardinality: many}
+  - {parent: EMPEMPLOYMENT, child: TIMEACCOUNT, join: {USERID: USERID}, cardinality: many}
+  - {parent: EMPEMPLOYMENT, child: EMPLOYEETIME, join: {USERID: USERID}, cardinality: many}
+  - {parent: TIMEACCOUNT, child: TIMEACCOUNTDETAIL, join: {TIME_ACCOUNT_ID: TIME_ACCOUNT_ID}, cardinality: many}
+  - {parent: PAYMENTMETHOD, child: PAYMENTMETHOD_COUNTRY, join: {PAYMENT_METHOD: EXTERNAL_CODE}, cardinality: many}
   - {parent: PERINFO, child: DEPENDENT, join: {PERSON_ID: PERSON_ID}, cardinality: many}
   - {parent: EMPEMPLOYMENT, child: LEARNINGASSIGNMENT, join: {USERID: USERID}, cardinality: many}
   - {parent: EMPEMPLOYMENT, child: LEARNINGCOMPLETION, join: {USERID: USERID}, cardinality: many}
   - {parent: EMPEMPLOYMENT, child: ONBOARDINGCANDIDATEINFO, join: {USERID: USERID}, cardinality: one}
   - {parent: EMPEMPLOYMENT, child: SUCCESSIONCANDIDATE, join: {NOMINEE_ID: USERID}, cardinality: many}
+  - {parent: EMPEMPLOYMENT, child: DEVGOAL, join: {USERID: USERID}, cardinality: many}
+  - {parent: GOALPLAN, child: GOALMILESTONE, join: {GOAL_ID: GOAL_ID}, cardinality: many}
   - {parent: JOBREQUISITION, child: JOBAPPLICATION, join: {JOB_REQ_ID: JOB_REQ_ID}, cardinality: many}
+  - {parent: CANDIDATE, child: JOBAPPLICATION, join: {CANDIDATE_ID: CANDIDATE_ID}, cardinality: many}
   - {parent: JOBREQUISITION, child: JOBOFFER, join: {JOB_REQ_ID: JOB_REQ_ID}, cardinality: many}
   # foundation objects and the position an employment points at (attributes of the employment)
   - {parent: EMPEMPLOYMENT, child: POSITION, join: {CODE: POSITION}, cardinality: one, prefer: {IS_CURRENT: "true"}}

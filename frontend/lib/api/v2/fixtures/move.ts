@@ -1,9 +1,10 @@
 /**
  * Fixture answers for the instance move (`?fixture=1`), in the shapes of api/routes/instance_move.py:
- *   GET /migration/move/plans, GET /migration/move/plans/{plan_id}, GET /migration/move/plans/{plan_id}/live-approval, GET /migration/move/reconciliations/{recon_id}
+ *   GET /migration/move/plans, GET /migration/move/plans/{plan_id}, GET /migration/move/plans/{plan_id}/live-approval,
+ *   GET /migration/move/plans/{plan_id}/templates, GET /migration/move/reconciliations/{recon_id}
  * Every other path answers NONE_MOVE and falls through.
  */
-import type { MovePlan, Reconciliation } from "../../next/move";
+import type { MovePlan, Reconciliation, TemplateCheck, TemplateUpload } from "../../next/move";
 
 export const NONE_MOVE = Symbol("no-move-fixture");
 
@@ -15,6 +16,9 @@ const PLAN: MovePlan = {
   mode: "cleansed",
   status: "ready",
   unplaced: [],
+  mapping: { templates: { inserted: 2, filled: 5, replaced: 0, kept: 1, conflicts_total: 1, conflicts: [
+    { entity: "EmpJob", key: "seqNumber=1|startDate=2021-07-01|userId=u1", property: "company", policy: "fill_blanks", kept: "source", upload: "tu-1" },
+  ] } },
   waves: [
     { wave: 0, label: "Picklists, MDF config and Foundation", steps: [
       { module: "employee_central", entity: "FOCOMPANY", method: "upsert", rows: 4, history_rows: 9, purge_type: null, depends_on: [] },
@@ -40,10 +44,24 @@ const APPROVAL = {
   comment: null, prepared_by: "fixture-preparer", prepared_by_label: "Priya Nair",
 };
 
+const UPLOADS: TemplateUpload[] = [{
+  id: "tu-1", file_name: "collection_employee_central.xlsx", sha256: "f".repeat(64), uploaded_by: "fixture-preparer",
+  uploaded_at: "2027-01-01T09:00:00+00:00", report: { verdict: "warn", rows: 3, refused_total: 0, warnings_total: 1, files: 0 },
+}];
+
 export function moveRead(path: string): unknown {
   if (path === "/migration/move/plans") return [structuredClone(PLAN)];
   if (path === `/migration/move/plans/${PLAN.id}`) return structuredClone(PLAN);
   if (path === `/migration/move/plans/${PLAN.id}/live-approval`) return structuredClone(APPROVAL);
+  if (path === `/migration/move/plans/${PLAN.id}/templates`) return structuredClone(UPLOADS);
   if (path === `/migration/move/reconciliations/${RECON.id}`) return structuredClone(RECON);
   return NONE_MOVE;
 }
+
+/** The answer of POST /migration/move/plans/{plan_id}/templates in fixture mode: one refused cell, one to fill. */
+const TEMPLATE_CHECK: TemplateCheck = {
+  verdict: "fail", rows: 3, files: 1, refused_total: 1, warnings_total: 1, notes: [], skipped: {},
+  refused: [{ sheet: "EmpJob", row: 4, field: "emplStatus", reason: "SFT-PICK-EmpJob-emplStatus: not an active value of employee-status" }],
+  warnings: [{ sheet: "EmpJob", row: 3, field: "standardHours", reason: "to fill: SFT-REQ-EmpJob-standardHours: required by the destination and blank" }],
+};
+export const fixtureTemplateCheck = (): TemplateCheck => structuredClone(TEMPLATE_CHECK);

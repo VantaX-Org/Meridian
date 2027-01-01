@@ -3,11 +3,13 @@
 import { formatInt } from "@/lib/format";
 import { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
-import { apiDetail, startReconcile, useReconciliation, type ReconEntity, type Reconciliation } from "@/lib/api/next/move";
+import { apiDetail, downloadReconRecords, startReconcile, startUndo, useReconciliation, useRun, type ReconEntity, type Reconciliation, type UndoEntity } from "@/lib/api/next/move";
 import { t } from "@/lib/v2/i18n";
+import { labelText } from "@/lib/v2/labels";
 import { Button, Card, DataTable, DqsPair, EmptyState, FieldChip, type Column } from "@/ui/kit";
 import { Gate } from "../common";
 import { CountsChart } from "./charts";
+import { LiveApprovalCard, useUndoGate } from "./LiveApproval";
 
 const num = (n: number) => formatInt(n);
 
@@ -30,6 +32,40 @@ const sampleCols = (): Column<Sample>[] => [
   { key: "source", label: t("Source"), render: (r) => show(r.source) },
   { key: "target", label: t("Target"), render: (r) => show(r.target) },
 ];
+
+const undoCols = (): Column<UndoEntity>[] => [
+  { key: "entity", label: t("Entity"), render: (r) => <FieldChip code={r.entity} />, sort: (r) => r.entity },
+  { key: "restore", label: t("Restored from the before-image"), align: "end", render: (r) => <span className="mx-num">{num(r.restore)}</span>, sort: (r) => r.restore },
+  { key: "restore_purge_type", label: t("Restore mode"), render: (r) => (r.restore_purge_type === "full" ? t("Whole person, full purge") : t("Record by record")) },
+  { key: "delete", label: t("Deleted"), align: "end", render: (r) => <span className="mx-num">{num(r.delete)}</span>, sort: (r) => r.delete },
+  { key: "not_undoable", label: t("Cannot be undone"), align: "end", render: (r) => <span className="mx-num">{num(r.not_undoable)}</span>, sort: (r) => r.not_undoable },
+  { key: "reasons", label: t("Why"), render: (r) => (r.reasons.length ? r.reasons.join(" ") : t("Nothing to note")) },
+];
+
+/** The undo plan of one reconciliation: what it restores, deletes and cannot undo, its four-eyes approval, and a dry or live undo run. */
+function Undo({ planId, reconId, rows }: { planId: string; reconId: string; rows: UndoEntity[] }) {
+  const [runId, setRunId] = useState<string | null>(null);
+  const start = useMutation({ mutationFn: (dry: boolean) => startUndo(reconId, dry), onSuccess: (x) => setRunId(x.id) });
+  const run = useRun(runId);
+  const block = useUndoGate(reconId);
+  const work = rows.some((r) => r.restore || r.delete);
+  return (
+    <>
+      <Card title={t("Undo plan")} sub={t("What undoing this load would do, from the target's own rules. It runs only as a new live run that a second user approves.")}>
+        {rows.length ? <DataTable columns={undoCols()} rows={rows} rowKey={(r) => r.entity} label={t("Undo plan")} /> : <EmptyState heading={t("Nothing to undo")} body={t("The load sent no records to the target.")} />}
+      </Card>
+      {work ? <LiveApprovalCard planId={planId} undoOf={reconId} /> : null}
+      {work ? (
+        <div className="mx-actions">
+          <Button disabled={start.isPending} title={start.isPending ? t("Working…") : undefined} onClick={() => start.mutate(true)}>{t("Dry-run the undo")}</Button>
+          <Button variant="primary" disabled={start.isPending || !!block} title={block ?? undefined} onClick={() => start.mutate(false)}>{t("Undo the load")}</Button>
+        </div>
+      ) : null}
+      {start.isError ? <p className="mx-field-e" role="alert">{apiDetail(start.error) ?? t("The undo could not start.")}</p> : null}
+      {run.data ? <p className="mx-muted" role="status">{t("Undo run: {status}", { status: labelText(run.data.status) })}{run.data.reason ? ` ${run.data.reason}` : ""}</p> : null}
+    </>
+  );
+}
 
 export const reasons = (d: NonNullable<Reconciliation["dqs"]>) => d.reasons.map((x) => ({ label: x, value: "" }));
 
@@ -76,11 +112,15 @@ export function Reconcile({ planId, onBack, onNext }: { planId: string; onBack: 
               <Card title={t("By entity")} sub={t("Select an entity to see sample rows that differ.")}>
                 <DataTable columns={cols()} rows={d.entities} rowKey={(r) => r.entity} label={t("By entity")} selected={pick} onSelect={(r) => setPick(r.entity)} />
               </Card>
+              <div className="mx-actions">
+                <Button onClick={() => void downloadReconRecords(d.id ?? (id as string))}>{t("Download the per-record report")}</Button>
+              </div>
               {sel ? (
                 <Card title={t("Sample rows for {entity}", { entity: sel.entity })}>
                   {sample.length ? <DataTable columns={sampleCols()} rows={sample} rowKey={(r) => r.k} label={t("Sample rows for {entity}", { entity: sel.entity })} /> : <EmptyState heading={t("No sample rows")} body={t("Nothing differs for this entity.")} />}
                 </Card>
               ) : null}
+              {d.undo ? <Undo planId={planId} reconId={d.id ?? (id as string)} rows={d.undo} /> : null}
               {start.isError ? <p className="mx-field-e" role="alert">{apiDetail(start.error) ?? t("The comparison could not start.")}</p> : null}
               <div className="mx-actions">
                 <Button onClick={onBack}>{t("Back")}</Button>

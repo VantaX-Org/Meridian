@@ -1760,3 +1760,841 @@ rules:
     fix_map:
       __other__: Set the time account type from the source account.
     record_fix_template: 'Time sheet {TIMESHEET.USERID} {TIMESHEET.DATE}: time account {TIMESHEET.TIME_ACCOUNT_ID} has no type.'
+
+  # L10 module depth: load-side rules on the Time Off and payment tables, with SAP evidence (sap_reference)
+  - id: TIME108
+    field: TIMEACCOUNT.TIME_ACCOUNT_ID
+    check_class: null_check
+    severity: critical
+    dimension: completeness
+    message: Time account has no external code
+    why_it_matters: The external code is the time account's business key. Bookings and absences name the account by it.
+    rule_authority: sap_hard_constraint
+    sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, 6.7.4.16.1.20 TimeAccount, p.1434: externalCode
+      is the business key; accountType, startDate, endDate, bookingStartDate and bookingEndDate are required'
+    sap_impact: The TimeAccount upsert is rejected; the account and every booking on it are not loaded.
+    fix_map:
+      __blank__: Give the account its source external code, or a new unique code.
+    record_fix_template: 'Time account {TIMEACCOUNT.TIME_ACCOUNT_ID} of {TIMEACCOUNT.USERID}: the external code is blank.'
+  - id: TIME109
+    field: TIMEACCOUNT.USERID
+    check_class: null_check
+    severity: critical
+    dimension: completeness
+    message: Time account has no user
+    why_it_matters: A time account belongs to one employment. Without the user it cannot be booked or shown in Time Off.
+    rule_authority: best_practice
+    sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, 6.7.4.16.1.20 TimeAccount, p.1434: externalCode
+      is the business key; accountType, startDate, endDate, bookingStartDate and bookingEndDate are required'
+    sap_impact: The account is created for nobody; its balance is lost for the employee.
+    fix_map:
+      __blank__: Set the user the account belongs to.
+    record_fix_template: 'Time account {TIMEACCOUNT.TIME_ACCOUNT_ID} of {TIMEACCOUNT.USERID}: the user is blank.'
+  - id: TIME110
+    field: TIMEACCOUNT.ACCOUNT_TYPE
+    check_class: null_check
+    severity: high
+    dimension: completeness
+    message: Time account has no time account type
+    why_it_matters: The time account type sets the unit, the period and the booking rules of the account.
+    rule_authority: sap_hard_constraint
+    sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, 6.7.4.16.1.20 TimeAccount, p.1434: externalCode
+      is the business key; accountType, startDate, endDate, bookingStartDate and bookingEndDate are required'
+    sap_impact: The TimeAccount upsert is rejected.
+    fix_map:
+      __blank__: Set the time account type of the source account.
+    record_fix_template: 'Time account {TIMEACCOUNT.TIME_ACCOUNT_ID} of {TIMEACCOUNT.USERID}: the time account type is blank.'
+  - id: TIME111
+    field: TIMEACCOUNT.START_DATE
+    check_class: null_check
+    severity: high
+    dimension: completeness
+    message: Time account has no validity start
+    why_it_matters: The account's validity decides which period its accruals and bookings fall in.
+    rule_authority: sap_hard_constraint
+    sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, 6.7.4.16.1.20 TimeAccount, p.1434: externalCode
+      is the business key; accountType, startDate, endDate, bookingStartDate and bookingEndDate are required'
+    sap_impact: The TimeAccount upsert is rejected.
+    fix_map:
+      __blank__: Set the account's valid-from date.
+    record_fix_template: 'Time account {TIMEACCOUNT.TIME_ACCOUNT_ID} of {TIMEACCOUNT.USERID}: the valid-from date is blank.'
+  - id: TIME112
+    field: TIMEACCOUNT.END_DATE
+    check_class: null_check
+    severity: high
+    dimension: completeness
+    message: Time account has no validity end
+    why_it_matters: The account's validity decides which period its accruals and bookings fall in.
+    rule_authority: sap_hard_constraint
+    sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, 6.7.4.16.1.20 TimeAccount, p.1434: externalCode
+      is the business key; accountType, startDate, endDate, bookingStartDate and bookingEndDate are required'
+    sap_impact: The TimeAccount upsert is rejected.
+    fix_map:
+      __blank__: Set the account's valid-until date.
+    record_fix_template: 'Time account {TIMEACCOUNT.TIME_ACCOUNT_ID} of {TIMEACCOUNT.USERID}: the valid-until date is blank.'
+  - id: TIME113
+    field: TIMEACCOUNT.BOOKING_START_DATE
+    check_class: null_check
+    severity: high
+    dimension: completeness
+    message: Time account has no first booking date
+    why_it_matters: The bookable period says when absences and adjustments may post to the account.
+    rule_authority: sap_hard_constraint
+    sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, 6.7.4.16.1.20 TimeAccount, p.1434: externalCode
+      is the business key; accountType, startDate, endDate, bookingStartDate and bookingEndDate are required'
+    sap_impact: The TimeAccount upsert is rejected.
+    fix_map:
+      __blank__: Set the first date bookings are possible.
+    record_fix_template: 'Time account {TIMEACCOUNT.TIME_ACCOUNT_ID} of {TIMEACCOUNT.USERID}: the booking-possible-from date
+      is blank.'
+  - id: TIME114
+    field: TIMEACCOUNT.BOOKING_END_DATE
+    check_class: null_check
+    severity: high
+    dimension: completeness
+    message: Time account has no last booking date
+    why_it_matters: The bookable period says when absences and adjustments may post to the account.
+    rule_authority: sap_hard_constraint
+    sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, 6.7.4.16.1.20 TimeAccount, p.1434: externalCode
+      is the business key; accountType, startDate, endDate, bookingStartDate and bookingEndDate are required'
+    sap_impact: The TimeAccount upsert is rejected.
+    fix_map:
+      __blank__: Set the last date bookings are possible.
+    record_fix_template: 'Time account {TIMEACCOUNT.TIME_ACCOUNT_ID} of {TIMEACCOUNT.USERID}: the booking-possible-until date
+      is blank.'
+  - id: TIME115
+    field: TIMEACCOUNT.END_DATE
+    check_class: cross_field_check
+    fail_when: '`TIMEACCOUNT.START_DATE` > `TIMEACCOUNT.END_DATE`'
+    require_populated: true
+    severity: high
+    dimension: consistency
+    message: Time account ends before it starts
+    why_it_matters: An account valid until a date before its start has no validity at all.
+    rule_authority: best_practice
+    sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, 6.7.4.16.1.20 TimeAccount, p.1434: externalCode
+      is the business key; accountType, startDate, endDate, bookingStartDate and bookingEndDate are required'
+    sap_impact: Time Off cannot book on the account; the balance is never available.
+    fix_map:
+      __other__: Correct the valid-from or valid-until date.
+    record_fix_template: 'Time account {TIMEACCOUNT.TIME_ACCOUNT_ID} of {TIMEACCOUNT.USERID}: valid until {TIMEACCOUNT.END_DATE}
+      is before valid from {TIMEACCOUNT.START_DATE}.'
+  - id: TIME116
+    field: TIMEACCOUNT.BOOKING_END_DATE
+    check_class: cross_field_check
+    fail_when: '`TIMEACCOUNT.BOOKING_START_DATE` > `TIMEACCOUNT.BOOKING_END_DATE`'
+    require_populated: true
+    severity: high
+    dimension: consistency
+    message: Time account bookable period ends before it starts
+    why_it_matters: A bookable period that ends before it starts lets nothing post to the account.
+    rule_authority: best_practice
+    sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, 6.7.4.16.1.20 TimeAccount, p.1434: externalCode
+      is the business key; accountType, startDate, endDate, bookingStartDate and bookingEndDate are required'
+    sap_impact: Absences and the opening balance cannot be booked on the account.
+    fix_map:
+      __other__: Correct the bookable period.
+    record_fix_template: 'Time account {TIMEACCOUNT.TIME_ACCOUNT_ID} of {TIMEACCOUNT.USERID}: bookable until {TIMEACCOUNT.BOOKING_END_DATE}
+      is before bookable from {TIMEACCOUNT.BOOKING_START_DATE}.'
+  - id: TIME117
+    field: TIMEACCOUNT.TIME_ACCOUNT_ID
+    check_class: uniqueness_check
+    fields:
+    - TIMEACCOUNT.TIME_ACCOUNT_ID
+    severity: high
+    dimension: uniqueness
+    message: Two time accounts share one external code
+    why_it_matters: 'The external code is the business key: the second record overwrites the first on upsert.'
+    rule_authority: sap_hard_constraint
+    sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, 6.7.4.16.1.20 TimeAccount, p.1434: externalCode
+      is the business key; accountType, startDate, endDate, bookingStartDate and bookingEndDate are required'
+    sap_impact: One account is lost with its bookings.
+    fix_map:
+      __other__: Give each account its own external code.
+    record_fix_template: 'Time account {TIMEACCOUNT.TIME_ACCOUNT_ID} of {TIMEACCOUNT.USERID}: the external code is used twice.'
+  - id: TIME118
+    field: TIMEACCOUNTDETAIL.TIME_ACCOUNT_ID
+    check_class: null_check
+    severity: critical
+    dimension: completeness
+    message: Time account booking names no time account
+    why_it_matters: A booking is a child of its time account and is keyed by the account's external code.
+    rule_authority: sap_hard_constraint
+    sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, 6.7.4.16.1.21 TimeAccountDetail, p.1441-1442:
+      create only MANUAL_ADJUSTMENT details; the example payload sends bookingUnit, bookingAmount, bookingDate and bookingType'
+    sap_impact: The TimeAccountDetail upsert is rejected.
+    fix_map:
+      __blank__: Set the external code of the account the booking belongs to.
+    record_fix_template: 'Time account {TIMEACCOUNTDETAIL.TIME_ACCOUNT_ID}, booking {TIMEACCOUNTDETAIL.BOOKING_ID}: the time
+      account is blank.'
+  - id: TIME119
+    field: TIMEACCOUNTDETAIL.BOOKING_ID
+    check_class: null_check
+    severity: critical
+    dimension: completeness
+    message: Time account booking has no external code
+    why_it_matters: The booking's external code is its key within the account.
+    rule_authority: sap_hard_constraint
+    sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, 6.7.4.16.1.21 TimeAccountDetail, p.1441-1442:
+      create only MANUAL_ADJUSTMENT details; the example payload sends bookingUnit, bookingAmount, bookingDate and bookingType'
+    sap_impact: The TimeAccountDetail upsert is rejected.
+    fix_map:
+      __blank__: Give the booking a unique external code within its account.
+    record_fix_template: 'Time account {TIMEACCOUNTDETAIL.TIME_ACCOUNT_ID}, booking {TIMEACCOUNTDETAIL.BOOKING_ID}: the booking
+      external code is blank.'
+  - id: TIME120
+    field: TIMEACCOUNTDETAIL.BOOKING_TYPE
+    check_class: null_check
+    severity: high
+    dimension: completeness
+    message: Time account booking has no posting type
+    why_it_matters: The posting type says what the booking is. A load sends manual adjustments only; accruals and entitlements
+      are calculated by Time Off in the destination.
+    rule_authority: sap_hard_constraint
+    sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, 6.7.4.16.1.21 TimeAccountDetail, p.1441-1442:
+      create only MANUAL_ADJUSTMENT details; the example payload sends bookingUnit, bookingAmount, bookingDate and bookingType'
+    sap_impact: The TimeAccountDetail upsert is rejected.
+    fix_map:
+      __blank__: Set the posting type; for an opening balance use MANUAL_ADJUSTMENT.
+    record_fix_template: 'Time account {TIMEACCOUNTDETAIL.TIME_ACCOUNT_ID}, booking {TIMEACCOUNTDETAIL.BOOKING_ID}: the posting
+      type is blank.'
+  - id: TIME121
+    field: TIMEACCOUNTDETAIL.BOOKING_AMOUNT
+    check_class: null_check
+    severity: high
+    dimension: completeness
+    message: Time account booking has no amount
+    why_it_matters: The amount is what the booking adds to or takes from the balance.
+    rule_authority: sap_hard_constraint
+    sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, 6.7.4.16.1.21 TimeAccountDetail, p.1441-1442:
+      create only MANUAL_ADJUSTMENT details; the example payload sends bookingUnit, bookingAmount, bookingDate and bookingType'
+    sap_impact: The TimeAccountDetail upsert is rejected; the opening balance is wrong.
+    fix_map:
+      __blank__: Set the amount posted.
+    record_fix_template: 'Time account {TIMEACCOUNTDETAIL.TIME_ACCOUNT_ID}, booking {TIMEACCOUNTDETAIL.BOOKING_ID}: the amount
+      is blank.'
+  - id: TIME122
+    field: TIMEACCOUNTDETAIL.BOOKING_UNIT
+    check_class: null_check
+    severity: high
+    dimension: completeness
+    message: Time account booking has no unit
+    why_it_matters: The unit (days or hours) must match the account type's unit for the amount to mean anything.
+    rule_authority: sap_hard_constraint
+    sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, 6.7.4.16.1.21 TimeAccountDetail, p.1441-1442:
+      create only MANUAL_ADJUSTMENT details; the example payload sends bookingUnit, bookingAmount, bookingDate and bookingType'
+    sap_impact: The TimeAccountDetail upsert is rejected.
+    fix_map:
+      __blank__: Set the posting unit of the account type.
+    record_fix_template: 'Time account {TIMEACCOUNTDETAIL.TIME_ACCOUNT_ID}, booking {TIMEACCOUNTDETAIL.BOOKING_ID}: the unit
+      is blank.'
+  - id: TIME123
+    field: TIMEACCOUNTDETAIL.BOOKING_DATE
+    check_class: null_check
+    severity: high
+    dimension: completeness
+    message: Time account booking has no posting date
+    why_it_matters: The posting date places the booking in the account's bookable period.
+    rule_authority: sap_hard_constraint
+    sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, 6.7.4.16.1.21 TimeAccountDetail, p.1441-1442:
+      create only MANUAL_ADJUSTMENT details; the example payload sends bookingUnit, bookingAmount, bookingDate and bookingType'
+    sap_impact: The TimeAccountDetail upsert is rejected.
+    fix_map:
+      __blank__: Set the posting date, inside the account's bookable period.
+    record_fix_template: 'Time account {TIMEACCOUNTDETAIL.TIME_ACCOUNT_ID}, booking {TIMEACCOUNTDETAIL.BOOKING_ID}: the posting
+      date is blank.'
+  - id: TIME124
+    field: TIMEACCOUNTDETAIL.BOOKING_DATE
+    check_class: cross_field_check
+    fail_when: (`TIMEACCOUNTDETAIL.BOOKING_DATE` < `TIMEACCOUNT.BOOKING_START_DATE`) | (`TIMEACCOUNTDETAIL.BOOKING_DATE` > `TIMEACCOUNT.BOOKING_END_DATE`)
+    require_populated: true
+    severity: high
+    dimension: consistency
+    message: Time account booking is dated outside the account's bookable period
+    why_it_matters: Time Off posts a booking only inside its account's bookable period.
+    rule_authority: best_practice
+    sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, 6.7.4.16.1.21 TimeAccountDetail, p.1441-1442:
+      create only MANUAL_ADJUSTMENT details; the example payload sends bookingUnit, bookingAmount, bookingDate and bookingType'
+    sap_impact: The booking is rejected or never counts in the balance.
+    fix_map:
+      __other__: Move the posting date into the bookable period.
+    record_fix_template: 'Time account {TIMEACCOUNTDETAIL.TIME_ACCOUNT_ID}, booking {TIMEACCOUNTDETAIL.BOOKING_ID}: posted {TIMEACCOUNTDETAIL.BOOKING_DATE},
+      outside the account''s bookable period.'
+  - id: TIME125
+    field: EMPLOYEETIME.USERID
+    check_class: null_check
+    severity: critical
+    dimension: completeness
+    message: Absence has no user
+    why_it_matters: An absence belongs to one employment; without the user it cannot be created.
+    rule_authority: sap_hard_constraint
+    sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, 6.7.4.16.1.5 EmployeeTime, p.1350: absences
+      are created through upsert (userId, timeType, startDate, endDate)'
+    sap_impact: The EmployeeTime upsert is rejected.
+    fix_map:
+      __blank__: Set the user the absence belongs to.
+    record_fix_template: 'Absence {EMPLOYEETIME.ABSENCE_ID} of {EMPLOYEETIME.USERID}: the user is blank.'
+  - id: TIME126
+    field: EMPLOYEETIME.TIME_TYPE
+    check_class: null_check
+    severity: critical
+    dimension: completeness
+    message: Absence has no time type
+    why_it_matters: The time type decides the deduction from the time account and the payroll treatment.
+    rule_authority: sap_hard_constraint
+    sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, 6.7.4.16.1.5 EmployeeTime, p.1350: absences
+      are created through upsert (userId, timeType, startDate, endDate)'
+    sap_impact: The EmployeeTime upsert is rejected.
+    fix_map:
+      __blank__: Set the time type of the absence.
+    record_fix_template: 'Absence {EMPLOYEETIME.ABSENCE_ID} of {EMPLOYEETIME.USERID}: the time type is blank.'
+  - id: TIME127
+    field: EMPLOYEETIME.START_DATE
+    check_class: null_check
+    severity: critical
+    dimension: completeness
+    message: Absence has no start date
+    why_it_matters: An absence is dated; the start date is required.
+    rule_authority: sap_hard_constraint
+    sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, 6.7.4.16.1.5 EmployeeTime, p.1350: absences
+      are created through upsert (userId, timeType, startDate, endDate)'
+    sap_impact: The EmployeeTime upsert is rejected.
+    fix_map:
+      __blank__: Set the absence start date.
+    record_fix_template: 'Absence {EMPLOYEETIME.ABSENCE_ID} of {EMPLOYEETIME.USERID}: the start date is blank.'
+  - id: TIME128
+    field: EMPLOYEETIME.END_DATE
+    check_class: cross_field_check
+    fail_when: '`EMPLOYEETIME.END_DATE`.isna() & ~`EMPLOYEETIME.UNDETERMINED_END`.astype(''string'').str.lower().isin([''true'',''y'',''1'',''x''])'
+    severity: high
+    dimension: completeness
+    message: Absence has no end date and is not marked undetermined end
+    why_it_matters: An absence needs an end date unless it is flagged as having an undetermined end.
+    rule_authority: sap_hard_constraint
+    sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, 6.7.4.16.1.5 EmployeeTime, p.1350: absences
+      are created through upsert (userId, timeType, startDate, endDate)'
+    sap_impact: The EmployeeTime upsert is rejected; the account deduction cannot be calculated.
+    fix_map:
+      __other__: Set the end date, or mark the end as undetermined.
+    record_fix_template: 'Absence {EMPLOYEETIME.ABSENCE_ID} of {EMPLOYEETIME.USERID}: no end date.'
+  - id: TIME129
+    field: EMPLOYEETIME.END_DATE
+    check_class: cross_field_check
+    fail_when: '`EMPLOYEETIME.START_DATE` > `EMPLOYEETIME.END_DATE`'
+    require_populated: true
+    severity: high
+    dimension: consistency
+    message: Absence ends before it starts
+    why_it_matters: An absence that ends before it starts has no length.
+    rule_authority: best_practice
+    sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, 6.7.4.16.1.5 EmployeeTime, p.1350: absences
+      are created through upsert (userId, timeType, startDate, endDate)'
+    sap_impact: The EmployeeTime upsert is rejected.
+    fix_map:
+      __other__: Correct the start or end date.
+    record_fix_template: 'Absence {EMPLOYEETIME.ABSENCE_ID} of {EMPLOYEETIME.USERID}: ends {EMPLOYEETIME.END_DATE} before it
+      starts {EMPLOYEETIME.START_DATE}.'
+  - id: TIME130
+    field: EMPLOYEETIME.ABSENCE_ID
+    check_class: uniqueness_check
+    fields:
+    - EMPLOYEETIME.ABSENCE_ID
+    severity: high
+    dimension: uniqueness
+    message: Two absences share one external code
+    why_it_matters: 'The external code is the absence''s key: the second record overwrites the first on upsert.'
+    rule_authority: sap_hard_constraint
+    sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, 6.7.4.16.1.5 EmployeeTime, p.1350: absences
+      are created through upsert (userId, timeType, startDate, endDate)'
+    sap_impact: One absence is lost.
+    fix_map:
+      __other__: Give each absence its own external code.
+    record_fix_template: 'Absence {EMPLOYEETIME.ABSENCE_ID} of {EMPLOYEETIME.USERID}: the external code is used twice.'
+  # Slice LZ: curated rules for sets that held data but had only generated rules (sap_reference cites the API guide)
+  - id: TIME131
+    field: WORK_SCHEDULE.STARTING_DATE
+    check_class: null_check
+    severity: critical
+    dimension: completeness
+    message: Work schedule has no starting date
+    why_it_matters: The starting date anchors the schedule's day cycle.
+    rule_authority: sap_hard_constraint
+    sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, WorkSchedule, p.1523-1525: externalCode, startingDate,
+      modelCategory (SIMPLE, PERIOD or SCHEDULE), periodModel, individualWorkSchedule and timeRecordingVariant are required'
+    sap_impact: The schedule is refused; employees on it have no planned time.
+    fix_map:
+      __blank__: Set the starting date.
+    record_fix_template: 'Work schedule {WORK_SCHEDULE.EXTERNAL_CODE}: no starting date.'
+  - id: TIME132
+    field: WORK_SCHEDULE.MODEL_CATEGORY
+    check_class: null_check
+    severity: critical
+    dimension: completeness
+    message: Work schedule has no model
+    why_it_matters: The model (SIMPLE, PERIOD or SCHEDULE) decides which fields apply.
+    rule_authority: sap_hard_constraint
+    sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, WorkSchedule, p.1523-1525: externalCode, startingDate,
+      modelCategory (SIMPLE, PERIOD or SCHEDULE), periodModel, individualWorkSchedule and timeRecordingVariant are required'
+    sap_impact: The schedule is refused.
+    fix_map:
+      __blank__: Set the model.
+    record_fix_template: 'Work schedule {WORK_SCHEDULE.EXTERNAL_CODE}: no model.'
+  - id: TIME133
+    field: WORK_SCHEDULE.MODEL_CATEGORY
+    check_class: domain_value_check
+    allowed_values:
+    - SIMPLE
+    - PERIOD
+    - SCHEDULE
+    valid_values_with_labels:
+      SIMPLE: Simple
+      PERIOD: Period
+      SCHEDULE: Schedule
+    severity: high
+    dimension: validity
+    message: Work schedule model is not SIMPLE, PERIOD or SCHEDULE
+    why_it_matters: The guide documents three models.
+    rule_authority: sap_hard_constraint
+    sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, WorkSchedule, p.1523-1525: externalCode, startingDate,
+      modelCategory (SIMPLE, PERIOD or SCHEDULE), periodModel, individualWorkSchedule and timeRecordingVariant are required'
+    sap_impact: The schedule is refused.
+    fix_map:
+      __other__: Set SIMPLE, PERIOD or SCHEDULE.
+    record_fix_template: 'Work schedule {WORK_SCHEDULE.EXTERNAL_CODE}: model {WORK_SCHEDULE.MODEL_CATEGORY}.'
+  - id: TIME134
+    field: WORK_SCHEDULE.TIME_RECORDING_VARIANT
+    check_class: null_check
+    severity: high
+    dimension: completeness
+    message: Work schedule has no time recording variant
+    why_it_matters: The variant (duration or clock times) is required.
+    rule_authority: sap_hard_constraint
+    sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, WorkSchedule, p.1523-1525: externalCode, startingDate,
+      modelCategory (SIMPLE, PERIOD or SCHEDULE), periodModel, individualWorkSchedule and timeRecordingVariant are required'
+    sap_impact: The schedule is refused.
+    fix_map:
+      __blank__: Set the time recording variant.
+    record_fix_template: 'Work schedule {WORK_SCHEDULE.EXTERNAL_CODE}: no time recording variant.'
+  - id: TIME135
+    field: WORK_SCHEDULE.TIME_RECORDING_VARIANT
+    check_class: domain_value_check
+    allowed_values:
+    - DURATION
+    - CLOCK_TIME
+    valid_values_with_labels:
+      DURATION: Duration
+      CLOCK_TIME: Clock Times
+    severity: high
+    dimension: validity
+    message: Work schedule time recording variant is not DURATION or CLOCK_TIME
+    why_it_matters: The variant is either Duration or Clock Times.
+    rule_authority: sap_hard_constraint
+    sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, WorkSchedule, p.1523-1525: externalCode, startingDate,
+      modelCategory (SIMPLE, PERIOD or SCHEDULE), periodModel, individualWorkSchedule and timeRecordingVariant are required'
+    sap_impact: The schedule is refused.
+    fix_map:
+      __other__: Set DURATION or CLOCK_TIME.
+    record_fix_template: 'Work schedule {WORK_SCHEDULE.EXTERNAL_CODE}: variant {WORK_SCHEDULE.TIME_RECORDING_VARIANT}.'
+  - id: TIME136
+    field: WORK_SCHEDULE.PERIOD_MODEL
+    check_class: cross_field_check
+    fail_when: (`WORK_SCHEDULE.MODEL_CATEGORY` == 'SCHEDULE') & `WORK_SCHEDULE.PERIOD_MODEL`.isna()
+    severity: high
+    dimension: completeness
+    message: SCHEDULE work schedule names no period model
+    why_it_matters: A SCHEDULE work schedule is built from the period models it includes.
+    rule_authority: sap_hard_constraint
+    sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, WorkSchedule, p.1523-1525: externalCode, startingDate,
+      modelCategory (SIMPLE, PERIOD or SCHEDULE), periodModel, individualWorkSchedule and timeRecordingVariant are required'
+    sap_impact: The schedule is refused.
+    fix_map:
+      __other__: Set the period model.
+    record_fix_template: 'Work schedule {WORK_SCHEDULE.EXTERNAL_CODE}: SCHEDULE model without period model.'
+  - id: TIME137
+    field: WORK_SCHEDULE.USERID
+    check_class: cross_field_check
+    fail_when: '`WORK_SCHEDULE.INDIVIDUAL`.astype(''string'').str.lower() == ''true'' & `WORK_SCHEDULE.USERID`.isna()'
+    severity: medium
+    dimension: completeness
+    message: Individual work schedule names no employee
+    why_it_matters: An individual work schedule applies to one employee, named in userId.
+    rule_authority: best_practice
+    sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, WorkSchedule, p.1523-1525: externalCode, startingDate,
+      modelCategory (SIMPLE, PERIOD or SCHEDULE), periodModel, individualWorkSchedule and timeRecordingVariant are required'
+    sap_impact: The schedule applies to nobody.
+    fix_map:
+      __other__: Set the employee or make the schedule general.
+    record_fix_template: 'Work schedule {WORK_SCHEDULE.EXTERNAL_CODE}: individual without employee.'
+  - id: TIME138
+    field: WORK_SCHEDULE.USERID
+    check_class: exists_check
+    target_table: EMPEMPLOYMENT
+    target_fields:
+    - USERID
+    severity: high
+    dimension: consistency
+    message: Individual work schedule of an unknown employee
+    why_it_matters: The employee must be loaded.
+    rule_authority: sap_hard_constraint
+    sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, WorkSchedule, p.1523-1525: externalCode, startingDate,
+      modelCategory (SIMPLE, PERIOD or SCHEDULE), periodModel, individualWorkSchedule and timeRecordingVariant are required'
+    sap_impact: The schedule is refused.
+    fix_map:
+      __other__: Load the employee first.
+    record_fix_template: 'Work schedule {WORK_SCHEDULE.EXTERNAL_CODE}: employee {WORK_SCHEDULE.USERID} not found.'
+  - id: TIME139
+    field: WORK_SCHEDULE.COUNTRY
+    check_class: referential_check
+    severity: medium
+    dimension: validity
+    message: Work schedule country is not a country of the target
+    why_it_matters: countryNav points at Country.
+    rule_authority: sap_hard_constraint
+    sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, WorkSchedule, p.1523-1525: externalCode, startingDate,
+      modelCategory (SIMPLE, PERIOD or SCHEDULE), periodModel, individualWorkSchedule and timeRecordingVariant are required'
+    sap_impact: The schedule is refused.
+    fix_map:
+      __other__: Use a country of the target.
+    record_fix_template: 'Work schedule {WORK_SCHEDULE.EXTERNAL_CODE}: country ''{actual_value}''.'
+  - id: TIME140
+    field: WORK_SCHEDULE_DAY.SCHEDULE
+    check_class: exists_check
+    target_table: WORK_SCHEDULE
+    target_fields:
+    - EXTERNAL_CODE
+    severity: high
+    dimension: consistency
+    message: Work schedule day of an unknown work schedule
+    why_it_matters: The day is a composite child of the work schedule.
+    rule_authority: sap_hard_constraint
+    sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, WorkScheduleDay, p.1546-1547: used only by SIMPLE schedules;
+      day and workingHours are required'
+    sap_impact: The day is refused.
+    fix_map:
+      __other__: Load the work schedule with its days.
+    record_fix_template: 'Work schedule {WORK_SCHEDULE_DAY.SCHEDULE}: not found for day {WORK_SCHEDULE_DAY.DAY}.'
+  - id: TIME141
+    field: WORK_SCHEDULE_DAY.DAY
+    fields:
+    - WORK_SCHEDULE_DAY.SCHEDULE
+    - WORK_SCHEDULE_DAY.DAY
+    check_class: uniqueness_check
+    severity: high
+    dimension: uniqueness
+    message: Work schedule has the same day twice
+    why_it_matters: Each day of the cycle is planned once.
+    rule_authority: sap_hard_constraint
+    sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, WorkScheduleDay, p.1546-1547: used only by SIMPLE schedules;
+      day and workingHours are required'
+    sap_impact: One of the plans for the day is lost.
+    fix_map:
+      __other__: Keep one plan per day.
+    record_fix_template: 'Work schedule {WORK_SCHEDULE_DAY.SCHEDULE}: day {WORK_SCHEDULE_DAY.DAY} twice.'
+  - id: TIME142
+    field: WORK_SCHEDULE_DAY.WORKING_HOURS
+    check_class: cross_field_check
+    fail_when: (`WORK_SCHEDULE_DAY.WORKING_HOURS` < 0) | (`WORK_SCHEDULE_DAY.WORKING_HOURS` > 24)
+    require_populated: true
+    severity: high
+    dimension: validity
+    message: Work schedule day plans fewer than 0 or more than 24 hours
+    why_it_matters: A day has 24 hours.
+    rule_authority: best_practice
+    sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, WorkScheduleDay, p.1546-1547: used only by SIMPLE schedules;
+      day and workingHours are required'
+    sap_impact: Planned time, absences and overtime are computed on impossible hours.
+    fix_map:
+      __other__: Correct the planned hours.
+    record_fix_template: 'Work schedule {WORK_SCHEDULE_DAY.SCHEDULE}, day {WORK_SCHEDULE_DAY.DAY}: {WORK_SCHEDULE_DAY.WORKING_HOURS} hours.'
+  - id: TIME143
+    field: WORK_SCHEDULE_DAY.DAY
+    check_class: cross_field_check
+    fail_when: '`WORK_SCHEDULE_DAY.DAY` < 1'
+    require_populated: true
+    severity: medium
+    dimension: validity
+    message: Work schedule day number is below 1
+    why_it_matters: Days of the cycle are counted from 1.
+    rule_authority: best_practice
+    sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, WorkScheduleDay, p.1546-1547: used only by SIMPLE schedules;
+      day and workingHours are required'
+    sap_impact: The day is never reached in the cycle.
+    fix_map:
+      __other__: Number the days from 1.
+    record_fix_template: 'Work schedule {WORK_SCHEDULE_DAY.SCHEDULE}: day {WORK_SCHEDULE_DAY.DAY}.'
+  - id: TIME144
+    field: WORK_SCHEDULE_DAY_MODEL.TIME_RECORDING_VARIANT
+    check_class: null_check
+    severity: high
+    dimension: completeness
+    message: Day model has no time recording variant
+    why_it_matters: The variant is required.
+    rule_authority: sap_hard_constraint
+    sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, p.94: sap:required marks a property whose value is required
+      (WorkScheduleDayModel.timeRecordingVariant); SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, WorkScheduleDayModel, p.1547-1548:
+      a day model defines the hours of one day; segments split it into working time and unpaid breaks'
+    sap_impact: The day model is refused.
+    fix_map:
+      __blank__: Set the variant.
+    record_fix_template: 'Day model {WORK_SCHEDULE_DAY_MODEL.EXTERNAL_CODE}: no time recording variant.'
+  - id: TIME145
+    field: WORK_SCHEDULE_DAY_MODEL.WORKING_HOURS
+    check_class: cross_field_check
+    fail_when: (`WORK_SCHEDULE_DAY_MODEL.WORKING_HOURS` < 0) | (`WORK_SCHEDULE_DAY_MODEL.WORKING_HOURS` > 24)
+    require_populated: true
+    severity: high
+    dimension: validity
+    message: Day model plans fewer than 0 or more than 24 hours
+    why_it_matters: A day has 24 hours.
+    rule_authority: best_practice
+    sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, WorkScheduleDayModel, p.1547-1548: a day model defines
+      the hours of one day; segments split it into working time and unpaid breaks'
+    sap_impact: Every schedule using the model plans impossible hours.
+    fix_map:
+      __other__: Correct the planned hours.
+    record_fix_template: 'Day model {WORK_SCHEDULE_DAY_MODEL.EXTERNAL_CODE}: {WORK_SCHEDULE_DAY_MODEL.WORKING_HOURS} hours.'
+  - id: TIME146
+    field: WORK_SCHEDULE_DAY_MODEL.NON_WORKING_DAY
+    check_class: cross_field_check
+    fail_when: '`WORK_SCHEDULE_DAY_MODEL.NON_WORKING_DAY`.astype(''string'').str.lower() == ''true'' & (`WORK_SCHEDULE_DAY_MODEL.WORKING_HOURS`
+      > 0)'
+    severity: medium
+    dimension: consistency
+    message: Non-working day model plans working hours
+    why_it_matters: A non-working day has no planned hours.
+    rule_authority: best_practice
+    sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, WorkScheduleDayModel, p.1547-1548: a day model defines
+      the hours of one day; segments split it into working time and unpaid breaks'
+    sap_impact: Absences on the day deduct time and overtime is miscounted.
+    fix_map:
+      __other__: Set the hours to 0 or clear the non-working flag.
+    record_fix_template: 'Day model {WORK_SCHEDULE_DAY_MODEL.EXTERNAL_CODE}: non-working with hours.'
+  - id: TIME147
+    field: WORK_SCHEDULE_DAY_MODEL.COUNTRY
+    check_class: referential_check
+    severity: medium
+    dimension: validity
+    message: Day model country is not a country of the target
+    why_it_matters: countryNav points at Country.
+    rule_authority: sap_hard_constraint
+    sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, WorkScheduleDayModel, p.1547-1548: a day model defines
+      the hours of one day; segments split it into working time and unpaid breaks'
+    sap_impact: The day model is refused.
+    fix_map:
+      __other__: Use a country of the target.
+    record_fix_template: 'Day model {WORK_SCHEDULE_DAY_MODEL.EXTERNAL_CODE}: country ''{actual_value}''.'
+  - id: TIME148
+    field: WORK_SCHEDULE_DAY_ASSIGN.SCHEDULE
+    check_class: exists_check
+    target_table: WORK_SCHEDULE
+    target_fields:
+    - EXTERNAL_CODE
+    severity: high
+    dimension: consistency
+    message: Day model assignment of an unknown work schedule
+    why_it_matters: The assignment is a composite child of the work schedule.
+    rule_authority: sap_hard_constraint
+    sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, WorkScheduleDayModelAssignment, p.1551-1552: day models
+      assigned to the days of a work schedule'
+    sap_impact: The assignment is refused.
+    fix_map:
+      __other__: Load the schedule with its days.
+    record_fix_template: 'Work schedule {WORK_SCHEDULE_DAY_ASSIGN.SCHEDULE}: not found for day {WORK_SCHEDULE_DAY_ASSIGN.DAY}.'
+  - id: TIME149
+    field: WORK_SCHEDULE_DAY_ASSIGN.DAY_MODEL
+    check_class: exists_check
+    target_table: WORK_SCHEDULE_DAY_MODEL
+    target_fields:
+    - EXTERNAL_CODE
+    severity: high
+    dimension: consistency
+    message: Day model assignment names an unknown day model
+    why_it_matters: dayModelNav points at WorkScheduleDayModel.
+    rule_authority: sap_hard_constraint
+    sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, WorkScheduleDayModelAssignment, p.1551-1552: day models
+      assigned to the days of a work schedule'
+    sap_impact: The assignment is refused.
+    fix_map:
+      __other__: Load the day model first.
+    record_fix_template: 'Work schedule {WORK_SCHEDULE_DAY_ASSIGN.SCHEDULE}, day {WORK_SCHEDULE_DAY_ASSIGN.DAY}: day model {WORK_SCHEDULE_DAY_ASSIGN.DAY_MODEL}
+      not found.'
+  - id: TIME150
+    field: WORK_SCHEDULE_DAY_ASSIGN.DAY
+    fields:
+    - WORK_SCHEDULE_DAY_ASSIGN.SCHEDULE
+    - WORK_SCHEDULE_DAY_ASSIGN.DAY
+    check_class: uniqueness_check
+    severity: high
+    dimension: uniqueness
+    message: Work schedule day has two day models
+    why_it_matters: The schedule and day are the keys; the second assignment overwrites the first.
+    rule_authority: sap_hard_constraint
+    sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, WorkScheduleDayModelAssignment, p.1551-1552: day models
+      assigned to the days of a work schedule'
+    sap_impact: One plan for the day is lost.
+    fix_map:
+      __other__: Keep one day model per day.
+    record_fix_template: 'Work schedule {WORK_SCHEDULE_DAY_ASSIGN.SCHEDULE}: day {WORK_SCHEDULE_DAY_ASSIGN.DAY} twice.'
+  - id: TIME151
+    field: WORK_SCHEDULE_DAY_ASSIGN.CATEGORY
+    check_class: null_check
+    severity: high
+    dimension: completeness
+    message: Day model assignment has no category
+    why_it_matters: The category is required.
+    rule_authority: sap_hard_constraint
+    sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, p.94: sap:required marks a property whose value is required
+      (WorkScheduleDayModelAssignment.category)'
+    sap_impact: The assignment is refused.
+    fix_map:
+      __blank__: Set the category.
+    record_fix_template: 'Work schedule {WORK_SCHEDULE_DAY_ASSIGN.SCHEDULE}, day {WORK_SCHEDULE_DAY_ASSIGN.DAY}: no category.'
+  - id: TIME152
+    field: WORK_SCHEDULE_DAY_SEGMENT.DAY_MODEL
+    check_class: exists_check
+    target_table: WORK_SCHEDULE_DAY_MODEL
+    target_fields:
+    - EXTERNAL_CODE
+    severity: high
+    dimension: consistency
+    message: Segment of an unknown day model
+    why_it_matters: The segment is a composite child of the day model.
+    rule_authority: sap_hard_constraint
+    sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, WorkScheduleDayModelAssignmentSegment, p.1553: externalCode,
+      startTime and endTime are required; category is SCHEDULED_WORKING_TIME or SCHEDULED_UNPAID_BREAK'
+    sap_impact: The segment is refused.
+    fix_map:
+      __other__: Load the day model with its segments.
+    record_fix_template: 'Day model {WORK_SCHEDULE_DAY_SEGMENT.DAY_MODEL}: not found for segment {WORK_SCHEDULE_DAY_SEGMENT.EXTERNAL_CODE}.'
+  - id: TIME153
+    field: WORK_SCHEDULE_DAY_SEGMENT.CATEGORY
+    check_class: domain_value_check
+    allowed_values:
+    - SCHEDULED_WORKING_TIME
+    - SCHEDULED_UNPAID_BREAK
+    valid_values_with_labels:
+      SCHEDULED_WORKING_TIME: Scheduled working time
+      SCHEDULED_UNPAID_BREAK: Scheduled unpaid break
+    severity: high
+    dimension: validity
+    message: Segment category is not working time or unpaid break
+    why_it_matters: A segment is either SCHEDULED_WORKING_TIME or SCHEDULED_UNPAID_BREAK.
+    rule_authority: sap_hard_constraint
+    sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, WorkScheduleDayModelAssignmentSegment, p.1553: externalCode,
+      startTime and endTime are required; category is SCHEDULED_WORKING_TIME or SCHEDULED_UNPAID_BREAK'
+    sap_impact: The segment is refused.
+    fix_map:
+      __other__: Set SCHEDULED_WORKING_TIME or SCHEDULED_UNPAID_BREAK.
+    record_fix_template: 'Day model {WORK_SCHEDULE_DAY_SEGMENT.DAY_MODEL}, segment {WORK_SCHEDULE_DAY_SEGMENT.EXTERNAL_CODE}: category
+      {WORK_SCHEDULE_DAY_SEGMENT.CATEGORY}.'
+  - id: TIME154
+    field: WORK_SCHEDULE_DAY_SEGMENT.START_TIME
+    check_class: null_check
+    severity: high
+    dimension: completeness
+    message: Segment has no start time
+    why_it_matters: The start time of a segment is required.
+    rule_authority: sap_hard_constraint
+    sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, WorkScheduleDayModelAssignmentSegment, p.1553: externalCode,
+      startTime and endTime are required; category is SCHEDULED_WORKING_TIME or SCHEDULED_UNPAID_BREAK'
+    sap_impact: The segment is refused; the day model has no planned time.
+    fix_map:
+      __blank__: Set the start time.
+    record_fix_template: 'Day model {WORK_SCHEDULE_DAY_SEGMENT.DAY_MODEL}, segment {WORK_SCHEDULE_DAY_SEGMENT.EXTERNAL_CODE}: no start
+      time.'
+  - id: TIME155
+    field: WORK_SCHEDULE_DAY_SEGMENT.END_TIME
+    check_class: null_check
+    severity: high
+    dimension: completeness
+    message: Segment has no end time
+    why_it_matters: The end time of a segment is required.
+    rule_authority: sap_hard_constraint
+    sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, WorkScheduleDayModelAssignmentSegment, p.1553: externalCode,
+      startTime and endTime are required; category is SCHEDULED_WORKING_TIME or SCHEDULED_UNPAID_BREAK'
+    sap_impact: The segment is refused; the day model has no planned time.
+    fix_map:
+      __blank__: Set the end time.
+    record_fix_template: 'Day model {WORK_SCHEDULE_DAY_SEGMENT.DAY_MODEL}, segment {WORK_SCHEDULE_DAY_SEGMENT.EXTERNAL_CODE}: no end time.'
+  - id: TIME156
+    field: TIME_ACCOUNT_PAYOUT.USERID
+    check_class: null_check
+    severity: critical
+    dimension: completeness
+    message: Time account payout has no user
+    why_it_matters: The payout belongs to an employee's time account.
+    rule_authority: best_practice
+    sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, TimeAccountPayout, p.1571-1573: payout of a time account
+      to payroll, with user, time account, quantity, unit and posting date'
+    sap_impact: The payout reaches payroll for nobody.
+    fix_map:
+      __blank__: Set the user.
+    record_fix_template: 'Payout {TIME_ACCOUNT_PAYOUT.EXTERNAL_CODE}: no user.'
+  - id: TIME157
+    field: TIME_ACCOUNT_PAYOUT.USERID
+    check_class: exists_check
+    target_table: EMPEMPLOYMENT
+    target_fields:
+    - USERID
+    severity: high
+    dimension: consistency
+    message: Time account payout of an unknown employee
+    why_it_matters: The employee must be loaded.
+    rule_authority: sap_hard_constraint
+    sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, TimeAccountPayout, p.1571-1573: payout of a time account
+      to payroll, with user, time account, quantity, unit and posting date'
+    sap_impact: The payout is refused.
+    fix_map:
+      __other__: Load the employee first.
+    record_fix_template: 'Payout {TIME_ACCOUNT_PAYOUT.EXTERNAL_CODE}: user {TIME_ACCOUNT_PAYOUT.USERID} not found.'
+  - id: TIME158
+    field: TIME_ACCOUNT_PAYOUT.TIME_ACCOUNT
+    fields:
+    - TIME_ACCOUNT_PAYOUT.USERID
+    - TIME_ACCOUNT_PAYOUT.TIME_ACCOUNT
+    check_class: exists_check
+    target_table: TIMEACCOUNT
+    target_fields:
+    - USERID
+    - TIME_ACCOUNT_ID
+    severity: high
+    dimension: consistency
+    message: Time account payout from an unknown time account
+    why_it_matters: The payout draws on one of the employee's time accounts.
+    rule_authority: sap_hard_constraint
+    sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, TimeAccountPayout, p.1571-1573: payout of a time account
+      to payroll, with user, time account, quantity, unit and posting date'
+    sap_impact: The payout is refused.
+    fix_map:
+      __other__: Load the time account first.
+    record_fix_template: 'Payout {TIME_ACCOUNT_PAYOUT.EXTERNAL_CODE}: time account {TIME_ACCOUNT_PAYOUT.TIME_ACCOUNT} not found.'
+  - id: TIME159
+    field: TIME_ACCOUNT_PAYOUT.QUANTITY
+    check_class: cross_field_check
+    fail_when: '`TIME_ACCOUNT_PAYOUT.QUANTITY` <= 0'
+    require_populated: true
+    severity: high
+    dimension: validity
+    message: Time account payout quantity is zero or negative
+    why_it_matters: A payout pays out a positive quantity of the account.
+    rule_authority: best_practice
+    sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, TimeAccountPayout, p.1571-1573: payout of a time account
+      to payroll, with user, time account, quantity, unit and posting date'
+    sap_impact: Payroll pays nothing or claws back.
+    fix_map:
+      __other__: Correct the quantity.
+    record_fix_template: 'Payout {TIME_ACCOUNT_PAYOUT.EXTERNAL_CODE}: quantity {TIME_ACCOUNT_PAYOUT.QUANTITY}.'
+  - id: TIME160
+    field: TIME_ACCOUNT_PAYOUT.ACCOUNT_TYPE
+    check_class: referential_check
+    severity: high
+    dimension: validity
+    message: Time account payout type is not a time account type of the target
+    why_it_matters: accountTypeNav points at the time account type.
+    rule_authority: sap_hard_constraint
+    sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, TimeAccountPayout, p.1571-1573: payout of a time account
+      to payroll, with user, time account, quantity, unit and posting date'
+    sap_impact: The payout is refused.
+    fix_map:
+      __other__: Map to a time account type of the target.
+    record_fix_template: 'Payout {TIME_ACCOUNT_PAYOUT.EXTERNAL_CODE}: account type ''{actual_value}''.'

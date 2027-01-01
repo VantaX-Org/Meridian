@@ -1849,3 +1849,1809 @@ rules:
     __other__: Add a mapping row from the position's employee class to the requisition's employee class field; agree a
       value map first if the two picklists differ.
   record_fix_template: 'Position to Requisition mapping: {POS_REQ_MAPPING.POSITION_FIELD} is not mapped.'
+- id: REC108
+  field: CANDIDATE.PRIMARY_EMAIL
+  check_class: null_check
+  severity: high
+  dimension: completeness
+  message: Candidate has no primary e-mail
+  why_it_matters: The primary e-mail is one of the five basic fields SAP's own candidate insert sends (SAP SuccessFactors
+    API Reference Guide, OData V2, p.2960) and is the candidate's sign-in to the career site. Recruiting OData takes no null
+    value (p.2955), so a blank cannot be loaded and cleared later.
+  rule_authority: sap_hard_constraint
+  sap_impact: The candidate is refused on load with "primaryEmail required", or cannot sign in to apply, accept an offer
+    or start onboarding.
+  fix_map:
+    __blank__: Enter the candidate's e-mail from the source profile or the application; ask the recruiter if none is held.
+  record_fix_template: 'Candidate {CANDIDATE.CANDIDATE_ID}: no primary e-mail.'
+- id: REC109
+  field: CANDIDATE.PRIMARY_EMAIL
+  check_class: regex_check
+  pattern: ^[^@\s]+@[^@\s]+\.[A-Za-z]{2,}$
+  severity: high
+  dimension: validity
+  message: Candidate primary e-mail is malformed
+  why_it_matters: Interview invitations, offer letters and the onboarding start all go to the primary e-mail. The candidate
+    insert validates each field and refuses an invalid one ("<field> invalid", SAP API guide OData V2 p.2978).
+  rule_authority: sap_hard_constraint
+  sap_impact: The candidate is refused on load, or never receives the offer or the onboarding link.
+  fix_map:
+    __other__: Correct the address (one @, a domain with a dot, no spaces).
+  record_fix_template: 'Candidate {CANDIDATE.CANDIDATE_ID}: primary e-mail ''{actual_value}'' is malformed.'
+- id: REC110
+  field: CANDIDATE.PRIMARY_EMAIL
+  check_class: uniqueness_check
+  fields:
+  - CANDIDATE.PRIMARY_EMAIL
+  normalize: space
+  severity: critical
+  dimension: uniqueness
+  message: Two candidate profiles share one primary e-mail
+  why_it_matters: The primary e-mail signs a candidate in, so one address is one person. SuccessFactors refuses a second
+    candidate it finds already there ("Candidate already exists", SAP API guide OData V2 p.2977), and a profile cannot be
+    deleted through the API afterwards (p.2955). Duplicates must be merged before the load, not after.
+  rule_authority: sap_hard_constraint
+  sap_impact: The second profile fails on load and its applications lose their candidate; or both load and the person
+    holds two profiles, two application histories and two consent records that the API cannot delete.
+  fix_map:
+    __other__: Merge the profiles in the source, keep the one with the latest application, and move the other's applications
+      to it before the load.
+  record_fix_template: 'Candidate {CANDIDATE.CANDIDATE_ID}: primary e-mail {CANDIDATE.PRIMARY_EMAIL} is on another profile
+    too.'
+- id: REC111
+  field: CANDIDATE.LAST_NAME
+  check_class: uniqueness_check
+  fields:
+  - CANDIDATE.FIRST_NAME
+  - CANDIDATE.LAST_NAME
+  - CANDIDATE.CELL_PHONE
+  normalize: name
+  severity: medium
+  dimension: uniqueness
+  message: Two candidate profiles share the same name and phone
+  why_it_matters: The same person often registers twice with two e-mail addresses. Same first name, last name and primary
+    phone is the usual sign. The API cannot delete a candidate (SAP API guide OData V2 p.2955), so a duplicate loaded is a
+    duplicate kept.
+  rule_authority: best_practice
+  sap_impact: Recruiters see one person as two candidates; applications, consent and offers split across both profiles.
+  fix_map:
+    __other__: Check both profiles with the recruiter; merge them in the source if they are one person.
+  record_fix_template: 'Candidate {CANDIDATE.CANDIDATE_ID}: {CANDIDATE.FIRST_NAME} {CANDIDATE.LAST_NAME} with phone {CANDIDATE.CELL_PHONE}
+    is on another profile too.'
+- id: REC112
+  field: CANDIDATE.LAST_NAME
+  check_class: null_check
+  severity: high
+  dimension: completeness
+  message: Candidate has no last name
+  why_it_matters: Last name is one of the five basic fields of a candidate insert (SAP API guide OData V2 p.2960); the insert
+    refuses a required field left out ("<field> required", p.2978), and Recruiting OData takes no null (p.2955).
+  rule_authority: sap_hard_constraint
+  sap_impact: The candidate is refused on load; their applications cannot load after it.
+  fix_map:
+    __blank__: Enter the last name from the candidate's application or CV.
+  record_fix_template: 'Candidate {CANDIDATE.CANDIDATE_ID}: no last name.'
+- id: REC113
+  field: CANDIDATE.FIRST_NAME
+  check_class: null_check
+  severity: medium
+  dimension: completeness
+  message: Candidate has no first name
+  why_it_matters: First name is one of the five basic fields of a candidate insert (SAP API guide OData V2 p.2960). Offer
+    letters, interview invitations and the onboarding start address the candidate by it.
+  rule_authority: best_practice
+  sap_impact: Letters and mails go out with a blank first name; onboarding cannot start without it in personal information
+    (p.2529).
+  fix_map:
+    __blank__: Enter the first name from the candidate's application or CV.
+  record_fix_template: 'Candidate {CANDIDATE.CANDIDATE_ID}: no first name.'
+- id: REC114
+  field: CANDIDATE.COUNTRY
+  check_class: null_check
+  severity: high
+  dimension: completeness
+  message: Candidate has no country
+  why_it_matters: Country is one of the five basic fields of a candidate insert (SAP API guide OData V2 p.2960) and decides
+    the data privacy statement and the country-specific fields the candidate template shows.
+  rule_authority: sap_hard_constraint
+  sap_impact: The candidate is refused on load, or gets the wrong privacy statement and country fields.
+  fix_map:
+    __blank__: Enter the candidate's country of residence.
+  record_fix_template: 'Candidate {CANDIDATE.CANDIDATE_ID}: no country.'
+- id: REC115
+  field: CANDIDATE.ANONYMIZED
+  check_class: domain_value_check
+  allowed_values:
+  - '0'
+  - '1'
+  - '2'
+  - '3'
+  - '4'
+  valid_values_with_labels:
+    '0': Not anonymized
+    '1': Anonymized
+    '2': Marked for anonymization, privacy statement declined
+    '3': Marked for anonymization by an administrator
+    '4': Marked for anonymization by the candidate
+  severity: low
+  dimension: validity
+  message: Candidate anonymized flag is not a value SuccessFactors knows
+  why_it_matters: The anonymized flag is 0 to 4 (SAP API guide OData V2 p.2956). Any other value cannot tell a live profile
+    from one that must not be kept.
+  rule_authority: sap_hard_constraint
+  sap_impact: A profile due for anonymization is loaded as live, or a live one is dropped.
+  fix_map:
+    __other__: Re-extract the candidate; the flag is set by SuccessFactors, not by hand.
+  record_fix_template: 'Candidate {CANDIDATE.CANDIDATE_ID}: anonymized flag ''{actual_value}''.'
+- id: REC116
+  field: CANDIDATE.ANONYMIZED
+  check_class: cross_field_check
+  fail_when: '`CANDIDATE.ANONYMIZED`.astype(''string'').str.strip().isin([''1'', ''2'', ''3'', ''4''])'
+  severity: high
+  dimension: validity
+  message: Candidate profile is anonymized or marked for anonymization; do not load it
+  why_it_matters: Flags 1 to 4 mean the profile was deleted or is due for deletion under the data privacy consent (SAP API
+    guide OData V2 p.2956). Loading it brings back personal data the candidate or an administrator removed, and the API
+    cannot delete a candidate afterwards (p.2955).
+  rule_authority: sap_hard_constraint
+  sap_impact: Personal data of a candidate who withdrew consent is restored in the new system, a data privacy breach that
+    cannot be undone through the API.
+  fix_map:
+    __other__: Leave the profile out of the load; keep only its anonymized application history in the archive file.
+  record_fix_template: 'Candidate {CANDIDATE.CANDIDATE_ID}: anonymized flag {CANDIDATE.ANONYMIZED}; leave it out of the load.'
+- id: REC117
+  field: JOBAPPLICATION.CANDIDATE_ID
+  check_class: exists_check
+  target_table: CANDIDATE
+  target_fields:
+  - CANDIDATE_ID
+  severity: high
+  dimension: consistency
+  message: Application names a candidate with no profile
+  why_it_matters: An application belongs to one candidate profile. The profile loads first and the application points at
+    its candidate ID; a profile that is missing (anonymized, not extracted, merged away) leaves the application with nobody.
+  rule_authority: best_practice
+  sap_impact: The application is refused on load or shows no candidate; interview, offer and onboarding history for it is
+    lost.
+  fix_map:
+    __other__: Load the candidate's profile first, or move the application to the profile the candidate was merged into.
+  record_fix_template: 'Application {JOBAPPLICATION.APPLICATION_ID}: candidate {JOBAPPLICATION.CANDIDATE_ID} has no profile.'
+- id: REC118
+  field: ONBOARDINGCANDIDATEINFO.PROCESS_TYPE
+  check_class: domain_value_check
+  allowed_values:
+  - ONBOARDING
+  - OFFBOARDING
+  valid_values_with_labels:
+    ONBOARDING: Onboarding
+    OFFBOARDING: Offboarding
+  severity: medium
+  dimension: validity
+  message: Process type is neither onboarding nor offboarding
+  why_it_matters: The process type decides whether a process is onboarding or offboarding (SAP API guide OData V2 p.2502).
+    Meridian starts an onboarding through initiateOnboardingForUser and archives an offboarding; any other value cannot be
+    routed.
+  rule_authority: sap_hard_constraint
+  sap_impact: The process is neither started nor archived correctly on the move.
+  fix_map:
+    __other__: Re-extract the process; the type is set by SuccessFactors.
+  record_fix_template: 'Process {ONBOARDINGCANDIDATEINFO.PROCESS_ID} for {ONBOARDINGCANDIDATEINFO.USERID}: process type ''{actual_value}''.'
+- id: REC119
+  field: ONBOARDINGCANDIDATEINFO.TARGET_DATE
+  check_class: cross_field_check
+  fail_when: (`ONBOARDINGCANDIDATEINFO.PROCESS_TYPE` == 'ONBOARDING') & `ONBOARDINGCANDIDATEINFO.STATUS`.isin(['OPEN',
+    'NOT_STARTED']) & `ONBOARDINGCANDIDATEINFO.TARGET_DATE`.isna()
+  severity: high
+  dimension: completeness
+  message: Open onboarding has no target hire date, so it cannot be started on the move
+  why_it_matters: An open onboarding is restarted in the new system through initiateOnboardingForUser, whose startDate is
+    mandatory (SAP API guide OData V2 p.2528); Meridian sends the process's target hire date (p.2502).
+  rule_authority: sap_hard_constraint
+  sap_impact: The call is refused with MANDATORY_PARAMETERS_MISSING (p.2529); the new hire has no onboarding on day one.
+  fix_map:
+    __other__: Enter the agreed start date in the onboarding template's targetDate column.
+  record_fix_template: 'Onboarding {ONBOARDINGCANDIDATEINFO.PROCESS_ID} for {ONBOARDINGCANDIDATEINFO.USERID}: no target hire
+    date.'
+- id: REC120
+  field: ONBOARDINGCANDIDATEINFO.ATS_APPLICATION_ID
+  check_class: cross_field_check
+  fail_when: (`ONBOARDINGCANDIDATEINFO.PROCESS_TYPE` == 'ONBOARDING') & `ONBOARDINGCANDIDATEINFO.STATUS`.isin(['OPEN',
+    'NOT_STARTED']) & `ONBOARDINGCANDIDATEINFO.ATS_APPLICATION_ID`.isna()
+  severity: high
+  dimension: completeness
+  message: Open onboarding has no applicant tracking application id, so it cannot be started on the move
+  why_it_matters: initiateOnboardingForUser needs the application id of the applicant tracking system as a mandatory
+    parameter (SAP API guide OData V2 p.2528). It sits on the process trigger of the source process.
+  rule_authority: sap_hard_constraint
+  sap_impact: The call is refused with MANDATORY_PARAMETERS_MISSING (p.2529); the new hire has no onboarding on day one.
+  fix_map:
+    __other__: Enter the application id in the onboarding template's atsApplicationId column.
+  record_fix_template: 'Onboarding {ONBOARDINGCANDIDATEINFO.PROCESS_ID} for {ONBOARDINGCANDIDATEINFO.USERID}: no applicant
+    tracking application id.'
+# Slice LZ: curated rules for sets that held data but had only generated rules (sap_reference cites the API guide)
+- id: REC121
+  field: CAND_BG_EDUCATION.CANDIDATE_ID
+  check_class: null_check
+  severity: critical
+  dimension: completeness
+  message: Candidate education record has no candidate
+  why_it_matters: A candidate background record belongs to one candidate profile. Without the candidate it cannot be placed.
+  rule_authority: sap_hard_constraint
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, CandidateBackground_Education and CandidateBackground_OutsideWorkExperience,
+    p.2978-2981: background records of a candidate'
+  sap_impact: The record cannot be loaded; the candidate profile loses it.
+  fix_map:
+    __blank__: Set the candidate the record belongs to, or drop the record.
+  record_fix_template: 'Candidate {CAND_BG_EDUCATION.CANDIDATE_ID}, education record {CAND_BG_EDUCATION.ELEMENT_ID}: the candidate is
+    blank.'
+- id: REC122
+  field: CAND_BG_EDUCATION.CANDIDATE_ID
+  check_class: exists_check
+  target_table: CANDIDATE
+  target_fields:
+  - CANDIDATE_ID
+  severity: high
+  dimension: consistency
+  message: Candidate education record belongs to an unknown candidate
+  why_it_matters: The candidate profile must be loaded before its background. A record of a candidate who is not loaded has nowhere
+    to go.
+  rule_authority: best_practice
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, CandidateBackground_Education and CandidateBackground_OutsideWorkExperience,
+    p.2978-2981: background records of a candidate'
+  sap_impact: The record is refused or orphaned.
+  fix_map:
+    __other__: Load the candidate first or drop the record.
+  record_fix_template: 'Candidate {CAND_BG_EDUCATION.CANDIDATE_ID}, education record {CAND_BG_EDUCATION.ELEMENT_ID}: the candidate is
+    not in the candidate data.'
+- id: REC123
+  field: CAND_BG_EDUCATION.SCHOOL
+  check_class: null_check
+  severity: high
+  dimension: completeness
+  message: Candidate education record has no school
+  why_it_matters: The school is what the record says. Recruiters screen on it; a record without it is an empty row on the profile.
+  rule_authority: best_practice
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, CandidateBackground_Education and CandidateBackground_OutsideWorkExperience,
+    p.2978-2981: background records of a candidate'
+  sap_impact: An empty row is loaded on the candidate profile.
+  fix_map:
+    __blank__: Enter the school, or drop the record.
+  record_fix_template: 'Candidate {CAND_BG_EDUCATION.CANDIDATE_ID}, education record {CAND_BG_EDUCATION.ELEMENT_ID}: the school is blank.'
+- id: REC124
+  field: CAND_BG_EDUCATION.START_DATE
+  check_class: cross_field_check
+  fail_when: '`CAND_BG_EDUCATION.START_DATE` > `CAND_BG_EDUCATION.END_DATE`'
+  require_populated: true
+  severity: medium
+  dimension: consistency
+  message: Candidate education record starts after it ends
+  why_it_matters: A period cannot end before it starts. The dates were swapped or mistyped.
+  rule_authority: best_practice
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, CandidateBackground_Education and CandidateBackground_OutsideWorkExperience,
+    p.2978-2981: background records of a candidate'
+  sap_impact: Experience calculations and screening on years of experience go wrong.
+  fix_map:
+    __other__: Correct the start or the end date.
+  record_fix_template: 'Candidate {CAND_BG_EDUCATION.CANDIDATE_ID}, education record {CAND_BG_EDUCATION.ELEMENT_ID}: start {CAND_BG_EDUCATION.START_DATE}
+    after end {CAND_BG_EDUCATION.END_DATE}.'
+- id: REC125
+  field: CAND_BG_INSIDE_WORK.CANDIDATE_ID
+  check_class: null_check
+  severity: critical
+  dimension: completeness
+  message: Candidate internal work experience record has no candidate
+  why_it_matters: A candidate background record belongs to one candidate profile. Without the candidate it cannot be placed.
+  rule_authority: sap_hard_constraint
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, CandidateBackground_Education and CandidateBackground_OutsideWorkExperience,
+    p.2978-2981: background records of a candidate'
+  sap_impact: The record cannot be loaded; the candidate profile loses it.
+  fix_map:
+    __blank__: Set the candidate the record belongs to, or drop the record.
+  record_fix_template: 'Candidate {CAND_BG_INSIDE_WORK.CANDIDATE_ID}, internal work experience record {CAND_BG_INSIDE_WORK.ELEMENT_ID}:
+    the candidate is blank.'
+- id: REC126
+  field: CAND_BG_INSIDE_WORK.CANDIDATE_ID
+  check_class: exists_check
+  target_table: CANDIDATE
+  target_fields:
+  - CANDIDATE_ID
+  severity: high
+  dimension: consistency
+  message: Candidate internal work experience record belongs to an unknown candidate
+  why_it_matters: The candidate profile must be loaded before its background. A record of a candidate who is not loaded has nowhere
+    to go.
+  rule_authority: best_practice
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, CandidateBackground_Education and CandidateBackground_OutsideWorkExperience,
+    p.2978-2981: background records of a candidate'
+  sap_impact: The record is refused or orphaned.
+  fix_map:
+    __other__: Load the candidate first or drop the record.
+  record_fix_template: 'Candidate {CAND_BG_INSIDE_WORK.CANDIDATE_ID}, internal work experience record {CAND_BG_INSIDE_WORK.ELEMENT_ID}:
+    the candidate is not in the candidate data.'
+- id: REC127
+  field: CAND_BG_INSIDE_WORK.TITLE
+  check_class: null_check
+  severity: high
+  dimension: completeness
+  message: Candidate internal work experience record has no job title
+  why_it_matters: The job title is what the record says. Recruiters screen on it; a record without it is an empty row on the profile.
+  rule_authority: best_practice
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, CandidateBackground_Education and CandidateBackground_OutsideWorkExperience,
+    p.2978-2981: background records of a candidate'
+  sap_impact: An empty row is loaded on the candidate profile.
+  fix_map:
+    __blank__: Enter the job title, or drop the record.
+  record_fix_template: 'Candidate {CAND_BG_INSIDE_WORK.CANDIDATE_ID}, internal work experience record {CAND_BG_INSIDE_WORK.ELEMENT_ID}:
+    the job title is blank.'
+- id: REC128
+  field: CAND_BG_INSIDE_WORK.START_DATE
+  check_class: cross_field_check
+  fail_when: '`CAND_BG_INSIDE_WORK.START_DATE` > `CAND_BG_INSIDE_WORK.END_DATE`'
+  require_populated: true
+  severity: medium
+  dimension: consistency
+  message: Candidate internal work experience record starts after it ends
+  why_it_matters: A period cannot end before it starts. The dates were swapped or mistyped.
+  rule_authority: best_practice
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, CandidateBackground_Education and CandidateBackground_OutsideWorkExperience,
+    p.2978-2981: background records of a candidate'
+  sap_impact: Experience calculations and screening on years of experience go wrong.
+  fix_map:
+    __other__: Correct the start or the end date.
+  record_fix_template: 'Candidate {CAND_BG_INSIDE_WORK.CANDIDATE_ID}, internal work experience record {CAND_BG_INSIDE_WORK.ELEMENT_ID}:
+    start {CAND_BG_INSIDE_WORK.START_DATE} after end {CAND_BG_INSIDE_WORK.END_DATE}.'
+- id: REC129
+  field: CAND_BG_LANGUAGES.CANDIDATE_ID
+  check_class: null_check
+  severity: critical
+  dimension: completeness
+  message: Candidate language record has no candidate
+  why_it_matters: A candidate background record belongs to one candidate profile. Without the candidate it cannot be placed.
+  rule_authority: sap_hard_constraint
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, CandidateBackground_Education and CandidateBackground_OutsideWorkExperience,
+    p.2978-2981: background records of a candidate'
+  sap_impact: The record cannot be loaded; the candidate profile loses it.
+  fix_map:
+    __blank__: Set the candidate the record belongs to, or drop the record.
+  record_fix_template: 'Candidate {CAND_BG_LANGUAGES.CANDIDATE_ID}, language record {CAND_BG_LANGUAGES.ELEMENT_ID}: the candidate is
+    blank.'
+- id: REC130
+  field: CAND_BG_LANGUAGES.CANDIDATE_ID
+  check_class: exists_check
+  target_table: CANDIDATE
+  target_fields:
+  - CANDIDATE_ID
+  severity: high
+  dimension: consistency
+  message: Candidate language record belongs to an unknown candidate
+  why_it_matters: The candidate profile must be loaded before its background. A record of a candidate who is not loaded has nowhere
+    to go.
+  rule_authority: best_practice
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, CandidateBackground_Education and CandidateBackground_OutsideWorkExperience,
+    p.2978-2981: background records of a candidate'
+  sap_impact: The record is refused or orphaned.
+  fix_map:
+    __other__: Load the candidate first or drop the record.
+  record_fix_template: 'Candidate {CAND_BG_LANGUAGES.CANDIDATE_ID}, language record {CAND_BG_LANGUAGES.ELEMENT_ID}: the candidate is
+    not in the candidate data.'
+- id: REC131
+  field: CAND_BG_LANGUAGES.LANGUAGE
+  check_class: null_check
+  severity: high
+  dimension: completeness
+  message: Candidate language record has no language
+  why_it_matters: The language is what the record says. Recruiters screen on it; a record without it is an empty row on the profile.
+  rule_authority: best_practice
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, CandidateBackground_Education and CandidateBackground_OutsideWorkExperience,
+    p.2978-2981: background records of a candidate'
+  sap_impact: An empty row is loaded on the candidate profile.
+  fix_map:
+    __blank__: Enter the language, or drop the record.
+  record_fix_template: 'Candidate {CAND_BG_LANGUAGES.CANDIDATE_ID}, language record {CAND_BG_LANGUAGES.ELEMENT_ID}: the language is
+    blank.'
+- id: REC132
+  field: CAND_BG_MOBILITY.CANDIDATE_ID
+  check_class: null_check
+  severity: critical
+  dimension: completeness
+  message: Candidate mobility record has no candidate
+  why_it_matters: A candidate background record belongs to one candidate profile. Without the candidate it cannot be placed.
+  rule_authority: sap_hard_constraint
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, CandidateBackground_Education and CandidateBackground_OutsideWorkExperience,
+    p.2978-2981: background records of a candidate'
+  sap_impact: The record cannot be loaded; the candidate profile loses it.
+  fix_map:
+    __blank__: Set the candidate the record belongs to, or drop the record.
+  record_fix_template: 'Candidate {CAND_BG_MOBILITY.CANDIDATE_ID}, mobility record {CAND_BG_MOBILITY.ELEMENT_ID}: the candidate is blank.'
+- id: REC133
+  field: CAND_BG_MOBILITY.CANDIDATE_ID
+  check_class: exists_check
+  target_table: CANDIDATE
+  target_fields:
+  - CANDIDATE_ID
+  severity: high
+  dimension: consistency
+  message: Candidate mobility record belongs to an unknown candidate
+  why_it_matters: The candidate profile must be loaded before its background. A record of a candidate who is not loaded has nowhere
+    to go.
+  rule_authority: best_practice
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, CandidateBackground_Education and CandidateBackground_OutsideWorkExperience,
+    p.2978-2981: background records of a candidate'
+  sap_impact: The record is refused or orphaned.
+  fix_map:
+    __other__: Load the candidate first or drop the record.
+  record_fix_template: 'Candidate {CAND_BG_MOBILITY.CANDIDATE_ID}, mobility record {CAND_BG_MOBILITY.ELEMENT_ID}: the candidate is not
+    in the candidate data.'
+- id: REC134
+  field: CAND_BG_MOBILITY.WILLINGNESS
+  check_class: null_check
+  severity: high
+  dimension: completeness
+  message: Candidate mobility record has no willingness to relocate
+  why_it_matters: The willingness to relocate is what the record says. Recruiters screen on it; a record without it is an empty row
+    on the profile.
+  rule_authority: best_practice
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, CandidateBackground_Education and CandidateBackground_OutsideWorkExperience,
+    p.2978-2981: background records of a candidate'
+  sap_impact: An empty row is loaded on the candidate profile.
+  fix_map:
+    __blank__: Enter the willingness to relocate, or drop the record.
+  record_fix_template: 'Candidate {CAND_BG_MOBILITY.CANDIDATE_ID}, mobility record {CAND_BG_MOBILITY.ELEMENT_ID}: the willingness to
+    relocate is blank.'
+- id: REC135
+  field: CAND_BG_OUTSIDE_WORK.CANDIDATE_ID
+  check_class: null_check
+  severity: critical
+  dimension: completeness
+  message: Candidate previous employment record has no candidate
+  why_it_matters: A candidate background record belongs to one candidate profile. Without the candidate it cannot be placed.
+  rule_authority: sap_hard_constraint
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, CandidateBackground_Education and CandidateBackground_OutsideWorkExperience,
+    p.2978-2981: background records of a candidate'
+  sap_impact: The record cannot be loaded; the candidate profile loses it.
+  fix_map:
+    __blank__: Set the candidate the record belongs to, or drop the record.
+  record_fix_template: 'Candidate {CAND_BG_OUTSIDE_WORK.CANDIDATE_ID}, previous employment record {CAND_BG_OUTSIDE_WORK.ELEMENT_ID}:
+    the candidate is blank.'
+- id: REC136
+  field: CAND_BG_OUTSIDE_WORK.CANDIDATE_ID
+  check_class: exists_check
+  target_table: CANDIDATE
+  target_fields:
+  - CANDIDATE_ID
+  severity: high
+  dimension: consistency
+  message: Candidate previous employment record belongs to an unknown candidate
+  why_it_matters: The candidate profile must be loaded before its background. A record of a candidate who is not loaded has nowhere
+    to go.
+  rule_authority: best_practice
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, CandidateBackground_Education and CandidateBackground_OutsideWorkExperience,
+    p.2978-2981: background records of a candidate'
+  sap_impact: The record is refused or orphaned.
+  fix_map:
+    __other__: Load the candidate first or drop the record.
+  record_fix_template: 'Candidate {CAND_BG_OUTSIDE_WORK.CANDIDATE_ID}, previous employment record {CAND_BG_OUTSIDE_WORK.ELEMENT_ID}:
+    the candidate is not in the candidate data.'
+- id: REC137
+  field: CAND_BG_OUTSIDE_WORK.EMPLOYER
+  check_class: null_check
+  severity: high
+  dimension: completeness
+  message: Candidate previous employment record has no employer
+  why_it_matters: The employer is what the record says. Recruiters screen on it; a record without it is an empty row on the profile.
+  rule_authority: best_practice
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, CandidateBackground_Education and CandidateBackground_OutsideWorkExperience,
+    p.2978-2981: background records of a candidate'
+  sap_impact: An empty row is loaded on the candidate profile.
+  fix_map:
+    __blank__: Enter the employer, or drop the record.
+  record_fix_template: 'Candidate {CAND_BG_OUTSIDE_WORK.CANDIDATE_ID}, previous employment record {CAND_BG_OUTSIDE_WORK.ELEMENT_ID}:
+    the employer is blank.'
+- id: REC138
+  field: CAND_BG_OUTSIDE_WORK.START_DATE
+  check_class: cross_field_check
+  fail_when: '`CAND_BG_OUTSIDE_WORK.START_DATE` > `CAND_BG_OUTSIDE_WORK.END_DATE`'
+  require_populated: true
+  severity: medium
+  dimension: consistency
+  message: Candidate previous employment record starts after it ends
+  why_it_matters: A period cannot end before it starts. The dates were swapped or mistyped.
+  rule_authority: best_practice
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, CandidateBackground_Education and CandidateBackground_OutsideWorkExperience,
+    p.2978-2981: background records of a candidate'
+  sap_impact: Experience calculations and screening on years of experience go wrong.
+  fix_map:
+    __other__: Correct the start or the end date.
+  record_fix_template: 'Candidate {CAND_BG_OUTSIDE_WORK.CANDIDATE_ID}, previous employment record {CAND_BG_OUTSIDE_WORK.ELEMENT_ID}:
+    start {CAND_BG_OUTSIDE_WORK.START_DATE} after end {CAND_BG_OUTSIDE_WORK.END_DATE}.'
+- id: REC139
+  field: CAND_BG_EDUCATION.DEGREE
+  check_class: referential_check
+  severity: high
+  dimension: validity
+  message: Candidate background degree is not a value of its picklist
+  why_it_matters: The degree is a picklist id (the guide lists it with a navigation to PicklistOption). A value the target picklist
+    does not hold is refused or shows blank.
+  rule_authority: sap_hard_constraint
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, CandidateBackground_Education, p.2979: degree and major
+    are picklist ids with navigations to PicklistOption'
+  sap_impact: The candidate record is refused or shows a blank value; screening on it misses the candidate.
+  fix_map:
+    __other__: Map the source value to an option of the target picklist.
+  record_fix_template: 'Candidate {CAND_BG_EDUCATION.CANDIDATE_ID}, record {CAND_BG_EDUCATION.ELEMENT_ID}: degree ''{actual_value}''.'
+- id: REC140
+  field: CAND_BG_EDUCATION.MAJOR
+  check_class: referential_check
+  severity: high
+  dimension: validity
+  message: Candidate background major is not a value of its picklist
+  why_it_matters: The major is a picklist id (the guide lists it with a navigation to PicklistOption). A value the target picklist does
+    not hold is refused or shows blank.
+  rule_authority: sap_hard_constraint
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, CandidateBackground_Education, p.2979: degree and major
+    are picklist ids with navigations to PicklistOption'
+  sap_impact: The candidate record is refused or shows a blank value; screening on it misses the candidate.
+  fix_map:
+    __other__: Map the source value to an option of the target picklist.
+  record_fix_template: 'Candidate {CAND_BG_EDUCATION.CANDIDATE_ID}, record {CAND_BG_EDUCATION.ELEMENT_ID}: major ''{actual_value}''.'
+- id: REC141
+  field: CAND_BG_LANGUAGES.LANGUAGE
+  check_class: referential_check
+  severity: high
+  dimension: validity
+  message: Candidate background language is not a value of its picklist
+  why_it_matters: The language is a picklist id (the guide lists it with a navigation to PicklistOption). A value the target picklist
+    does not hold is refused or shows blank.
+  rule_authority: sap_hard_constraint
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, CandidateBackground_Education, p.2979: degree and major
+    are picklist ids with navigations to PicklistOption'
+  sap_impact: The candidate record is refused or shows a blank value; screening on it misses the candidate.
+  fix_map:
+    __other__: Map the source value to an option of the target picklist.
+  record_fix_template: 'Candidate {CAND_BG_LANGUAGES.CANDIDATE_ID}, record {CAND_BG_LANGUAGES.ELEMENT_ID}: language ''{actual_value}''.'
+- id: REC142
+  field: CAND_BG_LANGUAGES.READING
+  check_class: referential_check
+  severity: high
+  dimension: validity
+  message: Candidate background reading is not a value of its picklist
+  why_it_matters: The reading is a picklist id (the guide lists it with a navigation to PicklistOption). A value the target picklist
+    does not hold is refused or shows blank.
+  rule_authority: sap_hard_constraint
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, CandidateBackground_Education, p.2979: degree and major
+    are picklist ids with navigations to PicklistOption'
+  sap_impact: The candidate record is refused or shows a blank value; screening on it misses the candidate.
+  fix_map:
+    __other__: Map the source value to an option of the target picklist.
+  record_fix_template: 'Candidate {CAND_BG_LANGUAGES.CANDIDATE_ID}, record {CAND_BG_LANGUAGES.ELEMENT_ID}: reading ''{actual_value}''.'
+- id: REC143
+  field: CAND_BG_LANGUAGES.SPEAKING
+  check_class: referential_check
+  severity: high
+  dimension: validity
+  message: Candidate background speaking is not a value of its picklist
+  why_it_matters: The speaking is a picklist id (the guide lists it with a navigation to PicklistOption). A value the target picklist
+    does not hold is refused or shows blank.
+  rule_authority: sap_hard_constraint
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, CandidateBackground_Education, p.2979: degree and major
+    are picklist ids with navigations to PicklistOption'
+  sap_impact: The candidate record is refused or shows a blank value; screening on it misses the candidate.
+  fix_map:
+    __other__: Map the source value to an option of the target picklist.
+  record_fix_template: 'Candidate {CAND_BG_LANGUAGES.CANDIDATE_ID}, record {CAND_BG_LANGUAGES.ELEMENT_ID}: speaking ''{actual_value}''.'
+- id: REC144
+  field: CAND_BG_LANGUAGES.WRITING
+  check_class: referential_check
+  severity: high
+  dimension: validity
+  message: Candidate background writing is not a value of its picklist
+  why_it_matters: The writing is a picklist id (the guide lists it with a navigation to PicklistOption). A value the target picklist
+    does not hold is refused or shows blank.
+  rule_authority: sap_hard_constraint
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, CandidateBackground_Education, p.2979: degree and major
+    are picklist ids with navigations to PicklistOption'
+  sap_impact: The candidate record is refused or shows a blank value; screening on it misses the candidate.
+  fix_map:
+    __other__: Map the source value to an option of the target picklist.
+  record_fix_template: 'Candidate {CAND_BG_LANGUAGES.CANDIDATE_ID}, record {CAND_BG_LANGUAGES.ELEMENT_ID}: writing ''{actual_value}''.'
+- id: REC145
+  field: CAND_BG_LANGUAGES.VARIANT
+  check_class: referential_check
+  severity: high
+  dimension: validity
+  message: Candidate background variant is not a value of its picklist
+  why_it_matters: The variant is a picklist id (the guide lists it with a navigation to PicklistOption). A value the target picklist
+    does not hold is refused or shows blank.
+  rule_authority: sap_hard_constraint
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, CandidateBackground_Education, p.2979: degree and major
+    are picklist ids with navigations to PicklistOption'
+  sap_impact: The candidate record is refused or shows a blank value; screening on it misses the candidate.
+  fix_map:
+    __other__: Map the source value to an option of the target picklist.
+  record_fix_template: 'Candidate {CAND_BG_LANGUAGES.CANDIDATE_ID}, record {CAND_BG_LANGUAGES.ELEMENT_ID}: variant ''{actual_value}''.'
+- id: REC146
+  field: CAND_BG_MOBILITY.WILLINGNESS
+  check_class: referential_check
+  severity: high
+  dimension: validity
+  message: Candidate background willingness is not a value of its picklist
+  why_it_matters: The willingness is a picklist id (the guide lists it with a navigation to PicklistOption). A value the target picklist
+    does not hold is refused or shows blank.
+  rule_authority: sap_hard_constraint
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, CandidateBackground_Education, p.2979: degree and major
+    are picklist ids with navigations to PicklistOption'
+  sap_impact: The candidate record is refused or shows a blank value; screening on it misses the candidate.
+  fix_map:
+    __other__: Map the source value to an option of the target picklist.
+  record_fix_template: 'Candidate {CAND_BG_MOBILITY.CANDIDATE_ID}, record {CAND_BG_MOBILITY.ELEMENT_ID}: willingness ''{actual_value}''.'
+- id: REC147
+  field: CAND_BG_OUTSIDE_WORK.BUSINESS_TYPE
+  check_class: referential_check
+  severity: high
+  dimension: validity
+  message: Candidate background business type is not a value of its picklist
+  why_it_matters: The business type is a picklist id (the guide lists it with a navigation to PicklistOption). A value the target picklist
+    does not hold is refused or shows blank.
+  rule_authority: sap_hard_constraint
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, CandidateBackground_Education, p.2979: degree and major
+    are picklist ids with navigations to PicklistOption'
+  sap_impact: The candidate record is refused or shows a blank value; screening on it misses the candidate.
+  fix_map:
+    __other__: Map the source value to an option of the target picklist.
+  record_fix_template: 'Candidate {CAND_BG_OUTSIDE_WORK.CANDIDATE_ID}, record {CAND_BG_OUTSIDE_WORK.ELEMENT_ID}: business type ''{actual_value}''.'
+- id: REC148
+  field: CAND_BG_OUTSIDE_WORK.COUNTRY
+  check_class: referential_check
+  severity: high
+  dimension: validity
+  message: Candidate background country is not a value of its picklist
+  why_it_matters: The country is a picklist id (the guide lists it with a navigation to PicklistOption). A value the target picklist
+    does not hold is refused or shows blank.
+  rule_authority: sap_hard_constraint
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, CandidateBackground_Education, p.2979: degree and major
+    are picklist ids with navigations to PicklistOption'
+  sap_impact: The candidate record is refused or shows a blank value; screening on it misses the candidate.
+  fix_map:
+    __other__: Map the source value to an option of the target picklist.
+  record_fix_template: 'Candidate {CAND_BG_OUTSIDE_WORK.CANDIDATE_ID}, record {CAND_BG_OUTSIDE_WORK.ELEMENT_ID}: country ''{actual_value}''.'
+- id: REC149
+  field: CANDIDATE_LIGHT.PRIMARY_EMAIL
+  check_class: null_check
+  severity: critical
+  dimension: completeness
+  message: Candidate has no primary e-mail
+  why_it_matters: The primary e-mail is a required field of the candidate profile.
+  rule_authority: sap_hard_constraint
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, p.94: sap:required marks a property whose value is required
+    (CandidateLight); SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, CandidateLight, p.2981-2984: the candidate profile
+    with fewer mandatory fields; null values cannot be written'
+  sap_impact: The candidate is refused, with every application on it.
+  fix_map:
+    __blank__: Enter the primary e-mail from the source profile.
+  record_fix_template: 'Candidate {CANDIDATE_LIGHT.CANDIDATE_ID}: no primary e-mail.'
+- id: REC150
+  field: CANDIDATE_LIGHT.FIRST_NAME
+  check_class: null_check
+  severity: high
+  dimension: completeness
+  message: Candidate has no first name
+  why_it_matters: The first name is a required field of the candidate profile.
+  rule_authority: sap_hard_constraint
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, p.94: sap:required marks a property whose value is required
+    (CandidateLight); SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, CandidateLight, p.2981-2984: the candidate profile
+    with fewer mandatory fields; null values cannot be written'
+  sap_impact: The candidate is refused, with every application on it.
+  fix_map:
+    __blank__: Enter the first name from the source profile.
+  record_fix_template: 'Candidate {CANDIDATE_LIGHT.CANDIDATE_ID}: no first name.'
+- id: REC151
+  field: CANDIDATE_LIGHT.LAST_NAME
+  check_class: null_check
+  severity: high
+  dimension: completeness
+  message: Candidate has no last name
+  why_it_matters: The last name is a required field of the candidate profile.
+  rule_authority: sap_hard_constraint
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, p.94: sap:required marks a property whose value is required
+    (CandidateLight); SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, CandidateLight, p.2981-2984: the candidate profile
+    with fewer mandatory fields; null values cannot be written'
+  sap_impact: The candidate is refused, with every application on it.
+  fix_map:
+    __blank__: Enter the last name from the source profile.
+  record_fix_template: 'Candidate {CANDIDATE_LIGHT.CANDIDATE_ID}: no last name.'
+- id: REC152
+  field: CANDIDATE_LIGHT.COUNTRY
+  check_class: null_check
+  severity: high
+  dimension: completeness
+  message: Candidate has no country
+  why_it_matters: The country is a required field of the candidate profile.
+  rule_authority: sap_hard_constraint
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, p.94: sap:required marks a property whose value is required
+    (CandidateLight); SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, CandidateLight, p.2981-2984: the candidate profile
+    with fewer mandatory fields; null values cannot be written'
+  sap_impact: The candidate is refused, with every application on it.
+  fix_map:
+    __blank__: Enter the country from the source profile.
+  record_fix_template: 'Candidate {CANDIDATE_LIGHT.CANDIDATE_ID}: no country.'
+- id: REC153
+  field: CANDIDATE_LIGHT.PRIMARY_EMAIL
+  check_class: regex_check
+  pattern: ^[^@\s]+@[^@\s]+\.[A-Za-z]{2,}$
+  severity: high
+  dimension: validity
+  message: Candidate primary e-mail is not an e-mail address
+  why_it_matters: The primary e-mail is the candidate's login and the address every recruiting mail goes to.
+  rule_authority: best_practice
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, CandidateLight, p.2981-2984: the candidate profile with
+    fewer mandatory fields; null values cannot be written'
+  sap_impact: The candidate cannot log in and gets no mail.
+  fix_map:
+    __other__: Correct the e-mail address.
+  record_fix_template: 'Candidate {CANDIDATE_LIGHT.CANDIDATE_ID}: primary e-mail not valid.'
+- id: REC154
+  field: CANDIDATE_LIGHT.PRIMARY_EMAIL
+  fields:
+  - CANDIDATE_LIGHT.PRIMARY_EMAIL
+  check_class: uniqueness_check
+  applies_when:
+    CANDIDATE_LIGHT.PRIMARY_EMAIL:
+      populated: true
+  severity: high
+  dimension: uniqueness
+  message: Two candidates share one primary e-mail
+  why_it_matters: The primary e-mail identifies the candidate account. Two profiles with one e-mail are one person twice.
+  rule_authority: best_practice
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, CandidateLight, p.2981-2984: the candidate profile with
+    fewer mandatory fields; null values cannot be written'
+  sap_impact: Applications are split over two profiles; the candidate sees only one.
+  fix_map:
+    __other__: Merge the two profiles.
+  record_fix_template: 'Candidate {CANDIDATE_LIGHT.CANDIDATE_ID}: primary e-mail used by another candidate.'
+- id: REC155
+  field: INTERVIEW_IND_ASSESSMENT.OVERALL_ID
+  check_class: null_check
+  severity: high
+  dimension: completeness
+  message: Interview assessment has no overall assessment
+  why_it_matters: The guide lists overall assessment as required; a null type is refused.
+  rule_authority: sap_hard_constraint
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, InterviewIndividualAssessment, p.2947-2950: interviewOverallAssessmentId,
+    refId and type are required'
+  sap_impact: The assessment is refused.
+  fix_map:
+    __blank__: Set the overall assessment.
+  record_fix_template: 'Interview assessment {INTERVIEW_IND_ASSESSMENT.ASSESSMENT_ID}: no overall assessment.'
+- id: REC156
+  field: INTERVIEW_IND_ASSESSMENT.REF_ID
+  check_class: null_check
+  severity: high
+  dimension: completeness
+  message: Interview assessment has no reference id
+  why_it_matters: The guide lists reference id as required; a null type is refused.
+  rule_authority: sap_hard_constraint
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, InterviewIndividualAssessment, p.2947-2950: interviewOverallAssessmentId,
+    refId and type are required'
+  sap_impact: The assessment is refused.
+  fix_map:
+    __blank__: Set the reference id.
+  record_fix_template: 'Interview assessment {INTERVIEW_IND_ASSESSMENT.ASSESSMENT_ID}: no reference id.'
+- id: REC157
+  field: INTERVIEW_IND_ASSESSMENT.TYPE
+  check_class: null_check
+  severity: high
+  dimension: completeness
+  message: Interview assessment has no type
+  why_it_matters: The guide lists type as required; a null type is refused.
+  rule_authority: sap_hard_constraint
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, InterviewIndividualAssessment, p.2947-2950: interviewOverallAssessmentId,
+    refId and type are required'
+  sap_impact: The assessment is refused.
+  fix_map:
+    __blank__: Set the type.
+  record_fix_template: 'Interview assessment {INTERVIEW_IND_ASSESSMENT.ASSESSMENT_ID}: no type.'
+- id: REC158
+  field: INTERVIEW_IND_ASSESSMENT.OVERALL_ID
+  check_class: exists_check
+  target_table: INTERVIEW_OVERALL_ASSESSMENT
+  target_fields:
+  - ASSESSMENT_ID
+  severity: high
+  dimension: consistency
+  message: Interview assessment of an unknown overall assessment
+  why_it_matters: An individual assessment belongs to the overall assessment of the interview.
+  rule_authority: sap_hard_constraint
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, InterviewIndividualAssessment, p.2947-2950: interviewOverallAssessmentId,
+    refId and type are required'
+  sap_impact: The assessment is refused.
+  fix_map:
+    __other__: Load the overall assessment first.
+  record_fix_template: 'Interview assessment {INTERVIEW_IND_ASSESSMENT.ASSESSMENT_ID}: overall assessment not found.'
+- id: REC159
+  field: INTERVIEW_OVERALL_ASSESSMENT.INTERVIEW_REF_ID
+  check_class: null_check
+  severity: high
+  dimension: completeness
+  message: Overall interview assessment has no interview
+  why_it_matters: interviewRefId names the interview and is required.
+  rule_authority: sap_hard_constraint
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, InterviewOverallAssessment, p.2947: interviewRefId must
+    be valid; notes over 4000 characters fail'
+  sap_impact: The assessment is refused.
+  fix_map:
+    __blank__: Set the interview.
+  record_fix_template: 'Overall assessment {INTERVIEW_OVERALL_ASSESSMENT.ASSESSMENT_ID}: no interview.'
+- id: REC160
+  field: JOB_APP_INTERVIEW.APPLICATION_ID
+  check_class: null_check
+  severity: critical
+  dimension: completeness
+  message: Interview has no job application
+  why_it_matters: An interview belongs to one job application.
+  rule_authority: sap_hard_constraint
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, p.94: sap:required marks a property whose value is required
+    (JobApplicationInterview.applicationId)'
+  sap_impact: The interview is refused.
+  fix_map:
+    __blank__: Set the job application.
+  record_fix_template: 'Interview {JOB_APP_INTERVIEW.INTERVIEW_ID}: no job application.'
+- id: REC161
+  field: JOB_APP_INTERVIEW.APPLICATION_ID
+  check_class: exists_check
+  target_table: JOBAPPLICATION
+  target_fields:
+  - APPLICATION_ID
+  severity: high
+  dimension: consistency
+  message: Interview of an unknown job application
+  why_it_matters: The application must be loaded before its interviews.
+  rule_authority: sap_hard_constraint
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, JobApplicationInterview, p.2938-2941: interviews of a
+    job application'
+  sap_impact: The interview is refused.
+  fix_map:
+    __other__: Load the application first.
+  record_fix_template: 'Interview {JOB_APP_INTERVIEW.INTERVIEW_ID}: application {JOB_APP_INTERVIEW.APPLICATION_ID} not found.'
+- id: REC162
+  field: JOB_APP_INTERVIEW.START_DATE
+  check_class: cross_field_check
+  fail_when: '`JOB_APP_INTERVIEW.START_DATE` > `JOB_APP_INTERVIEW.END_DATE`'
+  require_populated: true
+  severity: medium
+  dimension: consistency
+  message: Interview ends before it starts
+  why_it_matters: The interview slot is reversed.
+  rule_authority: best_practice
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, JobApplicationInterview, p.2938-2941: interviews of a
+    job application'
+  sap_impact: Calendars show a negative slot.
+  fix_map:
+    __other__: Correct the interview times.
+  record_fix_template: 'Interview {JOB_APP_INTERVIEW.INTERVIEW_ID}: ends before it starts.'
+- id: REC163
+  field: JOB_APP_QUESTION_RESPONSE.APPLICATION_ID
+  check_class: exists_check
+  target_table: JOBAPPLICATION
+  target_fields:
+  - APPLICATION_ID
+  severity: high
+  dimension: consistency
+  message: Question response of an unknown job application
+  why_it_matters: The response belongs to one application.
+  rule_authority: sap_hard_constraint
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, JobApplicationQuestionResponse, p.2929: the applicant''s
+    answers, keyed by application and question order'
+  sap_impact: The response is refused.
+  fix_map:
+    __other__: Load the application first.
+  record_fix_template: 'Application {JOB_APP_QUESTION_RESPONSE.APPLICATION_ID}: not found for its question responses.'
+- id: REC164
+  field: JOB_APP_QUESTION_RESPONSE.ORDER
+  fields:
+  - JOB_APP_QUESTION_RESPONSE.APPLICATION_ID
+  - JOB_APP_QUESTION_RESPONSE.ORDER
+  check_class: uniqueness_check
+  severity: high
+  dimension: uniqueness
+  message: Two answers to one question of an application
+  why_it_matters: applicationId and order are the keys; the second answer overwrites the first.
+  rule_authority: sap_hard_constraint
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, JobApplicationQuestionResponse, p.2929: the applicant''s
+    answers, keyed by application and question order'
+  sap_impact: One answer is lost.
+  fix_map:
+    __other__: Keep the applicant's final answer.
+  record_fix_template: 'Application {JOB_APP_QUESTION_RESPONSE.APPLICATION_ID}: question {JOB_APP_QUESTION_RESPONSE.ORDER} answered
+    twice.'
+- id: REC165
+  field: JOB_APP_QUESTION_RESPONSE.ANSWER
+  check_class: cross_field_check
+  fail_when: '`JOB_APP_QUESTION_RESPONSE.ANSWER`.astype(''string'').str.len() > `JOB_APP_QUESTION_RESPONSE.MAX_LENGTH`'
+  require_populated: true
+  severity: medium
+  dimension: validity
+  message: Answer is longer than the question allows
+  why_it_matters: A question can set a maximum answer length; a longer answer breaks it.
+  rule_authority: best_practice
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, JobApplicationQuestionResponse, p.2929: the applicant''s
+    answers, keyed by application and question order'
+  sap_impact: The answer is cut or refused.
+  fix_map:
+    __other__: Shorten the answer, or review the question's maximum length.
+  record_fix_template: 'Application {JOB_APP_QUESTION_RESPONSE.APPLICATION_ID}, question {JOB_APP_QUESTION_RESPONSE.ORDER}: answer over
+    the maximum length.'
+- id: REC166
+  field: JOBLOCATION.NAME
+  check_class: null_check
+  severity: high
+  dimension: completeness
+  message: Job location has no name
+  why_it_matters: Candidates and recruiters choose the location by its name on postings.
+  rule_authority: best_practice
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, JobLocation, p.2812-2814: requisition job locations, with
+    country, state/province and FO location references'
+  sap_impact: Postings show a location with no name.
+  fix_map:
+    __blank__: Enter the location name.
+  record_fix_template: 'Job location {JOBLOCATION.EXTERNAL_CODE}: no name.'
+- id: REC167
+  field: JOBLOCATION.COUNTRY
+  check_class: referential_check
+  severity: high
+  dimension: validity
+  message: Job location country is not a country of the target
+  why_it_matters: countryNav points at Country.
+  rule_authority: sap_hard_constraint
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, JobLocation, p.2812-2814: requisition job locations, with
+    country, state/province and FO location references'
+  sap_impact: The location is refused.
+  fix_map:
+    __other__: Use a country of the target.
+  record_fix_template: 'Job location {JOBLOCATION.EXTERNAL_CODE}: country ''{actual_value}''.'
+- id: REC168
+  field: JOBLOCATION.LOCATION_FO
+  check_class: referential_check
+  severity: high
+  dimension: validity
+  message: Job location FO location is not a location of the target
+  why_it_matters: locationFONav points at the FO location.
+  rule_authority: sap_hard_constraint
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, JobLocation, p.2812-2814: requisition job locations, with
+    country, state/province and FO location references'
+  sap_impact: The location is refused.
+  fix_map:
+    __other__: Use a location of the target.
+  record_fix_template: 'Job location {JOBLOCATION.EXTERNAL_CODE}: FO location ''{actual_value}''.'
+- id: REC169
+  field: JOBLOCATION.STATE_PROVINCE
+  check_class: exists_check
+  target_table: STATEPROVINCE
+  target_fields:
+  - STATE_CODE
+  severity: medium
+  dimension: consistency
+  message: Job location state or province is unknown
+  why_it_matters: stateProvinceNav points at StateProvince.
+  rule_authority: sap_hard_constraint
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, JobLocation, p.2812-2814: requisition job locations, with
+    country, state/province and FO location references'
+  sap_impact: The location is refused.
+  fix_map:
+    __other__: Load the state or province first.
+  record_fix_template: 'Job location {JOBLOCATION.EXTERNAL_CODE}: state {JOBLOCATION.STATE_PROVINCE} not found.'
+- id: REC170
+  field: JOBLOCATION.OVERRIDE_LATITUDE
+  check_class: cross_field_check
+  fail_when: '`JOBLOCATION.OVERRIDE_COORDINATES`.astype(''string'').str.lower() == ''true'' & (`JOBLOCATION.OVERRIDE_LATITUDE`.isna()
+    | `JOBLOCATION.OVERRIDE_LONGITUDE`.isna())'
+  severity: medium
+  dimension: completeness
+  message: Job location overrides its coordinates without giving them
+  why_it_matters: With Override Coordinates on, the location uses the entered latitude and longitude instead of the looked-up ones.
+  rule_authority: best_practice
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, JobLocation, p.2812-2814: requisition job locations, with
+    country, state/province and FO location references'
+  sap_impact: Distance search on postings places the job nowhere.
+  fix_map:
+    __other__: Enter both coordinates or turn the override off.
+  record_fix_template: 'Job location {JOBLOCATION.EXTERNAL_CODE}: override coordinates without both values.'
+- id: REC171
+  field: JOBLOCATION_LONG_FORMAT.COUNTRY
+  check_class: referential_check
+  severity: medium
+  dimension: validity
+  message: Long location format country is not a country of the target
+  why_it_matters: The country must be one the target holds.
+  rule_authority: sap_hard_constraint
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, JobLocation, p.2812-2814: requisition job locations, with
+    country, state/province and FO location references'
+  sap_impact: The format is refused.
+  fix_map:
+    __other__: Use a country of the target.
+  record_fix_template: 'Long format {JOBLOCATION_LONG_FORMAT.EXTERNAL_CODE}: country ''{actual_value}''.'
+- id: REC172
+  field: JOBLOCATION_LONG_FORMAT.NAME
+  check_class: null_check
+  severity: medium
+  dimension: completeness
+  message: Long location format has no name
+  why_it_matters: Admins choose the format by name.
+  rule_authority: best_practice
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, JobLocation, p.2812-2814: requisition job locations, with
+    country, state/province and FO location references'
+  sap_impact: The format shows by code only.
+  fix_map:
+    __blank__: Enter the name.
+  record_fix_template: 'Long format {JOBLOCATION_LONG_FORMAT.EXTERNAL_CODE}: no name.'
+- id: REC173
+  field: JOBLOCATION_SHORT_FORMAT.NAME
+  check_class: null_check
+  severity: medium
+  dimension: completeness
+  message: Short location format has no name
+  why_it_matters: Admins choose the format by name.
+  rule_authority: best_practice
+  sap_reference: SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, JobLocationShortFormat, p.2802
+  sap_impact: The format shows by code only.
+  fix_map:
+    __blank__: Enter the name.
+  record_fix_template: 'Short format {JOBLOCATION_SHORT_FORMAT.EXTERNAL_CODE}: no name.'
+- id: REC174
+  field: JOBLOCATION_LONG_CONFIG.FORMAT
+  check_class: exists_check
+  target_table: JOBLOCATION_LONG_FORMAT
+  target_fields:
+  - EXTERNAL_CODE
+  severity: high
+  dimension: consistency
+  message: Field of an unknown long location format
+  why_it_matters: The field is a composite child of the format.
+  rule_authority: sap_hard_constraint
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, JobLocationShortFormat, p.2802-2812: a format''s fields
+    are composite children of the format'
+  sap_impact: The field is refused.
+  fix_map:
+    __other__: Load the format first.
+  record_fix_template: 'Long format {JOBLOCATION_LONG_CONFIG.FORMAT}: not found for its field {JOBLOCATION_LONG_CONFIG.CONFIG_ID}.'
+- id: REC175
+  field: JOBLOCATION_LONG_CONFIG.FIELD_ID
+  check_class: null_check
+  severity: medium
+  dimension: completeness
+  message: Long location format field names no field
+  why_it_matters: The field says which location field the format prints. Without it the format prints a separator alone.
+  rule_authority: best_practice
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, JobLocationShortFormat, p.2802-2812: a format''s fields
+    are composite children of the format'
+  sap_impact: Location strings on postings are cut.
+  fix_map:
+    __blank__: Set the field or drop the entry.
+  record_fix_template: 'Long format {JOBLOCATION_LONG_CONFIG.FORMAT}, entry {JOBLOCATION_LONG_CONFIG.CONFIG_ID}: no field.'
+- id: REC176
+  field: JOBLOCATION_SHORT_CONFIG.FORMAT
+  check_class: exists_check
+  target_table: JOBLOCATION_SHORT_FORMAT
+  target_fields:
+  - EXTERNAL_CODE
+  severity: high
+  dimension: consistency
+  message: Field of an unknown short location format
+  why_it_matters: The field is a composite child of the format.
+  rule_authority: sap_hard_constraint
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, JobLocationShortFormat, p.2802-2812: a format''s fields
+    are composite children of the format'
+  sap_impact: The field is refused.
+  fix_map:
+    __other__: Load the format first.
+  record_fix_template: 'Short format {JOBLOCATION_SHORT_CONFIG.FORMAT}: not found for its field {JOBLOCATION_SHORT_CONFIG.CONFIG_ID}.'
+- id: REC177
+  field: JOBLOCATION_SHORT_CONFIG.FIELD_ID
+  check_class: null_check
+  severity: medium
+  dimension: completeness
+  message: Short location format field names no field
+  why_it_matters: The field says which location field the format prints. Without it the format prints a separator alone.
+  rule_authority: best_practice
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, JobLocationShortFormat, p.2802-2812: a format''s fields
+    are composite children of the format'
+  sap_impact: Location strings on postings are cut.
+  fix_map:
+    __blank__: Set the field or drop the entry.
+  record_fix_template: 'Short format {JOBLOCATION_SHORT_CONFIG.FORMAT}, entry {JOBLOCATION_SHORT_CONFIG.CONFIG_ID}: no field.'
+- id: REC178
+  field: JOBREQ_FWD_CANDIDATE.JOB_REQ_ID
+  check_class: exists_check
+  target_table: JOBREQUISITION
+  target_fields:
+  - JOB_REQ_ID
+  severity: high
+  dimension: consistency
+  message: Forwarded candidate of an unknown requisition
+  why_it_matters: The forward belongs to one requisition.
+  rule_authority: sap_hard_constraint
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, JobReqFwdCandidates, p.2799-2800: candidates forwarded
+    to a requisition'
+  sap_impact: The forward is refused.
+  fix_map:
+    __other__: Load the requisition first.
+  record_fix_template: 'Forward of candidate {JOBREQ_FWD_CANDIDATE.CANDIDATE_ID}: requisition {JOBREQ_FWD_CANDIDATE.JOB_REQ_ID} not
+    found.'
+- id: REC179
+  field: JOBREQ_FWD_CANDIDATE.CANDIDATE_ID
+  check_class: exists_check
+  target_table: CANDIDATE
+  target_fields:
+  - CANDIDATE_ID
+  severity: high
+  dimension: consistency
+  message: Forward of an unknown candidate
+  why_it_matters: The forwarded candidate must be loaded.
+  rule_authority: sap_hard_constraint
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, JobReqFwdCandidates, p.2799-2800: candidates forwarded
+    to a requisition'
+  sap_impact: The forward is refused.
+  fix_map:
+    __other__: Load the candidate first.
+  record_fix_template: 'Requisition {JOBREQ_FWD_CANDIDATE.JOB_REQ_ID}: candidate {JOBREQ_FWD_CANDIDATE.CANDIDATE_ID} not found.'
+- id: REC180
+  field: JOBREQ_FWD_CANDIDATE.CANDIDATE_ID
+  fields:
+  - JOBREQ_FWD_CANDIDATE.JOB_REQ_ID
+  - JOBREQ_FWD_CANDIDATE.CANDIDATE_ID
+  check_class: uniqueness_check
+  severity: medium
+  dimension: uniqueness
+  message: Candidate forwarded twice to one requisition
+  why_it_matters: The requisition and candidate are the keys; the second forward overwrites the first.
+  rule_authority: sap_hard_constraint
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, JobReqFwdCandidates, p.2799-2800: candidates forwarded
+    to a requisition'
+  sap_impact: One forward's status is lost.
+  fix_map:
+    __other__: Keep the latest forward.
+  record_fix_template: 'Requisition {JOBREQ_FWD_CANDIDATE.JOB_REQ_ID}: candidate {JOBREQ_FWD_CANDIDATE.CANDIDATE_ID} forwarded twice.'
+- id: REC181
+  field: JOBREQ_SCREENING_QUESTION.JOB_REQ_ID
+  check_class: exists_check
+  target_table: JOBREQUISITION
+  target_fields:
+  - JOB_REQ_ID
+  severity: high
+  dimension: consistency
+  message: Screening question of an unknown requisition
+  why_it_matters: The question belongs to one requisition.
+  rule_authority: sap_hard_constraint
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, JobReqScreeningQuestion, p.2855-2857: questions keyed
+    by requisition, locale and order; questions must be sent in their order'
+  sap_impact: The question is refused.
+  fix_map:
+    __other__: Load the requisition first.
+  record_fix_template: 'Requisition {JOBREQ_SCREENING_QUESTION.JOB_REQ_ID}: not found for its questions.'
+- id: REC182
+  field: JOBREQ_SCREENING_QUESTION.ORDER
+  fields:
+  - JOBREQ_SCREENING_QUESTION.JOB_REQ_ID
+  - JOBREQ_SCREENING_QUESTION.LOCALE
+  - JOBREQ_SCREENING_QUESTION.ORDER
+  check_class: uniqueness_check
+  severity: high
+  dimension: uniqueness
+  message: Two screening questions in one position
+  why_it_matters: The requisition, locale and order are the keys. Old and new questions must be sent in their right order.
+  rule_authority: sap_hard_constraint
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, JobReqScreeningQuestion, p.2855-2857: questions keyed
+    by requisition, locale and order; questions must be sent in their order'
+  sap_impact: A question is lost and answers attach to the wrong question.
+  fix_map:
+    __other__: Renumber the questions in order.
+  record_fix_template: 'Requisition {JOBREQ_SCREENING_QUESTION.JOB_REQ_ID}, {JOBREQ_SCREENING_QUESTION.LOCALE}: position {JOBREQ_SCREENING_QUESTION.ORDER}
+    twice.'
+- id: REC183
+  field: JOBREQ_SCREENING_QUESTION.DISQUALIFIER
+  check_class: cross_field_check
+  fail_when: '`JOBREQ_SCREENING_QUESTION.DISQUALIFIER`.astype(''string'').str.lower() == ''true'' & `JOBREQ_SCREENING_QUESTION.REQUIRED`.astype(''string'').str.lower()
+    == ''false'''
+  severity: medium
+  dimension: consistency
+  message: Disqualifying question is optional
+  why_it_matters: The applicant must answer a disqualifying question correctly; if it is optional, skipping it passes the screen.
+  rule_authority: best_practice
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, JobReqScreeningQuestion, p.2855-2857: questions keyed
+    by requisition, locale and order; questions must be sent in their order'
+  sap_impact: Applicants who skip the question are not screened out.
+  fix_map:
+    __other__: Make the question required.
+  record_fix_template: 'Requisition {JOBREQ_SCREENING_QUESTION.JOB_REQ_ID}, question {JOBREQ_SCREENING_QUESTION.ORDER}: disqualifying
+    but optional.'
+- id: REC184
+  field: JOBREQ_SCREENING_QUESTION.PARENT_RESPONSE
+  check_class: cross_field_check
+  fail_when: '`JOBREQ_SCREENING_QUESTION.PARENT_ID`.notna() & `JOBREQ_SCREENING_QUESTION.PARENT_RESPONSE`.isna()'
+  severity: medium
+  dimension: completeness
+  message: Follow-up question has no triggering answer
+  why_it_matters: A child question is shown when the parent question gets a given answer. Without that answer it never shows.
+  rule_authority: best_practice
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, JobReqScreeningQuestion, p.2855-2857: questions keyed
+    by requisition, locale and order; questions must be sent in their order'
+  sap_impact: The follow-up is never asked.
+  fix_map:
+    __other__: Set the parent answer that shows the question.
+  record_fix_template: 'Requisition {JOBREQ_SCREENING_QUESTION.JOB_REQ_ID}, question {JOBREQ_SCREENING_QUESTION.ORDER}: no parent answer.'
+- id: REC185
+  field: OFFER_LETTER.APPLICATION_ID
+  check_class: null_check
+  severity: critical
+  dimension: completeness
+  message: Offer letter has no job application
+  why_it_matters: The job application is one of the three fields an offer letter needs.
+  rule_authority: sap_hard_constraint
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, OfferLetter, p.3012-3013: applicationId, templateId and
+    sendMode are the fields needed to create an offer letter'
+  sap_impact: The offer letter is refused.
+  fix_map:
+    __blank__: Set the job application.
+  record_fix_template: 'Offer letter {OFFER_LETTER.OFFER_LETTER_ID}: no job application.'
+- id: REC186
+  field: OFFER_LETTER.TEMPLATE_ID
+  check_class: null_check
+  severity: critical
+  dimension: completeness
+  message: Offer letter has no template
+  why_it_matters: The template is one of the three fields an offer letter needs.
+  rule_authority: sap_hard_constraint
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, OfferLetter, p.3012-3013: applicationId, templateId and
+    sendMode are the fields needed to create an offer letter'
+  sap_impact: The offer letter is refused.
+  fix_map:
+    __blank__: Set the template.
+  record_fix_template: 'Offer letter {OFFER_LETTER.OFFER_LETTER_ID}: no template.'
+- id: REC187
+  field: OFFER_LETTER.SEND_MODE
+  check_class: null_check
+  severity: critical
+  dimension: completeness
+  message: Offer letter has no send mode
+  why_it_matters: The send mode is one of the three fields an offer letter needs.
+  rule_authority: sap_hard_constraint
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, OfferLetter, p.3012-3013: applicationId, templateId and
+    sendMode are the fields needed to create an offer letter'
+  sap_impact: The offer letter is refused.
+  fix_map:
+    __blank__: Set the send mode.
+  record_fix_template: 'Offer letter {OFFER_LETTER.OFFER_LETTER_ID}: no send mode.'
+- id: REC188
+  field: OFFER_LETTER.APPLICATION_ID
+  check_class: exists_check
+  target_table: JOBAPPLICATION
+  target_fields:
+  - APPLICATION_ID
+  severity: high
+  dimension: consistency
+  message: Offer letter of an unknown job application
+  why_it_matters: The letter takes its data from the candidate, requisition and application.
+  rule_authority: sap_hard_constraint
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, OfferLetter, p.3012-3013: applicationId, templateId and
+    sendMode are the fields needed to create an offer letter'
+  sap_impact: The offer letter is refused.
+  fix_map:
+    __other__: Load the application first.
+  record_fix_template: 'Offer letter {OFFER_LETTER.OFFER_LETTER_ID}: application {OFFER_LETTER.APPLICATION_ID} not found.'
+- id: REC189
+  field: OFFER_LETTER.OFFER_EXPIRATION
+  check_class: cross_field_check
+  fail_when: '`OFFER_LETTER.OFFER_SENT` > `OFFER_LETTER.OFFER_EXPIRATION`'
+  require_populated: true
+  severity: medium
+  dimension: consistency
+  message: Offer letter expires before it was sent
+  why_it_matters: An offer cannot expire before the candidate receives it.
+  rule_authority: best_practice
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, OfferLetter, p.3012-3013: applicationId, templateId and
+    sendMode are the fields needed to create an offer letter'
+  sap_impact: Offer history shows an offer that was never open.
+  fix_map:
+    __other__: Correct the sent or expiry date.
+  record_fix_template: 'Offer letter {OFFER_LETTER.OFFER_LETTER_ID}: expires before it was sent.'
+- id: REC190
+  field: OFFER_LETTER.CURRENCY
+  check_class: referential_check
+  severity: medium
+  dimension: validity
+  message: Offer letter currency is not a currency of the target
+  why_it_matters: The currency must be one the target holds.
+  rule_authority: sap_hard_constraint
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, OfferLetter, p.3012-3013: applicationId, templateId and
+    sendMode are the fields needed to create an offer letter'
+  sap_impact: The letter shows amounts in an unknown currency.
+  fix_map:
+    __other__: Use a currency of the target.
+  record_fix_template: 'Offer letter {OFFER_LETTER.OFFER_LETTER_ID}: currency ''{actual_value}''.'
+- id: REC191
+  field: STATEPROVINCE.COUNTRY
+  check_class: null_check
+  severity: high
+  dimension: completeness
+  message: State or province has no country
+  why_it_matters: A state belongs to one country; job locations filter states by country.
+  rule_authority: best_practice
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, JobLocation, p.2813: stateProvinceNav points at StateProvince'
+  sap_impact: The state is offered for every country.
+  fix_map:
+    __blank__: Set the country.
+  record_fix_template: 'State {STATEPROVINCE.STATE_CODE}: no country.'
+- id: REC192
+  field: STATEPROVINCE.COUNTRY
+  check_class: referential_check
+  severity: medium
+  dimension: validity
+  message: State or province country is not a country of the target
+  why_it_matters: The country must be one the target holds.
+  rule_authority: sap_hard_constraint
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, JobLocation, p.2813: stateProvinceNav points at StateProvince'
+  sap_impact: The state is refused.
+  fix_map:
+    __other__: Use a country of the target.
+  record_fix_template: 'State {STATEPROVINCE.STATE_CODE}: country ''{actual_value}''.'
+- id: REC193
+  field: STATEPROVINCE.NAME
+  check_class: null_check
+  severity: medium
+  dimension: completeness
+  message: State or province has no name
+  why_it_matters: Candidates and recruiters choose the state by name.
+  rule_authority: best_practice
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, JobLocation, p.2813: stateProvinceNav points at StateProvince'
+  sap_impact: The state shows by code only.
+  fix_map:
+    __blank__: Enter the name.
+  record_fix_template: 'State {STATEPROVINCE.STATE_CODE}: no name.'
+- id: REC194
+  field: STATEPROVINCE.ABBREVIATION
+  fields:
+  - STATEPROVINCE.COUNTRY
+  - STATEPROVINCE.ABBREVIATION
+  check_class: uniqueness_check
+  severity: medium
+  dimension: uniqueness
+  message: Two states of one country share an abbreviation
+  why_it_matters: The abbreviation is printed on postings and addresses; two states with one abbreviation cannot be told apart.
+  rule_authority: best_practice
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, JobLocation, p.2813: stateProvinceNav points at StateProvince'
+  sap_impact: Postings show the wrong state.
+  fix_map:
+    __other__: Correct one abbreviation.
+  record_fix_template: 'State {STATEPROVINCE.STATE_CODE}: abbreviation {STATEPROVINCE.ABBREVIATION} used twice in {STATEPROVINCE.COUNTRY}.'
+- id: REC195
+  field: ONB2_BUDDY_ACTIVITY.PROCESS
+  check_class: null_check
+  severity: high
+  dimension: completeness
+  message: Buddy task has no Onboarding process
+  why_it_matters: An Onboarding task belongs to one process.
+  rule_authority: best_practice
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, ONB2EquipmentActivity, p.2505-2506: Onboarding tasks belong
+    to an Onboarding process; equipmentType and equipmentValue point at ONB2EquipmentType and its values'
+  sap_impact: The task shows on no new hire's dashboard.
+  fix_map:
+    __blank__: Set the process or drop the task.
+  record_fix_template: 'Buddy task {ONB2_BUDDY_ACTIVITY.ACTIVITY_ID}: no process.'
+- id: REC196
+  field: ONB2_BUDDY_ACTIVITY.BUDDY_USER
+  check_class: exists_check
+  target_table: EMPEMPLOYMENT
+  target_fields:
+  - USERID
+  severity: high
+  dimension: consistency
+  message: Buddy is not an employee
+  why_it_matters: The buddy is a user of the target who guides the new hire.
+  rule_authority: best_practice
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, ONB2EquipmentActivity, p.2505-2506: Onboarding tasks belong
+    to an Onboarding process; equipmentType and equipmentValue point at ONB2EquipmentType and its values'
+  sap_impact: The new hire has no buddy.
+  fix_map:
+    __other__: Name a buddy who is loaded.
+  record_fix_template: 'Buddy task {ONB2_BUDDY_ACTIVITY.ACTIVITY_ID}: buddy {ONB2_BUDDY_ACTIVITY.BUDDY_USER} not found.'
+- id: REC197
+  field: ONB2_EQUIPMENT_ACTIVITY.PROCESS
+  check_class: null_check
+  severity: high
+  dimension: completeness
+  message: Equipment task has no Onboarding process
+  why_it_matters: process is the Onboarding process the equipment task belongs to.
+  rule_authority: sap_hard_constraint
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, ONB2EquipmentActivity, p.2505-2506: Onboarding tasks belong
+    to an Onboarding process; equipmentType and equipmentValue point at ONB2EquipmentType and its values'
+  sap_impact: The task shows on no new hire's dashboard.
+  fix_map:
+    __blank__: Set the process or drop the task.
+  record_fix_template: 'Equipment task {ONB2_EQUIPMENT_ACTIVITY.ACTIVITY_ID}: no process.'
+- id: REC198
+  field: ONB2_EQUIPMENT_ACTIVITY.EQUIPMENT_TYPE
+  check_class: exists_check
+  target_table: ONB2_EQUIPMENT_TYPE
+  target_fields:
+  - CODE
+  severity: high
+  dimension: consistency
+  message: Equipment task names an unknown equipment type
+  why_it_matters: The type must be an ONB2EquipmentType of the target.
+  rule_authority: sap_hard_constraint
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, ONB2EquipmentActivity, p.2505-2506: Onboarding tasks belong
+    to an Onboarding process; equipmentType and equipmentValue point at ONB2EquipmentType and its values'
+  sap_impact: The task is refused.
+  fix_map:
+    __other__: Load the equipment type first.
+  record_fix_template: 'Equipment task {ONB2_EQUIPMENT_ACTIVITY.ACTIVITY_ID}: type {ONB2_EQUIPMENT_ACTIVITY.EQUIPMENT_TYPE} not found.'
+- id: REC199
+  field: ONB2_EQUIPMENT_ACTIVITY.EQUIPMENT_VALUE
+  check_class: exists_check
+  target_table: ONB2_EQUIPMENT_VALUE
+  target_fields:
+  - CODE
+  severity: high
+  dimension: consistency
+  message: Equipment task names an unknown equipment item
+  why_it_matters: The item must be an equipment value of the target.
+  rule_authority: sap_hard_constraint
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, ONB2EquipmentActivity, p.2505-2506: Onboarding tasks belong
+    to an Onboarding process; equipmentType and equipmentValue point at ONB2EquipmentType and its values'
+  sap_impact: The task is refused.
+  fix_map:
+    __other__: Load the equipment item first.
+  record_fix_template: 'Equipment task {ONB2_EQUIPMENT_ACTIVITY.ACTIVITY_ID}: item {ONB2_EQUIPMENT_ACTIVITY.EQUIPMENT_VALUE} not found.'
+- id: REC200
+  field: ONB2_EQUIPMENT_ACTIVITY.EQUIPMENT_TYPE
+  check_class: cross_field_check
+  fail_when: '`ONB2_EQUIPMENT_ACTIVITY.EQUIPMENT_VALUE`.notna() & `ONB2_EQUIPMENT_ACTIVITY.EQUIPMENT_TYPE`.isna()'
+  severity: medium
+  dimension: completeness
+  message: Equipment item requested without its type
+  why_it_matters: The item is chosen within an equipment type.
+  rule_authority: best_practice
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, ONB2EquipmentActivity, p.2505-2506: Onboarding tasks belong
+    to an Onboarding process; equipmentType and equipmentValue point at ONB2EquipmentType and its values'
+  sap_impact: The request cannot be routed to the team that supplies the type.
+  fix_map:
+    __other__: Set the equipment type.
+  record_fix_template: 'Equipment task {ONB2_EQUIPMENT_ACTIVITY.ACTIVITY_ID}: item without type.'
+- id: REC201
+  field: ONB2_BUDDY_RESPONSIBLE.ACTIVITY_ID
+  check_class: exists_check
+  target_table: ONB2_BUDDY_ACTIVITY
+  target_fields:
+  - ACTIVITY_ID
+  severity: high
+  dimension: consistency
+  message: Responsible user of an unknown Onboarding task
+  why_it_matters: The responsible user is a composite child of the task.
+  rule_authority: sap_hard_constraint
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, ONB2EquipmentActivity, p.2505-2506: Onboarding tasks belong
+    to an Onboarding process; equipmentType and equipmentValue point at ONB2EquipmentType and its values'
+  sap_impact: The entry is refused.
+  fix_map:
+    __other__: Load the task first.
+  record_fix_template: 'Task {ONB2_BUDDY_RESPONSIBLE.ACTIVITY_ID}: not found for its responsible user.'
+- id: REC202
+  field: ONB2_BUDDY_RESPONSIBLE.RESPONSIBLE_USER
+  check_class: null_check
+  severity: high
+  dimension: completeness
+  message: Onboarding task responsible entry names no user
+  why_it_matters: The entry says who must act on the task.
+  rule_authority: best_practice
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, ONB2EquipmentActivity, p.2505-2506: Onboarding tasks belong
+    to an Onboarding process; equipmentType and equipmentValue point at ONB2EquipmentType and its values'
+  sap_impact: Nobody is asked to do the task.
+  fix_map:
+    __blank__: Set the responsible user or drop the entry.
+  record_fix_template: 'Task {ONB2_BUDDY_RESPONSIBLE.ACTIVITY_ID}: responsible entry with no user.'
+- id: REC203
+  field: ONB2_BUDDY_RESPONSIBLE.RESPONSIBLE_USER
+  check_class: exists_check
+  target_table: EMPEMPLOYMENT
+  target_fields:
+  - USERID
+  severity: high
+  dimension: consistency
+  message: Onboarding task responsible user is not an employee
+  why_it_matters: The responsible user must be a user of the target.
+  rule_authority: best_practice
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, ONB2EquipmentActivity, p.2505-2506: Onboarding tasks belong
+    to an Onboarding process; equipmentType and equipmentValue point at ONB2EquipmentType and its values'
+  sap_impact: Nobody is asked to do the task.
+  fix_map:
+    __other__: Name a user who is loaded.
+  record_fix_template: 'Task {ONB2_BUDDY_RESPONSIBLE.ACTIVITY_ID}: responsible user {ONB2_BUDDY_RESPONSIBLE.RESPONSIBLE_USER} not found.'
+- id: REC204
+  field: ONB2_EQUIPMENT_RESPONSIBLE.ACTIVITY_ID
+  check_class: exists_check
+  target_table: ONB2_EQUIPMENT_ACTIVITY
+  target_fields:
+  - ACTIVITY_ID
+  severity: high
+  dimension: consistency
+  message: Responsible user of an unknown Onboarding task
+  why_it_matters: The responsible user is a composite child of the task.
+  rule_authority: sap_hard_constraint
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, ONB2EquipmentActivity, p.2505-2506: Onboarding tasks belong
+    to an Onboarding process; equipmentType and equipmentValue point at ONB2EquipmentType and its values'
+  sap_impact: The entry is refused.
+  fix_map:
+    __other__: Load the task first.
+  record_fix_template: 'Task {ONB2_EQUIPMENT_RESPONSIBLE.ACTIVITY_ID}: not found for its responsible user.'
+- id: REC205
+  field: ONB2_EQUIPMENT_RESPONSIBLE.RESPONSIBLE_USER
+  check_class: null_check
+  severity: high
+  dimension: completeness
+  message: Onboarding task responsible entry names no user
+  why_it_matters: The entry says who must act on the task.
+  rule_authority: best_practice
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, ONB2EquipmentActivity, p.2505-2506: Onboarding tasks belong
+    to an Onboarding process; equipmentType and equipmentValue point at ONB2EquipmentType and its values'
+  sap_impact: Nobody is asked to do the task.
+  fix_map:
+    __blank__: Set the responsible user or drop the entry.
+  record_fix_template: 'Task {ONB2_EQUIPMENT_RESPONSIBLE.ACTIVITY_ID}: responsible entry with no user.'
+- id: REC206
+  field: ONB2_EQUIPMENT_RESPONSIBLE.RESPONSIBLE_USER
+  check_class: exists_check
+  target_table: EMPEMPLOYMENT
+  target_fields:
+  - USERID
+  severity: high
+  dimension: consistency
+  message: Onboarding task responsible user is not an employee
+  why_it_matters: The responsible user must be a user of the target.
+  rule_authority: best_practice
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, ONB2EquipmentActivity, p.2505-2506: Onboarding tasks belong
+    to an Onboarding process; equipmentType and equipmentValue point at ONB2EquipmentType and its values'
+  sap_impact: Nobody is asked to do the task.
+  fix_map:
+    __other__: Name a user who is loaded.
+  record_fix_template: 'Task {ONB2_EQUIPMENT_RESPONSIBLE.ACTIVITY_ID}: responsible user {ONB2_EQUIPMENT_RESPONSIBLE.RESPONSIBLE_USER}
+    not found.'
+- id: REC207
+  field: ONB2_EQUIPMENT_TYPE.DESCRIPTION
+  check_class: null_check
+  severity: medium
+  dimension: completeness
+  message: Equipment type has no description
+  why_it_matters: Participants choose the type by its description.
+  rule_authority: best_practice
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, ONB2EquipmentActivity, p.2505-2506: Onboarding tasks belong
+    to an Onboarding process; equipmentType and equipmentValue point at ONB2EquipmentType and its values'
+  sap_impact: The type shows by code only.
+  fix_map:
+    __blank__: Enter the description.
+  record_fix_template: 'Equipment type {ONB2_EQUIPMENT_TYPE.CODE}: no description.'
+- id: REC208
+  field: ONB2_EQUIPMENT_VALUE.TYPE
+  check_class: null_check
+  severity: high
+  dimension: completeness
+  message: Equipment item has no equipment type
+  why_it_matters: An item is offered within its type.
+  rule_authority: best_practice
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, ONB2EquipmentActivity, p.2505-2506: Onboarding tasks belong
+    to an Onboarding process; equipmentType and equipmentValue point at ONB2EquipmentType and its values'
+  sap_impact: The item is offered under no type.
+  fix_map:
+    __blank__: Set the equipment type.
+  record_fix_template: 'Equipment item {ONB2_EQUIPMENT_VALUE.CODE}: no type.'
+- id: REC209
+  field: ONB2_EQUIPMENT_VALUE.TYPE
+  check_class: exists_check
+  target_table: ONB2_EQUIPMENT_TYPE
+  target_fields:
+  - CODE
+  severity: high
+  dimension: consistency
+  message: Equipment item of an unknown equipment type
+  why_it_matters: The type must be an ONB2EquipmentType of the target.
+  rule_authority: sap_hard_constraint
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, ONB2EquipmentActivity, p.2505-2506: Onboarding tasks belong
+    to an Onboarding process; equipmentType and equipmentValue point at ONB2EquipmentType and its values'
+  sap_impact: The item is refused.
+  fix_map:
+    __other__: Load the type first.
+  record_fix_template: 'Equipment item {ONB2_EQUIPMENT_VALUE.CODE}: type {ONB2_EQUIPMENT_VALUE.TYPE} not found.'
+- id: REC210
+  field: ONB2_EQUIPMENT_VALUE.DESCRIPTION
+  check_class: null_check
+  severity: medium
+  dimension: completeness
+  message: Equipment item has no description
+  why_it_matters: Participants choose the item by its description.
+  rule_authority: best_practice
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, ONB2EquipmentActivity, p.2505-2506: Onboarding tasks belong
+    to an Onboarding process; equipmentType and equipmentValue point at ONB2EquipmentType and its values'
+  sap_impact: The item shows by code only.
+  fix_map:
+    __blank__: Enter the description.
+  record_fix_template: 'Equipment item {ONB2_EQUIPMENT_VALUE.CODE}: no description.'
+- id: REC211
+  field: ONB2_PROCESS_RESPONSIBLE.ACTIVITY_ID
+  check_class: null_check
+  severity: high
+  dimension: completeness
+  message: Onboarding responsible entry names no task
+  why_it_matters: activityId is required; it names the task.
+  rule_authority: sap_hard_constraint
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, p.94: sap:required marks a property whose value is required
+    (ONB2ProcessResponsible.activityId)'
+  sap_impact: The entry is refused.
+  fix_map:
+    __blank__: Set the task.
+  record_fix_template: 'Responsible entry {ONB2_PROCESS_RESPONSIBLE.EXTERNAL_CODE}: no task.'
+- id: REC212
+  field: ONB2_PROCESS_RESPONSIBLE.RESPONSIBLE_USER
+  check_class: exists_check
+  target_table: EMPEMPLOYMENT
+  target_fields:
+  - USERID
+  severity: high
+  dimension: consistency
+  message: Onboarding process responsible user is not an employee
+  why_it_matters: The responsible user must be a user of the target.
+  rule_authority: best_practice
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, ONB2EquipmentActivity, p.2505-2506: Onboarding tasks belong
+    to an Onboarding process; equipmentType and equipmentValue point at ONB2EquipmentType and its values'
+  sap_impact: Nobody is asked to act.
+  fix_map:
+    __other__: Name a user who is loaded.
+  record_fix_template: 'Responsible entry {ONB2_PROCESS_RESPONSIBLE.EXTERNAL_CODE}: user {ONB2_PROCESS_RESPONSIBLE.RESPONSIBLE_USER}
+    not found.'
+- id: REC213
+  field: ONB2_PROCESS_TASK.TASK_ID
+  fields:
+  - ONB2_PROCESS_TASK.PROCESS_ID
+  - ONB2_PROCESS_TASK.TASK_ID
+  check_class: uniqueness_check
+  severity: high
+  dimension: uniqueness
+  message: Two Onboarding process tasks share one id
+  why_it_matters: The process and task id are the keys; the second task overwrites the first.
+  rule_authority: sap_hard_constraint
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, ONB2EquipmentActivity, p.2505-2506: Onboarding tasks belong
+    to an Onboarding process; equipmentType and equipmentValue point at ONB2EquipmentType and its values'
+  sap_impact: A task is lost.
+  fix_map:
+    __other__: Give each task its own id.
+  record_fix_template: 'Process {ONB2_PROCESS_TASK.PROCESS_ID}: task {ONB2_PROCESS_TASK.TASK_ID} twice.'
+- id: REC214
+  field: ONB2_PROCESS_TASK.START_DATE
+  check_class: cross_field_check
+  fail_when: '`ONB2_PROCESS_TASK.START_DATE` > `ONB2_PROCESS_TASK.END_DATE`'
+  require_populated: true
+  severity: low
+  dimension: consistency
+  message: Onboarding process task ends before it starts
+  why_it_matters: The task dates are reversed.
+  rule_authority: best_practice
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, ONB2EquipmentActivity, p.2505-2506: Onboarding tasks belong
+    to an Onboarding process; equipmentType and equipmentValue point at ONB2EquipmentType and its values'
+  sap_impact: Process duration reporting is wrong.
+  fix_map:
+    __other__: Correct the task dates.
+  record_fix_template: 'Process {ONB2_PROCESS_TASK.PROCESS_ID}, task {ONB2_PROCESS_TASK.TASK_ID}: ends before it starts.'
+- id: REC215
+  field: ONB2_PROCESS_TRIGGER.STATUS
+  check_class: null_check
+  severity: high
+  dimension: completeness
+  message: Onboarding process initiation has no status
+  why_it_matters: The initiation status is required.
+  rule_authority: sap_hard_constraint
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, p.94: sap:required marks a property whose value is required
+    (ONB2ProcessTrigger.triggerStatus)'
+  sap_impact: The initiation is refused.
+  fix_map:
+    __blank__: Set the status.
+  record_fix_template: 'Process initiation {ONB2_PROCESS_TRIGGER.TRIGGER_ID}: no status.'
+- id: REC216
+  field: ONB2_PROCESS_TRIGGER.TRIGGER_TYPE
+  check_class: null_check
+  severity: high
+  dimension: completeness
+  message: Onboarding process initiation has no type
+  why_it_matters: The initiation type is required.
+  rule_authority: sap_hard_constraint
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, p.94: sap:required marks a property whose value is required
+    (ONB2ProcessTrigger.triggerType)'
+  sap_impact: The initiation is refused.
+  fix_map:
+    __blank__: Set the type.
+  record_fix_template: 'Process initiation {ONB2_PROCESS_TRIGGER.TRIGGER_ID}: no type.'
+- id: REC217
+  field: ONB2_PROCESS_TRIGGER.REHIRE_USER
+  check_class: exists_check
+  target_table: EMPEMPLOYMENT
+  target_fields:
+  - USERID
+  severity: high
+  dimension: consistency
+  message: Rehire initiation names an unknown user
+  why_it_matters: A rehire reuses the former employee's user. A user who is not loaded cannot be rehired.
+  rule_authority: best_practice
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, ONB2EquipmentActivity, p.2505-2506: Onboarding tasks belong
+    to an Onboarding process; equipmentType and equipmentValue point at ONB2EquipmentType and its values'
+  sap_impact: The rehire creates a second person.
+  fix_map:
+    __other__: Load the former employment first.
+  record_fix_template: 'Process initiation {ONB2_PROCESS_TRIGGER.TRIGGER_ID}: rehire user not found.'
+- id: REC218
+  field: ONB2_PROCESS_USER_TASK.REF_TASK_ID
+  check_class: null_check
+  severity: high
+  dimension: completeness
+  message: Onboarding user task has no reference task
+  why_it_matters: refTaskId is required; it names the task definition.
+  rule_authority: sap_hard_constraint
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, p.94: sap:required marks a property whose value is required
+    (ONB2ProcessUserTask.refTaskId)'
+  sap_impact: The task is refused.
+  fix_map:
+    __blank__: Set the reference task.
+  record_fix_template: 'User task {ONB2_PROCESS_USER_TASK.TASK_ID}: no reference task.'
+- id: REC219
+  field: ONB2_PROCESS_USER_TASK.DUE_DATE
+  check_class: cross_field_check
+  fail_when: '`ONB2_PROCESS_USER_TASK.START_DATE` > `ONB2_PROCESS_USER_TASK.DUE_DATE`'
+  require_populated: true
+  severity: medium
+  dimension: consistency
+  message: Onboarding user task is due before it starts
+  why_it_matters: A task cannot be due before it is started.
+  rule_authority: best_practice
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, ONB2EquipmentActivity, p.2505-2506: Onboarding tasks belong
+    to an Onboarding process; equipmentType and equipmentValue point at ONB2EquipmentType and its values'
+  sap_impact: The task is overdue from the first day.
+  fix_map:
+    __other__: Correct the start or due date.
+  record_fix_template: 'User task {ONB2_PROCESS_USER_TASK.TASK_ID}: due before start.'
+- id: REC220
+  field: ONB2_PROCESS_VARIANT.NAME
+  check_class: null_check
+  severity: medium
+  dimension: completeness
+  message: Onboarding process variant has no name
+  why_it_matters: Admins choose the variant by name.
+  rule_authority: best_practice
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, ONB2EquipmentActivity, p.2505-2506: Onboarding tasks belong
+    to an Onboarding process; equipmentType and equipmentValue point at ONB2EquipmentType and its values'
+  sap_impact: The variant shows by id only.
+  fix_map:
+    __blank__: Enter the name.
+  record_fix_template: 'Process variant {ONB2_PROCESS_VARIANT.ID}: no name.'
+- id: REC221
+  field: ONB2_PROCESS_VARIANT.PROCESS_TYPE
+  check_class: null_check
+  severity: high
+  dimension: completeness
+  message: Onboarding process variant has no process type
+  why_it_matters: The process type is required.
+  rule_authority: sap_hard_constraint
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, p.94: sap:required marks a property whose value is required
+    (ONB2ProcessVariant.processType)'
+  sap_impact: The variant is refused.
+  fix_map:
+    __blank__: Set the process type.
+  record_fix_template: 'Process variant {ONB2_PROCESS_VARIANT.ID}: no process type.'
+- id: REC222
+  field: ONB2_PROCESS_VARIANT.CONFIG_VALID
+  check_class: cross_field_check
+  fail_when: '`ONB2_PROCESS_VARIANT.CONFIG_VALID`.astype(''string'').str.lower() == ''false'''
+  severity: high
+  dimension: validity
+  message: Onboarding process variant configuration is not valid
+  why_it_matters: configDataValid false means the variant's configuration failed its checks.
+  rule_authority: best_practice
+  sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, p.94: sap:required marks a property whose value is required
+    (ONB2ProcessVariant.configDataValid)'
+  sap_impact: Processes started from the variant fail.
+  fix_map:
+    __other__: Fix the variant in Process Variant Manager before loading.
+  record_fix_template: 'Process variant {ONB2_PROCESS_VARIANT.ID}: configuration not valid.'

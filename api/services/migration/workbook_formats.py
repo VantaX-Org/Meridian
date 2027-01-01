@@ -295,11 +295,13 @@ def _sheet_name(filename: str) -> str:
     return re.sub(r"[\[\]:*?/\\]", " ", stem).strip() or "Load file"
 
 
-def _delimited(text: str, encoding: str, name: str, max_rows: Optional[int] = None) -> Source:
+def _delimited(text: str, encoding: str, name: str, max_rows: Optional[int] = None,
+               delimiter: Optional[str] = None) -> Source:
     line = next((ln for ln in text.splitlines() if ln.strip()), "")
     try:
-        delimiter = max(",;\t|", key=lambda d: len(next(csv.reader([line], delimiter=d), [])))
-        if len(next(csv.reader([line], delimiter=delimiter), [])) < 2:
+        given = bool(delimiter)  # a profile's: a title line above the header may not split
+        delimiter = delimiter or max(",;\t|", key=lambda d: len(next(csv.reader([line], delimiter=d), [])))
+        if not given and len(next(csv.reader([line], delimiter=delimiter), [])) < 2:
             raise WorkbookError(_UNKNOWN)
         reader = csv.reader(io.StringIO(text, newline=""), delimiter=delimiter)
         rows = _capped((tuple(c or None for c in r) for r in reader), None if max_rows is None else [max_rows], max_rows)
@@ -310,10 +312,12 @@ def _delimited(text: str, encoding: str, name: str, max_rows: Optional[int] = No
 
 
 def read_source(data: bytes, filename: str = "", budget: Optional[list[int]] = None,
-                max_rows: Optional[int] = None) -> Source:
+                max_rows: Optional[int] = None, delimiter: Optional[str] = None,
+                encoding: Optional[str] = None) -> Source:
     """What the bytes are, from the bytes. The file name only names the output.
 
-    ``max_rows`` stops an Excel or delimited read early once the sheets together pass that many rows."""
+    ``max_rows`` stops an Excel or delimited read early once the sheets together pass that many rows.
+    ``delimiter`` and ``encoding`` (a source profile's, source_profiles.py) replace the sniffed ones of a text file."""
     name = PurePosixPath((filename or "").replace("\\", "/")).name
     if not data:
         raise WorkbookError("This file is empty.")
@@ -323,13 +327,19 @@ def read_source(data: bytes, filename: str = "", budget: Optional[list[int]] = N
         if "EncryptedPackage".encode("utf-16-le") in data:
             raise WorkbookError(_LOCKED)
         return _calamine(data, "xls", name)
-    text, encoding = _decode(data)
+    if encoding:
+        try:
+            text = data.decode(encoding).removeprefix("\ufeff")
+        except (LookupError, UnicodeDecodeError) as e:
+            raise WorkbookError(f"This file cannot be read as {encoding}. Check the encoding.") from e
+    else:
+        text, encoding = _decode(data)
     head = text.lstrip()[:4096]
     if head.startswith("<"):
         if _SPREADSHEET_NS not in head:
             raise WorkbookError(_UNKNOWN)
         return _xml2003(text, encoding, name)
-    return _delimited(text, encoding, name, max_rows)
+    return _delimited(text, encoding, name, max_rows, delimiter)
 
 
 def _ext(source: Source) -> str:

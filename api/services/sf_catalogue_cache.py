@@ -8,6 +8,9 @@ Invalidation:
   is a hit. A changed document replaces the row and clears the pre-flight taken against the old one.
 - **Pre-flight.** Reused while the document hash is the one it was taken against and it is younger than
   ``MERIDIAN_SF_PREFLIGHT_MAX_AGE_HOURS`` (default 24: counts and permissions change without a schema change).
+- **Target values** (the destination's picklist values and FO and MDF codes, sap/sf_target.py, migration 241).
+  Stored with the document hash they were read against, reused for that document within
+  ``MERIDIAN_SF_TARGET_VALUES_MAX_AGE_HOURS`` (default 24).
 - **Manual refresh.** ``clear`` drops the row (DELETE /systems/{id}/catalogue-cache); the pre-flight run on its own
   (POST /systems/{id}/sf-preflight) always probes afresh.
 
@@ -96,6 +99,31 @@ def preflight(session, tenant_id, system_id, metadata_hash: str, run: Callable[[
                         {**p, "r": json.dumps(results), "n": _now()})
         session.commit()
     return results, False
+
+
+def target_values(session, tenant_id, system_id, metadata_hash: str, run: Callable[[], dict],
+                  force: bool = False) -> tuple[dict, bool]:
+    """(the destination's live values, hit): sap.sf_target.target_values stored with the document hash it was read
+    against (migration 241), reused while that is the system's current document and younger than
+    ``MERIDIAN_SF_TARGET_VALUES_MAX_AGE_HOURS`` (default 24: a value is added or set inactive with no schema
+    change); else ``run()``, stored."""
+    p = {"t": str(tenant_id), "s": str(system_id)}
+    row = session.execute(text(f"SELECT metadata_hash, target_values, target_values_at FROM system_catalogue_cache "
+                               f"WHERE {_KEY}"), p).first()
+    max_age = timedelta(hours=float(os.getenv("MERIDIAN_SF_TARGET_VALUES_MAX_AGE_HOURS", "24")))
+    if (not force and row and row[0] == metadata_hash and row[1] and (at := _aware(row[2])) is not None
+            and _now() - at < max_age):
+        stored = json.loads(row[1])
+        if stored.get("metadata_hash") == metadata_hash:
+            logger.info("SF target values cache hit for system %s", system_id)
+            return stored["values"], True
+    values = run()
+    if row and row[0] == metadata_hash:
+        session.execute(text(f"UPDATE system_catalogue_cache SET target_values = :v, target_values_at = :n "
+                             f"WHERE {_KEY}"),
+                        {**p, "v": json.dumps({"metadata_hash": metadata_hash, "values": values}), "n": _now()})
+        session.commit()
+    return values, False
 
 
 def status(row) -> dict | None:

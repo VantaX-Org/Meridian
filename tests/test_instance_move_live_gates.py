@@ -53,7 +53,7 @@ def client(monkeypatch: pytest.MonkeyPatch):
     async def _system(_db, sid):
         return {"id": sid, "base_url": f"https://{sid}.example.test", "company_id": sid, "migration_target": True}
 
-    async def _approval(_db, _tenant, _plan):
+    async def _approval(_db, _tenant, _plan, _h=None):
         return state["approval"]
 
     async def _held(*_a, **_k):

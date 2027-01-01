@@ -2090,3 +2090,169 @@ rules:
     fix_map:
       __other__: "Set the label to the one used for this rating on the other rows, or correct the rating if it is the wrong value."
     record_fix_template: "Employee {TRENDDATAPOT.USERID}: overall potential rating {TRENDDATAPOT.RATING} has label {TRENDDATAPOT.LABEL}, which differs from the label on other rows with this rating."
+  - id: SUC114
+    field: TALENTPOOL.CODE
+    check_class: null_check
+    severity: critical
+    dimension: completeness
+    message: Talent pool has no code
+    why_it_matters: code is the talent pool's key (required in the pool's $metadata) and is the nominationTarget a pool member
+      is nominated to (SAP SuccessFactors API Reference Guide, OData V4, NominationService upsertNomination p.3137-3138).
+    rule_authority: sap_hard_constraint
+    sap_impact: The pool cannot be created and no member can be nominated to it.
+    fix_map:
+      __blank__: Give the pool its code from the source.
+    record_fix_template: 'Talent pool {TALENTPOOL.NAME}: no code.'
+  - id: SUC115
+    field: TALENTPOOL.CODE
+    check_class: uniqueness_check
+    fields:
+    - TALENTPOOL.CODE
+    - TALENTPOOL.START_DATE
+    severity: critical
+    dimension: uniqueness
+    message: Two talent pool records share one code and start date
+    why_it_matters: A talent pool is keyed by code and effective start date. Two records with the same key overwrite each other
+      on load, and members nominated to the code land in whichever pool survives.
+    rule_authority: sap_hard_constraint
+    sap_impact: One pool's definition is lost; its members are counted under the other.
+    fix_map:
+      __other__: Merge the two records or give one a new code.
+    record_fix_template: 'Talent pool {TALENTPOOL.CODE} from {TALENTPOOL.START_DATE}: more than one record.'
+  - id: SUC116
+    field: TALENTPOOL.NAME
+    check_class: null_check
+    severity: high
+    dimension: completeness
+    message: Talent pool has no name
+    why_it_matters: Planners pick a pool by its name when they nominate, and reports list pools by name. A pool with only a
+      code is unusable in the nomination screens.
+    rule_authority: best_practice
+    sap_impact: Planners cannot find the pool; nominations go to the wrong pool.
+    fix_map:
+      __blank__: Enter the pool's name from the source.
+    record_fix_template: 'Talent pool {TALENTPOOL.CODE}: no name.'
+  - id: SUC117
+    field: TALENTPOOL.OWNER
+    check_class: null_check
+    severity: medium
+    dimension: completeness
+    message: Talent pool has no owner
+    why_it_matters: A pool's owner keeps its membership current. A pool without an owner is not reviewed and its nominations
+      go stale.
+    rule_authority: best_practice
+    sap_impact: Nobody maintains the pool after go-live.
+    fix_map:
+      __blank__: Name the HR or talent owner of the pool.
+    record_fix_template: 'Talent pool {TALENTPOOL.CODE}: no owner.'
+  - id: SUC118
+    field: TALENTPOOL.OWNER
+    check_class: exists_check
+    target_table: EMPEMPLOYMENT
+    target_fields:
+    - USERID
+    severity: medium
+    dimension: consistency
+    message: Talent pool owner has no employment record
+    why_it_matters: The owner is a user. An owner who is not in the move does not exist in the target, so the pool's owner reference
+      cannot be set.
+    rule_authority: best_practice
+    sap_impact: The pool is refused or loads without its owner.
+    fix_map:
+      __other__: Bring the owner into the move or name a current owner.
+    record_fix_template: 'Talent pool {TALENTPOOL.CODE}: owner {TALENTPOOL.OWNER} has no employment record.'
+  - id: SUC119
+    field: TALENTPOOL.STATUS
+    check_class: domain_value_check
+    allowed_values:
+    - A
+    - I
+    valid_values_with_labels:
+      A: Active
+      I: Inactive
+    severity: medium
+    dimension: validity
+    message: Talent pool status is not A or I
+    why_it_matters: effectiveStatus of an MDF object is A (active) or I (inactive). Another value is not a status SF knows,
+      and an inactive pool takes no new members.
+    rule_authority: sap_hard_constraint
+    sap_impact: The pool is refused on load.
+    fix_map:
+      __other__: Set A for an active pool, I for an inactive one.
+    record_fix_template: 'Talent pool {TALENTPOOL.CODE}: status ''{actual_value}''.'
+  - id: SUC120
+    field: SUCCESSIONCANDIDATE.RANKING
+    check_class: cross_field_check
+    fail_when: '`SUCCESSIONCANDIDATE.RANKING` % 1 != 0'
+    require_populated: true
+    severity: medium
+    dimension: validity
+    message: Nomination rank is not a whole number
+    why_it_matters: upsertNomination takes rank as a whole number (Edm.Int32 in the service's $metadata) and answers 400 for
+      an invalid rank (SAP SuccessFactors API Reference Guide, OData V4, p.3137).
+    rule_authority: sap_hard_constraint
+    sap_impact: The nomination is refused on load.
+    fix_map:
+      __other__: Set the nominee's rank as a whole number (1, 2, 3 ...).
+    record_fix_template: 'Nominee {SUCCESSIONCANDIDATE.NOMINEE_ID} for {SUCCESSIONCANDIDATE.POSITION_ID}: rank {SUCCESSIONCANDIDATE.RANKING}.'
+  # Slice LZ: curated rules for sets that held data but had only generated rules (sap_reference cites the API guide)
+  - id: SUC121
+    field: MENTORING_PROGRAM.NAME
+    check_class: null_check
+    severity: high
+    dimension: completeness
+    message: Mentoring program has no name
+    why_it_matters: Employees sign up to the program by its name.
+    rule_authority: sap_hard_constraint
+    sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, p.94: sap:required marks a property whose value is required
+      (MentoringProgram.name); SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, MentoringProgram, p.3054: externalId, name,
+      status, maximumMentee and matchingType of a mentoring program'
+    sap_impact: The program is refused.
+    fix_map:
+      __blank__: Enter the program name.
+    record_fix_template: 'Mentoring program {MENTORING_PROGRAM.EXTERNAL_ID}: no name.'
+  - id: SUC122
+    field: MENTORING_PROGRAM.MATCHING_TYPE
+    check_class: null_check
+    severity: high
+    dimension: completeness
+    message: Mentoring program has no matching type
+    why_it_matters: The matching type decides how mentors and mentees are paired.
+    rule_authority: sap_hard_constraint
+    sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, MentoringProgram, p.3054: externalId, name, status, maximumMentee
+      and matchingType of a mentoring program'
+    sap_impact: The program is refused.
+    fix_map:
+      __blank__: Set the matching type.
+    record_fix_template: 'Mentoring program {MENTORING_PROGRAM.EXTERNAL_ID}: no matching type.'
+  - id: SUC123
+    field: MENTORING_PROGRAM.START_DATE
+    check_class: cross_field_check
+    fail_when: '`MENTORING_PROGRAM.START_DATE` > `MENTORING_PROGRAM.END_DATE`'
+    require_populated: true
+    severity: medium
+    dimension: consistency
+    message: Mentoring program starts after its planned completion
+    why_it_matters: The program's planned period is reversed.
+    rule_authority: best_practice
+    sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, MentoringProgram, p.3054: externalId, name, status, maximumMentee
+      and matchingType of a mentoring program'
+    sap_impact: The program is never running.
+    fix_map:
+      __other__: Correct the start or completion date.
+    record_fix_template: 'Mentoring program {MENTORING_PROGRAM.EXTERNAL_ID}: starts after it ends.'
+  - id: SUC124
+    field: MENTORING_PROGRAM.AUTO_DECLINE_DAYS
+    check_class: cross_field_check
+    fail_when: '`MENTORING_PROGRAM.AUTO_DECLINE`.astype(''string'').str.lower() == ''true'' & `MENTORING_PROGRAM.AUTO_DECLINE_DAYS`.isna()'
+    severity: medium
+    dimension: completeness
+    message: Mentoring program auto-declines requests but sets no days
+    why_it_matters: Auto-decline needs the number of days after which a request is declined.
+    rule_authority: best_practice
+    sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, MentoringProgram, p.3054: externalId, name, status, maximumMentee
+      and matchingType of a mentoring program'
+    sap_impact: Requests wait for ever or are declined at once.
+    fix_map:
+      __other__: Set the number of days or turn auto-decline off.
+    record_fix_template: 'Mentoring program {MENTORING_PROGRAM.EXTERNAL_ID}: auto-decline without days.'

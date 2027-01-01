@@ -5,6 +5,7 @@ import { usePlan, type CleansingSummary, type ConfigListCounts, type MoveMethod,
 import { t } from "@/lib/v2/i18n";
 import { Button, Card, DataTable, DqsPair, EmptyState, FieldChip, StatTile, type Column } from "@/ui/kit";
 import { Gate, humanize } from "../common";
+import { TemplateUpload } from "./TemplateUpload";
 
 /** Each load method with a short description, so the code never stands alone. */
 export const methods = (): Record<MoveMethod, { label: string; description: string }> => ({
@@ -13,12 +14,13 @@ export const methods = (): Record<MoveMethod, { label: string; description: stri
   bapi: { label: t("BAPI"), description: t("Posts each record through the standard SAP function.") },
   file_load: { label: t("File load"), description: t("Writes a load file in the target format.") },
   archive_only: { label: t("Archive only"), description: t("Kept as history in the archive, not loaded.") },
+  module_api: { label: t("Module API"), description: t("Calls the SAP function the module documents for each record, such as starting an onboarding.") },
 });
 
-interface Row { key: string; wave: number; label: string; module: string; entity: string; method: MoveMethod; rows: number; history_rows: number; depends_on: string[] }
+interface Row { key: string; wave: number; label: string; module: string; entity: string; method: MoveMethod; rows: number; history_rows: number; depends_on: string[]; reason: string; route: string }
 
 export const flatten = (p: MovePlan): Row[] =>
-  p.waves.flatMap((w) => w.steps.map((s) => ({ key: `${w.wave}:${s.entity}`, wave: w.wave, label: w.label, module: s.module, entity: s.entity, method: s.method, rows: s.rows, history_rows: s.history_rows, depends_on: s.depends_on })));
+  p.waves.flatMap((w) => w.steps.map((s) => ({ key: `${w.wave}:${s.entity}`, wave: w.wave, label: w.label, module: s.module, entity: s.entity, method: s.method, rows: s.rows, history_rows: s.history_rows, depends_on: s.depends_on, reason: s.reason ?? "", route: s.route ?? "" })));
 
 const num = (n: number) => formatInt(n);
 
@@ -26,6 +28,8 @@ const cols = (mods: Map<string, string>): Column<Row>[] => [
   { key: "wave", label: t("Wave"), render: (r) => `${r.wave} ${r.label}`, sort: (r) => r.wave },
   { key: "entity", label: t("Entity"), render: (r) => <FieldChip code={r.entity} description={humanize(r.module)} />, sort: (r) => r.entity },
   { key: "method", label: t("Method"), render: (r) => { const m = methods()[r.method]; return m ? <FieldChip code={m.label} description={m.description} /> : <FieldChip code={r.method} />; } },
+  { key: "reason", label: t("Why this wave"), render: (r) => (r.reason ? <span className="mx-muted">{r.reason}</span> : null) },
+  { key: "route", label: t("Route"), render: (r) => (r.route ? <FieldChip code={r.route} description={t("The target does not take this set on upsert")} /> : null), sort: (r) => r.route },
   { key: "rows", label: t("Rows"), align: "end", render: (r) => <span className="mx-num">{num(r.rows)}</span>, sort: (r) => r.rows },
   { key: "history_rows", label: t("History rows"), align: "end", render: (r) => <span className="mx-num">{num(r.history_rows)}</span>, sort: (r) => r.history_rows },
   { key: "depends_on", label: t("Waits for"), render: (r) => <>{r.depends_on.map((d) => <FieldChip key={d} code={d} description={mods.has(d) ? humanize(mods.get(d) as string) : undefined} />)}</> },
@@ -97,6 +101,11 @@ export function PlanStep({ planId, onBack, onNext }: { planId: string; onBack: (
             <ul data-testid="unplaced">{unplaced.map((u, i) => <li key={i}>{unplacedText(u)}</li>)}</ul>
           </Card>
         ) : null}
+        {p?.warnings?.length ? (
+          <Card title={t("Read before loading")} sub={t("What this plan does beyond a plain load.")}>
+            <ul data-testid="plan-warnings">{p.warnings.map((w, i) => <li key={i}>{w}</li>)}</ul>
+          </Card>
+        ) : null}
         <dl className="mx-tiles">
           <StatTile label={t("History rows")} value={num(rows.reduce((a, r) => a + r.history_rows, 0))} note={t("Past versions to move")} />
           <StatTile label={t("Rows")} value={num(rows.reduce((a, r) => a + r.rows, 0))} note={t("Current rows to move")} />
@@ -108,6 +117,7 @@ export function PlanStep({ planId, onBack, onNext }: { planId: string; onBack: (
         <Card title={t("Load order")} sub={t("Each wave loads only after the waves it waits for are done.")}>
           {rows.length ? <DataTable columns={cols(mods)} rows={rows} rowKey={(r) => r.key} label={t("Load order")} /> : <EmptyState heading={t("Nothing to move")} body={t("The plan holds no steps. Go back and choose objects.")} />}
         </Card>
+        {p?.mapping ? <TemplateUpload planId={planId} merge={p.mapping.templates} /> : null}
         <div className="mx-actions">
           <Button onClick={onBack}>{t("Back")}</Button>
           <Button variant="primary" disabled={!rows.length} title={rows.length ? undefined : t("No objects to plan")} onClick={onNext}>{t("Check before loading")}</Button>
