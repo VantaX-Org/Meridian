@@ -368,6 +368,11 @@ def build_move_plan(modules: Iterable[str], dictionary, frames=None, columns_of=
         if route and s["method"] == "upsert":  # never sent to /upsert: a built function import (L10b) is called,
             fn = function_of(s["entity"], cat)  # every other route's rows go to the archive file (SF import: L13)
             s.update(method="module_api" if fn else "archive_only", route=route, **({"function": fn} if fn else {}))
+        elif route:  # a form or an audit trail already goes to a file: the plan still names SAP's reason (L10e)
+            s["route"] = route
+        if s.get("function") == "upsertNomination":  # nominations come from the position and pool link tables
+            from api.services.migration.sf_module_api import nomination_rows
+            s["rows"] += nomination_rows(frames)
     by_wave: dict[int, list[dict]] = {}
     for s in sf:
         by_wave.setdefault(s["wave"], []).append(s)

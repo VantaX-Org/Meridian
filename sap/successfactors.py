@@ -648,6 +648,28 @@ class SuccessFactorsConnector(CloudSAPConnector):
         return {"status": "ok", "value": None if value is None else str(value).strip(), "http_code": resp.status_code,
                 "message": ""}
 
+    def call_action(self, service: str, name: str, payload: dict) -> dict:
+        """POST ``payload`` to the unbound OData V4 action ``name`` of ``service`` (a path under the API host, such as
+        /odatav4/talent/succession/NominationService.svc/v1; SAP SuccessFactors API Reference Guide, 2H 2026, OData V4,
+        upsertNomination p.3137-3138: "HTTP Method POST", bearer token). The action's parameters are the JSON body. One
+        call per record; a transient error is retried by ``_request_with_retry``. Returns {status: "ok"|"failed",
+        action, value, http_code, message}: ``action`` and ``value`` as the service answers them ({"action": "add",
+        "value": true}, p.3138)."""
+        self._ensure_connected()
+        try:
+            resp = self._request_with_retry("POST", f"{service.rstrip('/')}/{name}", json_body=payload,
+                                            headers={"Content-Type": "application/json", "Accept": "application/json"})
+        except SAPConnectorError as exc:
+            return {"status": "failed", "action": None, "value": None, "http_code": None,
+                    "message": self._mask(str(exc))[:500]}
+        try:
+            body = resp.json()
+        except ValueError:
+            body = {}
+        body = body if isinstance(body, dict) else {}
+        return {"status": "ok", "action": body.get("action"), "value": body.get("value"),
+                "http_code": resp.status_code, "message": ""}
+
     # ------------------------------------------------------------------
     # Report reading
     # ------------------------------------------------------------------

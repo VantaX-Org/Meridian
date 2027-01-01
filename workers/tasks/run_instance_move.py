@@ -266,16 +266,21 @@ def _steps(plan: dict, ctx: dict, config: dict) -> list[dict]:
     for w in plan["plan"].get("waves", []):
         for s in w["steps"]:
             s = dict(s)
-            if s.get("raw"):
+            if s["method"] == "module_api":  # one call per record (sf_module_api); batches checkpoint
+                # a raw set's call parameters are never cut to the properties the target upserts
+                recs = (im.raw_records(s, ctx["frames"], _id_map(plan)) if s.get("raw")
+                        else im.step_records(s, ctx["frames"], ctx["dictionary"], _id_map(plan)))
+                if s.get("function") == "upsertNomination":  # successors read under their position or pool (L10e)
+                    from api.services.migration.sf_module_api import nomination_records
+                    recs += nomination_records(ctx["frames"], _id_map(plan))
+                s["batches"] = [recs[i:i + im.API_BATCH] for i in range(0, len(recs), im.API_BATCH)]
+            elif s.get("raw"):
                 recs = im.raw_records(s, ctx["frames"], _id_map(plan), ctx.get("target_cat"))
                 s["batches"] = (im.person_batches(s, recs) if s["method"] == "upsert"
                                 else [recs[i:i + 1000] for i in range(0, len(recs), 1000)])
             elif s["method"] == "upsert":
                 recs = im.config_filter(s, im.step_records(s, ctx["frames"], ctx["dictionary"], _id_map(plan)), config)
                 s["batches"] = im.person_batches(s, recs)
-            elif s["method"] == "module_api":  # one function call per record (sf_module_api); batches checkpoint
-                recs = im.step_records(s, ctx["frames"], ctx["dictionary"], _id_map(plan))
-                s["batches"] = [recs[i:i + im.API_BATCH] for i in range(0, len(recs), im.API_BATCH)]
             elif s["method"] == "config_create":
                 s["batches"] = [im.config_records(s["entity"], config)] if s["entity"] in config else []
             else:
@@ -396,9 +401,10 @@ def preflight_move(self, tenant_id: str, plan_id: str) -> str:
                 tgt = {n: conn.read_entity_set(n).to_dict("records") for n in src}
                 config = im.config_diff(src, tgt, ctx["dictionary"], ctx["policy"]["source_wins_stages"])
                 doc = conn.metadata()
+                tcat = catalogue(doc)
                 built = im.build_move_plan(plan["modules"], ctx["dictionary"], ctx["frames"], config_lists=config,
                                            mode=plan["mode"], full_purge=plan.get("full_purge") or (),
-                                           policy=ctx["policy"], cat=catalogue(doc), order_edges=ctx["order_edges"])
+                                           policy=ctx["policy"], cat=tcat, order_edges=ctx["order_edges"])
                 meta = im.parse_metadata(doc)
                 steps = [s for s in _steps({**plan, "plan": built}, ctx, config)
                          if s["method"] in ("upsert", "config_create", "module_api")]
@@ -411,6 +417,8 @@ def preflight_move(self, tenant_id: str, plan_id: str) -> str:
                         issues += api_issues(s, recs)
                         continue
                     issues += im.metadata_issues(s, recs, meta)
+                    from api.services.migration.sf_module_api import goal_issues  # Goal_*, DevGoal_* (L10e)
+                    issues += goal_issues(s, recs, tcat)
                     issues += im.reference_issues(s, recs, ctx["dictionary"], config)
                     if s["entity"] == "FOJobCode":
                         job_codes = (job_codes or set()) | im.active_codes(recs)

@@ -16,9 +16,10 @@ from __future__ import annotations
 from typing import Iterable, Optional
 
 # SAP-documented write routes for sets OData V2 does not write ([G], gaps.md R7). First match wins.
+NOMINATION = ("module API: NominationService upsertNomination (OData V4, /odatav4/talent/succession/"
+              "NominationService.svc/v1/, isPoolNomination for a talent pool member), [G] p.3136-3138")
 MODULE_API: tuple[tuple[tuple[str, ...], str], ...] = (
-    (("NominationTarget", "Successor", "TalentPool"),
-     "module API: NominationService upsertNomination (OData V4, isPoolNomination for talent pools), [G] p.3137"),
+    (("NominationTarget", "Successor", "TalentPool"), NOMINATION),
     (("EmployeeTimeSheet*",), "module API: ExternalTimeData (EmployeeTimeSheet is query only), [G]"),
 )
 # Sets whose SAP guide names a narrower write path than the destination's sap:upsertable says (slice L10). The guide
@@ -41,9 +42,29 @@ DOC_ROUTES: tuple[tuple[tuple[str, ...], str], ...] = (
     # [G] p.2978: Query only on the set; p.2961 sends a background inline on the Candidate insert (not built: gap)
     (("CandidateBackground_*",), "archive file: SAP documents Query only for CandidateBackground_*, [G] p.2978; "
                                  "a background goes in inline on the Candidate insert, p.2961 (not built)"),
+    # Succession (slice L10e). A nomination (a Successor row under its position or talent pool) goes in through the
+    # V4 action; the V2 sets are Query only (NominationTarget p.3081, Successor p.3088, NomineeHistory p.3068).
+    (("Successor",), NOMINATION),
+    (("NominationTarget",), "module API: the nomination target is made by upsertNomination with its first nominee "
+                            "(Successor step), never loaded on its own; V2 is Query only, [G] p.3081, p.3137"),
+    (("NomineeHistory",), "archive file: NominationService cannot manage nomination history, [G] p.3136; "
+                          "NomineeHistory is Query only, p.3068"),
+    (("TalentRatings", "Calibration*"), "archive file: SAP documents Query only (TalentRatings [G] p.2600, "
+                                        "calibration sets p.571-580)"),
+    # PM and Comp forms (compensation worksheets are forms too: FormHeader.formTemplateType): FormHeader and
+    # FormContent are Query only (p.2534, p.2539) and a form's sections are upserted only into a form the target
+    # already holds (keyed by its formDataId and formContentId); createPerformanceReviewForm launches a new, empty
+    # form (p.2635-2636), it does not load a past one. A migrated form has no target form: archive file.
+    (("Form*",),
+     "archive file: PM and Comp forms are Query only (FormHeader [G] p.2534, FormContent p.2539) and a section is "
+     "upserted only into a form the target holds; no SAP API loads a past form"),
 )
 # The function import a module-API route calls, per set: built behind the load's guards (instance_move.load)
-FUNCTION_OF = {"ONB2Process": "initiateOnboardingForUser"}
+FUNCTION_OF = {"ONB2Process": "initiateOnboardingForUser", "Successor": "upsertNomination"}
+# OData V4 actions (not V2 function imports): the service path under the API host, from SAP's guide and checked
+# against the service's own $metadata (GET). The V2 catalogue cannot list them; a destination that has the set the
+# action writes is taken to have the service, and a 404 on the call fails the record with SAP's message.
+V4_ACTIONS = {"upsertNomination": "/odatav4/talent/succession/NominationService.svc/v1"}  # [G] p.3137
 # An MDF object (the catalogue gives it the MDF system properties) goes in through Import and Export Data
 # (KBA 2163074, https://userapps.support.sap.com/sap/support/knowledge/en/2163074: MDF and FO imports).
 MDF_MARKER = "mdfSystem"
@@ -77,6 +98,8 @@ def function_of(entity: str, cat: Optional[dict]) -> Optional[str]:
     """The function import a set loads through (FUNCTION_OF), when the destination has it (or its catalogue is not
     known); else None, and the set goes to the archive file."""
     fn = FUNCTION_OF.get(entity)
+    if fn in V4_ACTIONS:
+        return fn if cat is None or entity in (cat.get("sets") or {}) else None
     if fn and cat is not None and fn not in (cat.get("functions") or {}):
         return None
     return fn

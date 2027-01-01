@@ -1537,7 +1537,7 @@ class ConnectivityManager:
                     for p in _binary(self._sf_edmx).get(e, ())}):
                 c["files"] = files
         if full:
-            self._sf_raw_sets(connector, modules, frames, coverage, sink=sink, skip=skip)
+            self._sf_raw_sets(connector, modules, frames, coverage, sink=sink, skip=skip, dictionary=dictionary)
             self._sf_picklists(connector, dictionary, wanted, frames, coverage,
                                {p["picklist"] for d in generated.values() for p in d["properties"].values()
                                 if p["picklist"]})
@@ -1548,7 +1548,8 @@ class ConnectivityManager:
         _sf_label_picklists(self._sf_edmx or "", frames, coverage, sources, options, records, null_rules, ov.locale)
         return frames, coverage
 
-    def _sf_raw_sets(self, connector, modules, frames, coverage, put=None, sink=None, skip=None) -> None:
+    def _sf_raw_sets(self, connector, modules, frames, coverage, put=None, sink=None, skip=None,
+                     dictionary=None) -> None:
         """History mode: every move-sequence entity set (instance_move.SF_MOVE_STAGES) of ``modules`` that no
         canonical table read, copied whole as SFRAW_<set>: every property, every effective-dated record, with its
         $metadata key in ``__raw_key__``. One set failing never stops the others. File content
@@ -1561,6 +1562,14 @@ class ConnectivityManager:
         from sap.successfactors import FULL_HISTORY, entity_keys, history_props
 
         covered = {e for c in coverage for e in c.get("entities") or ()}
+        if dictionary is not None:  # covered: only the set a move step loads from a canonical table (its OWNED
+            from api.services.migration.load_plan import load_orders  # table's entity); every other set a canonical
+            owned = {t for ts in load_orders(dictionary).values() for t in ts}  # table reads (TalentPool on
+            covered = set()  # SUCCESSIONCANDIDATE) is still read raw, or the move would not load it (slice L10e)
+            for c in coverage:
+                tb = dictionary.table(c.get("table") or "") if c.get("table") in owned else None
+                ent = im.table_entity(tb)[0] if tb is not None else None
+                covered |= {ent} & set(c.get("entities") or ()) if ent else set()
         names: list[str] = []
         for _, mods, sets in im.SF_MOVE_STAGES:
             if not set(modules) & set(mods):

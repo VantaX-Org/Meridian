@@ -176,7 +176,8 @@ def test_every_set_the_destination_does_not_upsert_has_a_route():
     assert route_of("EmpJob", CAT) is None and route_of("Unknown", CAT) is None and route_of("EmpJob", None) is None
     assert route_of("ToyMdf", CAT) == MDF_IMPORT
     assert route_of("ToyAudit", CAT) == ARCHIVE
-    assert route_of("NominationTarget", CAT).startswith("module API: NominationService upsertNomination")
+    assert route_of("Successor", CAT).startswith("module API: NominationService upsertNomination")  # L10e: the guide
+    assert route_of("NominationTarget", CAT).startswith("module API: the nomination target is made by upsertNomination")
 
 
 def test_the_plan_carries_reason_and_route_per_step():
