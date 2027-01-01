@@ -71,5 +71,6 @@ export function route(table: Table) {
   vi.mocked(apiClient.post).mockImplementation(make("POST") as never);
   vi.mocked(apiClient.patch).mockImplementation(make("PATCH") as never);
   vi.mocked(apiClient.put).mockImplementation(make("PUT") as never);
+  vi.mocked(apiClient.delete).mockImplementation(make("DELETE") as never);
   return calls;
 }

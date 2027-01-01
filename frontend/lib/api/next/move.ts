@@ -7,6 +7,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import apiClient, { uploadApiClient } from "@/lib/api/client";
 import { t } from "@/lib/v2/i18n";
+import { fixtureActive } from "@/lib/api/v2/fixture";
 
 const BASE = "/api/v1/migration/move";
 
@@ -29,9 +30,37 @@ export interface CleansingSummary {
 export interface Unfixable { rule: string; field: string; record_key: string; current_value: string | null; reason: string }
 export interface RunCleansing { summary?: CleansingSummary; unfixable?: Unfixable[]; passes?: number }
 export type PlanStatus = "building" | "ready" | "failed";
+/** A cell of a filled collection template the check refused or warned on: sheet, row as Excel numbers it, column. */
+export interface TemplateCell { sheet: string; row: number; field: string; reason: string }
+/** The check of a filled collection template (POST /plans/{id}/templates): counts and cell positions, never values. */
+export interface TemplateCheck {
+  verdict: "pass" | "warn" | "fail";
+  rows: number;
+  files?: number;
+  refused_total: number;
+  refused: TemplateCell[];
+  warnings_total: number;
+  warnings: TemplateCell[];
+  notes: string[];
+  skipped: Record<string, string>;
+  id?: string;
+  sha256?: string;
+}
+/** A template accepted into the plan: who sent it, when, its SHA-256 and its check counts. */
+export interface TemplateUpload {
+  id: string;
+  file_name: string | null;
+  sha256: string;
+  uploaded_by: string | null;
+  uploaded_at: string;
+  report: { verdict?: string; rows?: number; refused_total?: number; warnings_total?: number; files?: number };
+}
+/** A cell where a template value met a different source value: the side the pack's merge policy kept. */
+export interface TemplateConflict { entity: string; key: string; property: string; policy: string; kept: string; upload: string }
+export interface TemplateMerge { inserted: number; filled: number; replaced: number; kept: number; conflicts: TemplateConflict[]; conflicts_total: number }
 export interface MovePlan {
   id: string;
-  source: string;
+  source: string | null;
   target: string;
   modules: string[];
   mode: MoveMode;
@@ -41,6 +70,10 @@ export interface MovePlan {
   reason?: string;
   config?: Record<string, ConfigListCounts>;
   cleansing?: CleansingSummary;
+  /** What the mapping pack and the accepted templates did (counts and names); absent for an identity move. */
+  mapping?: { templates?: TemplateMerge };
+  /** Read settings and column names of a profiled file or database source; `source` is then null. */
+  source_profile?: { kind: string; file_name?: string | null; profiles: unknown[] };
   preflight?: { status: string | null; issues?: MoveIssue[]; step?: number; of?: number; wave?: number; entity?: string; rows?: number; issues_so_far?: number; errors_so_far?: number; at?: string };
 }
 export interface MoveStepRun { entity: string; sent: number; ok: number; failed: number; error_rate: number }
@@ -135,6 +168,22 @@ export const runAction = (id: string, a: "stop" | "resume" | "retry-failed") => 
 export const startReconcile = (id: string) => apiClient.post<{ id: string }>(`${BASE}/plans/${id}/reconcile`).then((r) => r.data);
 export const getReconciliation = (id: string) => apiClient.get<Reconciliation>(`${BASE}/reconciliations/${id}`).then((r) => r.data);
 export const startDelta = (id: string, since: string, dry_run: boolean) => apiClient.post<MoveRun>(`${BASE}/plans/${id}/delta`, { since, dry_run }).then((r) => r.data);
+
+/** A filled collection template, with the zip of the files its file columns name, checked (`checkOnly`) or added to the plan. */
+export async function uploadMoveTemplate(planId: string, file: File, zip: File | null, o: { checkOnly: boolean; skipFlagged: boolean }): Promise<TemplateCheck> {
+  if (fixtureActive()) return (await import("@/lib/api/v2/fixtures/move")).fixtureTemplateCheck();
+  const form = new FormData();
+  form.append("file", file);
+  if (zip) form.append("files", zip);
+  form.append("check_only", String(o.checkOnly));
+  form.append("skip_flagged", String(o.skipFlagged));
+  const { data } = await uploadApiClient.post<TemplateCheck>(`${BASE}/plans/${planId}/templates`, form, { headers: { "Content-Type": "multipart/form-data" } });
+  return data;
+}
+export const listMoveTemplates = (planId: string) => apiClient.get<TemplateUpload[]>(`${BASE}/plans/${planId}/templates`).then((r) => r.data);
+export const withdrawMoveTemplate = (planId: string, id: string) => apiClient.delete<{ id: string; withdrawn: boolean }>(`${BASE}/plans/${planId}/templates/${id}`).then((r) => r.data);
+export const useMoveTemplates = (planId: string) => useQuery({ queryKey: [...moveKeys.plan(planId), "templates"], queryFn: () => listMoveTemplates(planId) });
+
 
 /** The four-eyes decision on a plan's current pre-flight (api/routes/instance_move.py). `decision` is null when none matches the current plan: a re-plan or a new pre-flight voids an earlier one. */
 export interface LiveApproval {

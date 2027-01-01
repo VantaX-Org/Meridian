@@ -24,7 +24,7 @@ export function Plans({ onOpen }: { onOpen: (id: string) => void }) {
           rows={plans}
           rowKey={(p) => p.id}
           columns={[
-            { key: "s", label: t("From"), render: (p) => name(p.source) },
+            { key: "s", label: t("From"), render: (p) => (p.source ? name(p.source) : (p.source_profile?.file_name ?? t("A profiled file or database"))) },
             { key: "t", label: t("To"), render: (p) => name(p.target) },
             { key: "m", label: t("Objects"), render: (p) => p.modules.map((m) => <FieldChip key={m} code={m} description={humanize(m)} />) },
             { key: "d", label: t("Mode"), render: (p) => (p.mode === "cleansed" ? t("Cleansed") : t("As is")) },
