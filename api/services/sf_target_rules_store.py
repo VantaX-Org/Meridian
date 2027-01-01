@@ -1,6 +1,7 @@
-"""A SuccessFactors destination's generated target rules (sap/sf_target_rules.py), stored per system and set
-(sf_target_rules, migration 243, RLS), generated from the catalogue cache (api/services/sf_catalogue_cache.py):
-its $metadata and the live values read against that document. No call to the destination is made here."""
+"""A load destination's generated target rules, stored per system and set or table (sf_target_rules, migration 243,
+RLS): a SuccessFactors destination's from the catalogue cache (sap/sf_target_rules.py, api/services/sf_catalogue_cache
+.py), an ABAP destination's from its DDIC (sap/ddic_target_rules.py; metadata_hash is then ``ddic:<snapshot id>`` or
+``ddic:bundle``). No call to the destination is made here."""
 from __future__ import annotations
 
 import json

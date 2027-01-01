@@ -2681,8 +2681,9 @@ class SfGeneratedTable(Base):
 
 
 class SfTargetRuleSet(Base):
-    """Rules generated from a SuccessFactors destination's catalogue and live values, per system and set
-    (sap/sf_target_rules.py, migration 243)."""
+    """Rules generated from a load destination's catalogue, per system and set or table: a SuccessFactors
+    destination's $metadata and live values (sap/sf_target_rules.py, migration 243), an ABAP destination's DDIC
+    (sap/ddic_target_rules.py)."""
 
     __tablename__ = "sf_target_rules"
 

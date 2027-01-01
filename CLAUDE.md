@@ -102,6 +102,9 @@ meridian/
 │                                        (a SuccessFactors load destination gets target rules per system from its own $metadata
 │                                         and live values, sap/sf_target_rules.py, table sf_target_rules, run on target-shaped
 │                                         records before a load; also in no YAML and in no count above)
+│                                       (an ABAP load destination, ECC, S/4HANA on-prem or EWM, gets target rules per system from its
+│                                        own DDIC, the bundle overlaid with its live snapshot, sap/ddic_target_rules.py, same table
+│                                        and routes; also in no YAML and in no count above)
 │
 ├── sap/                             ← multi-system SAP connector layer
 │   ├── base.py                      ← SAPConnector + CloudSAPConnector abstractions
