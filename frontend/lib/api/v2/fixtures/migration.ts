@@ -256,7 +256,7 @@ export function migrationWrite(method: string, path: string, body: unknown): unk
       return stagingReport(stagingChecks.map((c) => ({ table: c.staging_table, status: test ? "checked" : "written", rows: test ? 0 : c.rows, messages: [] })), "filled");
     }
     const rows = stagingChecks.reduce((n, c) => n + c.rows, 0);
-    stagingRecon[sr[1]] = { summary: { records: rows, found: rows - 4, missing: 4, records_with_diffs: 0, unreadable_tables: {} }, records: [{ record_key: "MATNR=000000000000004711", module: "/MIGNOW/S_MARA", found: false, diff_fields: [] }], records_truncated: false, undo: { items: 0, not_undoable: rows, reasons: ["Loaded through the Migration Cockpit's staging tables."], notes: [] }, source: filled ? "filled" : "run", by: null, at: new Date().toISOString() };
+    stagingRecon[sr[1]] = { summary: { records: rows, found: rows - 4, missing: 4, records_with_diffs: 0, unreadable_tables: {} }, records: [{ record_key: "MATNR=000000000000004711", module: "/MIGNOW/S_MARA", found: false, diff_fields: [] }], records_truncated: false, undo: { items: 0, not_undoable: rows, reasons: ["Loaded through the Migration Cockpit's staging tables."], notes: [] }, not_undoable: [{ reason: "Loaded through the Migration Cockpit's staging tables.", count: rows }], source: filled ? "filled" : "run", by: null, at: new Date().toISOString() };
     return stagingRecon[sr[1]];
   }
   if (method === "POST" && /^\/sap-loads\/staging\/[^/]+\/undo$/.test(path)) return refuse("Nothing of this load can be undone through SAP.");

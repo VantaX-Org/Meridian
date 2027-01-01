@@ -42,10 +42,10 @@ from __future__ import annotations
 
 import hashlib
 import uuid
-from typing import Optional
+from typing import Any, Optional
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Request, Response, UploadFile
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.concurrency import run_in_threadpool
@@ -53,6 +53,7 @@ from starlette.concurrency import run_in_threadpool
 from api.deps import Tenant, get_db, get_tenant
 from api.middleware.licence import licensed_module
 from api.routes.migration import _audit, _load_approval, _read_workbook, _set_rls
+from api.routes.sap_load_reconcile import ReconcileOut
 from api.services.rbac import current_user_id, require_permission, scope_from_path
 
 router = APIRouter(prefix="/api/v1/migration", tags=["migration"], dependencies=[Depends(licensed_module())])
@@ -63,6 +64,32 @@ class StagingLoadIn(BaseModel):
     # load table -> staging table; omitted tables use the suggestion
     tables: dict[str, str] = Field(default_factory=dict)
     testrun: bool = True
+
+
+class StagingReportOut(BaseModel):
+    """A test run or load of the staging tables, or ``{status: skipped, reason: sandbox}`` when the sandbox holds it
+    back; served with exclude_unset so neither shape gains keys. Tables and checks stay open-ended."""
+    model_config = ConfigDict(extra="allow")
+    checks: list[dict[str, Any]] = []
+    unmatched: list[str] = []
+    ok: Optional[bool] = None
+    function: Optional[str] = None
+    results: list[dict[str, Any]] = []
+    status: Optional[str] = None
+    reason: Optional[str] = None
+    target_rules: Optional[dict[str, Any]] = None
+    source: Optional[str] = None
+
+
+class StagingReconcileOut(ReconcileOut):
+    """Slice P1.5's staging read-back as kept on the run: what was loaded, by whom and when."""
+    source: str
+    by: Optional[str] = None
+    at: str
+
+
+class StagingReconcileResultOut(BaseModel):
+    result: Optional[StagingReconcileOut] = None
 
 
 def _run(s, tenant_id: str, run_id: uuid.UUID, need_target: bool = True):
@@ -332,7 +359,7 @@ async def staging_filled_dry_run(
     return {**out, "workbook": rec}
 
 
-@router.post("/runs/{run_id}/staging/filled/load")
+@router.post("/runs/{run_id}/staging/filled/load", response_model=StagingReportOut, response_model_exclude_unset=True)
 async def staging_filled_load(
     run_id: uuid.UUID,
     request: Request,
@@ -552,7 +579,7 @@ def _reconcile_work(tenant_id: str, run_id: uuid.UUID, filled: Optional[tuple[by
         return out
 
 
-@router.post("/runs/{run_id}/staging/reconcile")
+@router.post("/runs/{run_id}/staging/reconcile", response_model=StagingReconcileOut)
 async def staging_reconcile(
     run_id: uuid.UUID,
     request: Request,
@@ -573,7 +600,7 @@ async def staging_reconcile(
     return out
 
 
-@router.get("/runs/{run_id}/staging/reconcile")
+@router.get("/runs/{run_id}/staging/reconcile", response_model=StagingReconcileResultOut)
 async def staging_reconcile_result(
     run_id: uuid.UUID,
     db: AsyncSession = Depends(get_db),

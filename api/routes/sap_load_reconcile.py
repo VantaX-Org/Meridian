@@ -19,6 +19,7 @@ import uuid
 from typing import Any, Literal, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Request
+from pydantic import BaseModel, ConfigDict
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.concurrency import run_in_threadpool
@@ -35,6 +36,44 @@ router = APIRouter(prefix="/api/v1/sap-loads", tags=["migration"], dependencies=
 Kind = Literal["writeback", "change_request", "staging"]
 ABAP = ("ecc", "s4hana_onprem", "ewm")
 RECORD_CAP = 500  # per-record rows in a response; the summary counts them all
+
+
+class ReconcileSummaryOut(BaseModel):
+    """Counts over every record read back; the kind adds its own (field_diffs, by_status, unreadable_tables)."""
+    model_config = ConfigDict(extra="allow")
+    records: int
+    found: int
+    missing: int
+    records_with_diffs: int
+
+
+class UndoCountsOut(BaseModel):
+    """The undo plan in counts (sap_reconcile.counts), without keys or values."""
+    items: int
+    not_undoable: int
+    reasons: list[str]
+    notes: list[str]
+
+
+class NotUndoableOut(BaseModel):
+    reason: str
+    count: int
+
+
+class ReconcileOut(BaseModel):
+    """A load read back by key: the summary, the per-record rows (capped at RECORD_CAP) and the undo plan."""
+    summary: ReconcileSummaryOut
+    records: list[dict[str, Any]]
+    records_truncated: bool
+    undo: UndoCountsOut
+    not_undoable: list[NotUndoableOut]
+
+
+class UndoDraftOut(UndoCountsOut):
+    """The undo drafted as a new write-back batch, for a second person to approve and send."""
+    batch_id: str
+    status: str
+    not_undoable_by_reason: list[NotUndoableOut]
 
 
 def _connect(s: Any, tenant_id: str, system_id: str) -> Any:
@@ -164,7 +203,7 @@ def _public(res: dict) -> dict:
             "not_undoable": [{k: x[k] for k in ("reason", "count")} for x in res["undo"]["not_undoable"]]}
 
 
-@router.get("/{kind}/{load_id}/reconcile",
+@router.get("/{kind}/{load_id}/reconcile", response_model=ReconcileOut,
             dependencies=[Depends(require_any_permission("apply", "approve"))])
 async def reconcile_load(kind: Kind, load_id: uuid.UUID, db: AsyncSession = Depends(get_db),
                          tenant: Tenant = Depends(get_tenant)):
@@ -182,7 +221,7 @@ def _draft(tenant_id: str, name: str, source: dict, items: list[dict], user: str
         return out
 
 
-@router.post("/{kind}/{load_id}/undo", dependencies=[Depends(require_permission("apply"))])
+@router.post("/{kind}/{load_id}/undo", response_model=UndoDraftOut, dependencies=[Depends(require_permission("apply"))])
 async def draft_undo(kind: Kind, load_id: uuid.UUID, request: Request, db: AsyncSession = Depends(get_db),
                      tenant: Tenant = Depends(get_tenant)):
     """A fresh reconciliation, then its undo plan as a new draft write-back batch for a second person to approve and

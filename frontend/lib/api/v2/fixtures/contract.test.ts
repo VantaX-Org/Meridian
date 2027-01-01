@@ -149,6 +149,7 @@ const ROUTE_IDS: Record<string, Record<string, string>> = {
   "/api/v1/attributes/runs/{run_id}/items": { run_id: "ar-1" },
   "/api/v1/systems/{system_id}/field-usage/{table}/{field}": { system_id: "sys-ecc", table: "MARA", field: "MATKL" },
   "/api/v1/blast/assessments/{subject_kind}/{subject_id}": { subject_kind: "fix_batch", subject_id: "B-238" },
+  "/api/v1/sap-loads/{kind}/{load_id}/reconcile": { kind: "staging", load_id: L.cells[0].run_id },
 };
 
 /** The fixtures' own id for a path parameter the demo ids do not name: the first item of the list one level up. */
