@@ -120,6 +120,7 @@ const IDS: Record<string, string> = {
   case_id: "case-1",
   cid: "cmp-0002",
   plan_id: "mp-1",
+  project: "default",
   recon_id: "mr-1",
   job_id: "job-1",
   // Wave 5: the sample review, intent check, contract, layer and key the fixtures keep

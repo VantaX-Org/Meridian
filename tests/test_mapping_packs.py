@@ -80,7 +80,7 @@ def test_canonical_model_covers_every_area():
 
 
 def test_shipped_packs_are_the_three():
-    assert set(mp.shipped()) == {"sap_hcm_infotypes", "sf_to_sf", "spreadsheet_sf_import"}
+    assert set(mp.shipped()) == {"generic_hr_csv", "sap_hcm_infotypes", "sf_to_sf", "spreadsheet_sf_import"}
 
 
 def test_hcm_pack_uses_only_ddic_names():

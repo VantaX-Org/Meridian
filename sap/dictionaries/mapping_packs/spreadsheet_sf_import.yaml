@@ -102,7 +102,7 @@ maps:
     from: employees
     where: "iban != '' or account_number != ''"
     latest: effective_date
-    fields: {person_id: employee_id, valid_from: effective_date, line: {value: main}, bank_country: bank_country, bank: bank, account_number: account_number, iban: iban, swift: swift, account_owner: account_owner, payment_method: payment_method, currency: currency}
+    fields: {person_id: employee_id, valid_from: effective_date, line: {value: "1"}, bank_country: bank_country, bank: bank, account_number: account_number, iban: iban, swift: swift, account_owner: account_owner, payment_method: payment_method, currency: currency}
   - to: pay_recurring
     from: pay
     fields: {person_id: employee_id, valid_from: effective_date, valid_to: end_date, pay_component: pay_component, amount: amount, currency: currency, frequency: frequency}

@@ -25,8 +25,10 @@
   tenant at run time) lacks are errors; a property the destination marks not upsertable, a navigation and a
   required property nothing maps are warnings.
 - **Provenance.** Every canonical and target value carries where it came from: ``source:TABLE.FIELD``,
-  ``default``, ``derived:<rule>`` or ``template``. A template value fills a blank or replaces a default; under
-  ``merge_policy.template: template_wins`` it replaces a source value too. The apply report counts them.
+  ``default``, ``derived:<rule>`` or ``template[:<upload id>]``. How a template value meets the move's own is the
+  pack's ``merge_policy`` (MERGE_POLICIES): ``template`` for every field, ``fields`` ({Entity.property: policy})
+  per field. ``fill_blanks`` (the default): it fills a blank or replaces a default; ``template_wins``: it replaces a
+  source value too; ``source_wins``: it fills a blank only. The apply report counts them.
 
 Filters and expressions are the ``df.eval`` subset (engine python), as cross_field_check uses; pack parameters are
 ``@name``.
@@ -48,6 +50,7 @@ ROOT = Path(__file__).resolve().parents[3] / "sap" / "dictionaries" / "mapping_p
 OPEN_END = "9999-12-31"
 VALID = ("valid_from", "valid_to")
 SOURCE, DEFAULT, DERIVED, TEMPLATE = "source", "default", "derived", "template"
+MERGE_POLICIES = ("fill_blanks", "template_wins", "source_wins")
 _NAME = re.compile(r"(?<![@\w.])([A-Za-z_][A-Za-z0-9_]*)")
 _QUOTED = re.compile(r"'[^']*'|\"[^\"]*\"")
 _EXPR_WORDS = {"and", "or", "not", "in", "is", "True", "False", "None", "str", "len"}
@@ -255,6 +258,8 @@ def validate(pack: dict, source_fields: Optional[dict[str, set[str]]] = None, ca
     if not maps:
         issues.append(_issue("error", "maps", pack.get("pack", ""), "the pack maps nothing"))
     fed: set[str] = set()
+    # a flat export pack (generic_hr_csv) names more columns than any one export has: an absent one is blank
+    absent_blank = (pack.get("source") or {}).get("absent_columns") == "blank"
     for m in maps:
         to, src = m.get("to", ""), m.get("from", "")
         where = f"maps {src} to {to}"
@@ -271,8 +276,12 @@ def validate(pack: dict, source_fields: Optional[dict[str, set[str]]] = None, ca
                 issues.append(_issue("error", where, src, "the source dictionary or profile has no such table"))
             else:
                 for ref in sorted(_source_refs(m) - have):
-                    issues.append(_issue("error", where, f"{src}.{ref}",
-                                         "the source dictionary or profile has no such field"))
+                    if absent_blank:
+                        issues.append(_issue("warning", where, f"{src}.{ref}", "the source profile has no such "
+                                             "column: the field stays blank (source.absent_columns: blank)"))
+                    else:
+                        issues.append(_issue("error", where, f"{src}.{ref}",
+                                             "the source dictionary or profile has no such field"))
     for key in list((pack.get("value_maps") or {})) + list((pack.get("defaults") or {})):
         _check_name(key, model, tmap, issues, "value_maps/defaults")
     for rule in pack.get("derive") or []:
@@ -302,6 +311,16 @@ def validate(pack: dict, source_fields: Optional[dict[str, set[str]]] = None, ca
             issues.append(_issue("error", "target", name, "the destination has no such entity set"))
             continue
         entities[ent] = _check_entity(ent, spec, cat, issues, fed)
+    mpol = pack.get("merge_policy") or {}
+    for where, pol in [("merge_policy.template", mpol.get("template", "fill_blanks")),
+                       *((f"merge_policy.fields {f}", v) for f, v in (mpol.get("fields") or {}).items())]:
+        if pol not in MERGE_POLICIES:
+            issues.append(_issue("error", where, str(pol), f"not a merge policy ({', '.join(MERGE_POLICIES)})"))
+    for f in (mpol.get("fields") or {}):
+        ent, _, prop = f.partition(".")
+        t = (cat["types"].get(cat["sets"].get(ent, {}).get("type", "")) or {}) if cat is not None else None
+        if t is not None and prop not in (t.get("properties") or {}):
+            issues.append(_issue("error", "merge_policy.fields", f, "the destination has no such property"))
     errors = [i for i in issues if i["level"] == "error"]
     return {"valid": not errors, "errors": errors, "warnings": [i for i in issues if i["level"] == "warning"],
             "checked": {"source": source_fields is not None, "target": cat is not None},
@@ -596,7 +615,7 @@ def _merge_templates(c: Canonical, templates: dict[str, pd.DataFrame], policy: s
             for f in cols:
                 if f not in keys:
                     n += c.fill(table, f, _lookup(cur, tdf, {k: k for k in keys}, f), TEMPLATE,
-                                overwrite=policy == "template_wins", over_defaults=True)
+                                overwrite=policy == "template_wins", over_defaults=policy != "source_wins")
             known = set(map(tuple, cur[keys].values.tolist()))
             tdf = tdf[[tuple(r) not in known for r in tdf[keys].values.tolist()]]
         if len(tdf):
@@ -754,6 +773,64 @@ def apply(pack: dict, sources: dict[str, pd.DataFrame], cat: Optional[dict] = No
         t for t in model if not report["rows"].get(t))}}
 
 
+def _match_key(rec: dict, keys: list[str], dates: list[str]) -> tuple:
+    return tuple(_date(str(rec.get(k) or "")) if k in dates else str(rec.get(k) or "").strip() for k in keys)
+
+
+def merge_uploads(rows: dict[str, list], uploads: list[dict], pack: dict) -> dict:
+    """Data-collection template uploads (slice L7, sf_template_uploads) merged in place into the destination rows
+    ``rows`` ({entity: [(key, payload, provenance)]}, to_target's shape), oldest upload first, so a later file's
+    cell replaces an earlier file's. ``uploads``: [{id, sha256, file_name, uploaded_by, uploaded_at, records:
+    {entity: {keys, dates, rows: [[key, payload]]}}}], its cells already checked against the target rules.
+
+    A row is matched on the entity's catalogue keys (dates compared as ISO days). A new key is added as a new
+    record. On a known key each cell follows the pack's merge policy for ``Entity.property`` (MERGE_POLICIES); a
+    cell where the move already holds a source or derived value that differs is a conflict, listed for a steward
+    with the side kept, never the values. Template cells are tagged ``template:<upload id>``: the upload row names
+    who sent the file, when, and its SHA-256."""
+    mpol = pack.get("merge_policy") or {}
+    base, per = mpol.get("template", "fill_blanks"), mpol.get("fields") or {}
+    out: dict = {"uploads": [], "inserted": 0, "filled": 0, "replaced": 0, "unchanged": 0, "kept": 0,
+                 "entities": {}, "conflicts": []}
+    for up in uploads:
+        tag = f"{TEMPLATE}:{up['id']}"
+        out["uploads"].append({k: str(up[k]) if up.get(k) is not None else None
+                               for k in ("id", "sha256", "file_name", "uploaded_by", "uploaded_at")})
+        for ent, got in (up.get("records") or {}).items():
+            keys, dates = list(got.get("keys") or []), list(got.get("dates") or [])
+            have = rows.setdefault(ent, [])
+            index = {_match_key(r, keys, dates): i for i, (_, r, _) in enumerate(have)}
+            n = out["entities"].setdefault(ent, {"inserted": 0, "matched": 0})
+            for key, payload in got.get("rows") or []:
+                mk = _match_key(payload, keys, dates)
+                if mk not in index:
+                    index[mk] = len(have)
+                    have.append((key, dict(payload), {p: tag for p in payload}))
+                    out["inserted"] += 1
+                    n["inserted"] += 1
+                    continue
+                _, rec, prov = have[index[mk]]
+                n["matched"] += 1
+                for p, v in payload.items():
+                    cur = rec.get(p)
+                    if p in keys or str(cur if cur is not None else "") == v:
+                        out["unchanged"] += p not in keys
+                        continue
+                    pol, kind = per.get(f"{ent}.{p}", base), _kind(prov.get(p, ""))
+                    blank = cur is None or cur == ""
+                    if blank or kind == TEMPLATE or (kind == DEFAULT and pol != "source_wins") or pol == "template_wins":
+                        out["filled" if blank else "replaced"] += 1
+                        rec[p], prov[p] = v, tag
+                    else:
+                        out["kept"] += 1
+                    if not blank and kind in (SOURCE, DERIVED) or (kind == DEFAULT and pol == "source_wins"):
+                        out["conflicts"].append({"entity": ent, "key": key, "property": p, "policy": pol,
+                                                 "kept": "template" if rec[p] == v else kind, "upload": str(up["id"])})
+    out["conflicts_total"] = len(out["conflicts"])
+    out["conflicts"] = out["conflicts"][:200]
+    return out
+
+
 # ── tenant versions (migration 244) ──────────────────────────────────────────
 
 VERSIONS_SQL = ("SELECT version, sha256, note, saved_by, saved_at FROM mapping_packs WHERE tenant_id = :t "
@@ -795,12 +872,15 @@ def download_modules(pack: Optional[dict], modules: list[str]) -> list[str]:
     return list((pack or {}).get("source", {}).get("modules") or modules)
 
 
-def map_frames(pack: dict, frames, cat: Optional[dict] = None) -> dict:
-    """The move's mapping stage: the pack applied to the run's (cleansed) source frames, its rows written where
-    the move's steps read them (into_frames). The report keeps counts, names and provenance classes, no values."""
+def map_frames(pack: dict, frames, cat: Optional[dict] = None, uploads: Optional[list[dict]] = None) -> dict:
+    """The move's mapping stage: the pack applied to the run's (cleansed) source frames, the plan's accepted
+    template uploads merged in (merge_uploads), its rows written where the move's steps read them (into_frames).
+    The report keeps counts, names and provenance classes, no values."""
     res = apply(pack, sources_from_frames(pack, frames), cat)
     v = validate(pack, None, cat)
     report = {k: x for k, x in res["report"].items()}
+    if uploads:
+        report["templates"] = merge_uploads(res["rows"], uploads, pack)
     report["validation"] = {"valid": v["valid"], "counts": v["counts"], "errors": v["errors"][:50],
                             "checked": v["checked"]}
     report["frames"] = into_frames(frames, res["rows"])

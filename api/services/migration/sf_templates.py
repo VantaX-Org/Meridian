@@ -22,6 +22,10 @@ live values (sap.sf_target.target_values), so the same code serves any tenant an
   most headers in common) gives that set's headers and labels, in its order.
 - **Marker.** A hidden ``_meridian`` sheet (sf_roundtrip.marker_rows) names the run, the pack, the destination and
   its catalogue hash, and per sheet its set and columns, so the upload back (slice L7) reads it.
+- **Upload back (L7).** ``read_back`` reads a filled template into destination rows per set, with every cell
+  checked: Excel errors and formulas refused (sf_roundtrip.cell_problem), then the destination's target rules
+  (sap.sf_target_rules.dry_run) on the rows. A cell that fails a hard (high) rule is refused, never merged; a key
+  cell refused refuses its row. mapping_packs.merge_uploads merges what is kept into the move at the target level.
 
 [R4] gaps.md: SAP Learning "Importing employee data" and KBA 2529511 (two header rows); no help.sap.com
 specification of the MDF import layout was found.
@@ -45,6 +49,10 @@ _FORMATS = {"Edm.DateTime": "date, yyyy-mm-dd", "Edm.DateTimeOffset": "date and 
             "Edm.Int64": "whole number", "Edm.Byte": "whole number", "Edm.Time": "time, PThhHmmM",
             "Edm.Binary": "path of a file in the uploaded zip"}
 FILE_NOTE = "file to attach: the path of the file inside the zip uploaded with this workbook, as a.pdf or docs/a.pdf"
+# a <prop>Nav to this type marks a legacy picklist property, which holds the option id, not the code (SAP SF OData
+# API reference, PicklistOption; T2 $metadata: EmpJob.employeeClassNav -> PicklistOption, Position's -> PickListValueV2)
+LEGACY_PICKLIST = "PicklistOption"
+_DATE_TYPES = ("Edm.DateTime",)
 HELP_COLUMNS = ["Sheet", "Entity set", "Column", "Label", "Required", "Type", "Format", "Max length", "Picklist",
                 "Reference set", "Values", "Example", "Note"]
 
@@ -324,3 +332,143 @@ def marker_of(pack: Optional[dict], **kw: Any) -> dict:
         kw["pack"] = json.dumps({"id": pack.get("pack"), "version": pack.get("version"),
                                  "sha256": mp.sha256_of(pack)}, separators=(",", ":"))
     return {k: v for k, v in kw.items() if v not in (None, "")}
+
+
+# ── upload back (slice L7) ───────────────────────────────────────────────────
+
+
+def legacy_picklist(cat: dict, s: str, p: str) -> bool:
+    """Whether ``s.p`` is a legacy picklist property: its value is the option id (LEGACY_PICKLIST)."""
+    t = _type(cat, s)
+    return bool((t["properties"].get(p) or {}).get("picklist")) and \
+        (t.get("navigations") or {}).get(p + "Nav") == LEGACY_PICKLIST
+
+
+def _cell_value(v: str, prop: dict, option_ids: dict[str, str]) -> str:
+    """A template cell as the load sends it: an Edm.DateTime as an ISO day, a boolean in lower case, a legacy
+    picklist's code as its option id (the dropdown lists codes)."""
+    from api.services.migration.mapping_packs import _date
+    if prop["type"] in _DATE_TYPES:
+        return _date(v)
+    if prop["type"] == "Edm.Boolean":
+        return v.lower()
+    return option_ids.get(v, v)
+
+
+def read_back(sheets: list, maps: dict, cat: dict, values: Optional[dict], rules: list[dict]) -> dict:
+    """A filled data-collection template as destination rows, every cell checked. ``sheets`` and ``maps`` come from
+    sf_roundtrip.read_upload (the marker's per-sheet {set, columns, header_rows}); ``rules`` are the destination's
+    target rules (sap.sf_target_rules.generate), run with its live ``values``.
+
+    Returns {"records": {set: {keys, dates, rows: [[key, payload]]}}, "refused": [cell], "warnings": [cell],
+    "sets": {set: {sheet, rows, cells, refused, warnings}}, "skipped": {sheet: why}, "ignored": {sheet: [headers]},
+    "converted": n, "rules": {checked, not_run}}; a cell is {sheet, row, field, reason}, row as Excel numbers it.
+    Refused cells and the rows of refused key cells are not in ``records``."""
+    from api.services import sf_roundtrip as rt
+    from sap.sf_target_rules import dry_run
+
+    out: dict = {"records": {}, "refused": [], "warnings": [], "sets": {}, "skipped": {}, "ignored": {},
+                 "converted": 0}
+    by_cols = {tuple(m.get("columns") or ()): n for n, m in maps.items()}
+    present = {n for n, _ in sheets}
+    locs: dict[tuple[str, str], tuple[str, int]] = {}
+    payloads: dict[str, dict[str, dict]] = {}
+    sheet_set: dict[str, str] = {}
+
+    def bad(sheet: str, row: int, field: str, reason: str) -> None:
+        out["refused"].append({"sheet": sheet, "row": row, "field": field, "reason": reason})
+
+    for name, rows in sheets:
+        if name in (COVER, HELP, LISTS) or not rows:
+            continue
+        head = [str(h).strip() for h in rows[0]]
+        m = maps.get(name)
+        if m is None:  # a sheet renamed in Excel: its header row names the exported sheet
+            hit = by_cols.get(tuple(h for h in head if h and h != STATUS))
+            m = maps.get(hit) if hit and hit not in present else None
+        if not m or m.get("set") not in cat["sets"]:
+            out["skipped"][name] = ("the destination has no entity set " + str(m.get("set")) if m
+                                    else "not a sheet of the exported template")
+            continue
+        s, t = m["set"], _type(cat, m["set"])
+        props, writable = t["properties"], set(columns(cat, m["set"]))
+        hi = {h: i for i, h in enumerate(head) if h in writable}
+        if ignored := [h for h in head if h and h != STATUS and h not in writable]:
+            out["ignored"][name] = ignored
+        keys = [k for k in t["keys"] if k in props]
+        if missing := [k for k in keys if k not in hi]:
+            out["skipped"][name] = f"its key columns {', '.join(missing)} are not in the sheet"
+            continue
+        pl = {h: props[h]["picklist"] for h in hi if legacy_picklist(cat, s, h)}
+        opts = {h: {c: str(v["optionId"]) for c, v in ((values or {}).get("picklists", {}).get(p) or {}).items()
+                    if v.get("optionId")} for h, p in pl.items()}
+        mine = payloads.setdefault(s, {})
+        sheet_set[name] = s
+        stat = out["sets"].setdefault(s, {"sheet": name, "rows": 0, "cells": 0, "refused": 0, "warnings": 0})
+        first = int(m.get("header_rows") or 2)
+        for n, r in enumerate(rows[first:], start=first + 1):
+            raw = {h: (r[i] if i < len(r) else "") for h, i in hi.items()}
+            if not any(raw.values()):
+                continue
+            payload, ok = {}, True
+            for h, v in raw.items():
+                if not v:
+                    continue
+                if problem := rt.cell_problem(v):
+                    bad(name, n, h, f"The value {problem}.")
+                    ok = ok and h not in keys
+                    continue
+                v = rt._value(v).strip()
+                if v:
+                    conv = _cell_value(v, props[h], opts.get(h, {}))
+                    out["converted"] += conv != v and h in opts
+                    payload[h] = conv
+            for k in keys:
+                if k not in payload:
+                    ok = False
+                    bad(name, n, k, f"The key {k} is blank, so the row can be neither matched nor added.")
+            if not ok:
+                continue
+            key = "|".join(f"{k}={payload[k]}" for k in keys)
+            if key in mine:
+                if mine[key] != payload:
+                    was = locs[(s, key)]
+                    bad(name, n, keys[0], f"Record {key} is given different values on rows {was[1]} and {n} "
+                        f"({was[0]}); keep one.")
+                continue
+            mine[key] = payload
+            locs[(s, key)] = (name, n)
+            stat["rows"] += 1
+            stat["cells"] += len(payload)
+    by_id = {r["id"]: r for r in rules}
+    res = dry_run(cat, rules, {s: list(p.items()) for s, p in payloads.items()}, values)
+    out["rules"] = {"checked": len(res["rules"]), "not_run": len(res["not_run"])}
+    drop: set[tuple[str, str]] = set()
+    for s, found in res["records"].items():
+        keys = [k for k in _type(cat, s)["keys"] if k in _type(cat, s)["properties"]]
+        for key, fs in found.items():
+            sheet, row = locs[(s, key)]
+            for f in fs:
+                prop = by_id[f["rule"]]["field"].split(".", 1)[1] if f["rule"] in by_id else ""
+                given = prop in payloads[s][key]
+                cell = {"sheet": sheet, "row": row, "field": prop, "reason": f"{f['rule']}: {f['message']}"}
+                if given and f["severity"] == "high":
+                    out["refused"].append(cell)
+                    if prop in keys:
+                        drop.add((s, key))
+                    else:
+                        payloads[s][key].pop(prop, None)
+                else:  # a warning, or a blank cell the move's own value may fill: the dry run judges the merged row
+                    out["warnings"].append({**cell, "reason": cell["reason"] if given else f"to fill: {cell['reason']}"})
+                    out["sets"][s]["warnings"] += 1
+    for s, p in payloads.items():
+        rows_ = [[k, v] for k, v in p.items() if (s, k) not in drop]
+        if rows_:
+            t = _type(cat, s)
+            keys = [k for k in t["keys"] if k in t["properties"]]
+            out["records"][s] = {"keys": keys, "dates": [k for k in keys if t["properties"][k]["type"] in _DATE_TYPES],
+                                 "rows": rows_}
+    for c in out["refused"]:
+        if c["sheet"] in sheet_set:
+            out["sets"][sheet_set[c["sheet"]]]["refused"] += 1
+    return out

@@ -1,0 +1,143 @@
+# One flat HR or payroll export (a report of any HR or payroll system, or a database table) to the canonical HR
+# model: one row per person per change, with the person's current pay component and bank account on the row.
+#
+# The column names below are Meridian's own neutral names, not any vendor's. The export keeps its own headers:
+# its source profile (api/services/migration/source_profiles.py) says which of its headers is which, as
+# ``columns: {export header: column below}``, and gives the delimiter, encoding and date format. So a new export
+# layout is a new profile, not a new pack and not code. A column the export does not have is left out of the
+# profile; the row then has that field blank and the target template collects it.
+#
+# The rows feed the pack source table ``hr_export`` (the profile's ``table``).
+
+pack: generic_hr_csv
+version: 1
+title: Flat HR or payroll export (file or database table) to the canonical HR model
+source:
+  type: file
+  date_format: null          # the profile turns its date columns into ISO days before the pack reads them
+  sheets: [hr_export]
+  absent_columns: blank      # a column the export lacks is a warning and a blank field, not an error
+target: successfactors
+parameters:
+  family: {Goal_: null}
+
+maps:
+  - to: person
+    from: hr_export
+    latest: effective_date
+    fields: {person_id: employee_id, birth_date: birth_date, birth_country: birth_country, birth_place: birth_place}
+  - to: person_name
+    from: hr_export
+    fields:
+      person_id: employee_id
+      valid_from: effective_date
+      salutation: salutation
+      first_name: first_name
+      last_name: last_name
+      middle_name: middle_name
+      preferred_name: preferred_name
+      initials: initials
+      gender: gender
+      nationality: nationality
+      marital_status: marital_status
+      native_language: language
+  - to: national_id
+    from: hr_export
+    where: "id_number != ''"
+    latest: effective_date
+    fields: {person_id: employee_id, country: id_country, id_type: id_type, id_number: id_number}
+  - to: address
+    from: hr_export
+    where: "street != '' or city != ''"
+    fields:
+      person_id: employee_id
+      address_type: {value: home}
+      valid_from: effective_date
+      address1: street
+      address2: street_2
+      city: city
+      postal_code: postal_code
+      state: state
+      country: country
+  - to: email
+    from: hr_export
+    where: "email != ''"
+    latest: effective_date
+    fields: {person_id: employee_id, email_type: {value: business}, email: email}
+  - to: phone
+    from: hr_export
+    where: "phone != ''"
+    latest: effective_date
+    fields: {person_id: employee_id, phone_type: {value: business}, phone_number: phone, country_code: phone_country_code, area_code: phone_area_code}
+  - to: employment
+    from: hr_export
+    latest: effective_date
+    fields: {person_id: employee_id, hire_date: hire_date, original_start_date: original_start_date, seniority_date: seniority_date, termination_date: termination_date, termination_reason: termination_reason, last_date_worked: last_date_worked}
+  - to: job
+    from: hr_export
+    fields:
+      person_id: employee_id
+      valid_from: effective_date
+      event_reason: event_reason
+      legal_entity: legal_entity
+      business_unit: business_unit
+      division: division
+      department: department
+      location: location
+      cost_centre: cost_centre
+      position: position
+      job_code: job_code
+      job_title: job_title
+      pay_grade: pay_grade
+      employee_class: employee_class
+      employment_type: employment_type
+      fte: fte
+      standard_hours: standard_hours
+      manager_id: manager_id
+      timezone: timezone
+  - to: compensation
+    from: hr_export
+    where: "pay_group != ''"
+    fields: {person_id: employee_id, valid_from: effective_date, pay_group: pay_group, event_reason: event_reason}
+  - to: pay_recurring
+    from: hr_export
+    where: "pay_component != ''"
+    fields: {person_id: employee_id, valid_from: effective_date, pay_component: pay_component, amount: pay_amount, currency: pay_currency, frequency: pay_frequency}
+  - to: payment_info
+    from: hr_export
+    where: "iban != '' or account_number != ''"
+    latest: effective_date
+    fields: {person_id: employee_id, valid_from: effective_date, line: {value: "1"}, payment_method: payment_method, bank_country: bank_country, bank: bank, account_number: account_number, iban: iban, swift: swift, account_owner: account_owner, currency: pay_currency}
+
+value_maps:
+  person_name.nationality: {}    # an ISO alpha-2 export: "@iso_alpha3"
+  address.country: {}
+
+derive:
+  - set: employment.user_id
+    from: [{expr: person_id}]
+  - set: employment.hire_date
+    from: [{lookup: job.valid_from, match: {person_id: person_id}, agg: min}]
+  - set: job.user_id
+    from: [{expr: person_id}]
+  - set: compensation.user_id
+    from: [{expr: person_id}]
+  - set: pay_recurring.user_id
+    from: [{expr: person_id}]
+  - set: payment_info.user_id
+    from: [{expr: person_id}]
+
+defaults:
+  employment.assignment_type: primary
+  national_id.is_primary: "true"
+  email.is_primary: "true"
+  phone.is_primary: "true"
+  job.seq: "1"
+  compensation.seq: "1"
+  pay_recurring.seq: "1"
+
+history:
+  mode: rows                     # one row per change already; history_split closes each row at the next one
+  split: {job: person_id}
+merge_policy:
+  template: fill_blanks
