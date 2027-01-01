@@ -170,6 +170,11 @@ maps:
       currency: WAERS
       amount: BETRG
       purpose: ZWECK
+  # ── bank master (BNKA): the banks IT0009 names by bank key. SF keys a Bank by its code alone, BNKA by country
+  # and key: a project whose bank keys repeat across countries gives the code a value map ──
+  - to: bank
+    from: BNKA
+    fields: {bank_id: BANKL, name: BANKA, country: BANKS, bic: SWIFT, branch: BRNCH, city: ORT01}
 
   # ── organisation: OM objects (HRP1000) and relationships (HRP1001), SAP standard T778V ──
   # O organisational unit, S position, C job; A002 reports to, A003 belongs to, B007 is described by,
@@ -238,6 +243,7 @@ value_maps:
   person.birth_country: "@iso_alpha3"
   national_id.country: "@iso_alpha3"
   payment_info.bank_country: "@iso_alpha3"
+  bank.country: "@iso_alpha3"
   employment_event.employment_status: {"0": withdrawn, "1": inactive, "2": retired, "3": active}  # T529U, status 2
   employment_date.date_type: {}      # T548Y date types to original_start, seniority, service, professional_service
   employment_event.event: {}         # T529A action types (MASSN) to the destination's events

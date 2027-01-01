@@ -141,6 +141,8 @@ def sf_to_sf_pack(target: str = "successfactors") -> dict:
     model = canonical()["tables"]
     maps, seen = [], set()
     for ent, spec in tmap["entities"].items():
+        if spec.get("inverse") is False:  # written only (a module route, a country member): not read back
+            continue
         frm, src = spec["from"], ent.replace("*", "1")
         fields: dict[str, Any] = {c: p for p, c in spec["fields"].items() if p not in _SF_LINKS.get(ent, ())}
         if model[frm].get("interval") and fields.get("valid_from") in _END_OF:
@@ -243,6 +245,13 @@ def resolve_entity(name: str, cat: Optional[dict], params: Optional[dict] = None
     return next(iter(members.values()), None)
 
 
+def family_members(name: str, cat: Optional[dict]) -> dict[str, str]:
+    """{value of the spec's ``family_member`` field: entity set} for a country family (``PaymentInformationDetailV3*``
+    with ``family_member: job_country``): each canonical row goes to the member of its own country, among the members
+    the destination has ({} without a catalogue: to_target then names ``<base><value>``)."""
+    return dict(((cat or {}).get("families") or {}).get(name[:-1]) or {})
+
+
 def _issue(level: str, where: str, name: str, message: str) -> dict:
     return {"level": level, "where": where, "name": name, "message": message}
 
@@ -303,6 +312,15 @@ def validate(pack: dict, source_fields: Optional[dict[str, set[str]]] = None, ca
         for p, f in (spec.get("fields") or {}).items():
             if f not in model[frm]["fields"]:
                 issues.append(_issue("error", f"target {name}.{p}", f"{frm}.{f}", "not a field of the canonical model"))
+        if cat is not None and spec.get("family_member"):
+            members = family_members(name, cat)
+            if not members:
+                issues.append(_issue("warning", "target", name, "the destination has no members of this country "
+                                                                "family: its rows are not loaded"))
+                continue
+            for member_set in members.values():  # a property only some countries have is checked where it exists
+                entities[member_set] = _check_entity(member_set, spec, cat, issues, fed, members=list(members.values()))
+            continue
         ent = resolve_entity(name, cat, params)
         if cat is None:
             entities[name] = {"checked": False}
@@ -342,10 +360,18 @@ def _check_name(key: str, model: dict, tmap: dict, issues: list, where: str) -> 
         issues.append(_issue("error", where, key, "neither a canonical field nor a mapped target property"))
 
 
-def _check_entity(ent: str, spec: dict, cat: dict, issues: list, fed: set[str]) -> dict:
+def _check_entity(ent: str, spec: dict, cat: dict, issues: list, fed: set[str],
+                  members: Optional[list[str]] = None) -> dict:
+    """``members``: the country family ``ent`` belongs to; a mapped property no member has is an error, one that
+    only other members have is left out for ``ent``."""
     s = cat["sets"][ent]
     t = cat["types"].get(s["type"]) or {"properties": {}, "navigations": {}}
     props, navs = t["properties"], t.get("navigations") or {}
+    if members:
+        anywhere = {p for m in members for p in ((cat["types"].get(cat["sets"][m]["type"]) or {}).get("properties")
+                                                 or {})}
+        spec = {**spec, "fields": {p: f for p, f in (spec.get("fields") or {}).items()
+                                   if p in props or p not in anywhere}}
     where = f"target {ent}"
     if not s["upsertable"]:
         issues.append(_issue("warning", where, ent, "the destination marks this entity set not upsertable: "
@@ -715,18 +741,34 @@ def to_target(pack: dict, c: Canonical, cat: Optional[dict] = None) -> tuple[dic
     fields = {"mapped": 0, "unmapped": 0, "defaulted": 0, "derived": 0, "template": 0, "rejected": 0}
     cells = {SOURCE: 0, DEFAULT: 0, DERIVED: 0, TEMPLATE: 0}
     per: dict[str, dict] = {}
+    parts: list[tuple[str, str, dict, pd.DataFrame, pd.DataFrame]] = []
     for name, spec in tmap["entities"].items():
-        ent = resolve_entity(name, cat, params)
         df, pv = c.data.get(spec["from"]), c.prov.get(spec["from"])
-        if ent is None or df is None or pv is None or not len(df):
+        if df is None or pv is None or not len(df):
             continue
         if spec.get("where"):
             keep = _eval(df, spec["where"], params).astype(bool)
             df, pv = df[keep], pv[keep]
+        if spec.get("family_member"):  # a country family: each row to the member of its own country
+            col = df[spec["family_member"]].astype(str).str.strip().str.upper() if spec["family_member"] in df \
+                else pd.Series("", index=df.index)
+            members = family_members(name, cat)
+            for value in sorted(v for v in col.unique() if v):
+                member: Optional[str] = members.get(value) if cat is not None else f"{name[:-1]}{value}"
+                if member:
+                    parts.append((name, member, spec, df[col == value], pv[col == value]))
+            continue
+        ent = resolve_entity(name, cat, params)
+        if ent is not None:
+            parts.append((name, ent, spec, df, pv))
+    for name, ent, spec, df, pv in parts:
+        if not len(df):
+            continue
         t = (cat["types"].get(cat["sets"][ent]["type"]) or {}) if cat else {}
         known = set(t.get("properties") or {}) | set(t.get("navigations") or {}) if cat else None
         props = {p: f for p, f in (spec.get("fields") or {}).items() if known is None or p in known}
-        fields["rejected"] += len(spec.get("fields") or {}) - len(props)
+        if not spec.get("family_member"):  # a country property other members hold is not a rejection
+            fields["rejected"] += len(spec.get("fields") or {}) - len(props)
         keys = [k for k in (t.get("keys") or []) if k in props] or list(props)[:1]
         out, seen = [], set()
         kinds: dict[str, set[str]] = {}

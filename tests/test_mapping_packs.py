@@ -278,8 +278,13 @@ def test_sap_hcm_extract_maps_to_sf_rows():
     pos = {r["code"]: r for _, r, _ in rows["Position"]}
     assert pos["50001002"]["jobCode"] == "50002001" and pos["50001002"]["department"] == "50000002"
     assert pos["50001002"]["parentPosition"] == "50001001"
-    assert rep["canonical_without_source"] == ["goal", "performance_rating", "succession_nomination", "talent_pool",
-                                               "work_permit"]
+    # time off and deductions: PA2001, PA2002 and PA2006 are not in the DDIC bundle, so no map reads them (a template
+    # collects them); wage-type deductions stay in pay_recurring and pay_non_recurring
+    assert rep["canonical_without_source"] == ["absence", "goal", "one_time_deduction", "performance_rating",
+                                               "recurring_deduction", "succession_nomination", "talent_pool",
+                                               "time_account", "time_account_opening", "time_record", "work_permit"]
+    banks = {r["externalCode"]: r for _, r, _ in rows["Bank"]}
+    assert banks["10000000"]["bankCountry"] == "DEU" and banks["10000000"]["effectiveStatus"] == "A"
     assert rep["fields"]["rejected"] == 0 and rep["cells"]["source"] > 200
 
 
