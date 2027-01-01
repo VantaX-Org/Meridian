@@ -1635,3 +1635,65 @@ tables:
     fields:
       POSITION_FIELD:    {source: pos_req_mapping.position_field, type: STRING, length: 128, description: Position field id the value comes from}
       REQUISITION_FIELD: {source: pos_req_mapping.requisition_field, type: STRING, length: 128, description: Job requisition field id it is copied to; blank when unmapped}
+
+  # Role-based permissions and Global Benefits (slice L10f). Property names from SAP SuccessFactors API Reference Guide
+  # (OData V2, 2H 2026), 6.7.1.10 and 6.7.4.10, and the destination's $metadata. Security data: a move loads it only when
+  # the project's policy move_security is on (api/services/migration/move_policy.py).
+  PERMISSION_GROUP:
+    description: Permission groups (DynamicGroup), one row per group; the definition (people pools) is read through getExpandedDynamicGroupById only (API guide p.357, p.359)
+    source: DynamicGroup
+    keys: [GROUP_ID]
+    fields:
+      GROUP_ID:      {source: DynamicGroup.groupID, type: INTEGER, description: Group id; a system key the target makes, never sent (API guide p.357)}
+      GROUP_NAME:    {source: DynamicGroup.groupName, type: STRING, length: 300, description: Group name; not guaranteed unique (API guide p.386)}
+      GROUP_TYPE:    {source: DynamicGroup.groupType, type: STRING, length: 32, description: Group type, permission or ectworkflow; mandatory on upsert (API guide p.357-358)}
+      STATIC_GROUP:  {source: DynamicGroup.staticGroup, type: BOOLEAN, description: true for a static group (API guide p.358)}
+      USER_TYPE:     {source: DynamicGroup.userType, type: STRING, length: 32, description: 'null internal, ONB, LMS or ALM; the API cannot set it (API guide p.358)'}
+      ACTIVE_MEMBERS: {source: DynamicGroup.activeMembershipCount, type: INTEGER, description: Active users the definition matches (API guide p.358)}
+      TOTAL_MEMBERS: {source: DynamicGroup.totalMemberCount, type: INTEGER, description: Members of the group (API guide p.358)}
+      LAST_MODIFIED: {source: DynamicGroup.lastModifiedDate, type: DATETIME, description: Last change to the definition}
+
+  PERMISSION_ROLE:
+    description: Permission roles (RBPRole), one row per role; created in Manage Permission Roles, not through the API (API guide p.348)
+    source: RBPRole
+    keys: [ROLE_ID]
+    fields:
+      ROLE_ID:       {source: RBPRole.roleId, type: INTEGER, description: Role id; a system key}
+      ROLE_NAME:     {source: RBPRole.roleName, type: STRING, length: 256, description: Role name}
+      ROLE_DESC:     {source: RBPRole.roleDesc, type: STRING, length: 4000, description: Role description}
+      USER_TYPE:     {source: RBPRole.userType, type: STRING, length: 32, description: User type the role is for}
+      LAST_MODIFIED: {source: RBPRole.lastModifiedDate, type: DATETIME, description: Last change to the role}
+
+  PERMISSION_RULE:
+    description: Role assignments (RBPRule), one row per assignment of a role to access and target groups (API guide p.352-355)
+    source: RBPRule
+    keys: [RULE_ID]
+    fields:
+      RULE_ID:            {source: RBPRule.ruleId, type: INTEGER, description: Role assignment id; a system key (API guide p.353)}
+      ACCESS_GROUP_LEVEL: {source: RBPRule.accessGroupLevel, type: INTEGER, description: 'Managers of the access group included, 1, 2, 3 or 32767 (API guide p.353)'}
+      TARGET_GROUP_LEVEL: {source: RBPRule.targetGroupLevel, type: INTEGER, description: 'Managers of the target group included, 1, 2, 3 or 32767 (API guide p.353)'}
+      RELATION_ROLE:      {source: RBPRule.relationRole, type: STRING, length: 20, description: Granted through a relationship, EM manager to GA_HOST_HR (API guide p.354)}
+      MY_FILTER:          {source: RBPRule.myFilter, type: STRING, length: 100, description: 'Target matches the granted user''s DEPARTMENT, DIVISION, LOCATION or CUSTOM01-15 (API guide p.354)'}
+      RULE_CONDITION:     {source: RBPRule.ruleCondition, type: STRING, description: NONE or EXCLUDE_SELF_BY_PERSON (API guide p.353)}
+      EXCLUDE_SELF:       {source: RBPRule.excludeSelf, type: BOOLEAN, description: The granted user is left out of the target (API guide p.353)}
+      INCLUDE_SELF:       {source: RBPRule.includeSelf, type: BOOLEAN, description: The granted user is in the target (API guide p.354)}
+      AG_INACTIVE:        {source: RBPRule.agInactive, type: BOOLEAN, description: Only inactive users of the access group gain access (API guide p.353)}
+      STATUS:             {source: RBPRule.status, type: INTEGER, description: Active by default, or inactive (API guide p.354; Edm.Int32 in $metadata)}
+      DATE_ENFORCED:      {source: RBPRule.effectiveDateEnforcement, type: BOOLEAN, description: Effective dates are enforced (API guide p.353)}
+      VALID_FROM:         {source: RBPRule.effectiveDateFrom, type: DATE, description: Effective start, yyyy-MM-dd (API guide p.353)}
+      VALID_TO:           {source: RBPRule.effectiveDateTo, type: DATE, description: Effective end, yyyy-MM-dd (API guide p.353)}
+
+  BENEFIT:
+    description: Global Benefits benefit definitions (Benefit), one row per benefit and start date; Query only in OData, loaded through Import and Export Data (API guide p.999-1000)
+    source: Benefit
+    keys: [BENEFIT_ID, START_DATE]
+    fields:
+      BENEFIT_ID:   {source: Benefit.benefitId, type: STRING, length: 128, description: Benefit id, a business key (API guide p.999)}
+      START_DATE:   {source: Benefit.effectiveStartDate, type: DATE, description: Effective start, a business key (API guide p.1000)}
+      END_DATE:     {source: Benefit.effectiveEndDate, type: DATE, description: Effective end}
+      BENEFIT_NAME: {source: Benefit.benefitName, type: STRING, length: 128, description: Benefit name}
+      BENEFIT_TYPE: {source: Benefit.benefitType, type: STRING, length: 128, description: Benefit type (ALLOWANCE in SAP's sample, p.1000)}
+      STATUS:       {source: Benefit.status, type: STRING, length: 128, description: Record status (A in SAP's sample, p.1000)}
+      CURRENCY:     {source: Benefit.currency, type: STRING, length: 128, description: Currency (ISO 4217 code in SAP's sample, p.1000)}
+      FREQUENCY:    {source: Benefit.frequency, type: STRING, length: 32, description: Frequency (MON in SAP's sample, p.1000)}
+      COUNTRY:      {source: Benefit.country, type: STRING, length: 128, description: Country the benefit is for}

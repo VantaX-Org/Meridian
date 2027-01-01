@@ -1868,3 +1868,75 @@ rules:
       __other__: Correct the dependent's BI number from their identity card.
     record_fix_template: 'Employee person {DEPENDENT.PERSON_ID}, dependent {DEPENDENT.RELATED_PERSON_ID}: Mozambique BI is not
       12 digits and a letter.'
+  # Global Benefits benefit definitions (slice L10f). SAP SuccessFactors API Reference Guide (OData V2, 2H 2026),
+  # 6.7.4.10.3 Benefit, p.999-1000: Query only in OData, loaded through Import and Export Data.
+  - id: BEN133
+    field: BENEFIT.BENEFIT_ID
+    check_class: uniqueness_check
+    fields:
+    - BENEFIT.BENEFIT_ID
+    - BENEFIT.START_DATE
+    severity: critical
+    dimension: uniqueness
+    message: A benefit has two records on one start date
+    why_it_matters: benefitId and effectiveStartDate are the business keys of a benefit (SAP API guide OData V2 p.999-1000). Two records
+      on one key are one record to SuccessFactors; the import keeps one and loses the other.
+    rule_authority: sap_hard_constraint
+    sap_impact: The import overwrites one version of the benefit with the other; enrolments point at the wrong terms.
+    fix_map:
+      __other__: Keep one record per benefit and start date; move a real change to its own start date.
+    record_fix_template: 'Benefit {BENEFIT.BENEFIT_ID}: two records start on {BENEFIT.START_DATE}.'
+  - id: BEN134
+    field: BENEFIT.BENEFIT_NAME
+    check_class: null_check
+    severity: high
+    dimension: completeness
+    message: Benefit has no name
+    why_it_matters: Employees choose benefits by name on the enrolment screen, and the benefit's name is required in the Benefit object.
+    rule_authority: best_practice
+    sap_impact: The import refuses the benefit, or employees see a blank choice on enrolment.
+    fix_map:
+      __blank__: Name the benefit as it appears to employees.
+    record_fix_template: 'Benefit {BENEFIT.BENEFIT_ID}: no name.'
+  - id: BEN135
+    field: BENEFIT.BENEFIT_TYPE
+    check_class: null_check
+    severity: high
+    dimension: completeness
+    message: Benefit has no type
+    why_it_matters: The benefit type (ALLOWANCE in SAP's sample, API guide OData V2 p.1000) decides the screens, claims and enrolment
+      rules that apply.
+    rule_authority: best_practice
+    sap_impact: The benefit cannot be imported or offered; its enrolments have no rules to follow.
+    fix_map:
+      __blank__: Set the benefit type from the source plan.
+    record_fix_template: 'Benefit {BENEFIT.BENEFIT_ID}: no type.'
+  - id: BEN136
+    field: BENEFIT.END_DATE
+    check_class: cross_field_check
+    fail_when: '`BENEFIT.END_DATE` < `BENEFIT.START_DATE`'
+    require_populated: true
+    severity: high
+    dimension: consistency
+    message: Benefit record ends before it starts
+    why_it_matters: A Benefit record is effective-dated from its effectiveStartDate (SAP API guide OData V2 p.1000); one that ends before
+      it starts is never in force.
+    rule_authority: best_practice
+    sap_impact: The benefit is offered on no date; enrolments that point at it fail.
+    fix_map:
+      __other__: Correct the start or the end date.
+    record_fix_template: 'Benefit {BENEFIT.BENEFIT_ID}: ends {BENEFIT.END_DATE}, before it starts {BENEFIT.START_DATE}.'
+  - id: BEN137
+    field: BENEFIT.CURRENCY
+    check_class: regex_check
+    pattern: ^[A-Z]{3}$
+    severity: medium
+    dimension: validity
+    message: Benefit currency is not a three-letter currency code
+    why_it_matters: The benefit's currency is an ISO 4217 code (AUD in SAP's sample, API guide OData V2 p.1000); amounts, limits and
+      pay components of the benefit are in it.
+    rule_authority: best_practice
+    sap_impact: The import refuses the currency, or claims and allowances are paid in the wrong currency.
+    fix_map:
+      __other__: Set the three-letter currency code, for example ZAR or EUR.
+    record_fix_template: 'Benefit {BENEFIT.BENEFIT_ID}: currency ''{actual_value}''.'

@@ -21365,3 +21365,204 @@ rules:
   fix_map:
     __other__: Finish the copy's logic, or delete it and attach the SAP rule.
   record_fix_template: 'Rule {SF_RULE.RULE_ID} has the same body as an SFCC_ rule.'
+# Role-based permissions (slice L10f). SAP SuccessFactors API Reference Guide (OData V2, 2H 2026), 6.7.1.10 Role-Based
+# Permissions, p.348-392. Security data: a move loads groups only when the project's policy move_security is on.
+- id: EC1344
+  field: PERMISSION_GROUP.GROUP_NAME
+  check_class: null_check
+  severity: high
+  dimension: completeness
+  message: Permission group has no name
+  why_it_matters: A group's id is a system key the target makes ("groupId ... can't be modified", SAP API guide OData V2 p.357), so
+    a move can only find a group again by its name. A nameless group cannot be matched, reviewed or created in the target.
+  rule_authority: best_practice
+  sap_impact: The group is left out of the move, and the roles granted to or over it lose their population.
+  fix_map:
+    __blank__: Name the group in Manage Permission Groups before the move.
+  record_fix_template: 'Permission group {PERMISSION_GROUP.GROUP_ID} has no name.'
+- id: EC1345
+  field: PERMISSION_GROUP.GROUP_TYPE
+  check_class: null_check
+  severity: high
+  dimension: completeness
+  message: Permission group has no group type
+  why_it_matters: '"The groupType property is mandatory in the POST body of an upsert" (SAP API guide OData V2 p.357). A group
+    without one cannot be created in the target.'
+  rule_authority: sap_hard_constraint
+  sap_impact: The group upsert is refused; roles that name the group grant nothing.
+  fix_map:
+    __blank__: Set the type, permission or ectworkflow, as the group is used.
+  record_fix_template: 'Permission group {PERMISSION_GROUP.GROUP_NAME}: no group type.'
+- id: EC1346
+  field: PERMISSION_GROUP.GROUP_TYPE
+  check_class: domain_value_check
+  allowed_values:
+  - permission
+  - ectworkflow
+  valid_values_with_labels:
+    permission: Permission group (role-based permissions)
+    ectworkflow: Workflow group (Employee Central workflows)
+  severity: high
+  dimension: validity
+  message: Permission group type is not one the API takes
+  why_it_matters: '"The supported group types for RBP are permission and ectworkflow" (SAP API guide OData V2 p.358). Any other
+    type cannot be written through the DynamicGroup upsert.'
+  rule_authority: sap_hard_constraint
+  sap_impact: The group is refused on load and must be rebuilt by hand in Manage Permission Groups.
+  fix_map:
+    __other__: Re-create the group by hand in the target, or correct the type if it was mistyped.
+  record_fix_template: 'Permission group {PERMISSION_GROUP.GROUP_NAME}: type ''{actual_value}''.'
+- id: EC1347
+  field: PERMISSION_GROUP.GROUP_NAME
+  check_class: uniqueness_check
+  fields:
+  - PERMISSION_GROUP.GROUP_NAME
+  normalize: space
+  severity: medium
+  dimension: uniqueness
+  message: Two permission groups share one name
+  why_it_matters: '"groupName is not guaranteed to be unique" (SAP API guide OData V2 p.386), yet a move can match a group only by
+    its name, because the id is made by the target (p.357). Two groups of one name cannot be told apart on load.'
+  rule_authority: best_practice
+  sap_impact: The second group is taken for the first and left out, or a role reaches the wrong people.
+  fix_map:
+    __other__: Rename one of the groups in Manage Permission Groups so each name is unique.
+  record_fix_template: 'Permission group {PERMISSION_GROUP.GROUP_ID}: name {PERMISSION_GROUP.GROUP_NAME} is used by another group.'
+- id: EC1348
+  field: PERMISSION_GROUP.ACTIVE_MEMBERS
+  check_class: cross_field_check
+  fail_when: '`PERMISSION_GROUP.ACTIVE_MEMBERS` == 0'
+  severity: low
+  dimension: consistency
+  message: Permission group matches no active user
+  why_it_matters: activeMembershipCount is the count of active users the group definition matches (SAP API guide OData V2 p.358).
+    A group that matches no one grants nothing and is usually left over from a reorganisation.
+  rule_authority: best_practice
+  sap_impact: Roles granted to the group reach no one; the group clutters role assignments in the target.
+  fix_map:
+    __other__: Delete the group, or correct its definition so it matches the intended people.
+  record_fix_template: 'Permission group {PERMISSION_GROUP.GROUP_NAME}: no active member.'
+- id: EC1349
+  field: PERMISSION_GROUP.USER_TYPE
+  check_class: cross_field_check
+  fail_when: '`PERMISSION_GROUP.USER_TYPE`.astype(''string'').str.upper().isin([''ONB'',''LMS'',''ALM''])'
+  severity: medium
+  dimension: validity
+  message: Permission group is for external users and cannot be created through the API
+  why_it_matters: The DynamicGroup API can query groups of user type ONB, LMS or ALM but "doesn't support creating or updating user
+    types in dynamic groups" (SAP API guide OData V2 p.358). Such a group must be made by hand in the target.
+  rule_authority: sap_hard_constraint
+  sap_impact: The group loads as an internal-user group, or not at all, and external users lose their access.
+  fix_map:
+    __other__: Create the group by hand in Manage Permission Groups with its user type, after the move.
+  record_fix_template: 'Permission group {PERMISSION_GROUP.GROUP_NAME}: user type {PERMISSION_GROUP.USER_TYPE}.'
+- id: EC1350
+  field: PERMISSION_ROLE.ROLE_NAME
+  check_class: null_check
+  severity: high
+  dimension: completeness
+  message: Permission role has no name
+  why_it_matters: Role name is the only value SAP's own role insert sends besides the description (SAP API guide OData V2 p.350),
+    and a role is re-created in Manage Permission Roles by name (p.348).
+  rule_authority: sap_hard_constraint
+  sap_impact: The role cannot be re-created or matched in the target; its assignments are lost.
+  fix_map:
+    __blank__: Name the role in Manage Permission Roles before the move.
+  record_fix_template: 'Permission role {PERMISSION_ROLE.ROLE_ID} has no name.'
+- id: EC1351
+  field: PERMISSION_ROLE.ROLE_NAME
+  check_class: uniqueness_check
+  fields:
+  - PERMISSION_ROLE.ROLE_NAME
+  normalize: space
+  severity: medium
+  dimension: uniqueness
+  message: Two permission roles share one name
+  why_it_matters: A role's id is made by the target (SAP API guide OData V2 p.350, "RBPRole/roleId=119" returned on insert), so
+    roles are re-created and checked by name. Two of one name cannot be told apart.
+  rule_authority: best_practice
+  sap_impact: Assignments are re-created on the wrong role and grant the wrong permissions.
+  fix_map:
+    __other__: Rename one of the roles so each name is unique.
+  record_fix_template: 'Permission role {PERMISSION_ROLE.ROLE_ID}: name {PERMISSION_ROLE.ROLE_NAME} is used by another role.'
+- id: EC1352
+  field: PERMISSION_RULE.RULE_CONDITION
+  check_class: domain_value_check
+  allowed_values:
+  - NONE
+  - EXCLUDE_SELF_BY_PERSON
+  valid_values_with_labels:
+    NONE: No condition (default)
+    EXCLUDE_SELF_BY_PERSON: Target excludes the granted user by person
+  severity: medium
+  dimension: validity
+  message: Role assignment condition is not a documented value
+  why_it_matters: ruleCondition takes NONE (default) or EXCLUDE_SELF_BY_PERSON (SAP API guide OData V2 p.353).
+  rule_authority: sap_hard_constraint
+  sap_impact: The assignment cannot be re-created as it is; the target population differs from the source.
+  fix_map:
+    __other__: Set NONE or EXCLUDE_SELF_BY_PERSON in Manage Permission Roles.
+  record_fix_template: 'Role assignment {PERMISSION_RULE.RULE_ID}: condition ''{actual_value}''.'
+- id: EC1353
+  field: PERMISSION_RULE.MY_FILTER
+  check_class: domain_value_check
+  allowed_values: [DEPARTMENT, DIVISION, LOCATION, CUSTOM01, CUSTOM02, CUSTOM03, CUSTOM04, CUSTOM05, CUSTOM06, CUSTOM07,
+    CUSTOM08, CUSTOM09, CUSTOM10, CUSTOM11, CUSTOM12, CUSTOM13, CUSTOM14, CUSTOM15]
+  valid_values_with_labels: {DEPARTMENT: Department, DIVISION: Division, LOCATION: Location, CUSTOM01: Custom field 1,
+    CUSTOM02: Custom field 2, CUSTOM03: Custom field 3, CUSTOM04: Custom field 4, CUSTOM05: Custom field 5, CUSTOM06: Custom field 6,
+    CUSTOM07: Custom field 7, CUSTOM08: Custom field 8, CUSTOM09: Custom field 9, CUSTOM10: Custom field 10, CUSTOM11: Custom field 11,
+    CUSTOM12: Custom field 12, CUSTOM13: Custom field 13, CUSTOM14: Custom field 14, CUSTOM15: Custom field 15}
+  severity: medium
+  dimension: validity
+  message: Role assignment filter is not a documented field
+  why_it_matters: '"Accepted values for myFilter are: DEPARTMENT, DIVISION, LOCATION, and CUSTOM01-15" (SAP API guide OData V2 p.354).'
+  rule_authority: sap_hard_constraint
+  sap_impact: The assignment's "same department as the granted user" target cannot be re-created; access widens or narrows.
+  fix_map:
+    __other__: Choose one of the documented fields in Manage Permission Roles.
+  record_fix_template: 'Role assignment {PERMISSION_RULE.RULE_ID}: filter ''{actual_value}''.'
+- id: EC1354
+  field: PERMISSION_RULE.RELATION_ROLE
+  check_class: domain_value_check
+  allowed_values: [EM, EH, EX, EA, EC, GA_HOME, GA_HOST, GA_HOME_HR, GA_HOST_HR]
+  valid_values_with_labels: {EM: Manager, EH: HR manager, EX: Matrix manager, EA: Second manager, EC: Custom manager,
+    GA_HOME: Global assignment home manager, GA_HOST: Global assignment host manager, GA_HOME_HR: Global assignment home HR manager,
+    GA_HOST_HR: Global assignment host HR manager}
+  severity: medium
+  dimension: validity
+  message: Role assignment relationship is not a documented value
+  why_it_matters: relationRole takes EM, EH, EX, EA, EC and the four global assignment managers (SAP API guide OData V2 p.354).
+  rule_authority: sap_hard_constraint
+  sap_impact: The relationship-based grant (manager, HR manager) cannot be re-created; the people it covered lose access.
+  fix_map:
+    __other__: Choose one of the documented relationships in Manage Permission Roles.
+  record_fix_template: 'Role assignment {PERMISSION_RULE.RULE_ID}: relationship ''{actual_value}''.'
+- id: EC1355
+  field: PERMISSION_RULE.VALID_FROM
+  check_class: cross_field_check
+  fail_when: '`PERMISSION_RULE.VALID_FROM` > `PERMISSION_RULE.VALID_TO`'
+  require_populated: true
+  severity: high
+  dimension: consistency
+  message: Role assignment starts after it ends
+  why_it_matters: '"The effectiveDateFrom value can''t be greater than the effectiveDateTo value" (SAP API guide OData V2 p.353).'
+  rule_authority: sap_hard_constraint
+  sap_impact: The assignment is refused when re-created, and the access it gave is lost.
+  fix_map:
+    __other__: Correct the start or the end date of the assignment.
+  record_fix_template: 'Role assignment {PERMISSION_RULE.RULE_ID}: from {PERMISSION_RULE.VALID_FROM} after to {PERMISSION_RULE.VALID_TO}.'
+- id: EC1356
+  field: PERMISSION_RULE.DATE_ENFORCED
+  check_class: cross_field_check
+  fail_when: '(`PERMISSION_RULE.DATE_ENFORCED`.astype(''string'').str.lower() == ''true'') & `PERMISSION_RULE.VALID_FROM`.isna()
+    & `PERMISSION_RULE.VALID_TO`.isna()'
+  severity: high
+  dimension: completeness
+  message: Role assignment enforces effective dates but has none
+  why_it_matters: '"When effectiveDateEnforcement is true, you must set at least one of effectiveDateFrom or effectiveDateTo" (SAP
+    API guide OData V2 p.353).'
+  rule_authority: sap_hard_constraint
+  sap_impact: The assignment is refused when re-created.
+  fix_map:
+    __other__: Set a start or an end date, or stop enforcing effective dates on the assignment.
+  record_fix_template: 'Role assignment {PERMISSION_RULE.RULE_ID}: effective dates enforced, none set.'
