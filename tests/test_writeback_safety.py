@@ -64,10 +64,24 @@ def test_a_field_that_cannot_be_read_is_never_overwritten():
     assert "BAPI_MATERIAL_SAVEDATA" not in conn.names()
 
 
-def test_without_based_on_the_old_path_is_unchanged():
-    conn = ReadRFC({})
+def test_without_based_on_nothing_is_skipped_and_the_before_image_is_taken():
+    conn = ReadRFC({"MARC.PLIFZ": "3"})
     r = bw.write_record(conn, "material_master", MAT_KEY, {"MARC.PLIFZ": 12}, apply=True)
-    assert r.committed and conn.reads == []
+    assert r.committed and r.stale == [] and r.before == {"MARC.PLIFZ": "3"}
+    assert len(conn.reads) == 1  # one read before the write, none after
+
+
+def test_a_simulation_takes_no_before_image():
+    conn = ReadRFC({"MARC.PLIFZ": "3"})
+    r = bw.write_record(conn, "material_master", MAT_KEY, {"MARC.PLIFZ": 12}, apply=False)
+    assert r.before is None and conn.reads == []
+
+
+def test_the_stale_check_and_the_before_image_share_one_read():
+    conn = ReadRFC({"MARC.PLIFZ": "0"})
+    r = bw.write_record(conn, "material_master", MAT_KEY, {"MARC.PLIFZ": 12}, apply=True, based_on={"MARC.PLIFZ": "0"})
+    assert r.committed and r.before == {"MARC.PLIFZ": "0"} and len(conn.reads) == 1
+    assert r.as_dict()["before"] == {"MARC.PLIFZ": "0"}
 
 
 def test_apply_records_passes_based_on_per_record():
