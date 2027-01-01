@@ -126,7 +126,10 @@ def _format(v: dict) -> str:
 def _best_set(cat: dict, sets: list[str], name: str, headers: list[str]) -> Optional[str]:
     if name in sets:
         return name
-    scored = [(len(set(headers) & set(_type(cat, s)["properties"])), s) for s in sets]
+    from api.services.migration.workbook import learned_property
+    # an import template spells ids with hyphens (user-id, start-date): its camel-case form names the property
+    named = set(headers) | {learned_property(h) for h in headers}
+    scored = [(len(named & set(_type(cat, s)["properties"])), s) for s in sets]
     best = max(scored, default=(0, ""))
     return best[1] if best[0] else None
 
