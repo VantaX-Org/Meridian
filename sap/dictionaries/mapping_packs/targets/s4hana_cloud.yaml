@@ -16,6 +16,11 @@
 #   read for the slice, so no entity or property of it is named here (a written gap; material_move.py). A project
 #   pack with `canonical: material`, `target: s4hana_cloud` and its own `targets` is validated against the
 #   destination's stored service documents.
+# - Finance (slice M3): the canonical finance model (../canonical_finance.yaml) has no S/4HANA Cloud target either.
+#   No $metadata of a released finance service is stored with Meridian and the Cloud list of Migrate Your Data
+#   objects was not read for the slice, so no Cloud object, entity or property is named (finance_move.GAPS). A
+#   project pack with `canonical: finance`, `target: s4hana_cloud` and its own `targets` is validated against the
+#   destination's stored service documents.
 #
 # A project pack fills S/4 entity sets with ``target: s4hana_cloud`` and its own ``targets`` ({EntitySet: {from,
 # fields}} as targets/successfactors.yaml), named as its destination's documents name them. mapping_packs.validate

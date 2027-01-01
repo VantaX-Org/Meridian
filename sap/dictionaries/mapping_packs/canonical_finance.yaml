@@ -1,0 +1,426 @@
+# Meridian canonical finance model: the shape every finance source maps into and every finance destination reads
+# from (slice M3). Author: NXT Jidoku.
+#
+# Target-agnostic, like canonical_hr.yaml and canonical_material.yaml: a source pack (sap_finance.yaml) maps its own
+# tables into these tables, and a target map (targets/sap_finance.yaml) maps them to the destination's structures.
+# Codes (chart of accounts, company code, account group, asset class, depreciation key, document type, posting key,
+# currency, ...) are kept as the source holds them; a project maps them to the destination's codes with value maps,
+# checked against the destination's own configuration rows (targets/sap_finance.yaml config_codes), never guessed.
+#
+# Each field names in `sap` the ECC 6.0 DDIC field it corresponds to (TABLE.FIELD); a test resolves every one in
+# Meridian's ECC 6.0 DDIC bundle (sap/dictionaries/ecc6/tables). A table whose fields have no `sap` is not in the
+# bundle, and says why (profit_centre_text: CEPCT is not in the bundle).
+#
+# Amounts are as SAP holds them: unsigned, with the debit/credit indicator (S debit, H credit; SHKZG) beside them.
+# api/services/migration/finance_move.py signs them where a check or the Cockpit needs a sign.
+# Types: string, date (ISO yyyy-mm-dd), decimal, integer, boolean ("true"/"false"; an SAP flag 'X' reads as true).
+# keys: the business key of a row. Time-dependent master data (cost centre, profit centre, cost element, asset
+# allocations and depreciation terms) carries its own date_from/date_to as plain fields and key, not as an interval
+# table: each period is a row of the destination as it is of the source.
+# Used by api/services/migration/mapping_packs.py (a pack with `canonical: finance`).
+
+model: canonical_finance
+version: 1
+tables:
+  # ── general ledger ──────────────────────────────────────────────────────
+  gl_account:
+    description: G/L account, chart of accounts level
+    keys: [chart_of_accounts, gl_account]
+    fields:
+      chart_of_accounts: {type: string, sap: SKA1.KTOPL, description: Chart of accounts (T004)}
+      gl_account: {type: string, sap: SKA1.SAKNR}
+      balance_sheet_account: {type: boolean, sap: SKA1.XBILK}
+      pl_statement_type: {type: string, sap: SKA1.GVTYP, description: P&L statement account type (retained earnings account)}
+      account_group: {type: string, sap: SKA1.KTOKS, description: G/L account group (T077S)}
+      group_account: {type: string, sap: SKA1.BILKT}
+      trading_partner: {type: string, sap: SKA1.VBUND}
+      functional_area: {type: string, sap: SKA1.FUNC_AREA}
+      blocked_creation: {type: boolean, sap: SKA1.XSPEA}
+      blocked_posting: {type: boolean, sap: SKA1.XSPEB}
+      blocked_planning: {type: boolean, sap: SKA1.XSPEP}
+      deletion_flag: {type: boolean, sap: SKA1.XLOEV}
+  gl_account_text:
+    description: G/L account names per language
+    keys: [chart_of_accounts, gl_account, language]
+    fields:
+      chart_of_accounts: {type: string, sap: SKAT.KTOPL}
+      gl_account: {type: string, sap: SKAT.SAKNR}
+      language: {type: string, sap: SKAT.SPRAS, description: SAP language key (T002)}
+      short_text: {type: string, sap: SKAT.TXT20}
+      long_text: {type: string, sap: SKAT.TXT50}
+  gl_account_company:
+    description: G/L account, company code level
+    keys: [company_code, gl_account]
+    fields:
+      company_code: {type: string, sap: SKB1.BUKRS, description: Company code (T001)}
+      gl_account: {type: string, sap: SKB1.SAKNR}
+      currency: {type: string, sap: SKB1.WAERS, description: Account currency (TCURC)}
+      only_local_currency: {type: boolean, sap: SKB1.XSALH}
+      exchange_rate_difference_key: {type: string, sap: SKB1.KDFSL}
+      tax_category: {type: string, sap: SKB1.MWSKZ}
+      posting_without_tax: {type: boolean, sap: SKB1.XMWNO}
+      reconciliation_type: {type: string, sap: SKB1.MITKZ, description: Reconciliation account for account type (D customers, K vendors, A assets; blank is none)}
+      alternative_account: {type: string, sap: SKB1.ALTKT}
+      open_item_managed: {type: boolean, sap: SKB1.XOPVW}
+      line_item_display: {type: boolean, sap: SKB1.XKRES}
+      sort_key: {type: string, sap: SKB1.ZUAWA}
+      field_status_group: {type: string, sap: SKB1.FSTAG}
+      post_automatically_only: {type: boolean, sap: SKB1.XINTB}
+      supplement_automatic_postings: {type: boolean, sap: SKB1.XNKON}
+      planning_level: {type: string, sap: SKB1.FDLEV}
+      house_bank: {type: string, sap: SKB1.HBKID}
+      house_bank_account: {type: string, sap: SKB1.HKTID}
+      authorization_group: {type: string, sap: SKB1.BEGRU}
+      blocked_posting: {type: boolean, sap: SKB1.XSPEB}
+      deletion_flag: {type: boolean, sap: SKB1.XLOEB}
+  # ── controlling ─────────────────────────────────────────────────────────
+  cost_element:
+    description: Cost element per controlling area and validity (CSKB). In S/4HANA a cost element is a G/L account of type P (primary) or S (secondary); the G/L account object carries it.
+    keys: [controlling_area, cost_element, date_to]
+    fields:
+      controlling_area: {type: string, sap: CSKB.KOKRS, description: Controlling area (TKA01)}
+      cost_element: {type: string, sap: CSKB.KSTAR}
+      date_to: {type: date, sap: CSKB.DATBI}
+      date_from: {type: date, sap: CSKB.DATAB}
+      category: {type: string, sap: CSKB.KATYP, description: Cost element category}
+      default_cost_centre: {type: string, sap: CSKB.KOSTL}
+      unit: {type: string, sap: CSKB.MSEHI}
+  cost_centre:
+    description: Cost centre master, per validity period
+    keys: [controlling_area, cost_centre, date_to]
+    fields:
+      controlling_area: {type: string, sap: CSKS.KOKRS}
+      cost_centre: {type: string, sap: CSKS.KOSTL}
+      date_to: {type: date, sap: CSKS.DATBI}
+      date_from: {type: date, sap: CSKS.DATAB}
+      company_code: {type: string, sap: CSKS.BUKRS}
+      business_area: {type: string, sap: CSKS.GSBER}
+      category: {type: string, sap: CSKS.KOSAR, description: Cost centre category}
+      person_responsible: {type: string, sap: CSKS.VERAK}
+      department: {type: string, sap: CSKS.ABTEI}
+      currency: {type: string, sap: CSKS.WAERS}
+      hierarchy_area: {type: string, sap: CSKS.KHINR, description: Standard hierarchy node}
+      profit_centre: {type: string, sap: CSKS.PRCTR}
+      country: {type: string, sap: CSKS.LAND1}
+      region: {type: string, sap: CSKS.REGIO}
+      tax_jurisdiction: {type: string, sap: CSKS.TXJCD}
+      language: {type: string, sap: CSKS.SPRAS}
+      lock_actual_primary: {type: boolean, sap: CSKS.BKZKP}
+      lock_actual_secondary: {type: boolean, sap: CSKS.BKZKS}
+      lock_actual_revenue: {type: boolean, sap: CSKS.BKZER}
+      lock_plan_primary: {type: boolean, sap: CSKS.PKZKP}
+      lock_plan_secondary: {type: boolean, sap: CSKS.PKZKS}
+      lock_plan_revenue: {type: boolean, sap: CSKS.PKZER}
+  cost_centre_text:
+    description: Cost centre names per language and validity
+    keys: [controlling_area, cost_centre, date_to, language]
+    fields:
+      controlling_area: {type: string, sap: CSKT.KOKRS}
+      cost_centre: {type: string, sap: CSKT.KOSTL}
+      date_to: {type: date, sap: CSKT.DATBI}
+      language: {type: string, sap: CSKT.SPRAS}
+      name: {type: string, sap: CSKT.KTEXT}
+      description: {type: string, sap: CSKT.LTEXT}
+  profit_centre:
+    description: Profit centre master, per validity period
+    keys: [controlling_area, profit_centre, date_to]
+    fields:
+      controlling_area: {type: string, sap: CEPC.KOKRS}
+      profit_centre: {type: string, sap: CEPC.PRCTR}
+      date_to: {type: date, sap: CEPC.DATBI}
+      date_from: {type: date, sap: CEPC.DATAB}
+      person_responsible: {type: string, sap: CEPC.VERAK}
+      department: {type: string, sap: CEPC.ABTEI}
+      currency: {type: string, sap: CEPC.WAERS}
+      hierarchy_area: {type: string, sap: CEPC.KHINR, description: Standard hierarchy node}
+      company_code: {type: string, sap: CEPC.BUKRS}
+      segment: {type: string, sap: CEPC.SEGMENT}
+      country: {type: string, sap: CEPC.LAND1}
+      region: {type: string, sap: CEPC.REGIO}
+      tax_jurisdiction: {type: string, sap: CEPC.TXJCD}
+      language: {type: string, sap: CEPC.SPRAS}
+      locked: {type: boolean, sap: CEPC.LOCK_IND}
+  profit_centre_text:
+    description: >-
+      Profit centre names per language. The Cockpit's Profit center object requires the profit centre text ([MO]
+      p.185), but the text table (CEPCT) is not in Meridian's DDIC bundle: no field here names one, the source pack
+      cannot feed it, and the project's collection template (or the destination's own DDIC read) supplies it.
+    keys: [controlling_area, profit_centre, date_to, language]
+    fields:
+      controlling_area: {type: string}
+      profit_centre: {type: string}
+      date_to: {type: date}
+      language: {type: string}
+      name: {type: string}
+      description: {type: string}
+  # ── asset accounting ────────────────────────────────────────────────────
+  fixed_asset:
+    description: Asset master (main number and subnumber)
+    keys: [company_code, asset, subnumber]
+    fields:
+      company_code: {type: string, sap: ANLA.BUKRS}
+      asset: {type: string, sap: ANLA.ANLN1}
+      subnumber: {type: string, sap: ANLA.ANLN2}
+      asset_class: {type: string, sap: ANLA.ANLKL, description: Asset class (ANKA)}
+      account_determination: {type: string, sap: ANLA.KTOGR}
+      description: {type: string, sap: ANLA.TXT50}
+      description_2: {type: string, sap: ANLA.TXA50}
+      inventory_number: {type: string, sap: ANLA.INVNR}
+      serial_number: {type: string, sap: ANLA.SERNR}
+      quantity: {type: decimal, sap: ANLA.MENGE}
+      unit: {type: string, sap: ANLA.MEINS}
+      capitalisation_date: {type: date, sap: ANLA.AKTIV}
+      first_acquisition_date: {type: date, sap: ANLA.ZUGDT}
+      deactivation_date: {type: date, sap: ANLA.DEAKT}
+      vendor: {type: string, sap: ANLA.LIFNR}
+      manufacturer: {type: string, sap: ANLA.HERST}
+      country_of_origin: {type: string, sap: ANLA.LAND1}
+      original_acquisition_year: {type: string, sap: ANLA.URJHR}
+      original_value: {type: decimal, sap: ANLA.URWRT}
+      trading_partner: {type: string, sap: ANLA.VBUND}
+      evaluation_group_1: {type: string, sap: ANLA.ORD41}
+      evaluation_group_2: {type: string, sap: ANLA.ORD42}
+      evaluation_group_3: {type: string, sap: ANLA.ORD43}
+      evaluation_group_4: {type: string, sap: ANLA.ORD44}
+      deletion_flag: {type: boolean, sap: ANLA.XLOEV}
+  asset_allocation:
+    description: Time-dependent asset data (cost centre, plant, location, ...), per period ending on date_to
+    keys: [company_code, asset, subnumber, date_to]
+    fields:
+      company_code: {type: string, sap: ANLZ.BUKRS}
+      asset: {type: string, sap: ANLZ.ANLN1}
+      subnumber: {type: string, sap: ANLZ.ANLN2}
+      date_to: {type: date, sap: ANLZ.BDATU}
+      date_from: {type: date, sap: ANLZ.ADATU}
+      cost_centre: {type: string, sap: ANLZ.KOSTL}
+      profit_centre: {type: string, sap: ANLZ.PRCTR}
+      segment: {type: string, sap: ANLZ.SEGMENT}
+      business_area: {type: string, sap: ANLZ.GSBER}
+      plant: {type: string, sap: ANLZ.WERKS}
+      location: {type: string, sap: ANLZ.STORT}
+      room: {type: string, sap: ANLZ.RAUMN}
+      functional_area: {type: string, sap: ANLZ.FKBER}
+      tax_jurisdiction: {type: string, sap: ANLZ.TXJCD}
+  asset_depreciation_area:
+    description: Depreciation terms per depreciation area and period
+    keys: [company_code, asset, subnumber, depreciation_area, date_to]
+    fields:
+      company_code: {type: string, sap: ANLB.BUKRS}
+      asset: {type: string, sap: ANLB.ANLN1}
+      subnumber: {type: string, sap: ANLB.ANLN2}
+      depreciation_area: {type: string, sap: ANLB.AFABE}
+      date_to: {type: date, sap: ANLB.BDATU}
+      date_from: {type: date, sap: ANLB.ADATU}
+      depreciation_key: {type: string, sap: ANLB.AFASL, description: Depreciation key (T090NA)}
+      useful_life_years: {type: integer, sap: ANLB.NDJAR}
+      useful_life_periods: {type: integer, sap: ANLB.NDPER}
+      depreciation_start: {type: date, sap: ANLB.AFABG}
+      special_depreciation_start: {type: date, sap: ANLB.SAFBG}
+      interest_start: {type: date, sap: ANLB.ZINBG}
+      scrap_value: {type: decimal, sap: ANLB.SCHRW}
+      scrap_value_percent: {type: decimal, sap: ANLB.SCHRW_PROZ}
+      ordinary_depreciation_percent: {type: decimal, sap: ANLB.NAPRZ}
+      index_series: {type: string, sap: ANLB.WBIND}
+      negative_values_allowed: {type: boolean, sap: ANLB.XNEGA}
+  asset_value:
+    description: Cumulative values per fiscal year and depreciation area (ANLC), the transfer values
+    keys: [company_code, asset, subnumber, fiscal_year, depreciation_area]
+    fields:
+      company_code: {type: string, sap: ANLC.BUKRS}
+      asset: {type: string, sap: ANLC.ANLN1}
+      subnumber: {type: string, sap: ANLC.ANLN2}
+      fiscal_year: {type: string, sap: ANLC.GJAHR}
+      depreciation_area: {type: string, sap: ANLC.AFABE}
+      acquisition_value: {type: decimal, sap: ANLC.KANSW, description: Cumulative acquisition and production costs at the start of the year}
+      ordinary_depreciation: {type: decimal, sap: ANLC.KNAFA, description: Cumulative ordinary depreciation (negative)}
+      special_depreciation: {type: decimal, sap: ANLC.KSAFA}
+      unplanned_depreciation: {type: decimal, sap: ANLC.KAAFA}
+      transferred_reserves: {type: decimal, sap: ANLC.KMAFA}
+      investment_support: {type: decimal, sap: ANLC.KINVZ}
+      revaluation: {type: decimal, sap: ANLC.KAUFW}
+      year_acquisitions: {type: decimal, sap: ANLC.ANSWL, description: Transactions of the year (acquisitions, retirements, transfers)}
+      year_ordinary_depreciation: {type: decimal, sap: ANLC.NAFAG, description: Ordinary depreciation posted in the year}
+      year_special_depreciation: {type: decimal, sap: ANLC.SAFAG}
+      year_unplanned_depreciation: {type: decimal, sap: ANLC.AAFAG}
+      last_period_posted: {type: integer, sap: ANLC.AFBLPE, description: "Last period depreciation was posted (the Cockpit's Posted Values, [MO] p.97)"}
+  # ── banks ───────────────────────────────────────────────────────────────
+  bank:
+    description: Bank master (bank directory)
+    keys: [bank_country, bank_key]
+    fields:
+      bank_country: {type: string, sap: BNKA.BANKS}
+      bank_key: {type: string, sap: BNKA.BANKL}
+      name: {type: string, sap: BNKA.BANKA}
+      region: {type: string, sap: BNKA.PROVZ}
+      street: {type: string, sap: BNKA.STRAS}
+      city: {type: string, sap: BNKA.ORT01}
+      swift: {type: string, sap: BNKA.SWIFT}
+      bank_group: {type: string, sap: BNKA.BGRUP}
+      bank_number: {type: string, sap: BNKA.BNKLZ}
+      branch: {type: string, sap: BNKA.BRNCH}
+      deletion_flag: {type: boolean, sap: BNKA.LOEVM}
+  house_bank:
+    description: House bank of a company code
+    keys: [company_code, house_bank]
+    fields:
+      company_code: {type: string, sap: T012.BUKRS}
+      house_bank: {type: string, sap: T012.HBKID}
+      bank_country: {type: string, sap: T012.BANKS}
+      bank_key: {type: string, sap: T012.BANKL}
+      phone: {type: string, sap: T012.TELF1}
+      tax_number: {type: string, sap: T012.STCD1}
+      contact_person: {type: string, sap: T012.NAME1}
+      language: {type: string, sap: T012.SPRAS}
+  house_bank_account:
+    description: House bank account and its G/L account
+    keys: [company_code, house_bank, account_id]
+    fields:
+      company_code: {type: string, sap: T012K.BUKRS}
+      house_bank: {type: string, sap: T012K.HBKID}
+      account_id: {type: string, sap: T012K.HKTID}
+      bank_account: {type: string, sap: T012K.BANKN}
+      control_key: {type: string, sap: T012K.BKONT}
+      currency: {type: string, sap: T012K.WAERS}
+      gl_account: {type: string, sap: T012K.HKONT}
+      alternative_account_number: {type: string, sap: T012K.BNKN2}
+  # ── open items and balances ─────────────────────────────────────────────
+  gl_open_item:
+    description: Open or line item of a G/L account (BSIS), with the document header essentials the index holds
+    keys: [company_code, gl_account, fiscal_year, document, line]
+    fields:
+      company_code: {type: string, sap: BSIS.BUKRS}
+      gl_account: {type: string, sap: BSIS.HKONT}
+      fiscal_year: {type: string, sap: BSIS.GJAHR}
+      document: {type: string, sap: BSIS.BELNR}
+      line: {type: string, sap: BSIS.BUZEI}
+      assignment: {type: string, sap: BSIS.ZUONR}
+      document_type: {type: string, sap: BSIS.BLART, description: Document type (T003)}
+      document_date: {type: date, sap: BSIS.BLDAT}
+      posting_date: {type: date, sap: BSIS.BUDAT}
+      period: {type: string, sap: BSIS.MONAT}
+      reference: {type: string, sap: BSIS.XBLNR}
+      posting_key: {type: string, sap: BSIS.BSCHL, description: Posting key (TBSL)}
+      debit_credit: {type: string, sap: BSIS.SHKZG, description: S debit, H credit}
+      currency: {type: string, sap: BSIS.WAERS, description: Document currency (TCURC)}
+      amount: {type: decimal, sap: BSIS.WRBTR, description: Amount in document currency, unsigned}
+      amount_local: {type: decimal, sap: BSIS.DMBTR, description: Amount in local currency, unsigned}
+      amount_local_2: {type: decimal, sap: BSIS.DMBE2}
+      amount_local_3: {type: decimal, sap: BSIS.DMBE3}
+      tax_code: {type: string, sap: BSIS.MWSKZ}
+      text: {type: string, sap: BSIS.SGTXT}
+      value_date: {type: date, sap: BSIS.VALUT}
+      business_area: {type: string, sap: BSIS.GSBER}
+      cost_centre: {type: string, sap: BSIS.KOSTL}
+      profit_centre: {type: string, sap: BSIS.PRCTR}
+      segment: {type: string, sap: BSIS.SEGMENT}
+      trading_partner: {type: string, sap: BSIS.VBUND}
+      open_item_managed: {type: boolean, sap: BSIS.XOPVW, description: The item is an open item (not a line item of an account without open item management)}
+  ar_open_item:
+    description: Customer open item (BSID), with the document header essentials the index holds
+    keys: [company_code, customer, fiscal_year, document, line]
+    fields:
+      company_code: {type: string, sap: BSID.BUKRS}
+      customer: {type: string, sap: BSID.KUNNR}
+      special_gl: {type: string, sap: BSID.UMSKZ}
+      fiscal_year: {type: string, sap: BSID.GJAHR}
+      document: {type: string, sap: BSID.BELNR}
+      line: {type: string, sap: BSID.BUZEI}
+      assignment: {type: string, sap: BSID.ZUONR}
+      document_type: {type: string, sap: BSID.BLART}
+      document_date: {type: date, sap: BSID.BLDAT}
+      posting_date: {type: date, sap: BSID.BUDAT}
+      period: {type: string, sap: BSID.MONAT}
+      reference: {type: string, sap: BSID.XBLNR}
+      posting_key: {type: string, sap: BSID.BSCHL}
+      debit_credit: {type: string, sap: BSID.SHKZG}
+      currency: {type: string, sap: BSID.WAERS}
+      amount: {type: decimal, sap: BSID.WRBTR}
+      amount_local: {type: decimal, sap: BSID.DMBTR}
+      amount_local_2: {type: decimal, sap: BSID.DMBE2}
+      amount_local_3: {type: decimal, sap: BSID.DMBE3}
+      reconciliation_account: {type: string, sap: BSID.HKONT, description: The G/L account the item posts to (the reconciliation account, or a special G/L account)}
+      tax_code: {type: string, sap: BSID.MWSKZ}
+      text: {type: string, sap: BSID.SGTXT}
+      baseline_date: {type: date, sap: BSID.ZFBDT, description: Baseline date for the due date}
+      payment_terms: {type: string, sap: BSID.ZTERM}
+      discount_days_1: {type: integer, sap: BSID.ZBD1T}
+      discount_days_2: {type: integer, sap: BSID.ZBD2T}
+      net_days: {type: integer, sap: BSID.ZBD3T}
+      discount_percent_1: {type: decimal, sap: BSID.ZBD1P}
+      discount_percent_2: {type: decimal, sap: BSID.ZBD2P}
+      payment_method: {type: string, sap: BSID.ZLSCH}
+      payment_block: {type: string, sap: BSID.ZLSPR}
+      house_bank: {type: string, sap: BSID.HBKID}
+      invoice_reference: {type: string, sap: BSID.REBZG}
+      dunning_block: {type: string, sap: BSID.MANSP}
+      dunning_level: {type: string, sap: BSID.MANST}
+      last_dunned: {type: date, sap: BSID.MADAT}
+      business_area: {type: string, sap: BSID.GSBER}
+      profit_centre: {type: string, sap: BSID.PRCTR}
+      trading_partner: {type: string, sap: BSID.VBUND}
+  ap_open_item:
+    description: Vendor open item (BSIK), with the document header essentials the index holds
+    keys: [company_code, vendor, fiscal_year, document, line]
+    fields:
+      company_code: {type: string, sap: BSIK.BUKRS}
+      vendor: {type: string, sap: BSIK.LIFNR}
+      special_gl: {type: string, sap: BSIK.UMSKZ}
+      fiscal_year: {type: string, sap: BSIK.GJAHR}
+      document: {type: string, sap: BSIK.BELNR}
+      line: {type: string, sap: BSIK.BUZEI}
+      assignment: {type: string, sap: BSIK.ZUONR}
+      document_type: {type: string, sap: BSIK.BLART}
+      document_date: {type: date, sap: BSIK.BLDAT}
+      posting_date: {type: date, sap: BSIK.BUDAT}
+      period: {type: string, sap: BSIK.MONAT}
+      reference: {type: string, sap: BSIK.XBLNR}
+      posting_key: {type: string, sap: BSIK.BSCHL}
+      debit_credit: {type: string, sap: BSIK.SHKZG}
+      currency: {type: string, sap: BSIK.WAERS}
+      amount: {type: decimal, sap: BSIK.WRBTR}
+      amount_local: {type: decimal, sap: BSIK.DMBTR}
+      amount_local_2: {type: decimal, sap: BSIK.DMBE2}
+      amount_local_3: {type: decimal, sap: BSIK.DMBE3}
+      reconciliation_account: {type: string, sap: BSIK.HKONT}
+      tax_code: {type: string, sap: BSIK.MWSKZ}
+      text: {type: string, sap: BSIK.SGTXT}
+      baseline_date: {type: date, sap: BSIK.ZFBDT}
+      payment_terms: {type: string, sap: BSIK.ZTERM}
+      discount_days_1: {type: integer, sap: BSIK.ZBD1T}
+      discount_days_2: {type: integer, sap: BSIK.ZBD2T}
+      net_days: {type: integer, sap: BSIK.ZBD3T}
+      discount_percent_1: {type: decimal, sap: BSIK.ZBD1P}
+      discount_percent_2: {type: decimal, sap: BSIK.ZBD2P}
+      payment_method: {type: string, sap: BSIK.ZLSCH}
+      payment_block: {type: string, sap: BSIK.ZLSPR}
+      house_bank: {type: string, sap: BSIK.HBKID}
+      invoice_reference: {type: string, sap: BSIK.REBZG}
+      withholding_tax_code: {type: string, sap: BSIK.QSSKZ}
+      purchase_order: {type: string, sap: BSIK.EBELN}
+      purchase_order_item: {type: string, sap: BSIK.EBELP}
+      business_area: {type: string, sap: BSIK.GSBER}
+      profit_centre: {type: string, sap: BSIK.PRCTR}
+      trading_partner: {type: string, sap: BSIK.VBUND}
+  gl_balance:
+    description: >-
+      G/L account balance at the migration key date, as the one-line posting the Cockpit's "FI - G/L account balance
+      and open/line item" object makes of it ([MO] p.111-114; the offsetting line is generated). The `sap` names are
+      the posting's document fields. The source's totals tables (GLT0, FAGLFLEXT) are not in Meridian's DDIC bundle,
+      so the source pack does not feed this table: the project supplies balances through its collection template
+      (or a pack over its own totals extract), and finance_move.consistency checks them.
+    keys: [company_code, gl_account, currency, profit_centre, segment]
+    fields:
+      company_code: {type: string, sap: BSEG.BUKRS}
+      gl_account: {type: string, sap: BSEG.HKONT}
+      fiscal_year: {type: string, sap: BKPF.GJAHR}
+      period: {type: string, sap: BKPF.MONAT}
+      currency: {type: string, sap: BKPF.WAERS}
+      debit_credit: {type: string, sap: BSEG.SHKZG}
+      amount: {type: decimal, sap: BSEG.WRBTR}
+      amount_local: {type: decimal, sap: BSEG.DMBTR}
+      amount_local_2: {type: decimal, sap: BSEG.DMBE2}
+      cost_centre: {type: string, sap: BSEG.KOSTL}
+      profit_centre: {type: string, sap: BSEG.PRCTR}
+      segment: {type: string, sap: BSEG.SEGMENT}
+      business_area: {type: string, sap: BSEG.GSBER}
+      trading_partner: {type: string, sap: BSEG.VBUND}
