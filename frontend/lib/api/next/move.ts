@@ -66,6 +66,24 @@ export interface ReconEntity {
   extra_in_target: string[];
   field_diffs: Record<string, number>;
   sample: { key: string; field: string; source: unknown; target: unknown }[];
+  /** Slice L8 counts: rows found by the re-read (every effective-dated slice), rows missing, target rows of the loaded people the load did not send. */
+  found?: number;
+  missing?: number;
+  extra?: number;
+  history_rows_sent?: number;
+  history_rows_found?: number;
+  failed_in_load?: number;
+}
+/** What undoing one entity's load takes: people or keys re-upserted from the before-image, keys deleted, keys that cannot be undone and why. */
+export interface UndoEntity {
+  entity: string;
+  wave: number;
+  effective_dated: boolean;
+  restore_purge_type: "full" | "incremental";
+  restore: number;
+  delete: number;
+  not_undoable: number;
+  reasons: string[];
 }
 export interface Reconciliation {
   id?: string;
@@ -73,6 +91,7 @@ export interface Reconciliation {
   entities: ReconEntity[];
   dqs: { source: number | null; projected_target: number | null; actual_target: number | null; reasons: string[] } | null;
   reason?: string | null;
+  undo?: UndoEntity[] | null;
 }
 export interface PreflightStart { issues: MoveIssue[]; status: string; previous?: string | null }
 /** Pilot: person data for ``per_cell`` users per (country, Paterson band, status) cell plus their managers. Server defaults the rest. */
@@ -94,6 +113,7 @@ export const moveKeys = {
   run: (id: string | null) => ["next", "move", "run", id] as const,
   approval: (id: string | null) => ["next", "move", "approval", id] as const,
   recon: (id: string | null) => ["next", "move", "recon", id] as const,
+  undoApproval: (id: string | null) => ["next", "move", "undo-approval", id] as const,
 };
 
 /** A run is over when it is in one of these states; polling stops there. "stopping" keeps polling. */
@@ -128,6 +148,13 @@ export const getLiveApproval = (id: string) => apiClient.get<LiveApproval>(`${BA
 export const decideLiveApproval = (id: string, decision: "approved" | "rejected", comment?: string) =>
   apiClient.post(`${BASE}/plans/${id}/live-approval`, { decision, comment: comment || null }).then((r) => r.data);
 
+/** The four-eyes decision on a reconciliation's undo plan (same shape as a live load's; `plan_id` is the reconciliation). */
+export const getUndoApproval = (id: string) => apiClient.get<LiveApproval>(`${BASE}/reconciliations/${id}/undo-approval`).then((r) => r.data);
+export const decideUndoApproval = (id: string, decision: "approved" | "rejected", comment?: string) =>
+  apiClient.post(`${BASE}/reconciliations/${id}/undo-approval`, { decision, comment: comment || null }).then((r) => r.data);
+/** Start an undo run: a dry run reports what it would send; a live one needs the undo's own approval. */
+export const startUndo = (id: string, dry_run: boolean) => apiClient.post<MoveRun>(`${BASE}/reconciliations/${id}/undo`, { dry_run }).then((r) => r.data);
+
 /** The server's own words for a refused call (422 same system, 409 safety check), else null. */
 export function apiDetail(e: unknown): string | null {
   const d = (e as { response?: { data?: { detail?: unknown } } })?.response?.data?.detail;
@@ -147,6 +174,9 @@ async function saveCsv(url: string, params: Record<string, string>, name: string
 /** The failed rows as a CSV, saved through the browser. */
 export const downloadErrors = (runId: string, entity?: string) =>
   saveCsv(`${BASE}/runs/${runId}/errors`, entity ? { entity } : {}, `move-errors-${runId}${entity ? `-${entity}` : ""}.csv`);
+
+/** The per-record report (sent, SuccessFactors' answer, found by the re-read, fields that differ) as a CSV. */
+export const downloadReconRecords = (reconId: string) => saveCsv(`${BASE}/reconciliations/${reconId}/records`, {}, `move-reconciliation-${reconId}.csv`);
 
 /** Every value the cleansing changed, as a CSV. */
 export const downloadCleansingLog = (runId: string) => saveCsv(`${BASE}/runs/${runId}/cleansing-log`, {}, `move-cleansing-log-${runId}.csv`);
@@ -193,4 +223,14 @@ export function liveBlock(a: LiveApproval | undefined, me: string | null | undef
   if (a.decision !== "approved") return t("A second user must approve this plan and its current pre-flight before it can load for real.");
   if (me && a.decided_by === me) return t("You approved this move, so a different user must start the live run.");
   return null;
+}
+
+/** The undo decision for a reconciliation, and the mutation that records one. */
+export const useUndoApproval = (id: string | null) => useQuery({ queryKey: moveKeys.undoApproval(id), queryFn: () => getUndoApproval(id as string), enabled: !!id });
+export function useDecideUndoApproval(id: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (v: { decision: "approved" | "rejected"; comment?: string }) => decideUndoApproval(id, v.decision, v.comment),
+    onSettled: () => qc.invalidateQueries({ queryKey: moveKeys.undoApproval(id) }),
+  });
 }
