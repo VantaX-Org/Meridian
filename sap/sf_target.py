@@ -1,0 +1,113 @@
+"""Live values of a SuccessFactors destination, read once per run: the picklist values and the FO and MDF codes its
+writable properties take. GET only (read_entity_set); values, never a write.
+
+What is read comes from the destination's own catalogue (sap.successfactors.catalogue), so it is the same code for
+any tenant:
+
+- **Picklists.** Every ``sap:picklist`` on an upsertable property of an upsertable set. Its values are read from
+  PickListValueV2 as of today (the picklist version in force), with each value's ``status`` and its label in every
+  locale the tenant's PickListValueV2 carries (``label_<locale>``, ``label_defaultValue`` as ``defaultValue``).
+- **Codes.** Every set an upsertable property of an upsertable set references through its ``<prop>Nav`` navigation
+  (sap.sf_tables.references) whose one non-date key is ``externalCode`` (FO objects, MDF objects) or ``code`` (Position),
+  read over its whole history (fromDate 1900-01-01, toDate 9999-12-31) with the start date key, its end date
+  (the same name with End for Start, when the type has it) and its status (``status``, else ``effectiveStatus``).
+
+A read the destination refuses (permission, feature off) is kept in ``errors`` and the rest goes on.
+Cached per tenant and system with the catalogue (api/services/sf_catalogue_cache.target_values).
+"""
+from __future__ import annotations
+
+from sap.successfactors import DEFAULT, HISTORY_DATES, _LOCALE, _option_id
+
+CODE_KEYS = ("externalCode", "code")
+STATUS_PROPS = ("status", "effectiveStatus")
+_DATE_TYPES = ("Edm.DateTime", "Edm.DateTimeOffset")
+ACTIVE = "A"
+
+
+def _type(cat: dict, name: str) -> dict:
+    return cat["types"].get(cat["sets"][name]["type"]) or {"keys": [], "properties": {}}
+
+
+def picklist_ids(cat: dict) -> list[str]:
+    """Picklists an upsertable property of an upsertable set declares."""
+    return sorted({p["picklist"] for n, s in cat["sets"].items() if s["upsertable"]
+                   for p in _type(cat, n)["properties"].values() if p["picklist"] and p["upsertable"]})
+
+
+def code_sets(cat: dict) -> dict[str, dict]:
+    """{set: {code, start, end, status}}: the property names to read for each code list an upsertable property of an
+    upsertable set refers to through its ``<prop>Nav`` navigation (a composite parent is not a code list)."""
+    from sap.sf_tables import references
+
+    def writable(e: dict) -> bool:
+        prop = _type(cat, e["after"])["properties"].get(e["via"].removesuffix("Nav")) or {}
+        return cat["sets"][e["after"]]["upsertable"] and e["via"].endswith("Nav") and bool(prop.get("upsertable"))
+    out: dict[str, dict] = {}
+    for name in sorted({e["before"] for e in references(cat, cat["sets"]) if writable(e)}):
+        t = _type(cat, name)
+        props = t["properties"]
+        code = [k for k in t["keys"] if k in CODE_KEYS]
+        dates = [k for k in t["keys"] if k not in CODE_KEYS and (props.get(k) or {}).get("type") in _DATE_TYPES]
+        if len(code) != 1 or len(code) + len(dates) != len(t["keys"]) or len(dates) > 1:
+            continue
+        start = dates[0] if dates else next((d for d in HISTORY_DATES if d in props), None)
+        end = start.replace("Start", "End") if start and "Start" in start else "endDate" if start == "startDate" else None
+        out[name] = {"code": code[0], "start": start, "end": end if end in props else None,
+                     "status": next((s for s in STATUS_PROPS if s in props), None)}
+    return out
+
+
+def _text(v) -> str | None:
+    return None if v is None or v != v or str(v).strip() == "" else str(v).strip()
+
+
+def target_values(conn, cat: dict) -> dict:
+    """{picklists: {picklist: {code: {status, optionId, labels: {locale: text}}}},
+    codes: {set: {code, start, end, status (property names), rows: [{code, start, end, status}]}},
+    errors: {picklists | set: message}} read from the destination through ``conn.read_entity_set``."""
+    out: dict = {"picklists": {}, "codes": {}, "errors": {}}
+    wanted = set(picklist_ids(cat))
+    if wanted and "PickListValueV2" in cat["sets"]:
+        have = _type(cat, "PickListValueV2")["properties"]
+        labels = sorted(p for p in have if p == f"label_{DEFAULT}" or _LOCALE.search(p) and p.startswith("label_"))
+        select = [p for p in ("PickListV2_id", "externalCode", "optionId", "status") if p in have] + labels
+        try:
+            df = conn.read_entity_set("PickListValueV2", select=select)
+            for r in df.to_dict("records"):
+                pl, code = _text(r.get("PickListV2_id")), _text(r.get("externalCode"))
+                if pl in wanted and code is not None:
+                    out["picklists"].setdefault(pl, {})[code] = {
+                        "status": _text(r.get("status")), "optionId": _option_id(r.get("optionId")) or None,
+                        "labels": {p[6:]: t for p in labels if (t := _text(r.get(p)))}}
+        except Exception as e:  # noqa: BLE001 - the destination's answer is the result
+            out["errors"]["picklists"] = str(e)[:300]
+    # ponytail: every referenced list is read in full; on one test tenant EmployeeTime and TimeAccount (referenced
+    # by writable time properties) were 167k of 199k rows. Add a per-system skip list if the cache row grows too big.
+    for name, d in code_sets(cat).items():
+        select = [p for p in (d["code"], d["start"], d["end"], d["status"]) if p]
+        try:
+            df = (conn.read_entity_set(name, select=select, from_date="1900-01-01", to_date="9999-12-31")
+                  if d["start"] else conn.read_entity_set(name, select=select))
+        except Exception as e:  # noqa: BLE001
+            out["errors"][name] = str(e)[:300]
+            continue
+        rows = [{k: _text(r.get(d[k])) if d[k] else None for k in ("code", "start", "end", "status")}
+                for r in df.to_dict("records")]
+        out["codes"][name] = {**d, "rows": [r for r in rows if r["code"] is not None]}
+    return out
+
+
+def active_values(values: dict, picklist: str, locale: str | None = None) -> dict[str, str | None]:
+    """{code: label in ``locale``} of a picklist's active values (status A); the label falls back as pick_label."""
+    from sap.successfactors import pick_label
+    return {c: pick_label(v["labels"], locale)[0] for c, v in (values["picklists"].get(picklist) or {}).items()
+            if (v["status"] or ACTIVE) == ACTIVE}
+
+
+def codes_on(values: dict, entity: str, date: str) -> set[str]:
+    """Codes of ``entity`` in force on ``date`` (ISO): a row whose start is on or before it and whose end is after it
+    or open, and whose status, when the set has one, is active."""
+    d = values["codes"].get(entity) or {"rows": []}
+    return {r["code"] for r in d["rows"] if (r["start"] or "")[:10] <= date
+            and (not r["end"] or r["end"][:10] >= date) and (r["status"] or ACTIVE) == ACTIVE}
