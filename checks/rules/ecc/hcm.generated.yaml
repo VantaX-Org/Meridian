@@ -1452,6 +1452,565 @@ rules:
     __other__: PA0015.ZEINH '{invalid_value}' is not defined in the check table T538A.ZEINH. Correct it there or add the missing
       entry.
   record_fix_template: PA0015.ZEINH points at a check table T538A.ZEINH entry that does not exist.
+- id: DXR503f8d24
+  enabled: false
+  field: PA0021.PREAS
+  check_class: referential_check
+  severity: high
+  dimension: consistency
+  message: Reason for Changing Master Data must exist in the check table T530E.PREAS
+  why_it_matters: PREAS (Reason for Changing Master Data) is defined in the SAP Data Dictionary with check table T530E.PREAS
+    on domain PREAS. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
+    it depends on.
+  rule_authority: sap_hard_constraint
+  sap_impact: Processes that read PREAS resolve it through check table T530E.PREAS; an unknown value leaves the record unclassified
+    and can block posting, pricing or reporting.
+  fix_map:
+    __other__: PA0021.PREAS '{invalid_value}' is not defined in the check table T530E.PREAS. Correct it there or add the missing
+      entry.
+  record_fix_template: PA0021.PREAS points at a check table T530E.PREAS entry that does not exist.
+- id: DXRcf1233f4
+  enabled: false
+  field: PA0021.FGBLD
+  check_class: referential_check
+  severity: high
+  dimension: consistency
+  message: Country of Birth must exist in the check table T005.LAND1
+  why_it_matters: FGBLD (Country of Birth) is defined in the SAP Data Dictionary with check table T005.LAND1 on domain LAND1.
+    A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration it depends
+    on.
+  rule_authority: sap_hard_constraint
+  sap_impact: Processes that read FGBLD resolve it through check table T005.LAND1; an unknown value leaves the record unclassified
+    and can block posting, pricing or reporting.
+  fix_map:
+    __other__: PA0021.FGBLD '{invalid_value}' is not defined in the check table T005.LAND1. Correct it there or add the missing
+      entry.
+  record_fix_template: PA0021.FGBLD points at a check table T005.LAND1 entry that does not exist.
+- id: DXRa32b9ca9
+  enabled: false
+  field: PA0021.FANAT
+  check_class: referential_check
+  severity: high
+  dimension: consistency
+  message: Nationality must exist in the check table T005.LAND1
+  why_it_matters: FANAT (Nationality) is defined in the SAP Data Dictionary with check table T005.LAND1 on domain LAND1. A
+    value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration it depends
+    on.
+  rule_authority: sap_hard_constraint
+  sap_impact: Processes that read FANAT resolve it through check table T005.LAND1; an unknown value leaves the record unclassified
+    and can block posting, pricing or reporting.
+  fix_map:
+    __other__: PA0021.FANAT '{invalid_value}' is not defined in the check table T005.LAND1. Correct it there or add the missing
+      entry.
+  record_fix_template: PA0021.FANAT points at a check table T005.LAND1 entry that does not exist.
+- id: DXVa2c3e93f
+  enabled: false
+  field: PA0021.FASEX
+  check_class: domain_value_check
+  severity: medium
+  dimension: validity
+  message: Gender Key must be a value of domain GESCH (e.g. 1, 2)
+  why_it_matters: Domain GESCH fixes the permitted values of FASEX (Gender Key) in the SAP Data Dictionary. Any other non-blank
+    value is outside SAP's own domain definition and is read inconsistently by the programs that consume the field.
+  rule_authority: sap_hard_constraint
+  sap_impact: FASEX will not evaluate correctly wherever SAP branches on its value.
+  allowed_values:
+  - '1'
+  - '2'
+  fix_map:
+    __other__: 'PA0021.FASEX ''{invalid_value}'' is not in domain GESCH. Set it to one of: 1, 2.'
+  record_fix_template: 'PA0021.FASEX is {actual_value}; expected one of: 1, 2.'
+- id: DXR3e1d4a21
+  enabled: false
+  field: PA0021.FGDEP
+  check_class: referential_check
+  severity: high
+  dimension: consistency
+  message: State must exist in the check table T005S.BLAND
+  why_it_matters: FGDEP (State) is defined in the SAP Data Dictionary with check table T005S.BLAND on domain REGIO. A value
+    outside that table is not a value SAP recognises, so the record is inconsistent with the configuration it depends on.
+  rule_authority: sap_hard_constraint
+  sap_impact: Processes that read FGDEP resolve it through check table T005S.BLAND; an unknown value leaves the record unclassified
+    and can block posting, pricing or reporting.
+  fix_map:
+    __other__: PA0021.FGDEP '{invalid_value}' is not defined in the check table T005S.BLAND. Correct it there or add the missing
+      entry.
+  record_fix_template: PA0021.FGDEP points at a check table T005S.BLAND entry that does not exist.
+- id: DXR04b587aa
+  enabled: false
+  field: PA0021.FVRSW
+  check_class: referential_check
+  severity: high
+  dimension: consistency
+  message: Name Prefix must exist in the check table T535N.TITEL
+  why_it_matters: FVRSW (Name Prefix) is defined in the SAP Data Dictionary with check table T535N.TITEL on domain TITEL.
+    A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration it depends
+    on.
+  rule_authority: sap_hard_constraint
+  sap_impact: Processes that read FVRSW resolve it through check table T535N.TITEL; an unknown value leaves the record unclassified
+    and can block posting, pricing or reporting.
+  fix_map:
+    __other__: PA0021.FVRSW '{invalid_value}' is not defined in the check table T535N.TITEL. Correct it there or add the missing
+      entry.
+  record_fix_template: PA0021.FVRSW points at a check table T535N.TITEL entry that does not exist.
+- id: DXR3c7f9539
+  enabled: false
+  field: PA0021.FVRS2
+  check_class: referential_check
+  severity: high
+  dimension: consistency
+  message: Name Prefix must exist in the check table T535N.TITEL
+  why_it_matters: FVRS2 (Name Prefix) is defined in the SAP Data Dictionary with check table T535N.TITEL on domain TITEL.
+    A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration it depends
+    on.
+  rule_authority: sap_hard_constraint
+  sap_impact: Processes that read FVRS2 resolve it through check table T535N.TITEL; an unknown value leaves the record unclassified
+    and can block posting, pricing or reporting.
+  fix_map:
+    __other__: PA0021.FVRS2 '{invalid_value}' is not defined in the check table T535N.TITEL. Correct it there or add the missing
+      entry.
+  record_fix_template: PA0021.FVRS2 points at a check table T535N.TITEL entry that does not exist.
+- id: DXRee2e5e6e
+  enabled: false
+  field: PA0021.FNMZU
+  check_class: referential_check
+  severity: high
+  dimension: consistency
+  message: Other Title must exist in the check table T535N.TITEL
+  why_it_matters: FNMZU (Other Title) is defined in the SAP Data Dictionary with check table T535N.TITEL on domain TITEL.
+    A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration it depends
+    on.
+  rule_authority: sap_hard_constraint
+  sap_impact: Processes that read FNMZU resolve it through check table T535N.TITEL; an unknown value leaves the record unclassified
+    and can block posting, pricing or reporting.
+  fix_map:
+    __other__: PA0021.FNMZU '{invalid_value}' is not defined in the check table T535N.TITEL. Correct it there or add the missing
+      entry.
+  record_fix_template: PA0021.FNMZU points at a check table T535N.TITEL entry that does not exist.
+- id: DXR155f0deb
+  enabled: false
+  field: PA0021.KDSVH
+  check_class: referential_check
+  severity: high
+  dimension: consistency
+  message: Relationship to Child must exist in the check table T577.AUSPR
+  why_it_matters: KDSVH (Relationship to Child) is defined in the SAP Data Dictionary with check table T577.AUSPR on domain
+    AUSPR. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
+    it depends on.
+  rule_authority: sap_hard_constraint
+  sap_impact: Processes that read KDSVH resolve it through check table T577.AUSPR; an unknown value leaves the record unclassified
+    and can block posting, pricing or reporting.
+  fix_map:
+    __other__: PA0021.KDSVH '{invalid_value}' is not defined in the check table T577.AUSPR. Correct it there or add the missing
+      entry.
+  record_fix_template: PA0021.KDSVH points at a check table T577.AUSPR entry that does not exist.
+- id: DXR1c1d3a2f
+  enabled: false
+  field: PA0021.KDBSL
+  check_class: referential_check
+  severity: high
+  dimension: consistency
+  message: Allowance Authorization must exist in the check table T577.AUSPR
+  why_it_matters: KDBSL (Allowance Authorization) is defined in the SAP Data Dictionary with check table T577.AUSPR on domain
+    AUSPR. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
+    it depends on.
+  rule_authority: sap_hard_constraint
+  sap_impact: Processes that read KDBSL resolve it through check table T577.AUSPR; an unknown value leaves the record unclassified
+    and can block posting, pricing or reporting.
+  fix_map:
+    __other__: PA0021.KDBSL '{invalid_value}' is not defined in the check table T577.AUSPR. Correct it there or add the missing
+      entry.
+  record_fix_template: PA0021.KDBSL points at a check table T577.AUSPR entry that does not exist.
+- id: DXR1220b24d
+  enabled: false
+  field: PA0021.KDUTB
+  check_class: referential_check
+  severity: high
+  dimension: consistency
+  message: Address of Child must exist in the check table T577.AUSPR
+  why_it_matters: KDUTB (Address of Child) is defined in the SAP Data Dictionary with check table T577.AUSPR on domain AUSPR.
+    A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration it depends
+    on.
+  rule_authority: sap_hard_constraint
+  sap_impact: Processes that read KDUTB resolve it through check table T577.AUSPR; an unknown value leaves the record unclassified
+    and can block posting, pricing or reporting.
+  fix_map:
+    __other__: PA0021.KDUTB '{invalid_value}' is not defined in the check table T577.AUSPR. Correct it there or add the missing
+      entry.
+  record_fix_template: PA0021.KDUTB points at a check table T577.AUSPR entry that does not exist.
+- id: DXR7d3f3cb0
+  enabled: false
+  field: PA0021.KDGBR
+  check_class: referential_check
+  severity: high
+  dimension: consistency
+  message: Child Allowance Entitlement must exist in the check table T577.AUSPR
+  why_it_matters: KDGBR (Child Allowance Entitlement) is defined in the SAP Data Dictionary with check table T577.AUSPR on
+    domain AUSPR. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
+    it depends on.
+  rule_authority: sap_hard_constraint
+  sap_impact: Processes that read KDGBR resolve it through check table T577.AUSPR; an unknown value leaves the record unclassified
+    and can block posting, pricing or reporting.
+  fix_map:
+    __other__: PA0021.KDGBR '{invalid_value}' is not defined in the check table T577.AUSPR. Correct it there or add the missing
+      entry.
+  record_fix_template: PA0021.KDGBR points at a check table T577.AUSPR entry that does not exist.
+- id: DXReb0645a1
+  enabled: false
+  field: PA0021.KDART
+  check_class: referential_check
+  severity: high
+  dimension: consistency
+  message: Child Type must exist in the check table T577.AUSPR
+  why_it_matters: KDART (Child Type) is defined in the SAP Data Dictionary with check table T577.AUSPR on domain AUSPR. A
+    value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration it depends
+    on.
+  rule_authority: sap_hard_constraint
+  sap_impact: Processes that read KDART resolve it through check table T577.AUSPR; an unknown value leaves the record unclassified
+    and can block posting, pricing or reporting.
+  fix_map:
+    __other__: PA0021.KDART '{invalid_value}' is not defined in the check table T577.AUSPR. Correct it there or add the missing
+      entry.
+  record_fix_template: PA0021.KDART points at a check table T577.AUSPR entry that does not exist.
+- id: DXR3a3e811d
+  enabled: false
+  field: PA0021.KDZUG
+  check_class: referential_check
+  severity: high
+  dimension: consistency
+  message: Child Bonuses must exist in the check table T577.AUSPR
+  why_it_matters: KDZUG (Child Bonuses) is defined in the SAP Data Dictionary with check table T577.AUSPR on domain AUSPR.
+    A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration it depends
+    on.
+  rule_authority: sap_hard_constraint
+  sap_impact: Processes that read KDZUG resolve it through check table T577.AUSPR; an unknown value leaves the record unclassified
+    and can block posting, pricing or reporting.
+  fix_map:
+    __other__: PA0021.KDZUG '{invalid_value}' is not defined in the check table T577.AUSPR. Correct it there or add the missing
+      entry.
+  record_fix_template: PA0021.KDZUG points at a check table T577.AUSPR entry that does not exist.
+- id: DXRbf055bc6
+  enabled: false
+  field: PA0021.KDZUL
+  check_class: referential_check
+  severity: high
+  dimension: consistency
+  message: Child Allowances must exist in the check table T577.AUSPR
+  why_it_matters: KDZUL (Child Allowances) is defined in the SAP Data Dictionary with check table T577.AUSPR on domain AUSPR.
+    A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration it depends
+    on.
+  rule_authority: sap_hard_constraint
+  sap_impact: Processes that read KDZUL resolve it through check table T577.AUSPR; an unknown value leaves the record unclassified
+    and can block posting, pricing or reporting.
+  fix_map:
+    __other__: PA0021.KDZUL '{invalid_value}' is not defined in the check table T577.AUSPR. Correct it there or add the missing
+      entry.
+  record_fix_template: PA0021.KDZUL points at a check table T577.AUSPR entry that does not exist.
+- id: DXR9b26981d
+  enabled: false
+  field: PA0021.KDVBE
+  check_class: referential_check
+  severity: high
+  dimension: consistency
+  message: Sickness Certificate Authorization must exist in the check table T577.AUSPR
+  why_it_matters: KDVBE (Sickness Certificate Authorization) is defined in the SAP Data Dictionary with check table T577.AUSPR
+    on domain AUSPR. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
+    it depends on.
+  rule_authority: sap_hard_constraint
+  sap_impact: Processes that read KDVBE resolve it through check table T577.AUSPR; an unknown value leaves the record unclassified
+    and can block posting, pricing or reporting.
+  fix_map:
+    __other__: PA0021.KDVBE '{invalid_value}' is not defined in the check table T577.AUSPR. Correct it there or add the missing
+      entry.
+  record_fix_template: PA0021.KDVBE points at a check table T577.AUSPR entry that does not exist.
+- id: DXR11b9aa6c
+  enabled: false
+  field: PA0021.FASAR
+  check_class: referential_check
+  severity: high
+  dimension: consistency
+  message: School Type of Family Member must exist in the check table T517T.SLART
+  why_it_matters: FASAR (School Type of Family Member) is defined in the SAP Data Dictionary with check table T517T.SLART
+    on domain SLART. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
+    it depends on.
+  rule_authority: sap_hard_constraint
+  sap_impact: Processes that read FASAR resolve it through check table T517T.SLART; an unknown value leaves the record unclassified
+    and can block posting, pricing or reporting.
+  fix_map:
+    __other__: PA0021.FASAR '{invalid_value}' is not defined in the check table T517T.SLART. Correct it there or add the missing
+      entry.
+  record_fix_template: PA0021.FASAR points at a check table T517T.SLART entry that does not exist.
+- id: DXR6a3658d6
+  enabled: false
+  field: PA0021.FANA2
+  check_class: referential_check
+  severity: high
+  dimension: consistency
+  message: Second Nationality must exist in the check table T005.LAND1
+  why_it_matters: FANA2 (Second Nationality) is defined in the SAP Data Dictionary with check table T005.LAND1 on domain LAND1.
+    A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration it depends
+    on.
+  rule_authority: sap_hard_constraint
+  sap_impact: Processes that read FANA2 resolve it through check table T005.LAND1; an unknown value leaves the record unclassified
+    and can block posting, pricing or reporting.
+  fix_map:
+    __other__: PA0021.FANA2 '{invalid_value}' is not defined in the check table T005.LAND1. Correct it there or add the missing
+      entry.
+  record_fix_template: PA0021.FANA2 points at a check table T005.LAND1 entry that does not exist.
+- id: DXRea5ca7b7
+  enabled: false
+  field: PA0021.FANA3
+  check_class: referential_check
+  severity: high
+  dimension: consistency
+  message: Third Nationality must exist in the check table T005.LAND1
+  why_it_matters: FANA3 (Third Nationality) is defined in the SAP Data Dictionary with check table T005.LAND1 on domain LAND1.
+    A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration it depends
+    on.
+  rule_authority: sap_hard_constraint
+  sap_impact: Processes that read FANA3 resolve it through check table T005.LAND1; an unknown value leaves the record unclassified
+    and can block posting, pricing or reporting.
+  fix_map:
+    __other__: PA0021.FANA3 '{invalid_value}' is not defined in the check table T005.LAND1. Correct it there or add the missing
+      entry.
+  record_fix_template: PA0021.FANA3 points at a check table T005.LAND1 entry that does not exist.
+- id: DXRa0013fa6
+  enabled: false
+  field: PA0021.TITEL
+  check_class: referential_check
+  severity: high
+  dimension: consistency
+  message: Title must exist in the check table T535N.TITEL
+  why_it_matters: TITEL (Title) is defined in the SAP Data Dictionary with check table T535N.TITEL on domain TITEL. A value
+    outside that table is not a value SAP recognises, so the record is inconsistent with the configuration it depends on.
+  rule_authority: sap_hard_constraint
+  sap_impact: Processes that read TITEL resolve it through check table T535N.TITEL; an unknown value leaves the record unclassified
+    and can block posting, pricing or reporting.
+  fix_map:
+    __other__: PA0021.TITEL '{invalid_value}' is not defined in the check table T535N.TITEL. Correct it there or add the missing
+      entry.
+  record_fix_template: PA0021.TITEL points at a check table T535N.TITEL entry that does not exist.
+- id: DXR55c6de11
+  enabled: false
+  field: PA0041.PREAS
+  check_class: referential_check
+  severity: high
+  dimension: consistency
+  message: Reason for Changing Master Data must exist in the check table T530E.PREAS
+  why_it_matters: PREAS (Reason for Changing Master Data) is defined in the SAP Data Dictionary with check table T530E.PREAS
+    on domain PREAS. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
+    it depends on.
+  rule_authority: sap_hard_constraint
+  sap_impact: Processes that read PREAS resolve it through check table T530E.PREAS; an unknown value leaves the record unclassified
+    and can block posting, pricing or reporting.
+  fix_map:
+    __other__: PA0041.PREAS '{invalid_value}' is not defined in the check table T530E.PREAS. Correct it there or add the missing
+      entry.
+  record_fix_template: PA0041.PREAS points at a check table T530E.PREAS entry that does not exist.
+- id: DXR0e8388bf
+  enabled: false
+  field: PA0041.DAR01
+  check_class: referential_check
+  severity: high
+  dimension: consistency
+  message: Date type must exist in the check table T548Y.DATAR
+  why_it_matters: DAR01 (Date type) is defined in the SAP Data Dictionary with check table T548Y.DATAR on domain DATAR. A
+    value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration it depends
+    on.
+  rule_authority: sap_hard_constraint
+  sap_impact: Processes that read DAR01 resolve it through check table T548Y.DATAR; an unknown value leaves the record unclassified
+    and can block posting, pricing or reporting.
+  fix_map:
+    __other__: PA0041.DAR01 '{invalid_value}' is not defined in the check table T548Y.DATAR. Correct it there or add the missing
+      entry.
+  record_fix_template: PA0041.DAR01 points at a check table T548Y.DATAR entry that does not exist.
+- id: DXR83c7a7ee
+  enabled: false
+  field: PA0041.DAR02
+  check_class: referential_check
+  severity: high
+  dimension: consistency
+  message: Date type must exist in the check table T548Y.DATAR
+  why_it_matters: DAR02 (Date type) is defined in the SAP Data Dictionary with check table T548Y.DATAR on domain DATAR. A
+    value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration it depends
+    on.
+  rule_authority: sap_hard_constraint
+  sap_impact: Processes that read DAR02 resolve it through check table T548Y.DATAR; an unknown value leaves the record unclassified
+    and can block posting, pricing or reporting.
+  fix_map:
+    __other__: PA0041.DAR02 '{invalid_value}' is not defined in the check table T548Y.DATAR. Correct it there or add the missing
+      entry.
+  record_fix_template: PA0041.DAR02 points at a check table T548Y.DATAR entry that does not exist.
+- id: DXR266d29b4
+  enabled: false
+  field: PA0041.DAR03
+  check_class: referential_check
+  severity: high
+  dimension: consistency
+  message: Date type must exist in the check table T548Y.DATAR
+  why_it_matters: DAR03 (Date type) is defined in the SAP Data Dictionary with check table T548Y.DATAR on domain DATAR. A
+    value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration it depends
+    on.
+  rule_authority: sap_hard_constraint
+  sap_impact: Processes that read DAR03 resolve it through check table T548Y.DATAR; an unknown value leaves the record unclassified
+    and can block posting, pricing or reporting.
+  fix_map:
+    __other__: PA0041.DAR03 '{invalid_value}' is not defined in the check table T548Y.DATAR. Correct it there or add the missing
+      entry.
+  record_fix_template: PA0041.DAR03 points at a check table T548Y.DATAR entry that does not exist.
+- id: DXR565e68ea
+  enabled: false
+  field: PA0041.DAR04
+  check_class: referential_check
+  severity: high
+  dimension: consistency
+  message: Date type must exist in the check table T548Y.DATAR
+  why_it_matters: DAR04 (Date type) is defined in the SAP Data Dictionary with check table T548Y.DATAR on domain DATAR. A
+    value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration it depends
+    on.
+  rule_authority: sap_hard_constraint
+  sap_impact: Processes that read DAR04 resolve it through check table T548Y.DATAR; an unknown value leaves the record unclassified
+    and can block posting, pricing or reporting.
+  fix_map:
+    __other__: PA0041.DAR04 '{invalid_value}' is not defined in the check table T548Y.DATAR. Correct it there or add the missing
+      entry.
+  record_fix_template: PA0041.DAR04 points at a check table T548Y.DATAR entry that does not exist.
+- id: DXRd97a584b
+  enabled: false
+  field: PA0041.DAR05
+  check_class: referential_check
+  severity: high
+  dimension: consistency
+  message: Date type must exist in the check table T548Y.DATAR
+  why_it_matters: DAR05 (Date type) is defined in the SAP Data Dictionary with check table T548Y.DATAR on domain DATAR. A
+    value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration it depends
+    on.
+  rule_authority: sap_hard_constraint
+  sap_impact: Processes that read DAR05 resolve it through check table T548Y.DATAR; an unknown value leaves the record unclassified
+    and can block posting, pricing or reporting.
+  fix_map:
+    __other__: PA0041.DAR05 '{invalid_value}' is not defined in the check table T548Y.DATAR. Correct it there or add the missing
+      entry.
+  record_fix_template: PA0041.DAR05 points at a check table T548Y.DATAR entry that does not exist.
+- id: DXRe033e635
+  enabled: false
+  field: PA0041.DAR06
+  check_class: referential_check
+  severity: high
+  dimension: consistency
+  message: Date type must exist in the check table T548Y.DATAR
+  why_it_matters: DAR06 (Date type) is defined in the SAP Data Dictionary with check table T548Y.DATAR on domain DATAR. A
+    value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration it depends
+    on.
+  rule_authority: sap_hard_constraint
+  sap_impact: Processes that read DAR06 resolve it through check table T548Y.DATAR; an unknown value leaves the record unclassified
+    and can block posting, pricing or reporting.
+  fix_map:
+    __other__: PA0041.DAR06 '{invalid_value}' is not defined in the check table T548Y.DATAR. Correct it there or add the missing
+      entry.
+  record_fix_template: PA0041.DAR06 points at a check table T548Y.DATAR entry that does not exist.
+- id: DXR64a4af60
+  enabled: false
+  field: PA0041.DAR07
+  check_class: referential_check
+  severity: high
+  dimension: consistency
+  message: Date type must exist in the check table T548Y.DATAR
+  why_it_matters: DAR07 (Date type) is defined in the SAP Data Dictionary with check table T548Y.DATAR on domain DATAR. A
+    value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration it depends
+    on.
+  rule_authority: sap_hard_constraint
+  sap_impact: Processes that read DAR07 resolve it through check table T548Y.DATAR; an unknown value leaves the record unclassified
+    and can block posting, pricing or reporting.
+  fix_map:
+    __other__: PA0041.DAR07 '{invalid_value}' is not defined in the check table T548Y.DATAR. Correct it there or add the missing
+      entry.
+  record_fix_template: PA0041.DAR07 points at a check table T548Y.DATAR entry that does not exist.
+- id: DXR5598b555
+  enabled: false
+  field: PA0041.DAR08
+  check_class: referential_check
+  severity: high
+  dimension: consistency
+  message: Date type must exist in the check table T548Y.DATAR
+  why_it_matters: DAR08 (Date type) is defined in the SAP Data Dictionary with check table T548Y.DATAR on domain DATAR. A
+    value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration it depends
+    on.
+  rule_authority: sap_hard_constraint
+  sap_impact: Processes that read DAR08 resolve it through check table T548Y.DATAR; an unknown value leaves the record unclassified
+    and can block posting, pricing or reporting.
+  fix_map:
+    __other__: PA0041.DAR08 '{invalid_value}' is not defined in the check table T548Y.DATAR. Correct it there or add the missing
+      entry.
+  record_fix_template: PA0041.DAR08 points at a check table T548Y.DATAR entry that does not exist.
+- id: DXRac109316
+  enabled: false
+  field: PA0041.DAR09
+  check_class: referential_check
+  severity: high
+  dimension: consistency
+  message: Date type must exist in the check table T548Y.DATAR
+  why_it_matters: DAR09 (Date type) is defined in the SAP Data Dictionary with check table T548Y.DATAR on domain DATAR. A
+    value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration it depends
+    on.
+  rule_authority: sap_hard_constraint
+  sap_impact: Processes that read DAR09 resolve it through check table T548Y.DATAR; an unknown value leaves the record unclassified
+    and can block posting, pricing or reporting.
+  fix_map:
+    __other__: PA0041.DAR09 '{invalid_value}' is not defined in the check table T548Y.DATAR. Correct it there or add the missing
+      entry.
+  record_fix_template: PA0041.DAR09 points at a check table T548Y.DATAR entry that does not exist.
+- id: DXRb38d2a59
+  enabled: false
+  field: PA0041.DAR10
+  check_class: referential_check
+  severity: high
+  dimension: consistency
+  message: Date type must exist in the check table T548Y.DATAR
+  why_it_matters: DAR10 (Date type) is defined in the SAP Data Dictionary with check table T548Y.DATAR on domain DATAR. A
+    value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration it depends
+    on.
+  rule_authority: sap_hard_constraint
+  sap_impact: Processes that read DAR10 resolve it through check table T548Y.DATAR; an unknown value leaves the record unclassified
+    and can block posting, pricing or reporting.
+  fix_map:
+    __other__: PA0041.DAR10 '{invalid_value}' is not defined in the check table T548Y.DATAR. Correct it there or add the missing
+      entry.
+  record_fix_template: PA0041.DAR10 points at a check table T548Y.DATAR entry that does not exist.
+- id: DXR854617b3
+  enabled: false
+  field: PA0041.DAR11
+  check_class: referential_check
+  severity: high
+  dimension: consistency
+  message: Date type must exist in the check table T548Y.DATAR
+  why_it_matters: DAR11 (Date type) is defined in the SAP Data Dictionary with check table T548Y.DATAR on domain DATAR. A
+    value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration it depends
+    on.
+  rule_authority: sap_hard_constraint
+  sap_impact: Processes that read DAR11 resolve it through check table T548Y.DATAR; an unknown value leaves the record unclassified
+    and can block posting, pricing or reporting.
+  fix_map:
+    __other__: PA0041.DAR11 '{invalid_value}' is not defined in the check table T548Y.DATAR. Correct it there or add the missing
+      entry.
+  record_fix_template: PA0041.DAR11 points at a check table T548Y.DATAR entry that does not exist.
+- id: DXR40da64cd
+  enabled: false
+  field: PA0041.DAR12
+  check_class: referential_check
+  severity: high
+  dimension: consistency
+  message: Date type must exist in the check table T548Y.DATAR
+  why_it_matters: DAR12 (Date type) is defined in the SAP Data Dictionary with check table T548Y.DATAR on domain DATAR. A
+    value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration it depends
+    on.
+  rule_authority: sap_hard_constraint
+  sap_impact: Processes that read DAR12 resolve it through check table T548Y.DATAR; an unknown value leaves the record unclassified
+    and can block posting, pricing or reporting.
+  fix_map:
+    __other__: PA0041.DAR12 '{invalid_value}' is not defined in the check table T548Y.DATAR. Correct it there or add the missing
+      entry.
+  record_fix_template: PA0041.DAR12 points at a check table T548Y.DATAR entry that does not exist.
 - id: DXR9e184cf0
   enabled: false
   field: PA0185.ICTYP

@@ -457,6 +457,55 @@ tables:
       TIME_RECORDING_PROFILE: {source: EmpJob.timeRecordingProfileCode, type: STRING, length: 128, verify: true, description: Time recording profile}
       TIME_RECORDING_VARIANT: {source: EmpJob.timeRecordingVariant, type: STRING, length: 32, verify: true, description: DURATION or CLOCK_TIME recording}
 
+  # Time Off load tables (slice L10c). Entity and property names: SAP SuccessFactors API Reference Guide (OData
+  # V2), 2H 2026 ([G]), TimeAccount 6.7.4.16.1.20 p.1434 (business key and required fields), TimeAccountDetail
+  # 6.7.4.16.1.21 p.1441, EmployeeTime 6.7.4.16.1.5 p.1350; the remaining properties from the OData API dictionary
+  # ($metadata), marked verify.
+  TIMEACCOUNT:
+    description: Time accounts (TimeAccount), one per user, account type and validity period
+    source: TimeAccount
+    keys: [USERID, TIME_ACCOUNT_ID]
+    fields:
+      TIME_ACCOUNT_ID:    {source: TimeAccount.externalCode, type: STRING, length: 128, description: Time account external code (business key)}
+      USERID:             {source: TimeAccount.userId, type: STRING, length: 100, description: User the account belongs to}
+      ACCOUNT_TYPE:       {source: TimeAccount.accountType, type: STRING, length: 128, check_table: TimeAccountType, description: Time account type}
+      START_DATE:         {source: TimeAccount.startDate, type: DATE, description: Account valid from}
+      END_DATE:           {source: TimeAccount.endDate, type: DATE, description: Account valid until}
+      BOOKING_START_DATE: {source: TimeAccount.bookingStartDate, type: DATE, description: First date bookable against the account}
+      BOOKING_END_DATE:   {source: TimeAccount.bookingEndDate, type: DATE, description: Last date bookable against the account}
+      ACCOUNT_CLOSED:     {source: TimeAccount.accountClosed, type: BOOLEAN, verify: true, description: Account closed}
+
+  TIMEACCOUNTDETAIL:
+    description: Time account bookings (TimeAccountDetail); a load sends manual adjustments only ([G] p.1441)
+    source: TimeAccountDetail
+    keys: [TIME_ACCOUNT_ID, BOOKING_ID]
+    fields:
+      TIME_ACCOUNT_ID: {source: TimeAccountDetail.TimeAccount_externalCode, type: STRING, length: 128, description: Time account the booking belongs to}
+      BOOKING_ID:      {source: TimeAccountDetail.externalCode, type: STRING, length: 128, description: Booking external code}
+      BOOKING_TYPE:    {source: TimeAccountDetail.bookingType, type: STRING, length: 128, description: "Posting type; MANUAL_ADJUSTMENT is the only type the OData API is meant to create ([G] p.1441)"}
+      BOOKING_AMOUNT:  {source: TimeAccountDetail.bookingAmount, type: DECIMAL, description: Amount posted}
+      BOOKING_UNIT:    {source: TimeAccountDetail.bookingUnit, type: STRING, length: 128, description: "Posting unit (DAYS, HOURS)"}
+      BOOKING_DATE:    {source: TimeAccountDetail.bookingDate, type: DATE, description: Posting date}
+      COMMENT:         {source: TimeAccountDetail.comment, type: STRING, length: 255, verify: true, description: Comment}
+      EMPLOYEE_TIME:   {source: TimeAccountDetail.employeeTime, type: STRING, length: 128, verify: true, description: Absence the booking comes from}
+
+  EMPLOYEETIME:
+    description: Absences (EmployeeTime)
+    source: EmployeeTime
+    keys: [USERID, ABSENCE_ID]
+    fields:
+      ABSENCE_ID:       {source: EmployeeTime.externalCode, type: STRING, length: 128, description: Absence external code}
+      USERID:           {source: EmployeeTime.userId, type: STRING, length: 100, description: User}
+      TIME_TYPE:        {source: EmployeeTime.timeType, type: STRING, length: 128, check_table: TimeType, description: Time type}
+      START_DATE:       {source: EmployeeTime.startDate, type: DATE, description: Start date}
+      END_DATE:         {source: EmployeeTime.endDate, type: DATE, description: End date}
+      START_TIME:       {source: EmployeeTime.startTime, type: STRING, length: 16, verify: true, description: "Start time (Edm.Time, PThhHmmM)"}
+      END_TIME:         {source: EmployeeTime.endTime, type: STRING, length: 16, verify: true, description: "End time (Edm.Time, PThhHmmM)"}
+      APPROVAL_STATUS:  {source: EmployeeTime.approvalStatus, type: STRING, length: 128, verify: true, description: Approval status}
+      QUANTITY_IN_DAYS: {source: EmployeeTime.quantityInDays, type: DECIMAL, verify: true, description: Quantity in days (calculated by Time Off)}
+      QUANTITY_IN_HOURS: {source: EmployeeTime.quantityInHours, type: DECIMAL, verify: true, description: Quantity in hours (calculated by Time Off)}
+      UNDETERMINED_END: {source: EmployeeTime.undeterminedEndDate, type: BOOLEAN, verify: true, description: Open (undetermined) end date}
+
   BENEFITENROLLMENT:
     description: Benefit enrolments
     source: BenefitEnrollment
@@ -1002,7 +1051,7 @@ tables:
       IS_CURRENT: {source: derived.isCurrent, type: BOOLEAN, verify: true, description: "true on the record in force today (end date 9999-12-31, else the latest start on or before today); history rows are false"}
       USERID:         {source: PaymentInformationDetailV3.PaymentInformationV3_worker, type: STRING, length: 100, verify: true}
       EFFECTIVE_DATE: {source: PaymentInformationDetailV3.PaymentInformationV3_effectiveStartDate, type: DATE, verify: true}
-      EXTERNAL_CODE:  {source: PaymentInformationDetailV3.externalCode, type: STRING, length: 128, verify: true}
+      EXTERNAL_CODE:  {source: PaymentInformationDetailV3.externalCode, type: INTEGER, verify: true, description: "Detail code, Edm.Int64 ([G] p.1198 sample keys, externalCode=6853L)"}
       PAY_TYPE:       {source: PaymentInformationDetailV3.payType, type: STRING, length: 128, verify: true, description: Main payment method or expenses}
       PAYMENT_METHOD: {source: PaymentInformationDetailV3.paymentMethod, type: STRING, length: 128, verify: true}
       BANK_COUNTRY:   {source: PaymentInformationDetailV3.bankCountry, type: STRING, length: 128, verify: true, check_table: Country}
@@ -1018,6 +1067,92 @@ tables:
       JOB_COUNTRY:                 {source: PaymentInformationDetailV3.jobCountry, type: STRING, length: 38, verify: true, description: Job country}
       EFFECTIVE_END_DATE:          {source: PaymentInformationDetailV3.effectiveEndDate, type: DATE, verify: true, description: Effective end date}
       PURPOSE:                     {source: PaymentInformationDetailV3.purpose, type: STRING, length: 40, verify: true, description: Purpose}
+
+  # Payment information and deductions (slice L10d). [G] 6.7.4.11 p.1191-1219 (Bank, PaymentInformationDetailV3
+  # country members, "Payment Information V3"), OneTimeDeduction 6.7.4.5.2 p.701, RecurringDeduction 6.7.4.5.3
+  # p.708; PaymentInformationV3, PaymentMethodV3 and PaymentMethodAssignmentV3 have no section in [G]: their names
+  # come from the OData API dictionary ($metadata) only, marked verify.
+  PAYMENTINFO_HEADER:
+    description: Payment information header (PaymentInformationV3), one per worker and effective date
+    source: PaymentInformationV3
+    keys: [USERID, EFFECTIVE_DATE]
+    fields:
+      USERID:             {source: PaymentInformationV3.worker, type: STRING, length: 100, verify: true, description: Worker}
+      EFFECTIVE_DATE:     {source: PaymentInformationV3.effectiveStartDate, type: DATE, verify: true, description: Effective start date}
+      EFFECTIVE_END_DATE: {source: PaymentInformationV3.effectiveEndDate, type: DATE, verify: true, description: Effective end date (set by SF)}
+      JOB_COUNTRY:        {source: PaymentInformationV3.jobCountry, type: STRING, length: 128, verify: true, description: Job country the country fields follow (read only)}
+
+  PAYMENTINFO_LOCAL:
+    description: Country fields of a payment information detail (PaymentInformationDetailV3<CTY>, one set per country)
+    source: PaymentInformationDetailV3*
+    keys: [USERID, EFFECTIVE_DATE, DETAIL_CODE, COUNTRY]
+    fields:
+      USERID:         {source: PaymentInformationDetailV3*.PaymentInformationV3_worker, type: STRING, length: 100, description: Worker}
+      EFFECTIVE_DATE: {source: PaymentInformationDetailV3*.PaymentInformationV3_effectiveStartDate, type: DATE, description: Effective start date}
+      DETAIL_CODE:    {source: PaymentInformationDetailV3*.PaymentInformationDetailV3_externalCode, type: INTEGER, description: "The detail's externalCode (Edm.Int64)"}
+      COUNTRY:        {source: PaymentInformationDetailV3*.country, type: STRING, length: 3, verify: true, description: "The member's country (no property: the extract takes it from the set name, as for PER_GLOBAL_INFO)"}
+      ACCOUNT_TYPE:   {source: PaymentInformationDetailV3*.accountType, type: STRING, length: 128, verify: true, description: "Account type ([G] p.1195)"}
+      ACCOUNT_HOLDER_RELATIONSHIP: {source: PaymentInformationDetailV3*.accountHolderRelationship, type: STRING, length: 128, verify: true, description: "Account holder relationship ([G] p.1198)"}
+
+  PAYMENTMETHOD:
+    description: Payment methods (PaymentMethodV3)
+    source: PaymentMethodV3
+    keys: [EXTERNAL_CODE]
+    fields:
+      EXTERNAL_CODE: {source: PaymentMethodV3.externalCode, type: STRING, length: 128, verify: true, description: Payment method code}
+      NAME:          {source: PaymentMethodV3.externalName_defaultValue, type: STRING, length: 255, verify: true, description: Name}
+
+  PAYMENTMETHOD_COUNTRY:
+    description: Countries a payment method is assigned to (PaymentMethodAssignmentV3, child of PaymentMethodV3)
+    source: PaymentMethodAssignmentV3
+    keys: [PAYMENT_METHOD, ASSIGNMENT_ID]
+    fields:
+      PAYMENT_METHOD: {source: PaymentMethodAssignmentV3.PaymentMethodV3_externalCode, type: STRING, length: 128, verify: true, description: Payment method code}
+      ASSIGNMENT_ID:  {source: PaymentMethodAssignmentV3.externalCode, type: INTEGER, verify: true, description: "Assignment id (Edm.Int64)"}
+      COUNTRY:        {source: PaymentMethodAssignmentV3.country, type: STRING, length: 128, check_table: Country, verify: true, description: Country the method is assigned to}
+
+  BANK:
+    description: Banks (Bank), [G] 6.7.4.11.1 p.1191
+    source: Bank
+    keys: [EXTERNAL_CODE]
+    fields:
+      EXTERNAL_CODE: {source: Bank.externalCode, type: STRING, length: 60, description: Bank code}
+      BANK_NAME:     {source: Bank.bankName, type: STRING, length: 128, description: Bank name}
+      BANK_COUNTRY:  {source: Bank.bankCountry, type: STRING, length: 128, check_table: Country, description: Bank country}
+      BIC:           {source: Bank.businessIdentifierCode, type: STRING, length: 20, description: SWIFT/BIC}
+      ROUTING_NUMBER: {source: Bank.routingNumber, type: STRING, length: 255, description: Routing number / bank key}
+      BANK_BRANCH:   {source: Bank.bankBranch, type: STRING, length: 60, description: Branch}
+      CITY:          {source: Bank.city, type: STRING, length: 255, description: City}
+      STATUS:        {source: Bank.effectiveStatus, type: STRING, length: 128, description: A active / I inactive}
+
+  RECURRINGDEDUCTION:
+    description: Recurring deductions (RecurringDeductionItem under RecurringDeduction), [G] 6.7.4.5.3 p.708
+    source: RecurringDeductionItem (key parts of its parent RecurringDeduction)
+    keys: [USERID, EFFECTIVE_DATE, PAY_COMPONENT]
+    fields:
+      USERID:         {source: RecurringDeductionItem.RecurringDeduction_userSysId, type: STRING, length: 100, verify: true, description: User}
+      EFFECTIVE_DATE: {source: RecurringDeductionItem.RecurringDeduction_effectiveStartDate, type: DATE, verify: true, description: Effective start date of the deduction}
+      PAY_COMPONENT:  {source: RecurringDeductionItem.payComponentType, type: STRING, length: 32, check_table: FOPayComponent, verify: true, description: Deduction pay component}
+      AMOUNT:         {source: RecurringDeductionItem.amount, type: DECIMAL, verify: true, description: Amount, percentage or number of units}
+      CURRENCY:       {source: RecurringDeductionItem.currency, type: STRING, length: 128, check_table: Currency, verify: true, description: Currency}
+      FREQUENCY:      {source: RecurringDeductionItem.frequency, type: STRING, length: 32, check_table: FOFrequency, verify: true, description: Frequency}
+      END_DATE:       {source: RecurringDeductionItem.endDate, type: DATE, verify: true, description: Last date the deduction is taken}
+      UNIT_OF_MEASURE: {source: RecurringDeductionItem.unitOfMeasure, type: STRING, length: 128, verify: true, description: Unit of measure}
+      REFERENCE_ID:   {source: RecurringDeductionItem.referenceId, type: STRING, length: 20, verify: true, description: Reference}
+
+  ONETIMEDEDUCTION:
+    description: One-time deductions (OneTimeDeduction), [G] 6.7.4.5.2 p.701
+    source: OneTimeDeduction
+    keys: [USERID, DEDUCTION_ID]
+    fields:
+      DEDUCTION_ID:   {source: OneTimeDeduction.externalCode, type: INTEGER, verify: true, description: "Deduction id (Edm.Int64)"}
+      USERID:         {source: OneTimeDeduction.userSysId, type: STRING, length: 100, verify: true, description: User}
+      PAY_COMPONENT:  {source: OneTimeDeduction.payComponentType, type: STRING, length: 32, check_table: FOPayComponent, verify: true, description: Deduction pay component}
+      AMOUNT:         {source: OneTimeDeduction.amount, type: DECIMAL, verify: true, description: Amount, percentage or number of units}
+      CURRENCY:       {source: OneTimeDeduction.currency, type: STRING, length: 128, check_table: Currency, verify: true, description: Currency}
+      DEDUCTION_DATE: {source: OneTimeDeduction.deductionDate, type: DATE, verify: true, description: Deduction date}
+      UNIT_OF_MEASURE: {source: OneTimeDeduction.unitOfMeasure, type: STRING, length: 128, verify: true, description: Unit of measure}
+      REFERENCE_ID:   {source: OneTimeDeduction.referenceId, type: STRING, length: 20, verify: true, description: Reference}
 
   PEREMERGENCY:
     description: Emergency contacts
