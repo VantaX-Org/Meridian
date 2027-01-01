@@ -283,13 +283,18 @@ def read_rows(data: bytes, filename: str = "filled.xlsx") -> dict[str, tuple[lis
     """{sheet as the template names it: (its header rows, data rows with each value at its column place)} of a
     filled collection workbook, by its marker. Blank rows are dropped; a formula or Excel error refuses its cell
     (sf_roundtrip.InvalidValues, every refused cell listed). Raises RoundTripError without a collection marker."""
+    return {k: (top, body) for k, (top, body, _) in _read(data, filename)[0].items()}
+
+
+def _read(data: bytes, filename: str) -> tuple[dict[str, tuple[list[tuple], list[list[str]], dict]], dict]:
+    """({set: (header rows, data rows, its marker map)}, the marker): read_rows with what the marker says."""
     from api.services import sf_roundtrip as rt
 
     up = rt.read_upload(data, filename)
     if up["marker"].get("layout") != KIND:
         raise rt.RoundTripError("This is not a data-collection template Meridian made for a Migration Cockpit object.")
     got = dict(up["sheets"])
-    out: dict[str, tuple[list[tuple], list[list[str]]]] = {}
+    out: dict[str, tuple[list[tuple], list[list[str]], dict]] = {}
     bad: list[dict] = []
     for title, m in (up["marker"].get("map") or {}).items():
         rows = got.get(title)
@@ -308,20 +313,50 @@ def read_rows(data: bytes, filename: str = "filled.xlsx") -> dict[str, tuple[lis
                 line[p] = rt._value(v).strip() if v else ""
             if any(line):
                 body.append(line)
-        out[m["set"]] = ([tuple(r) for r in rows[:top]], body)
+        out[m["set"]] = ([tuple(r) for r in rows[:top]], body, m)
     if bad:
         raise rt.InvalidValues(bad)
-    return out
+    return out, up["marker"]
+
+
+def filled(data: bytes, filename: str = "filled.xlsx") -> tuple[dict[str, pd.DataFrame], dict]:
+    """(frames, marker) of a filled collection workbook: per set (a staging table, or a Cockpit template's data
+    sheet) a frame whose columns are the field ids the marker names, the input of staging_load.validate and
+    FunctionModuleWriter.write. The marker names the run it was made for (``version_id``)."""
+    got, marker = _read(data, filename)
+    out = {}
+    for name, (_, body, m) in got.items():
+        cols, pos = list(m["columns"]), [int(p) for p in m["positions"]]
+        out[name] = pd.DataFrame([[line[p] for p in pos] for line in body], columns=cols)
+    return out, marker
 
 
 def frames(data: bytes, filename: str = "filled.xlsx") -> dict[str, pd.DataFrame]:
-    """A filled staging-layout workbook as {staging table: frame of its field names}, the input of
-    staging_load.validate and FunctionModuleWriter.write."""
-    out = {}
-    for table, (top, body) in read_rows(data, filename).items():
-        head = [str(h) for h in top[0]][:len(body[0])] if body and top else []
-        out[table] = pd.DataFrame(body, columns=head) if head else pd.DataFrame()
-    return out
+    """filled() without the marker."""
+    return filled(data, filename)[0]
+
+
+def cockpit_mandatory(sheets: list[Sheet], mapping: list[dict]) -> tuple[dict[str, list[str]], list[str]]:
+    """({staging table: [field]}, gaps): the fields a Cockpit template's Field List marks mandatory (its Importance
+    column, workbook._cockpit Column.mandatory), per staging table through /1LT/DS_MAPPING's structure to staging
+    table rows (staging_load.discover). A structure the mapping does not name is a gap, never guessed."""
+    from api.services.migration.staging_load import STRUCT_COL, TABLE_COL
+
+    by_struct = {r[STRUCT_COL].upper(): r[TABLE_COL] for r in mapping if r.get(STRUCT_COL) and r.get(TABLE_COL)}
+    out: dict[str, list[str]] = {}
+    gaps: set[str] = set()
+    for sh in sheets:
+        for c in sh.columns:
+            if not c.mandatory:
+                continue
+            st = by_struct.get((c.table or "").upper())
+            if st:
+                out.setdefault(st, [])
+                if c.id not in out[st]:
+                    out[st].append(c.id)
+            else:
+                gaps.add(f"structure {c.table or sh.name}: /1LT/DS_MAPPING names no staging table for it")
+    return out, sorted(gaps)
 
 
 def to_cockpit(filled: bytes, template: bytes, template_name: str, filename: str = "filled.xlsx") -> tuple[bytes, str]:

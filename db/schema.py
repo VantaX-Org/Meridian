@@ -862,6 +862,7 @@ class MigrationRun(Base):
     completed_at = Column(DateTime(timezone=True), nullable=True)
     created_at = Column(DateTime(timezone=True), server_default=text("now()"))
     stage = Column(Text, nullable=True)  # the wave's stage when the run was made, stamped by trigger (migration 223)
+    staging_reconcile = Column(JSONB, nullable=True)  # the last staging reconciliation (migration 251)
 
     findings = relationship("MigrationGapFinding", cascade="all, delete-orphan")
 

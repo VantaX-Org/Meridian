@@ -242,11 +242,15 @@ def test_dates_and_times_in_ddic_form():
 # ── the route's worker: guards run before any write ──
 
 class _Rows:
-    def __init__(self, row):
+    def __init__(self, row, rows=()):
         self.row = row
+        self.rows = list(rows)
 
     def fetchone(self):
         return self.row
+
+    def fetchall(self):
+        return self.rows
 
     def mappings(self):
         return self
@@ -256,17 +260,32 @@ class _Rows:
 
 
 class _Session:
-    def __init__(self, systems):
-        self.systems = systems
+    """The worker's session: the run, its systems, the target's stored rules and nothing else."""
 
-    def execute(self, sql, params):
+    def __init__(self, systems, rules=()):
+        self.systems = systems
+        self.rules = list(rules)  # sf_target_rules rows (set, rules, metadata_hash, params, gaps, generated_at)
+        self.updates = []
+
+    def execute(self, sql, params=None):
         from types import SimpleNamespace
-        if "migration_runs" in str(sql):
+        q = str(sql)
+        if q.startswith("UPDATE"):
+            self.updates.append(params)
+            return _Rows(None)
+        if "migration_runs" in q:
             return _Rows(SimpleNamespace(status="analysed", dest_system_id="tgt", source_system_id="src"))
+        if "sf_target_rules" in q:
+            return _Rows(None, self.rules)
+        if "config_snapshots" in q or "ddic_snapshots" in q:
+            return _Rows(None, [])
         return _Rows(self.systems.get(params["s"]))
 
+    def commit(self):
+        pass
 
-def _route_work(monkeypatch, target_env, ping=True):
+
+def _route_work(monkeypatch, target_env, ping=True, rules=()):
     import contextlib
     import uuid
 
@@ -278,8 +297,9 @@ def _route_work(monkeypatch, target_env, ping=True):
     systems = {"src": {"id": "src", "host": "h1", "client": "100", "sysnr": "00"},
                "tgt": {"id": "tgt", "host": "h2", "client": "100", "sysnr": "00", "migration_target": True,
                        "environment": target_env}}
+    session = _Session(systems, rules)
     monkeypatch.setattr(wdb, "get_sync_engine", lambda: None)
-    monkeypatch.setattr(wdb, "tenant_session", lambda e, t: contextlib.nullcontext(_Session(systems)))
+    monkeypatch.setattr(wdb, "tenant_session", lambda e, t: contextlib.nullcontext(session))
     monkeypatch.setattr(ex, "load_run_tables", lambda s, run: ({"MARA": GOOD}, None))
     conn = Conn()
     conn.ping = lambda: ping

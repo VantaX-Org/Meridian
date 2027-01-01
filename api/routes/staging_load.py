@@ -20,6 +20,19 @@ POST /api/v1/migration/runs/{run_id}/staging/template
 POST /api/v1/migration/runs/{run_id}/staging/template/cockpit-file
                                                    the filled workbook written into the Cockpit template, in its own
                                                    format: the file the customer uploads in the Migration Cockpit.
+POST /api/v1/migration/runs/{run_id}/staging/target-rules
+                                                   the P1 join-up: the target's rules (POST /systems/{id}/target-rules)
+                                                   generated with the object's staging tables read from the target and
+                                                   the mandatory fields of the project's Cockpit template, when sent.
+POST /api/v1/migration/runs/{run_id}/staging/filled[/load]
+                                                   a filled collection workbook of this run, dry run or test run / load,
+                                                   through the same checks and guards as the run's cleaned tables.
+POST|GET /api/v1/migration/runs/{run_id}/staging/reconcile
+                                                   slice P1.5's read-back of the staging tables after a load, kept on
+                                                   the run (migration_runs.staging_reconcile).
+
+Every dry run, test run and load runs the target's stored DDIC rules (slice P1.1) on each record before any write;
+a high rule's failure blocks the load, as SuccessFactors' dry-run findings do.
 
 The service (api/services/migration/staging_load.py) states the function module interface and what is discovered.
 """
@@ -49,9 +62,58 @@ class StagingLoadIn(BaseModel):
     testrun: bool = True
 
 
+def _run(s, tenant_id: str, run_id: uuid.UUID, need_target: bool = True):
+    run = s.execute(text("SELECT * FROM migration_runs WHERE id = :r AND tenant_id = :t"),
+                    {"r": run_id, "t": tenant_id}).fetchone()
+    if run is None:
+        raise HTTPException(status_code=404, detail="Run not found.")
+    if run.status not in ("analysed", "exported"):
+        raise HTTPException(status_code=409, detail="The run has not finished analysing.")
+    if need_target and not run.dest_system_id:
+        raise HTTPException(status_code=409, detail="The run has no target system.")
+    return run
+
+
+def _filled_tables(run_id: uuid.UUID, filled: tuple[bytes, str]) -> dict:
+    """The filled collection workbook's frames (cockpit_templates.filled), refused unless it was made for this run."""
+    from api.services import sf_roundtrip as rt
+    from api.services.migration import cockpit_templates as ct
+
+    try:
+        frames, marker = ct.filled(*filled)
+    except rt.InvalidValues as e:
+        raise HTTPException(status_code=422, detail={"message": str(e), "cells": e.rows[:200]})
+    except rt.RoundTripError as e:
+        raise HTTPException(status_code=422, detail=str(e))
+    if str(marker.get("version_id") or "") != str(run_id):
+        raise HTTPException(status_code=422, detail="This workbook was made for another run. Download the collection "
+                                                    "template of this run and fill that one.")
+    return {t: df for t, df in frames.items() if len(df)}
+
+
+def _target_rules(s, tenant_id: str, system_id: str, pick: dict, tables: dict, staging: dict) -> dict:
+    """The stored target rules of the destination (POST /systems/{id}/target-rules) on the load tables
+    (staging_load.target_findings), with the destination's configuration rows as the check-table values."""
+    from api.services import sf_target_rules_store as store
+    from api.services.migration import staging_load as sl
+    from api.services.source_design import latest_snapshot_id
+    from sap import ddic_target_rules
+
+    got = store.load(s, tenant_id, system_id)
+    if not got["rules"]:
+        return {"rules": 0, "tables": {}, "not_run": {}, "note": "No target rules yet: generate them for the target."}
+    values = ddic_target_rules.values_from_config(ddic_target_rules.config_rows(s, system_id), got["rules"])
+    out = sl.target_findings(got["rules"], values, pick, tables, staging)
+    if got["metadata_hash"] != f"ddic:{latest_snapshot_id(s, system_id) or 'bundle'}":
+        out["stale"] = True
+    out["not_run"] = len(out["not_run"])
+    return out
+
+
 def _work(tenant_id: str, run_id: uuid.UUID, migration_object: Optional[str], chosen: dict[str, str],
-          mode: str) -> dict:
-    """mode: dry (validate only), test (IV_TESTRUN), load (validate, test-run, then write)."""
+          mode: str, filled: Optional[tuple[bytes, str]] = None) -> dict:
+    """mode: dry (validate only), test (IV_TESTRUN), load (validate, test-run, then write). ``filled``: a filled
+    collection workbook of this run (slice P1.3) loaded in place of the run's cleaned tables."""
     from api.config import settings
     from api.services.golden_writeback import connect_system
     from api.services.migration import staging_load as sl
@@ -60,15 +122,8 @@ def _work(tenant_id: str, run_id: uuid.UUID, migration_object: Optional[str], ch
     from workers.db import get_sync_engine, tenant_session
 
     with tenant_session(get_sync_engine(), tenant_id) as s:
-        run = s.execute(text("SELECT * FROM migration_runs WHERE id = :r AND tenant_id = :t"),
-                        {"r": run_id, "t": tenant_id}).fetchone()
-        if run is None:
-            raise HTTPException(status_code=404, detail="Run not found.")
-        if run.status not in ("analysed", "exported"):
-            raise HTTPException(status_code=409, detail="The run has not finished analysing.")
-        if not run.dest_system_id:
-            raise HTTPException(status_code=409, detail="The run has no target system.")
-        tables, _ = load_run_tables(s, run)
+        run = _run(s, tenant_id, run_id)
+        tables = _filled_tables(run_id, filled) if filled else load_run_tables(s, run)[0]
         conn = None
         try:
             if mode != "dry":
@@ -94,9 +149,18 @@ def _work(tenant_id: str, run_id: uuid.UUID, migration_object: Optional[str], ch
             if unknown:
                 raise HTTPException(status_code=422, detail=f"Not a staging table of this object: {unknown[0]}")
             checks = [{"table": t, "staging_table": st, **sl.validate(tables[t], staging[st])} for t, st in pick.items()]
+            # the destination's own DDIC rules (slice P1.1) judge every record before any write, as SF's dry run does
+            tr = _target_rules(s, tenant_id, str(run.dest_system_id), pick, tables, staging)
+            for c in checks:
+                f = tr["tables"].get(c["table"]) or {}
+                c["target_errors"], c["target_warnings"] = f.get("errors", 0), f.get("warnings", 0)
+                c["target_rules"] = f.get("by_rule", [])
+                c["ok"] = c["ok"] and not c["target_errors"]
             out = {"mapping": found["mapping"], "staging_tables": {t: [f.__dict__ for f in fs] for t, fs in staging.items()},
                    "unmatched": [t for t in tables if t not in pick], "checks": checks,
                    "ok": bool(checks) and all(c["ok"] for c in checks),
+                   "target_rules": {k: v for k, v in tr.items() if k != "tables"},
+                   "source": "filled" if filled else "run",
                    "function": settings.staging_load_function or None, "results": []}
             if mode == "dry" or not out["ok"]:
                 return out
@@ -161,16 +225,11 @@ async def staging_dry_run(
     return await run_in_threadpool(_work, str(tenant.id), run_id, migration_object, {}, "dry")
 
 
-@router.post("/runs/{run_id}/staging/load")
-async def staging_load(
-    run_id: uuid.UUID,
-    body: StagingLoadIn,
-    request: Request,
-    db: AsyncSession = Depends(get_db),
-    tenant: Tenant = Depends(get_tenant),
-    _role: str = Depends(require_permission("apply", scope=scope_from_path)),
-):
-    """Explicit load into the staging tables (or a test run). Gated by the server flag, the sandbox and four eyes."""
+async def _guarded(db: AsyncSession, tenant: Tenant, request: Request, run_id: uuid.UUID, testrun: bool,
+                   migration_object: Optional[str], tables: dict[str, str],
+                   filled: Optional[tuple[bytes, str]] = None) -> dict:
+    """A test run or load behind every guard: the server flag, the load function, the sandbox and, for a real load,
+    the run's four-eyes approval; then the worker, which adds check_safety, the PRD refusal and auth_preflight."""
     from api.config import settings
     from api.services.sandbox import held_back
 
@@ -182,7 +241,7 @@ async def staging_load(
     if await held_back(db, tenant.id, "write_back", "staging", str(run_id)):
         await db.commit()
         return {"status": "skipped", "reason": "sandbox"}
-    if not body.testrun:
+    if not testrun:
         from api.services.migration.instance_move import check_live_approval
 
         a = await _load_approval(db, tenant, run_id)
@@ -191,68 +250,137 @@ async def staging_load(
                                       str(me) if me else None)
         if refused:
             raise HTTPException(status_code=refused[0], detail=refused[1])
-    out = await run_in_threadpool(_work, str(tenant.id), run_id, body.migration_object, body.tables,
-                                  "test" if body.testrun else "load")
+    out = await run_in_threadpool(_work, str(tenant.id), run_id, migration_object, tables,
+                                  "test" if testrun else "load", filled)
     await run_in_threadpool(_store_log, str(tenant.id), run_id, out["results"])
-    await _audit(db, tenant, request, "staging_testrun" if body.testrun else "staging_load", run_id, 200,
-                 {"by": str(current_user_id(request)), "migration_object": body.migration_object,
+    await _audit(db, tenant, request, "staging_testrun" if testrun else "staging_load", run_id, 200,
+                 {"by": str(current_user_id(request)), "migration_object": migration_object, "source": out["source"],
                   "results": [{k: r.get(k) for k in ("table", "status", "rows", "reason")} for r in out["results"]]})
     await db.commit()
     return out
 
 
+@router.post("/runs/{run_id}/staging/load")
+async def staging_load(
+    run_id: uuid.UUID,
+    body: StagingLoadIn,
+    request: Request,
+    db: AsyncSession = Depends(get_db),
+    tenant: Tenant = Depends(get_tenant),
+    _role: str = Depends(require_permission("apply", scope=scope_from_path)),
+):
+    """Explicit load into the staging tables (or a test run). Gated by the server flag, the sandbox and four eyes."""
+    return await _guarded(db, tenant, request, run_id, body.testrun, body.migration_object, body.tables)
+
+
+async def _filled_upload(filled: UploadFile) -> tuple[bytes, str]:
+    return await _read_workbook(filled), filled.filename or "filled.xlsx"
+
+
+@router.post("/runs/{run_id}/staging/filled")
+async def staging_filled_dry_run(
+    run_id: uuid.UUID,
+    filled: UploadFile = File(...),
+    migration_object: Optional[str] = Form(None, max_length=120),
+    db: AsyncSession = Depends(get_db),
+    tenant: Tenant = Depends(get_tenant),
+    _role: str = Depends(require_permission("export", scope=scope_from_path)),
+):
+    """Dry run of a filled collection workbook of this run: the staging checks and the target rules on its rows,
+    in place of the run's cleaned tables. Writes nothing."""
+    f = await _filled_upload(filled)
+    await _set_rls(db, tenant.id)
+    return await run_in_threadpool(_work, str(tenant.id), run_id, migration_object, {}, "dry", f)
+
+
+@router.post("/runs/{run_id}/staging/filled/load")
+async def staging_filled_load(
+    run_id: uuid.UUID,
+    request: Request,
+    filled: UploadFile = File(...),
+    testrun: bool = Form(True),
+    migration_object: Optional[str] = Form(None, max_length=120),
+    db: AsyncSession = Depends(get_db),
+    tenant: Tenant = Depends(get_tenant),
+    _role: str = Depends(require_permission("apply", scope=scope_from_path)),
+):
+    """A filled collection workbook of this run into the staging tables (or a test run), behind the same guards and
+    the same four-eyes approval of the run as the load of its cleaned tables."""
+    f = await _filled_upload(filled)
+    return await _guarded(db, tenant, request, run_id, testrun, migration_object, {}, f)
+
+
 XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 
 
-def _template_work(tenant_id: str, run_id: uuid.UUID, migration_object: Optional[str],
-                   template: Optional[tuple[bytes, str]]) -> tuple[bytes, dict]:
-    """The collection workbook (cockpit_templates.build) with the run's load tables as the prefill."""
+def _discover(s, tenant_id: str, run, migration_object: Optional[str]) -> dict:
+    """staging_load.discover on the run's target, read only: never a PRD system, nor one that is the source."""
     from api.services.golden_writeback import connect_system
-    from api.services.migration import cockpit_templates as ct
     from api.services.migration import staging_load as sl
+    from sap.base import SAPConnectorError
+
+    if not run.dest_system_id:
+        raise HTTPException(status_code=409, detail="Send the Cockpit template, or give the run a target system.")
+    why = sl.target_refusal(_system(s, run.source_system_id), _system(s, run.dest_system_id), write=False)
+    if why:
+        raise HTTPException(status_code=409, detail=why)
+    conn = None
+    try:
+        conn = connect_system(s, tenant_id, str(run.dest_system_id))
+        if not hasattr(conn, "call"):
+            raise HTTPException(status_code=409, detail="Staging tables need an RFC connection to the target.")
+        return sl.discover(conn, migration_object)
+    except SAPConnectorError as e:
+        raise HTTPException(status_code=502, detail=f"Target system: {e}"[:300])
+    finally:
+        if conn is not None and hasattr(conn, "close"):
+            conn.close()
+
+
+def _pack(s, tenant_id: str, pack_id: str) -> dict:
+    from api.services.migration import mapping_packs as mp
+
+    row = s.execute(text(mp.BODY_SQL), {"t": tenant_id, "p": pack_id, "v": None}).first()
+    try:
+        return mp.pick(row, pack_id)[0]
+    except mp.PackError:
+        raise HTTPException(status_code=404, detail="No such mapping pack.") from None
+
+
+def _template_work(tenant_id: str, run_id: uuid.UUID, migration_object: Optional[str],
+                   template: Optional[tuple[bytes, str]], pack_id: Optional[str] = None) -> tuple[bytes, dict]:
+    """The collection workbook (cockpit_templates.build). The prefill: the run's cleaned tables through the chosen
+    mapping pack (cockpit_templates.prefill_rows, with the target's configuration rows, so a target map's codes
+    and slots apply), else the cleaned tables as they are."""
+    from api.services.migration import cockpit_templates as ct
+    from api.services.migration import mapping_packs as mp
     from api.services.migration.export import load_run_tables
     from api.services.migration.workbook_formats import WorkbookError
     from sap import ddic_target_rules
-    from sap.base import SAPConnectorError
     from workers.db import get_sync_engine, tenant_session
 
     with tenant_session(get_sync_engine(), tenant_id) as s:
-        run = s.execute(text("SELECT * FROM migration_runs WHERE id = :r AND tenant_id = :t"),
-                        {"r": run_id, "t": tenant_id}).fetchone()
-        if run is None:
-            raise HTTPException(status_code=404, detail="Run not found.")
-        if run.status not in ("analysed", "exported"):
-            raise HTTPException(status_code=409, detail="The run has not finished analysing.")
+        run = _run(s, tenant_id, run_id, need_target=False)
         tables, dictionary = load_run_tables(s, run)
+        pack = _pack(s, tenant_id, pack_id) if pack_id else None
         if template:
             try:
                 sheets = ct.from_template(*template)
             except WorkbookError as e:
                 raise HTTPException(status_code=422, detail=str(e))
         else:
-            if not run.dest_system_id:
-                raise HTTPException(status_code=409, detail="Send the Cockpit template, or give the run a target system.")
-            why = sl.target_refusal(_system(s, run.source_system_id), _system(s, run.dest_system_id), write=False)
-            if why:
-                raise HTTPException(status_code=409, detail=why)
-            conn = None
-            try:
-                conn = connect_system(s, tenant_id, str(run.dest_system_id))
-                if not hasattr(conn, "call"):
-                    raise HTTPException(status_code=409, detail="Staging tables need an RFC connection to the target.")
-                found = sl.discover(conn, migration_object)
-            except SAPConnectorError as e:
-                raise HTTPException(status_code=502, detail=f"Target system: {e}"[:300])
-            finally:
-                if conn is not None and hasattr(conn, "close"):
-                    conn.close()
+            found = _discover(s, tenant_id, run, migration_object)
             if not found["tables"]:
                 raise HTTPException(status_code=409, detail="The target has no staging tables for this object.")
             sheets = ct.from_staging(found["tables"])
         # check-table codes from the configuration Meridian already synced for the target (no call to it)
         config = ddic_target_rules.config_rows(s, str(run.dest_system_id)) if run.dest_system_id else {}
-    prefill = {t: df.to_dict(orient="records") for t, df in tables.items()}
-    marker = ct.marker_of(None, version_id=str(run_id), basis="template" if template else "staging",
+    if pack:
+        sources = {t: tables[t] for t in mp.source_tables(pack) if t in tables}
+        prefill, _ = ct.prefill_rows(pack, sources, config)
+    else:
+        prefill = {t: df.to_dict(orient="records") for t, df in tables.items()}
+    marker = ct.marker_of(pack, version_id=str(run_id), basis="template" if template else "staging",
                           template_file=template[1] if template else None, migration_object=migration_object)
     return ct.build(sheets, dictionary, prefill=prefill, config=config, marker=marker)
 
@@ -263,23 +391,74 @@ async def staging_template(
     request: Request,
     template: Optional[UploadFile] = File(None),
     migration_object: Optional[str] = Form(None, max_length=120),
+    pack: Optional[str] = Form(None, max_length=120),
     db: AsyncSession = Depends(get_db),
     tenant: Tenant = Depends(get_tenant),
     _role: str = Depends(require_permission("export", scope=scope_from_path)),
 ):
     """The data-collection workbook of a Migration Cockpit object: the layout of the sent Cockpit template, else of
-    the object's staging tables read from the target. Writes nothing to any system."""
+    the object's staging tables read from the target; prefilled through the mapping ``pack`` when one is chosen.
+    Writes nothing to any system."""
     tpl = (await _read_workbook(template), template.filename or "template.xml") if template else None
     await _set_rls(db, tenant.id)
-    content, summary = await run_in_threadpool(_template_work, str(tenant.id), run_id, migration_object, tpl)
+    content, summary = await run_in_threadpool(_template_work, str(tenant.id), run_id, migration_object, tpl, pack)
     await _audit(db, tenant, request, "staging_template", run_id, 200,
-                 {"migration_object": migration_object, "basis": "template" if tpl else "staging",
+                 {"migration_object": migration_object, "basis": "template" if tpl else "staging", "pack": pack,
                   "sheets": len(summary["sheets"]), "prefilled_rows": summary["prefilled_rows"]})
     await db.commit()
     return Response(content, media_type=XLSX,
                     headers={"Content-Disposition": f"attachment; filename=collection_{run_id}.xlsx",
                              "X-Meridian-Prefilled-Rows": str(summary["prefilled_rows"]),
                              "X-Meridian-Required-Blank": str(summary["required_blank"])})
+
+
+def _rules_work(tenant_id: str, run_id: uuid.UUID, migration_object: Optional[str],
+                template: Optional[tuple[bytes, str]]) -> tuple[str, dict, dict, list[str]]:
+    """(target system, staging fields, cockpit_mandatory, gaps) for generating the target's rules: the object's
+    staging tables read from the target, and the fields the project's Cockpit template marks mandatory."""
+    from api.services.migration import cockpit_templates as ct
+    from api.services.migration.workbook_formats import WorkbookError
+    from workers.db import get_sync_engine, tenant_session
+
+    with tenant_session(get_sync_engine(), tenant_id) as s:
+        run = _run(s, tenant_id, run_id, need_target=False)
+        found = _discover(s, tenant_id, run, migration_object)
+        if not found["available"]:
+            raise HTTPException(status_code=409, detail="/1LT/DS_MAPPING is not in the target system.")
+    mandatory: dict[str, list[str]] = {}
+    gaps: list[str] = []
+    if template:
+        try:
+            mandatory, gaps = ct.cockpit_mandatory(ct.from_template(*template), found["mapping"])
+        except WorkbookError as e:
+            raise HTTPException(status_code=422, detail=str(e))
+    staging = {t: [f.__dict__ for f in fs] for t, fs in found["tables"].items()}
+    return str(run.dest_system_id), staging, mandatory, gaps
+
+
+@router.post("/runs/{run_id}/staging/target-rules")
+async def staging_target_rules(
+    run_id: uuid.UUID,
+    request: Request,
+    template: Optional[UploadFile] = File(None),
+    migration_object: Optional[str] = Form(None, max_length=120),
+    db: AsyncSession = Depends(get_db),
+    tenant: Tenant = Depends(get_tenant),
+    role: str = Depends(require_permission("manage_systems", scope=scope_from_path)),
+):
+    """Generate the run's target system's rules (POST /systems/{id}/target-rules) with the Migration Cockpit object's
+    staging tables read from the target and, when the project's Cockpit template is sent, the fields its Field List
+    marks mandatory. Reads the target only; the rules are stored per system and judge every staging dry run."""
+    from api.routes.sf_target_rules import StagingField, TargetRulesBody, generate_target_rules
+
+    tpl = (await _read_workbook(template), template.filename or "template.xml") if template else None
+    await _set_rls(db, tenant.id)
+    sid, staging, mandatory, gaps = await run_in_threadpool(_rules_work, str(tenant.id), run_id, migration_object, tpl)
+    body = TargetRulesBody(cockpit_mandatory=mandatory,
+                           staging={t: [StagingField(**f) for f in fs] for t, fs in staging.items()})
+    out = await generate_target_rules(sid, body, request, db, tenant, role)
+    return {**out, "system_id": sid, "staging_tables": len(staging), "gaps": sorted(set(out["gaps"]) | set(gaps)),
+            "mandatory": sum(len(v) for v in mandatory.values())}
 
 
 @router.post("/runs/{run_id}/staging/template/cockpit-file", response_class=Response)
@@ -310,3 +489,61 @@ async def staging_cockpit_file(
     stem = re.sub(r"[^A-Za-z0-9._-]", "_", name.rsplit(".", 1)[0]) or "cockpit"
     return Response(out, media_type=media_type(ext),
                     headers={"Content-Disposition": f"attachment; filename={stem}_filled.{ext}"})
+
+
+def _reconcile_work(tenant_id: str, run_id: uuid.UUID, filled: Optional[tuple[bytes, str]], by: Optional[str]) -> dict:
+    """Slice P1.5's staging reconciliation of what was loaded (the run's cleaned tables, or the filled workbook),
+    stored on the run (migration_runs.staging_reconcile) so the screen shows it again."""
+    import json
+    from datetime import datetime, timezone
+
+    from api.routes import sap_load_reconcile as slr
+    from workers.db import get_sync_engine, tenant_session
+
+    with tenant_session(get_sync_engine(), tenant_id) as s:
+        _run(s, tenant_id, run_id)
+        tables = _filled_tables(run_id, filled) if filled else None
+        res = slr._staging(s, tenant_id, str(run_id), tables)
+        out = {**slr._public(res), "source": "filled" if filled else "run", "by": by,
+               "at": datetime.now(timezone.utc).isoformat()}
+        s.execute(text("UPDATE migration_runs SET staging_reconcile = CAST(:j AS jsonb) WHERE id = :r AND tenant_id = :t"),
+                  {"j": json.dumps(out, default=str), "r": run_id, "t": tenant_id})
+        s.commit()
+        return out
+
+
+@router.post("/runs/{run_id}/staging/reconcile")
+async def staging_reconcile(
+    run_id: uuid.UUID,
+    request: Request,
+    filled: Optional[UploadFile] = File(None),
+    db: AsyncSession = Depends(get_db),
+    tenant: Tenant = Depends(get_tenant),
+    _role: str = Depends(require_permission("apply", scope=scope_from_path)),
+):
+    """After a staging load: read the staging tables back by their DDIC key and compare each record with what was
+    sent (send the filled workbook when that was loaded). Reads only; the result is kept on the run."""
+    f = await _filled_upload(filled) if filled else None
+    await _set_rls(db, tenant.id)
+    me = current_user_id(request)
+    out = await run_in_threadpool(_reconcile_work, str(tenant.id), run_id, f, str(me) if me else None)
+    await _audit(db, tenant, request, "staging_reconcile", run_id, 200,
+                 {"source": out["source"], **{k: out["summary"].get(k) for k in ("records", "found", "missing")}})
+    await db.commit()
+    return out
+
+
+@router.get("/runs/{run_id}/staging/reconcile")
+async def staging_reconcile_result(
+    run_id: uuid.UUID,
+    db: AsyncSession = Depends(get_db),
+    tenant: Tenant = Depends(get_tenant),
+    _role: str = Depends(require_permission("view", scope=scope_from_path)),
+):
+    """The last staging reconciliation kept on the run; ``result`` is null before the first one."""
+    await _set_rls(db, tenant.id)
+    row = (await db.execute(text("SELECT staging_reconcile FROM migration_runs WHERE id = :r AND tenant_id = :t"),
+                            {"r": run_id, "t": str(tenant.id)})).first()
+    if row is None:
+        raise HTTPException(status_code=404, detail="Run not found.")
+    return {"result": row[0]}

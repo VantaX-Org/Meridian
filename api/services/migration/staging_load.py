@@ -229,6 +229,57 @@ def load(conn: Any, function: str, table: str, df: pd.DataFrame, fields: list[St
             "validation": report}
 
 
+RULE_SAMPLE = 20
+# the data table's own rules that judge a value as sent; its key and required rules are the staging table's to state
+_VALUE_FAMILIES = ("max_length", "type", "fixed_value", "check_table")
+
+
+def target_findings(rules: list[dict], values: Optional[dict], pick: dict[str, str], tables: dict[str, pd.DataFrame],
+                    staging: dict[str, list[StagingField]]) -> dict:
+    """The destination's target rules (sap/ddic_target_rules.py, stored per system) run on each load table as it will
+    be sent, before any write, as a SuccessFactors load's dry run runs them (sap.sf_target_rules.dry_run): a staging
+    table's own rules (keys, lengths, types, the Cockpit object's mandatory fields) on its rows, and the value rules
+    of the DDIC table the rows came from (lengths, types, fixed values, check tables; its key rules are left to the
+    staging table, whose structure the Cockpit fills). A high rule's finding is an error and blocks the load; the
+    rest are warnings. Values are judged in the form the writer sends (``_cell``: DATS YYYYMMDD).
+
+    Returns {"tables": {load table: {errors, warnings, records, by_rule {rule: records}}}, "not_run": {rule: why},
+    "rules": n}. Nothing is sent."""
+    from sap.sf_target_rules import dry_run
+
+    out: dict = {"tables": {}, "not_run": {}, "rules": len(rules)}
+    for t, st in pick.items():
+        fields = staging.get(st) or []
+        by_name = {f.name: f for f in fields}
+        df = tables[t]
+        cols = [c for c in df.columns if c in by_name]
+        keys = [f.name for f in fields if f.key and f.type != "CLNT" and f.name in cols]
+        recs = []
+        for i, r in enumerate(df[cols].to_dict(orient="records")):
+            p = {c: _cell(r[c], by_name[c]) for c in cols}
+            recs.append(("|".join(f"{k}={p[k]}" for k in keys) if keys else f"row:{i + 1}", p))
+        sel = [r for r in rules if r["set"] == st
+               or (r["set"] == t and r["family"] in _VALUE_FAMILIES and r["field"].split(".", 1)[1] in cols)]
+        got = dry_run(None, sel, {st: recs, t: recs} if t != st else {st: recs}, values)
+        out["not_run"].update(got["not_run"])
+        per: dict[str, list[dict]] = {}
+        for s in (st, t):
+            for k, fs in got["records"].get(s, {}).items():
+                per.setdefault(k, []).extend(fs)
+        by_rule: dict[str, int] = {}
+        for fs in per.values():
+            for rule in {f["rule"] for f in fs}:
+                by_rule[rule] = by_rule.get(rule, 0) + 1
+        sev = {r["id"]: r["severity"] for r in sel}
+        out["tables"][t] = {
+            "errors": sum(1 for fs in per.values() if any(f["severity"] == "high" for f in fs)),
+            "warnings": sum(1 for fs in per.values() if not any(f["severity"] == "high" for f in fs)),
+            "records": len(per),
+            "by_rule": [{"rule": k, "records": n, "severity": sev.get(k, "")}
+                        for k, n in sorted(by_rule.items(), key=lambda x: -x[1])[:RULE_SAMPLE]]}
+    return out
+
+
 class StagingWriter(Protocol):
     """Writes one staging table. ``testrun`` writes nothing."""
 

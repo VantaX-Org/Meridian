@@ -16,7 +16,7 @@ from __future__ import annotations
 
 import json
 import uuid
-from typing import Any, Literal
+from typing import Any, Literal, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from sqlalchemy import text
@@ -133,7 +133,8 @@ def _change_request(s: Any, tenant_id: str, cr_id: str) -> dict:
         conn.close()
 
 
-def _staging(s: Any, tenant_id: str, run_id: str) -> dict:
+def _staging(s: Any, tenant_id: str, run_id: str, tables: Optional[dict] = None) -> dict:
+    """``tables``: what was loaded when it was not the run's cleaned tables (a filled collection workbook)."""
     from api.services.migration import staging_load as sl
     from api.services.migration.export import load_run_tables
 
@@ -143,7 +144,8 @@ def _staging(s: Any, tenant_id: str, run_id: str) -> dict:
         raise HTTPException(status_code=404, detail="Run not found.")
     if not run.dest_system_id:
         raise HTTPException(status_code=409, detail="The run has no target system.")
-    tables, _ = load_run_tables(s, run)
+    if tables is None:
+        tables, _ = load_run_tables(s, run)
     conn = _connect(s, tenant_id, str(run.dest_system_id))
     try:
         found = sl.discover(conn)
