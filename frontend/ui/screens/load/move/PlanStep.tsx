@@ -101,6 +101,11 @@ export function PlanStep({ planId, onBack, onNext }: { planId: string; onBack: (
             <ul data-testid="unplaced">{unplaced.map((u, i) => <li key={i}>{unplacedText(u)}</li>)}</ul>
           </Card>
         ) : null}
+        {p?.warnings?.length ? (
+          <Card title={t("Read before loading")} sub={t("What this plan does beyond a plain load.")}>
+            <ul data-testid="plan-warnings">{p.warnings.map((w, i) => <li key={i}>{w}</li>)}</ul>
+          </Card>
+        ) : null}
         <dl className="mx-tiles">
           <StatTile label={t("History rows")} value={num(rows.reduce((a, r) => a + r.history_rows, 0))} note={t("Past versions to move")} />
           <StatTile label={t("Rows")} value={num(rows.reduce((a, r) => a + r.rows, 0))} note={t("Current rows to move")} />

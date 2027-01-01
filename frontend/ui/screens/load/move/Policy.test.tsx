@@ -12,7 +12,7 @@ vi.mock("@/lib/api/client", async (orig) => {
   return { ...m, default: mk(), uploadApiClient: mk() };
 });
 
-const EMPTY = { exclude_countries: [], active_status: [], decisions: [], not_in_source: [], source_wins_stages: [], jpb_labels: {}, first_record: {} };
+const EMPTY = { exclude_countries: [], active_status: [], decisions: [], not_in_source: [], source_wins_stages: [], jpb_labels: {}, first_record: {}, move_security: false, learning_licensed: false };
 const out = (stored: boolean, policy = EMPTY) => ({ project: "alpha", stored, updated_by: null, updated_at: null, stages: ["Foundation", "Position"], policy });
 
 let undo: () => void = () => undefined;
@@ -31,6 +31,18 @@ describe("Policy", () => {
     await waitFor(() => expect(calls.some((c) => c.key.startsWith("PUT"))).toBe(true));
     expect(calls.find((c) => c.key.startsWith("PUT"))?.body).toMatchObject({ exclude_countries: ["QQA", "QQB"], decisions: ["D2"], source_wins_stages: ["Foundation"] });
     expect(await screen.findByText("Saved. New plans take this policy.")).toBeTruthy();
+  });
+  it("keeps security data off until the project switches it on, and says what on means", async () => {
+    const calls = route({ "GET /api/v1/migration/move/policies/alpha": out(true), "PUT /api/v1/migration/move/policies/alpha": (b: unknown) => out(true, b as typeof EMPTY) });
+    renderScreen(<Policy project="alpha" />);
+    const sw = await screen.findByRole("switch", { name: /Move security data/ });
+    expect((sw as HTMLInputElement).checked).toBe(false);
+    expect(screen.getByText(/Off, the default/)).toBeTruthy();
+    fireEvent.click(sw);
+    expect(screen.getByText(/Check every group and member before the live run/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Save the policy" }));
+    await waitFor(() => expect(calls.some((c) => c.key.startsWith("PUT"))).toBe(true));
+    expect(calls.find((c) => c.key.startsWith("PUT"))?.body).toMatchObject({ move_security: true, learning_licensed: false });
   });
   it("shows the server reason when the save is refused", async () => {
     route({ "GET /api/v1/migration/move/policies/alpha": out(true), "PUT /api/v1/migration/move/policies/alpha": () => { throw Object.assign(new Error("422"), { response: { status: 422, data: { detail: "Unknown stage(s): Nope" } } }); } });

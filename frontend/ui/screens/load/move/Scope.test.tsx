@@ -23,7 +23,7 @@ beforeEach(() => {
 afterEach(() => undo());
 
 const POLICY = { project: "default", stored: true, updated_by: null, updated_at: null, stages: ["Foundation", "Position"],
-  policy: { exclude_countries: ["QQQ"], active_status: ["A"], decisions: [], not_in_source: [], source_wins_stages: [], jpb_labels: {}, first_record: {} } };
+  policy: { exclude_countries: ["QQQ"], active_status: ["A"], decisions: [], not_in_source: [], source_wins_stages: [], jpb_labels: {}, first_record: {}, move_security: false, learning_licensed: false } };
 const GET_POLICY = { "GET /api/v1/migration/move/policies/default": POLICY };
 
 describe("Scope", () => {

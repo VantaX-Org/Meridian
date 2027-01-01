@@ -66,6 +66,8 @@ export interface MovePlan {
   mode: MoveMode;
   waves: MoveWave[];
   unplaced: ({ module?: string; entity?: string; reason?: string } | string)[];
+  /** What the plan does beyond a plain load: full purges, security data moving (policy move_security). */
+  warnings?: string[];
   status: PlanStatus;
   reason?: string;
   config?: Record<string, ConfigListCounts>;
@@ -153,6 +155,10 @@ export interface MovePolicy {
   source_wins_stages: string[];
   jpb_labels: Record<string, string>;
   first_record: Record<string, string[]>;
+  /** Move permission groups and role assignments (security data). Off by default. */
+  move_security: boolean;
+  /** The customer licenses SAP SuccessFactors Learning: Learning data goes to the archive file with its API route. */
+  learning_licensed: boolean;
 }
 export interface MovePolicyOut { project: string; policy: MovePolicy; stored: boolean; updated_by: string | null; updated_at: string | null; stages: string[] }
 

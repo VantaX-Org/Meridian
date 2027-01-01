@@ -49,6 +49,13 @@ export function Policy({ project }: { project: string }) {
             <div role="group" aria-label={t("Move defaults")} className="mx-col">
               {decisions().map((d) => <Toggle key={d.code} label={`${d.code}: ${d.label}`} checked={p.decisions.includes(d.code)} onChange={() => set("decisions", flip(p.decisions, d.code))} />)}
             </div>
+            <div role="group" aria-label={t("Security and licensed modules")} className="mx-col">
+              <Toggle label={t("Move security data: permission groups and role assignments")} checked={p.move_security} onChange={(v) => set("move_security", v)} />
+              <p className="mx-muted">{p.move_security
+                ? t("On. Permission groups load in their own last wave, each with its listed members only; role assignments go to the archive file. Check every group and member before the live run.")
+                : t("Off, the default. Permission groups and role assignments are left out of every plan of this project.")}</p>
+              <Toggle label={t("SuccessFactors Learning is licensed")} checked={p.learning_licensed} onChange={(v) => set("learning_licensed", v)} />
+            </div>
             <p className="mx-muted">{t("Stages where the source replaces values the target already holds. None chosen: the target keeps its values.")}</p>
             <div role="group" aria-label={t("Source wins in these stages")} className="mx-actions">
               {q.data.stages.map((s) => <Chip key={s} selected={p.source_wins_stages.includes(s)} onClick={() => set("source_wins_stages", flip(p.source_wins_stages, s))}>{s}</Chip>)}

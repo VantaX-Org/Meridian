@@ -33,6 +33,14 @@ describe("PlanStep", () => {
     expect(document.body.textContent ?? "").not.toContain(String.fromCharCode(0xb7));
   });
 
+  it("shows the plan's warnings before the load order", async () => {
+    const warning = "Security data moves: DynamicGroup load in their own last wave.";
+    route({ "GET /api/v1/migration/move/plans/p1": { ...PLAN, warnings: [warning] } });
+    renderScreen(<PlanStep planId="p1" onBack={() => undefined} onNext={() => undefined} />);
+    expect((await screen.findByTestId("plan-warnings")).textContent).toBe(warning);
+    expect(screen.getByText("Read before loading")).toBeTruthy();
+  });
+
   it("shows what was cleaned and the configuration lists", async () => {
     route({ "GET /api/v1/migration/move/plans/p1": PLAN });
     renderScreen(<PlanStep planId="p1" onBack={() => undefined} onNext={() => undefined} />);
