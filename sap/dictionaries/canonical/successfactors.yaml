@@ -547,29 +547,29 @@ tables:
 
   GOALPLAN:
     description: Performance goals (Goal_<planId>)
-    source: Goal_<planId>
+    source: Goal_*
     keys: [GOAL_ID]
     fields:
       IS_CURRENT: {source: derived.isCurrent, type: BOOLEAN, verify: true, description: "true on the record in force today (end date 9999-12-31, else the latest start on or before today); history rows are false"}
-      GOAL_ID:     {source: Goal_1.id, type: STRING, length: 38}
-      USERID:      {source: Goal_1.userId, type: STRING, length: 100}
-      GOAL_NAME:   {source: Goal_1.name, type: STRING, length: 4000}
-      GOAL_METRIC: {source: Goal_1.metric, type: STRING, length: 4000}
-      GOAL_STATUS: {source: Goal_1.state, type: STRING, length: 128, verify: true}
-      GOAL_WEIGHT: {source: Goal_1.weight, type: DECIMAL}
-      TARGET_DATE: {source: Goal_1.due, type: DATE}
-      GOAL_START_DATE:     {source: Goal_1.start, type: DATE, verify: true, description: Goal start date}
-      GOAL_CATEGORY:       {source: Goal_1.category, type: STRING, length: 128, picklist: goalCategory, verify: true, description: Goal category (individual/team/organizational/development)}
+      GOAL_ID:     {source: Goal_*.id, type: STRING, length: 38}
+      USERID:      {source: Goal_*.userId, type: STRING, length: 100}
+      GOAL_NAME:   {source: Goal_*.name, type: STRING, length: 4000}
+      GOAL_METRIC: {source: Goal_*.metric, type: STRING, length: 4000}
+      GOAL_STATUS: {source: Goal_*.state, type: STRING, length: 128, verify: true}
+      GOAL_WEIGHT: {source: Goal_*.weight, type: DECIMAL}
+      TARGET_DATE: {source: Goal_*.due, type: DATE}
+      GOAL_START_DATE:     {source: Goal_*.start, type: DATE, verify: true, description: Goal start date}
+      GOAL_CATEGORY:       {source: Goal_*.category, type: STRING, length: 128, picklist: goalCategory, verify: true, description: Goal category (individual/team/organizational/development)}
       CASCADED_FROM:       {source: Goal.cascadeParentId, type: STRING, length: 38, verify: true, description: Parent goal this goal was cascaded/aligned from}
       COMPLETION_PERCENT:  {source: Goal.metricAchievement, type: DECIMAL, verify: true, description: Percent of goal achievement recorded against its metric}
       GOAL_PLAN_ID:        {source: GoalPlanTemplate.id, type: INTEGER, verify: true, description: Goal plan (template) the goal belongs to}
       PLAN_START_DATE:     {source: GoalPlanTemplate.startDate, type: DATE, verify: true, description: Goal plan period start}
       PLAN_END_DATE:       {source: GoalPlanTemplate.dueDate, type: DATE, verify: true, description: Goal plan period end (plan due date)}
-      LAST_MODIFIED:       {source: Goal_1.lastModified, type: DATETIME, verify: true, description: Goal last modified}
-      VISIBILITY_FLAG:     {source: Goal_1.flag, type: INTEGER, verify: true, description: 0 public / 1 private goal}
-      ACTUAL_ACHIEVEMENT:  {source: Goal_1.bizxActual, type: DECIMAL, verify: true, description: Actual achievement recorded against the metric}
-      CURRENT_OWNER:       {source: Goal_1.currentOwner, type: STRING, length: 100, verify: true, description: User currently owning the goal}
-      MODIFIER:            {source: Goal_1.modifier, type: STRING, length: 100, verify: true, description: User who last modified the goal}
+      LAST_MODIFIED:       {source: Goal_*.lastModified, type: DATETIME, verify: true, description: Goal last modified}
+      VISIBILITY_FLAG:     {source: Goal_*.flag, type: INTEGER, verify: true, description: 0 public / 1 private goal}
+      ACTUAL_ACHIEVEMENT:  {source: Goal_*.bizxActual, type: DECIMAL, verify: true, description: Actual achievement recorded against the metric}
+      CURRENT_OWNER:       {source: Goal_*.currentOwner, type: STRING, length: 100, verify: true, description: User currently owning the goal}
+      MODIFIER:            {source: Goal_*.modifier, type: STRING, length: 100, verify: true, description: User who last modified the goal}
 
   PMREVIEWRESULT:
     description: Performance review forms
@@ -1877,3 +1877,1068 @@ tables:
       CURRENCY:     {source: Benefit.currency, type: STRING, length: 128, description: Currency (ISO 4217 code in SAP's sample, p.1000)}
       FREQUENCY:    {source: Benefit.frequency, type: STRING, length: 32, description: Frequency (MON in SAP's sample, p.1000)}
       COUNTRY:      {source: Benefit.country, type: STRING, length: 128, description: Country the benefit is for}
+
+  # Slice LZ: sets that hold data but had only generated rules. Properties as the SAP SuccessFactors API Reference
+  # Guide (OData V2, 2H 2026) and the OData $metadata name them; pages are cited per table and on the rules.
+  BG_AWARDS:
+    description: "Honors and awards (Background_Awards, a Succession Data Model background element); userId and backgroundElementId are the business keys (API guide p.1716)"
+    source: Background_Awards
+    keys: [USERID, ELEMENT_ID]
+    fields:
+      USERID:      {source: Background_Awards.userId, type: STRING, description: "Owner of the background record, a business key (API guide p.1716)"}
+      ELEMENT_ID:  {source: Background_Awards.backgroundElementId, type: INTEGER, description: "Background element id, a business key; 0 on insert (API guide p.1716)"}
+      ORDER_POS:   {source: Background_Awards.bgOrderPos, type: INTEGER, description: "Display order, optional (API guide p.1716)"}
+      NAME:        {source: Background_Awards.name, type: STRING, description: "Honor or Award"}
+      INSTITUTION: {source: Background_Awards.institution, type: STRING, description: "Institution"}
+      ISSUE_DATE:  {source: Background_Awards.issueDate, type: DATE, description: "Issue Date"}
+      DESCRIPTION: {source: Background_Awards.description, type: STRING, description: "Description"}
+
+  BG_CERTIFICATES:
+    description: "Certifications and licences (Background_Certificates); userId and backgroundElementId are the business keys (API guide p.1716)"
+    source: Background_Certificates
+    keys: [USERID, ELEMENT_ID]
+    fields:
+      USERID:      {source: Background_Certificates.userId, type: STRING, description: "Owner of the background record, a business key (API guide p.1716)"}
+      ELEMENT_ID:  {source: Background_Certificates.backgroundElementId, type: INTEGER, description: "Background element id, a business key; 0 on insert (API guide p.1716)"}
+      ORDER_POS:   {source: Background_Certificates.bgOrderPos, type: INTEGER, description: "Display order, optional (API guide p.1716)"}
+      NAME:        {source: Background_Certificates.name, type: STRING, description: "Certification/License"}
+      INSTITUTION: {source: Background_Certificates.institution, type: STRING, description: "Institution"}
+      START_DATE:  {source: Background_Certificates.startDate, type: DATE, description: "Effective date"}
+      END_DATE:    {source: Background_Certificates.endDate, type: DATE, description: "Expiration date"}
+      DESCRIPTION: {source: Background_Certificates.description, type: STRING, description: "Description"}
+
+  BG_COURSES:
+    description: "Courses completed (Background_Courses); userId and backgroundElementId are the business keys (API guide p.1716)"
+    source: Background_Courses
+    keys: [USERID, ELEMENT_ID]
+    fields:
+      USERID:           {source: Background_Courses.userId, type: STRING, description: "Owner of the background record, a business key (API guide p.1716)"}
+      ELEMENT_ID:       {source: Background_Courses.backgroundElementId, type: INTEGER, description: "Background element id, a business key; 0 on insert (API guide p.1716)"}
+      ORDER_POS:        {source: Background_Courses.bgOrderPos, type: INTEGER, description: "Display order, optional (API guide p.1716)"}
+      COURSE:           {source: Background_Courses.course, type: STRING, description: "Course Name"}
+      END_DATE:         {source: Background_Courses.endDate, type: DATE, description: "Date completed"}
+      INSTITUTION:      {source: Background_Courses.institution, type: STRING, description: "Institution Name"}
+      INSTRUCTION_TYPE: {source: Background_Courses.instructionType, type: STRING, picklist: coursetype, description: "Type"}
+      LENGTH:           {source: Background_Courses.length, type: STRING, picklist: courselength, description: "Length"}
+
+  BG_EDUCATION:
+    description: "Formal education (Background_Education); userId and backgroundElementId are the business keys (API guide p.1716)"
+    source: Background_Education
+    keys: [USERID, ELEMENT_ID]
+    fields:
+      USERID:     {source: Background_Education.userId, type: STRING, description: "Owner of the background record, a business key (API guide p.1716)"}
+      ELEMENT_ID: {source: Background_Education.backgroundElementId, type: INTEGER, description: "Background element id, a business key; 0 on insert (API guide p.1716)"}
+      ORDER_POS:  {source: Background_Education.bgOrderPos, type: INTEGER, description: "Display order, optional (API guide p.1716)"}
+      SCHOOL:     {source: Background_Education.school, type: STRING, description: "School"}
+      DEGREE:     {source: Background_Education.degree, type: STRING, picklist: degree, description: "Degree"}
+      MAJOR:      {source: Background_Education.major, type: STRING, picklist: major, description: "Major"}
+      START_DATE: {source: Background_Education.startDate, type: DATE, description: "From Date"}
+      END_DATE:   {source: Background_Education.endDate, type: DATE, description: "End Date"}
+
+  BG_INSIDE_WORK:
+    description: "Previous roles inside the company (Background_InsideWorkExperience); userId and backgroundElementId are the business keys (API guide p.1716)"
+    source: Background_InsideWorkExperience
+    keys: [USERID, ELEMENT_ID]
+    fields:
+      USERID:     {source: Background_InsideWorkExperience.userId, type: STRING, description: "Owner of the background record, a business key (API guide p.1716)"}
+      ELEMENT_ID: {source: Background_InsideWorkExperience.backgroundElementId, type: INTEGER, description: "Background element id, a business key; 0 on insert (API guide p.1716)"}
+      ORDER_POS:  {source: Background_InsideWorkExperience.bgOrderPos, type: INTEGER, description: "Display order, optional (API guide p.1716)"}
+      TITLE:      {source: Background_InsideWorkExperience.title, type: STRING, description: "Title"}
+      DEPARTMENT: {source: Background_InsideWorkExperience.department, type: STRING, description: "Department"}
+      START_DATE: {source: Background_InsideWorkExperience.startDate, type: DATE, description: "Start Date"}
+      END_DATE:   {source: Background_InsideWorkExperience.endDate, type: DATE, description: "End Date"}
+
+  BG_LANGUAGES:
+    description: "Language skills (Background_Languages); userId and backgroundElementId are the business keys (API guide p.1716)"
+    source: Background_Languages
+    keys: [USERID, ELEMENT_ID]
+    fields:
+      USERID:     {source: Background_Languages.userId, type: STRING, description: "Owner of the background record, a business key (API guide p.1716)"}
+      ELEMENT_ID: {source: Background_Languages.backgroundElementId, type: INTEGER, description: "Background element id, a business key; 0 on insert (API guide p.1716)"}
+      ORDER_POS:  {source: Background_Languages.bgOrderPos, type: INTEGER, description: "Display order, optional (API guide p.1716)"}
+      LANGUAGE:   {source: Background_Languages.language, type: STRING, picklist: language, description: "Language"}
+      READING:    {source: Background_Languages.readingProf, type: STRING, picklist: fluency, description: "Reading Proficiency"}
+      SPEAKING:   {source: Background_Languages.speakingProf, type: STRING, picklist: fluency, description: "Speaking Proficiency"}
+      WRITING:    {source: Background_Languages.writingProf, type: STRING, picklist: fluency, description: "Writing Proficiency"}
+      VARIANT:    {source: Background_Languages.variant, type: STRING, picklist: variant, description: "Language Variant"}
+
+  BG_MEMBERSHIPS:
+    description: "Professional memberships (Background_Memberships); userId and backgroundElementId are the business keys (API guide p.1716)"
+    source: Background_Memberships
+    keys: [USERID, ELEMENT_ID]
+    fields:
+      USERID:       {source: Background_Memberships.userId, type: STRING, description: "Owner of the background record, a business key (API guide p.1716)"}
+      ELEMENT_ID:   {source: Background_Memberships.backgroundElementId, type: INTEGER, description: "Background element id, a business key; 0 on insert (API guide p.1716)"}
+      ORDER_POS:    {source: Background_Memberships.bgOrderPos, type: INTEGER, description: "Display order, optional (API guide p.1716)"}
+      ORGANIZATION: {source: Background_Memberships.organization, type: STRING, description: "Organization"}
+      ROLE:         {source: Background_Memberships.role, type: STRING, description: "Position/Role"}
+      START_DATE:   {source: Background_Memberships.startDate, type: DATE, description: "From Date"}
+      END_DATE:     {source: Background_Memberships.endDate, type: DATE, description: "End Date"}
+
+  BG_MOBILITY:
+    description: "Geographic mobility (Background_Mobility); userId and backgroundElementId are the business keys (API guide p.1716)"
+    source: Background_Mobility
+    keys: [USERID, ELEMENT_ID]
+    fields:
+      USERID:      {source: Background_Mobility.userId, type: STRING, description: "Owner of the background record, a business key (API guide p.1716)"}
+      ELEMENT_ID:  {source: Background_Mobility.backgroundElementId, type: INTEGER, description: "Background element id, a business key; 0 on insert (API guide p.1716)"}
+      ORDER_POS:   {source: Background_Mobility.bgOrderPos, type: INTEGER, description: "Display order, optional (API guide p.1716)"}
+      LOCATION:    {source: Background_Mobility.location, type: STRING, description: "Location Desired"}
+      WILLINGNESS: {source: Background_Mobility.willingness, type: STRING, picklist: yesnomaybe, description: "Willing to Relocate"}
+
+  BG_OUTSIDE_WORK:
+    description: "Previous employment outside the company (Background_OutsideWorkExperience); userId and backgroundElementId are the business keys (API guide p.1716)"
+    source: Background_OutsideWorkExperience
+    keys: [USERID, ELEMENT_ID]
+    fields:
+      USERID:        {source: Background_OutsideWorkExperience.userId, type: STRING, description: "Owner of the background record, a business key (API guide p.1716)"}
+      ELEMENT_ID:    {source: Background_OutsideWorkExperience.backgroundElementId, type: INTEGER, description: "Background element id, a business key; 0 on insert (API guide p.1716)"}
+      ORDER_POS:     {source: Background_OutsideWorkExperience.bgOrderPos, type: INTEGER, description: "Display order, optional (API guide p.1716)"}
+      EMPLOYER:      {source: Background_OutsideWorkExperience.employer, type: STRING, description: "Company Name"}
+      START_TITLE:   {source: Background_OutsideWorkExperience.startTitle, type: STRING, description: "Title"}
+      START_DATE:    {source: Background_OutsideWorkExperience.startDate, type: DATE, description: "Start Date"}
+      END_DATE:      {source: Background_OutsideWorkExperience.endDate, type: DATE, description: "End Date"}
+      BUSINESS_TYPE: {source: Background_OutsideWorkExperience.businessType, type: STRING, picklist: industry, description: "Type of Business"}
+
+  CAND_BG_EDUCATION:
+    description: "Candidate education (CandidateBackground_Education, API guide p.2978-2979)"
+    source: CandidateBackground_Education
+    keys: [ELEMENT_ID]
+    fields:
+      ELEMENT_ID:   {source: CandidateBackground_Education.backgroundElementId, type: INTEGER, description: "Background element id (API guide p.2979)"}
+      CANDIDATE_ID: {source: CandidateBackground_Education.candidateId, type: INTEGER, description: "Candidate the record belongs to"}
+      ORDER_POS:    {source: CandidateBackground_Education.bgOrderPos, type: INTEGER, description: "Display order"}
+      SCHOOL:       {source: CandidateBackground_Education.school, type: STRING, description: "School"}
+      DEGREE:       {source: CandidateBackground_Education.degree, type: STRING, picklist: degree, description: "Degree"}
+      MAJOR:        {source: CandidateBackground_Education.major, type: STRING, picklist: major, description: "Major"}
+      START_DATE:   {source: CandidateBackground_Education.startDate, type: DATE, description: "From Date"}
+      END_DATE:     {source: CandidateBackground_Education.endDate, type: DATE, description: "End Date"}
+
+  CAND_BG_INSIDE_WORK:
+    description: "Candidate previous roles inside the company (CandidateBackground_InsideWorkExperience)"
+    source: CandidateBackground_InsideWorkExperience
+    keys: [ELEMENT_ID]
+    fields:
+      ELEMENT_ID:   {source: CandidateBackground_InsideWorkExperience.backgroundElementId, type: INTEGER, description: "Background element id (API guide p.2979)"}
+      CANDIDATE_ID: {source: CandidateBackground_InsideWorkExperience.candidateId, type: INTEGER, description: "Candidate the record belongs to"}
+      ORDER_POS:    {source: CandidateBackground_InsideWorkExperience.bgOrderPos, type: INTEGER, description: "Display order"}
+      TITLE:        {source: CandidateBackground_InsideWorkExperience.title, type: STRING, description: "Title"}
+      DEPARTMENT:   {source: CandidateBackground_InsideWorkExperience.department, type: STRING, description: "Department"}
+      START_DATE:   {source: CandidateBackground_InsideWorkExperience.startDate, type: DATE, description: "From Date"}
+      END_DATE:     {source: CandidateBackground_InsideWorkExperience.endDate, type: DATE, description: "End Date"}
+
+  CAND_BG_LANGUAGES:
+    description: "Candidate language skills (CandidateBackground_Languages)"
+    source: CandidateBackground_Languages
+    keys: [ELEMENT_ID]
+    fields:
+      ELEMENT_ID:   {source: CandidateBackground_Languages.backgroundElementId, type: INTEGER, description: "Background element id (API guide p.2979)"}
+      CANDIDATE_ID: {source: CandidateBackground_Languages.candidateId, type: INTEGER, description: "Candidate the record belongs to"}
+      ORDER_POS:    {source: CandidateBackground_Languages.bgOrderPos, type: INTEGER, description: "Display order"}
+      LANGUAGE:     {source: CandidateBackground_Languages.language, type: STRING, picklist: language, description: "Language"}
+      READING:      {source: CandidateBackground_Languages.readingProf, type: STRING, picklist: fluency, description: "Reading Proficiency"}
+      SPEAKING:     {source: CandidateBackground_Languages.speakingProf, type: STRING, picklist: fluency, description: "Speaking Proficiency"}
+      WRITING:      {source: CandidateBackground_Languages.writingProf, type: STRING, picklist: fluency, description: "Writing Proficiency"}
+      VARIANT:      {source: CandidateBackground_Languages.variant, type: STRING, picklist: variant, description: "Language Variant"}
+
+  CAND_BG_MOBILITY:
+    description: "Candidate geographic mobility (CandidateBackground_Mobility)"
+    source: CandidateBackground_Mobility
+    keys: [ELEMENT_ID]
+    fields:
+      ELEMENT_ID:   {source: CandidateBackground_Mobility.backgroundElementId, type: INTEGER, description: "Background element id (API guide p.2979)"}
+      CANDIDATE_ID: {source: CandidateBackground_Mobility.candidateId, type: INTEGER, description: "Candidate the record belongs to"}
+      ORDER_POS:    {source: CandidateBackground_Mobility.bgOrderPos, type: INTEGER, description: "Display order"}
+      LOCATION:     {source: CandidateBackground_Mobility.location, type: STRING, description: "Location Desired"}
+      WILLINGNESS:  {source: CandidateBackground_Mobility.willingness, type: STRING, picklist: yesnomaybe, description: "Willing to Relocate"}
+
+  CAND_BG_OUTSIDE_WORK:
+    description: "Candidate previous employment (CandidateBackground_OutsideWorkExperience, API guide p.2980)"
+    source: CandidateBackground_OutsideWorkExperience
+    keys: [ELEMENT_ID]
+    fields:
+      ELEMENT_ID:       {source: CandidateBackground_OutsideWorkExperience.backgroundElementId, type: INTEGER, description: "Background element id (API guide p.2979)"}
+      CANDIDATE_ID:     {source: CandidateBackground_OutsideWorkExperience.candidateId, type: INTEGER, description: "Candidate the record belongs to"}
+      ORDER_POS:        {source: CandidateBackground_OutsideWorkExperience.bgOrderPos, type: INTEGER, description: "Display order"}
+      EMPLOYER:         {source: CandidateBackground_OutsideWorkExperience.employer, type: STRING, description: "Company Name"}
+      START_TITLE:      {source: CandidateBackground_OutsideWorkExperience.startTitle, type: STRING, description: "Title"}
+      START_DATE:       {source: CandidateBackground_OutsideWorkExperience.startDate, type: DATE, description: "From Date"}
+      END_DATE:         {source: CandidateBackground_OutsideWorkExperience.endDate, type: DATE, description: "End Date"}
+      BUSINESS_TYPE:    {source: CandidateBackground_OutsideWorkExperience.businessType, type: STRING, picklist: industry, description: "Type of Business"}
+      COUNTRY:          {source: CandidateBackground_OutsideWorkExperience.country, type: STRING, picklist: country, description: "Country/Region"}
+      PRESENT_EMPLOYER: {source: CandidateBackground_OutsideWorkExperience.presentEmployer, type: STRING, description: "Present Employer"}
+
+  RECURRINGDEDUCTION_HEADER:
+    description: "Recurring deduction header (RecurringDeduction), one per user and start date; items are RECURRINGDEDUCTION (API guide p.709-710)"
+    source: RecurringDeduction
+    keys: [USERID, EFFECTIVE_DATE]
+    fields:
+      USERID:         {source: RecurringDeduction.userSysId, type: STRING, length: 100, description: "User"}
+      EFFECTIVE_DATE: {source: RecurringDeduction.effectiveStartDate, type: DATE, description: "Effective Start Date"}
+      END_DATE:       {source: RecurringDeduction.effectiveEndDate, type: DATE, description: "Effective End Date"}
+
+  ALERT_MESSAGE:
+    description: "Alert messages for Employee Central alerts (AlertMessage)"
+    source: AlertMessage
+    keys: [EXTERNAL_CODE]
+    fields:
+      EXTERNAL_CODE:  {source: AlertMessage.externalCode, type: STRING, length: 128, description: "External Code"}
+      NAME:           {source: AlertMessage.externalName, type: STRING, length: 128, description: "Name"}
+      HEADER:         {source: AlertMessage.alertHeader, type: STRING, length: 255, description: "Alert Header"}
+      DESCRIPTION:    {source: AlertMessage.alertDescription, type: STRING, length: 4000, description: "Alert Description"}
+      STATUS:         {source: AlertMessage.effectiveStatus, type: STRING, length: 128, description: "Effective Status"}
+      TEMPLATE_GROUP: {source: AlertMessage.templateGroup, type: STRING, length: 128, description: "Document Generation Group"}
+
+  COMPETENCY:
+    description: "Job Profile Builder competency library (CompetencyEntity, API guide p.1756-1757)"
+    source: CompetencyEntity
+    keys: [EXTERNAL_CODE]
+    fields:
+      EXTERNAL_CODE: {source: CompetencyEntity.externalCode, type: STRING, length: 128, description: "External Code"}
+      NAME:          {source: CompetencyEntity.name_defaultValue, type: STRING, length: 2048, description: "Competency name (default value)"}
+      CATEGORY:      {source: CompetencyEntity.category_defaultValue, type: STRING, length: 128, description: "Category"}
+      LIBRARY:       {source: CompetencyEntity.libName_defaultValue, type: STRING, length: 128, description: "Library name (default value)"}
+      DESCRIPTION:   {source: CompetencyEntity.description_defaultValue, type: STRING, length: 4000, description: "Description"}
+      STATUS:        {source: CompetencyEntity.status, type: STRING, length: 128, description: "Status"}
+      CORE:          {source: CompetencyEntity.core, type: BOOLEAN, description: "Core"}
+
+  SF_COUNTRY:
+    description: "Countries and regions (Country, API guide p.292-293), effective dated"
+    source: Country
+    keys: [CODE, START_DATE]
+    fields:
+      CODE:          {source: Country.code, type: STRING, length: 128, description: "3-character country or region code (API guide p.293)"}
+      START_DATE:    {source: Country.effectiveStartDate, type: DATE, description: "Effective as of"}
+      END_DATE:      {source: Country.effectiveEndDate, type: DATE, description: "Effective until"}
+      NAME:          {source: Country.externalName_defaultValue, type: STRING, length: 255, description: "Country/Region"}
+      STATUS:        {source: Country.status, type: STRING, length: 128, description: "Status"}
+      CURRENCY:      {source: Country.currency, type: STRING, length: 128, check_table: Currency, description: "Currency"}
+      TWO_CHAR_CODE: {source: Country.twoCharCountryCode, type: STRING, length: 255, description: "Country/Region Code (2 char)"}
+      NUMERIC_CODE:  {source: Country.numericCountryCode, type: INTEGER, description: "Country/Region Code (numeric-3)"}
+
+  SF_CURRENCY:
+    description: "Currencies (Currency, API guide p.296), effective dated"
+    source: Currency
+    keys: [CODE, START_DATE]
+    fields:
+      CODE:             {source: Currency.code, type: STRING, length: 128, description: "Currency Code"}
+      START_DATE:       {source: Currency.effectiveStartDate, type: DATE, description: "Effective as of"}
+      END_DATE:         {source: Currency.effectiveEndDate, type: DATE, description: "Effective until"}
+      NAME:             {source: Currency.externalName_defaultValue, type: STRING, length: 255, description: "Currency"}
+      STATUS:           {source: Currency.status, type: STRING, length: 128, description: "Status"}
+      SYMBOL:           {source: Currency.symbol, type: STRING, length: 255, description: "Symbol"}
+      DEFAULT_DECIMALS: {source: Currency.defaultDecimals, type: INTEGER, description: "Default Decimals"}
+
+  CURRENCY_EXCHANGE_RATE:
+    description: "Currency exchange rates (CurrencyExchangeRate, API guide p.924-925); business keys sourceCurrency, targetCurrency, currencyExchangeRateType"
+    source: CurrencyExchangeRate
+    keys: [EXTERNAL_CODE, START_DATE]
+    fields:
+      EXTERNAL_CODE:   {source: CurrencyExchangeRate.externalCode, type: STRING, length: 128, description: "externalCode"}
+      START_DATE:      {source: CurrencyExchangeRate.effectiveStartDate, type: DATE, description: "Effective as of"}
+      END_DATE:        {source: CurrencyExchangeRate.effectiveEndDate, type: DATE, description: "effectiveEndDate"}
+      SOURCE_CURRENCY: {source: CurrencyExchangeRate.sourceCurrency, type: STRING, length: 128, check_table: Currency, description: "Source Currency"}
+      TARGET_CURRENCY: {source: CurrencyExchangeRate.targetCurrency, type: STRING, length: 128, check_table: Currency, description: "Target Currency"}
+      RATE_TYPE:       {source: CurrencyExchangeRate.currencyExchangeRateType, type: STRING, length: 128, picklist: CurrencyExchangeRateType, description: "Type of Currency Exchange Rate"}
+      EXCHANGE_RATE:   {source: CurrencyExchangeRate.exchangeRate, type: DECIMAL, description: "Exchange Rate"}
+      STATUS:          {source: CurrencyExchangeRate.effectiveStatus, type: STRING, length: 128, description: "Status"}
+
+  EM_EVENT:
+    description: "Execution Manager events (EMEvent, API guide p.1729-1737)"
+    source: EMEvent
+    keys: [EVENT_ID]
+    fields:
+      EVENT_ID:          {source: EMEvent.id, type: INTEGER, description: "Id"}
+      EVENT_NAME:        {source: EMEvent.eventName, type: STRING, description: "Event Name"}
+      EVENT_TYPE:        {source: EMEvent.eventType, type: STRING, description: "Event Type"}
+      EVENT_TIME:        {source: EMEvent.eventTime, type: DATETIME, description: "Event Time"}
+      EVENT_DESCRIPTION: {source: EMEvent.eventDescription, type: STRING, description: "Event Description"}
+
+  EM_EVENT_ATTRIBUTE:
+    description: "Execution Manager event attributes, key-value pairs (EMEventAttribute, API guide p.1737)"
+    source: EMEventAttribute
+    keys: [ATTRIBUTE_ID]
+    fields:
+      ATTRIBUTE_ID: {source: EMEventAttribute.id, type: INTEGER, description: "Id"}
+      NAME:         {source: EMEventAttribute.name, type: STRING, description: "Name"}
+      VALUE:        {source: EMEventAttribute.value, type: STRING, description: "Value"}
+
+  EM_EVENT_PAYLOAD:
+    description: "Execution Manager event payloads (EMEventPayload, API guide p.1740); the payload itself is a file and is not read"
+    source: EMEventPayload
+    keys: [PAYLOAD_ID]
+    fields:
+      PAYLOAD_ID: {source: EMEventPayload.id, type: INTEGER, description: "Id"}
+      TYPE:       {source: EMEventPayload.type, type: STRING, description: "Type"}
+      FILE_NAME:  {source: EMEventPayload.fileName, type: STRING, description: "Payload"}
+      FILE_TYPE:  {source: EMEventPayload.fileType, type: STRING, description: "Payload"}
+      MIME_TYPE:  {source: EMEventPayload.mimeType, type: STRING, description: "Mime Type"}
+
+  EM_MONITORED_PROCESS:
+    description: "Execution Manager processes (EMMonitoredProcess); composite key processType, processDefinitionId, processInstanceId (API guide p.1743)"
+    source: EMMonitoredProcess
+    keys: [PROCESS_TYPE, DEFINITION_ID, INSTANCE_ID]
+    fields:
+      PROCESS_TYPE:     {source: EMMonitoredProcess.processType, type: STRING, description: "Process Type"}
+      DEFINITION_ID:    {source: EMMonitoredProcess.processDefinitionId, type: STRING, description: "Process Definition Id"}
+      INSTANCE_ID:      {source: EMMonitoredProcess.processInstanceId, type: STRING, description: "Process Instance Id"}
+      DEFINITION_NAME:  {source: EMMonitoredProcess.processDefinitionName, type: STRING, description: "Process Definition Name"}
+      INSTANCE_NAME:    {source: EMMonitoredProcess.processInstanceName, type: STRING, description: "Process Instance Name"}
+      STATE:            {source: EMMonitoredProcess.processState, type: STRING, description: "Process State"}
+      MODULE:           {source: EMMonitoredProcess.moduleName, type: STRING, description: "Module"}
+      FIRST_EVENT_TIME: {source: EMMonitoredProcess.firstEventTime, type: DATETIME, description: "Time Of Event"}
+      LAST_EVENT_TIME:  {source: EMMonitoredProcess.lastEventTime, type: DATETIME, description: "Time Of Event"}
+      HAS_ERRORS:       {source: EMMonitoredProcess.hasErrors, type: STRING, description: "Has Errors"}
+      HAS_WARNINGS:     {source: EMMonitoredProcess.hasWarnings, type: STRING, description: "Has Warnings"}
+
+  EMP_TERMINATION:
+    description: "Employment terminations (EmpEmploymentTermination); business keys personIdExternal, userId, endDate (API guide p.745-747)"
+    source: EmpEmploymentTermination
+    keys: [PERSON_ID, USERID, END_DATE]
+    fields:
+      PERSON_ID:            {source: EmpEmploymentTermination.personIdExternal, type: STRING, length: 100, description: "Person ID External"}
+      USERID:               {source: EmpEmploymentTermination.userId, type: STRING, length: 100, description: "User ID"}
+      END_DATE:             {source: EmpEmploymentTermination.endDate, type: DATE, description: "Termination date"}
+      EVENT_REASON:         {source: EmpEmploymentTermination.eventReason, type: STRING, check_table: FOEventReason, description: "Termination event reason, write-only, required on upsert (API guide p.747)"}
+      LAST_DATE_WORKED:     {source: EmpEmploymentTermination.lastDateWorked, type: DATE, description: "Last Date Worked"}
+      PAYROLL_END_DATE:     {source: EmpEmploymentTermination.payrollEndDate, type: DATE, description: "Payroll End Date"}
+      SALARY_END_DATE:      {source: EmpEmploymentTermination.salaryEndDate, type: DATE, description: "Salary End Date"}
+      BONUS_PAY_EXPIRATION: {source: EmpEmploymentTermination.bonusPayExpirationDate, type: DATE, description: "bonusPayExpirationDate"}
+      OK_TO_REHIRE:         {source: EmpEmploymentTermination.okToRehire, type: BOOLEAN, description: "OK to Rehire"}
+      REGRET:               {source: EmpEmploymentTermination.regretTermination, type: BOOLEAN, description: "Regret Termination"}
+      NEW_MAIN_EMPLOYMENT:  {source: EmpEmploymentTermination.newMainEmploymentId, type: STRING, description: "newMainEmploymentId"}
+
+  EXT_ADDRESS:
+    description: "External user addresses (ExtAddressInfo, API guide p.551)"
+    source: ExtAddressInfo
+    keys: [ADDRESS_ID]
+    fields:
+      ADDRESS_ID:   {source: ExtAddressInfo.addressId, type: INTEGER, description: "addressId"}
+      ADDRESS_TYPE: {source: ExtAddressInfo.addressType, type: STRING, length: 30, description: "addressType"}
+      ADDRESS1:     {source: ExtAddressInfo.address1, type: STRING, length: 1536, description: "address1"}
+      ADDRESS2:     {source: ExtAddressInfo.address2, type: STRING, length: 1536, description: "address2"}
+      CITY:         {source: ExtAddressInfo.city, type: STRING, length: 1536, description: "city"}
+      STATE:        {source: ExtAddressInfo.state, type: STRING, length: 1536, description: "state"}
+      PROVINCE:     {source: ExtAddressInfo.province, type: STRING, length: 1536, description: "province"}
+      ZIP:          {source: ExtAddressInfo.zipCode, type: STRING, length: 1536, description: "zipCode"}
+      COUNTRY:      {source: ExtAddressInfo.country, type: STRING, length: 256, check_table: Country, description: "country"}
+
+  EXT_EMAIL:
+    description: "External user e-mail addresses (ExtEmailInfo, API guide p.550)"
+    source: ExtEmailInfo
+    keys: [EMAIL_INFO_ID]
+    fields:
+      EMAIL_INFO_ID: {source: ExtEmailInfo.emailInfoId, type: INTEGER, description: "emailInfoId"}
+      EMAIL_ADDRESS: {source: ExtEmailInfo.emailAddress, type: STRING, length: 100, description: "Email Address"}
+      EMAIL_TYPE:    {source: ExtEmailInfo.emailType, type: STRING, length: 38, description: "Email Type"}
+      IS_PRIMARY:    {source: ExtEmailInfo.isPrimary, type: STRING, length: 4, description: "Is Primary"}
+
+  EXT_PERSONAL:
+    description: "External user names (ExtPersonalInfo, API guide p.548)"
+    source: ExtPersonalInfo
+    keys: [PERSONAL_INFO_ID]
+    fields:
+      PERSONAL_INFO_ID: {source: ExtPersonalInfo.personalInfoId, type: INTEGER, description: "personalInfoId"}
+      FIRST_NAME:       {source: ExtPersonalInfo.firstName, type: STRING, length: 128, description: "First Name"}
+      MIDDLE_NAME:      {source: ExtPersonalInfo.middleName, type: STRING, length: 128, description: "Middle Name"}
+      LAST_NAME:        {source: ExtPersonalInfo.lastName, type: STRING, length: 128, description: "Last Name"}
+
+  EXT_PHONE:
+    description: "External user phone numbers (ExtPhoneInfo, API guide p.549)"
+    source: ExtPhoneInfo
+    keys: [PHONE_INFO_ID]
+    fields:
+      PHONE_INFO_ID: {source: ExtPhoneInfo.phoneInfoId, type: INTEGER, description: "phoneInfoId"}
+      PHONE_NUMBER:  {source: ExtPhoneInfo.phoneNumber, type: STRING, length: 600, description: "Phone Number"}
+      PHONE_TYPE:    {source: ExtPhoneInfo.phoneType, type: STRING, length: 100, description: "Phone Type"}
+      COUNTRY_CODE:  {source: ExtPhoneInfo.countryCode, type: STRING, length: 32, description: "Country/Region Code"}
+      AREA_CODE:     {source: ExtPhoneInfo.areaCode, type: STRING, length: 32, description: "Area Code"}
+      EXTENSION:     {source: ExtPhoneInfo.extension, type: STRING, length: 32, description: "Extension"}
+      IS_PRIMARY:    {source: ExtPhoneInfo.isPrimary, type: STRING, length: 4, description: "Is Primary"}
+
+  FO_DYNAMIC_ROLE:
+    description: "Dynamic roles, workflow approvers resolved from job information (FODynamicRole, API guide p.879-882); one row per assignment"
+    source: FODynamicRole
+    keys: [ASSIGNMENT_ID]
+    fields:
+      ASSIGNMENT_ID:    {source: FODynamicRole.dynamicRoleAssignmentId, type: DECIMAL, description: "Assignment id, generated by SF (API guide p.879)"}
+      EXTERNAL_CODE:    {source: FODynamicRole.externalCode, type: STRING, length: 32, description: "Dynamic Role ID"}
+      NAME:             {source: FODynamicRole.name, type: STRING, length: 32, description: "Dynamic Role"}
+      DESCRIPTION:      {source: FODynamicRole.description, type: STRING, length: 128, description: "Description"}
+      BASE_OBJECT_TYPE: {source: FODynamicRole.baseObjectType, type: STRING, length: 128, description: "Base Object"}
+      RESOLVER_TYPE:    {source: FODynamicRole.resolverType, type: STRING, description: "Approver Type"}
+      PERSON:           {source: FODynamicRole.person, type: STRING, description: "Approver"}
+      POSITION:         {source: FODynamicRole.position, type: STRING, description: "position"}
+      DYNAMIC_GROUP:    {source: FODynamicRole.dynamicGroup, type: STRING, description: "dynamicGroup"}
+      COMPANY:          {source: FODynamicRole.company, type: STRING, check_table: FOCompany, description: "Legal Entity"}
+      BUSINESS_UNIT:    {source: FODynamicRole.businessUnit, type: STRING, description: "Business Unit"}
+      DIVISION:         {source: FODynamicRole.division, type: STRING, description: "division"}
+      DEPARTMENT:       {source: FODynamicRole.department, type: STRING, check_table: FODepartment, description: "Department"}
+      LOCATION:         {source: FODynamicRole.location, type: STRING, check_table: FOLocation, description: "Location"}
+      COST_CENTER:      {source: FODynamicRole.costCenter, type: STRING, description: "Cost Center"}
+      JOB_CODE:         {source: FODynamicRole.jobCode, type: STRING, check_table: FOJobCode, description: "Job Classification"}
+      PAY_GRADE:        {source: FODynamicRole.payGrade, type: STRING, description: "Pay Grade"}
+      PAY_GROUP:        {source: FODynamicRole.payGroup, type: STRING, description: "Pay Group"}
+      EVENT_REASON:     {source: FODynamicRole.eventReason, type: STRING, check_table: FOEventReason, description: "eventReason"}
+
+  FO_WF_CONFIG:
+    description: "Workflow configuration, one row per step (FOWfConfig); business keys externalCode and stepNum (API guide p.900-903)"
+    source: FOWfConfig
+    keys: [EXTERNAL_CODE, STEP_NUM]
+    fields:
+      EXTERNAL_CODE:      {source: FOWfConfig.externalCode, type: STRING, length: 32, description: "Workflow ID"}
+      STEP_NUM:           {source: FOWfConfig.stepNum, type: INTEGER, description: "Order of the step in the workflow (API guide p.903)"}
+      NAME:               {source: FOWfConfig.name, type: STRING, length: 32, description: "Name"}
+      DESCRIPTION:        {source: FOWfConfig.description, type: STRING, length: 128, description: "Description"}
+      APPROVER_TYPE:      {source: FOWfConfig.approverType, type: STRING, length: 32, description: "Approver Type"}
+      APPROVER_ROLE:      {source: FOWfConfig.approverRole, type: STRING, description: "Approver Role"}
+      RELATIONSHIP:       {source: FOWfConfig.relationshipToApprover, type: STRING, description: "relationshipToApprover"}
+      CONTEXT:            {source: FOWfConfig.context, type: STRING, length: 32, description: "Context"}
+      ACTION_TYPE:        {source: FOWfConfig.actionType, type: STRING, description: "Edit Transaction"}
+      SKIP_TYPE:          {source: FOWfConfig.skipType, type: STRING, description: "No Approver Behavior"}
+      AUTO_APPROVE_DAYS:  {source: FOWfConfig.autoApproveInDays, type: INTEGER, description: "Days until Auto Approval"}
+      REMIND_DAYS:        {source: FOWfConfig.remindIndays, type: INTEGER, description: "Remind In Days"}
+      RESPECT_RBP:        {source: FOWfConfig.respectRBP, type: BOOLEAN, description: "respectRBP"}
+      DELEGATE_SUPPORTED: {source: FOWfConfig.isDelegateSupported, type: BOOLEAN, description: "Is Delegate Supported"}
+      ALTERNATE_WORKFLOW: {source: FOWfConfig.futureDatedAlternateWorkflow, type: STRING, description: "Alternate Workflow"}
+
+  EMERGENCY_CONTACT_ADDRESS:
+    description: "Emergency contact addresses, default country format (HrisEmergencyContactAddressDEFLT, API guide p.643)"
+    source: HrisEmergencyContactAddressDEFLT
+    keys: [ADDRESS_ID]
+    fields:
+      ADDRESS_ID:   {source: HrisEmergencyContactAddressDEFLT.addressId, type: DECIMAL, description: "Address ID"}
+      OBJECT_ID:    {source: HrisEmergencyContactAddressDEFLT.objectId, type: INTEGER, description: "objectId"}
+      ADDRESS_TYPE: {source: HrisEmergencyContactAddressDEFLT.addressType, type: STRING, length: 30, description: "Address Type"}
+      START_DATE:   {source: HrisEmergencyContactAddressDEFLT.startDate, type: DATE, description: "Event Date"}
+      END_DATE:     {source: HrisEmergencyContactAddressDEFLT.endDate, type: DATE, description: "End Date"}
+      COUNTRY:      {source: HrisEmergencyContactAddressDEFLT.country, type: STRING, length: 256, check_table: Country, description: "country"}
+      ADDRESS1:     {source: HrisEmergencyContactAddressDEFLT.address1, type: STRING, length: 256, description: "address1"}
+      ADDRESS2:     {source: HrisEmergencyContactAddressDEFLT.address2, type: STRING, length: 256, description: "address2"}
+      ZIP:          {source: HrisEmergencyContactAddressDEFLT.zipCode, type: STRING, length: 256, description: "zipCode"}
+
+  JD_TEMPLATE_FAMILY:
+    description: "Job Profile Builder template to job family assignments (JDTemplateFamilyMapping)"
+    source: JDTemplateFamilyMapping
+    keys: [TEMPLATE, EXTERNAL_CODE]
+    fields:
+      TEMPLATE:      {source: JDTemplateFamilyMapping.JobDescTemplate_externalCode, type: STRING, length: 128, description: "Job Template_GUID"}
+      EXTERNAL_CODE: {source: JDTemplateFamilyMapping.externalCode, type: STRING, length: 128, description: "GUID"}
+      FAMILY:        {source: JDTemplateFamilyMapping.family, type: STRING, length: 128, description: "Assigned families"}
+      STATUS:        {source: JDTemplateFamilyMapping.status, type: STRING, length: 128, description: "Status"}
+
+  JOB_CLASS_COUNTRY:
+    description: "Job classification per country (JobClassificationCountry); business keys JobClassification_effectiveStartDate, JobClassification_externalCode, country (API guide p.964)"
+    source: JobClassificationCountry
+    keys: [JOB_CODE, JOB_START_DATE, COUNTRY]
+    fields:
+      JOB_CODE:       {source: JobClassificationCountry.JobClassification_externalCode, type: STRING, length: 32, description: "Job Classification _Job Code"}
+      JOB_START_DATE: {source: JobClassificationCountry.JobClassification_effectiveStartDate, type: DATE, description: "Job Classification _Effective as of"}
+      COUNTRY:        {source: JobClassificationCountry.country, type: STRING, length: 128, check_table: Country, description: "Country/Region"}
+
+  JOB_CLASS_LOCAL:
+    description: "Country-specific job classification fields (JobClassification<country>, one set per country), the keys every member shares"
+    source: JobClassification*
+    keys: [JOB_CODE, JOB_START_DATE, COUNTRY, EXTERNAL_CODE]
+    fields:
+      JOB_CODE:       {source: JobClassification*.JobClassification_externalCode, type: STRING, length: 32, description: "Job Classification _Job Code"}
+      JOB_START_DATE: {source: JobClassification*.JobClassification_effectiveStartDate, type: DATE, description: "Job Classification _Effective as of"}
+      COUNTRY:        {source: JobClassification*.JobClassificationCountry_country, type: STRING, length: 128, description: "Job Classification Country/Region_Country/Region"}
+      EXTERNAL_CODE:  {source: JobClassification*.externalCode, type: INTEGER, description: "externalCode"}
+
+  JOB_DESC_SECTION:
+    description: "Job Profile Builder template sections (JobDescSection)"
+    source: JobDescSection
+    keys: [TEMPLATE, EXTERNAL_CODE]
+    fields:
+      TEMPLATE:         {source: JobDescSection.JobDescTemplate_externalCode, type: STRING, length: 128, description: "Job Template_GUID"}
+      EXTERNAL_CODE:    {source: JobDescSection.externalCode, type: STRING, length: 128, description: "GUID"}
+      NAME:             {source: JobDescSection.name_defaultValue, type: STRING, length: 100, description: "name"}
+      ORDER:            {source: JobDescSection.order, type: INTEGER, description: "order"}
+      CONTENT_TYPE:     {source: JobDescSection.contentType, type: STRING, length: 255, description: "contentType"}
+      STATUS:           {source: JobDescSection.status, type: STRING, length: 128, description: "Status"}
+      REQUIRED:         {source: JobDescSection.required, type: BOOLEAN, description: "required"}
+      REMOVABLE:        {source: JobDescSection.removable, type: BOOLEAN, description: "removable"}
+      INTERNAL_POSTING: {source: JobDescSection.internalPosting, type: BOOLEAN, description: "internalPosting"}
+      EXTERNAL_POSTING: {source: JobDescSection.externalPosting, type: BOOLEAN, description: "externalPosting"}
+      SHOW_IN_JOB_REQ:  {source: JobDescSection.showInJobReq, type: BOOLEAN, description: "showInJobReq"}
+      ONLY_ADMIN:       {source: JobDescSection.onlyAdmin, type: BOOLEAN, description: "onlyAdmin"}
+
+  JOB_PROFILE_LOCALIZED:
+    description: "Job profile free-text sections (JobProfileLocalizedData)"
+    source: JobProfileLocalizedData
+    keys: [PROFILE, EXTERNAL_CODE]
+    fields:
+      PROFILE:       {source: JobProfileLocalizedData.JobProfile_externalCode, type: STRING, length: 128, description: "Job Profile_GUID"}
+      EXTERNAL_CODE: {source: JobProfileLocalizedData.externalCode, type: STRING, length: 128, description: "externalCode"}
+      SECTION_ID:    {source: JobProfileLocalizedData.sectionId, type: STRING, length: 255, description: "sectionId"}
+      SECTION_TYPE:  {source: JobProfileLocalizedData.sectionType, type: STRING, length: 255, description: "sectionType"}
+      TEXT:          {source: JobProfileLocalizedData.desc_defaultValue, type: STRING, length: 4000, description: "Section text (default value)"}
+      STATUS:        {source: JobProfileLocalizedData.status, type: STRING, length: 128, description: "status"}
+
+  JOB_RESP_CONTENT:
+    description: "Job responsibilities placed on a job profile (JobResponsibilityContent)"
+    source: JobResponsibilityContent
+    keys: [PROFILE, EXTERNAL_CODE]
+    fields:
+      PROFILE:        {source: JobResponsibilityContent.JobProfile_externalCode, type: STRING, length: 128, description: "Job Profile_GUID"}
+      EXTERNAL_CODE:  {source: JobResponsibilityContent.externalCode, type: STRING, length: 128, description: "externalCode"}
+      RESPONSIBILITY: {source: JobResponsibilityContent.entity, type: STRING, length: 128, description: "Job Responsibility"}
+      SECTION_ID:     {source: JobResponsibilityContent.sectionId, type: STRING, length: 255, description: "sectionId"}
+      SECTION_TYPE:   {source: JobResponsibilityContent.sectionType, type: STRING, length: 255, description: "sectionType"}
+      STATUS:         {source: JobResponsibilityContent.status, type: STRING, length: 128, description: "status"}
+
+  JOB_RESP_ENTITY:
+    description: "Job responsibility library (JobResponsibilityEntity)"
+    source: JobResponsibilityEntity
+    keys: [EXTERNAL_CODE]
+    fields:
+      EXTERNAL_CODE: {source: JobResponsibilityEntity.externalCode, type: STRING, length: 128, description: "GUID"}
+      NAME:          {source: JobResponsibilityEntity.name_defaultValue, type: STRING, length: 256, description: "Job Responsibility Name"}
+      CATEGORY:      {source: JobResponsibilityEntity.category_defaultValue, type: STRING, length: 128, description: "Category"}
+      LIBRARY:       {source: JobResponsibilityEntity.libName_defaultValue, type: STRING, length: 128, description: "Library"}
+      DESCRIPTION:   {source: JobResponsibilityEntity.description_defaultValue, type: STRING, length: 4000, description: "Description"}
+      DUTY:          {source: JobResponsibilityEntity.duty_defaultValue, type: STRING, length: 4000, description: "Duty"}
+      STATUS:        {source: JobResponsibilityEntity.status, type: STRING, length: 128, description: "Status"}
+
+  PAY_SCALE_GROUP:
+    description: "Pay scale groups (PayScaleGroup)"
+    source: PayScaleGroup
+    keys: [CODE]
+    fields:
+      CODE:            {source: PayScaleGroup.code, type: STRING, length: 128, description: "Code"}
+      PAY_SCALE_GROUP: {source: PayScaleGroup.payScaleGroup, type: STRING, length: 255, description: "Pay Scale Group"}
+      COUNTRY:         {source: PayScaleGroup.country, type: STRING, length: 128, check_table: Country, description: "Country/Region"}
+      PAY_SCALE_TYPE:  {source: PayScaleGroup.payScaleType, type: STRING, length: 128, description: "Pay Scale Type"}
+      PAY_SCALE_AREA:  {source: PayScaleGroup.payScaleArea, type: STRING, length: 128, description: "Pay Scale Area"}
+      NAME:            {source: PayScaleGroup.externalName_defaultValue, type: STRING, length: 255, description: "External Name"}
+
+  PAY_SCALE_LEVEL:
+    description: "Pay scale levels (PayScaleLevel), effective dated"
+    source: PayScaleLevel
+    keys: [CODE, START_DATE]
+    fields:
+      CODE:            {source: PayScaleLevel.code, type: STRING, length: 128, description: "Code"}
+      START_DATE:      {source: PayScaleLevel.effectiveStartDate, type: DATE, description: "Effective Start Date"}
+      END_DATE:        {source: PayScaleLevel.effectiveEndDate, type: DATE, description: "effectiveEndDate"}
+      PAY_SCALE_LEVEL: {source: PayScaleLevel.payScaleLevel, type: STRING, length: 128, description: "Pay Scale Level"}
+      NEXT_LEVEL:      {source: PayScaleLevel.nextPayScaleLevel, type: STRING, length: 128, description: "Next Pay Scale Level"}
+      NAME:            {source: PayScaleLevel.externalName_defaultValue, type: STRING, length: 255, description: "External Name"}
+
+  PAY_SCALE_PAY_COMPONENT:
+    description: "Pay components of a pay scale level (PayScalePayComponent)"
+    source: PayScalePayComponent
+    keys: [LEVEL_CODE, LEVEL_START_DATE, PAY_COMPONENT]
+    fields:
+      LEVEL_CODE:       {source: PayScalePayComponent.PayScaleLevel_code, type: STRING, length: 128, description: "Pay Scale Level_Code"}
+      LEVEL_START_DATE: {source: PayScalePayComponent.PayScaleLevel_effectiveStartDate, type: DATE, description: "Pay Scale Level_Effective Start Date"}
+      PAY_COMPONENT:    {source: PayScalePayComponent.code, type: STRING, length: 32, check_table: FOPayComponent, description: "Pay Component"}
+      AMOUNT:           {source: PayScalePayComponent.amount, type: DECIMAL, description: "Amount"}
+      CURRENCY:         {source: PayScalePayComponent.currency, type: STRING, length: 128, check_table: Currency, description: "Currency"}
+      FREQUENCY:        {source: PayScalePayComponent.frequency, type: STRING, length: 32, check_table: FOFrequency, description: "Frequency"}
+      NUMBER:           {source: PayScalePayComponent.number, type: DECIMAL, description: "Number"}
+      PERCENTAGE:       {source: PayScalePayComponent.percentage, type: DECIMAL, description: "Percentage"}
+      RATE:             {source: PayScalePayComponent.rate, type: DECIMAL, description: "Rate"}
+      UNIT:             {source: PayScalePayComponent.unit, type: STRING, length: 128, description: "Unit"}
+
+  SF_PHOTO:
+    description: "Employee photos (Photo); userId and photoType are the business keys (API guide p.303-306); the image is a file and is not read"
+    source: Photo
+    keys: [USERID, PHOTO_TYPE]
+    fields:
+      USERID:     {source: Photo.userId, type: STRING, length: 100, description: "userId"}
+      PHOTO_TYPE: {source: Photo.photoType, type: INTEGER, description: "Photo type id: 1 LIVE_PROFILE and 14 USER_EXPRESSIVE_PHOTO can be edited, the others are system generated (API guide p.306)"}
+      PHOTO_ID:   {source: Photo.photoId, type: INTEGER, description: "photoId"}
+      PHOTO_NAME: {source: Photo.photoName, type: STRING, length: 128, description: "photoName"}
+      MIME_TYPE:  {source: Photo.mimeType, type: STRING, length: 32, description: "mimeType"}
+      WIDTH:      {source: Photo.width, type: INTEGER, description: "width"}
+      HEIGHT:     {source: Photo.height, type: INTEGER, description: "height"}
+
+  PICKLISTV2:
+    description: "MDF picklists (PickListV2, API guide p.330)"
+    source: PickListV2
+    keys: [ID, START_DATE]
+    fields:
+      ID:            {source: PickListV2.id, type: STRING, length: 128, description: "Code"}
+      START_DATE:    {source: PickListV2.effectiveStartDate, type: DATE, description: "Effective Start Date"}
+      END_DATE:      {source: PickListV2.effectiveEndDate, type: DATE, description: "Effective End Date"}
+      NAME:          {source: PickListV2.name, type: STRING, length: 128, description: "Name"}
+      STATUS:        {source: PickListV2.status, type: STRING, length: 128, description: "Status"}
+      PARENT:        {source: PickListV2.parentPickList, type: STRING, length: 128, description: "Parent Picklist"}
+      DISPLAY_ORDER: {source: PickListV2.displayOrder, type: STRING, length: 128, description: "Display Order"}
+
+  PICKLISTV2_VALUE:
+    description: "MDF picklist values (PickListValueV2, API guide p.336-339)"
+    source: PickListValueV2
+    keys: [PICKLIST_ID, PICKLIST_START_DATE, EXTERNAL_CODE]
+    fields:
+      PICKLIST_ID:         {source: PickListValueV2.PickListV2_id, type: STRING, length: 128, description: "Picklist_Code"}
+      PICKLIST_START_DATE: {source: PickListValueV2.PickListV2_effectiveStartDate, type: DATE, description: "Picklist_Effective Start Date"}
+      EXTERNAL_CODE:       {source: PickListValueV2.externalCode, type: STRING, length: 128, description: "External Code"}
+      LABEL:               {source: PickListValueV2.label_defaultValue, type: STRING, length: 255, description: "Label (default value)"}
+      STATUS:              {source: PickListValueV2.status, type: STRING, length: 128, description: "Status"}
+      PARENT_VALUE:        {source: PickListValueV2.parentPickListValue, type: STRING, length: 128, description: "Parent Picklist Value"}
+      SORT_ORDER:          {source: PickListValueV2.lValue, type: INTEGER, description: "Sort Order (L Value)"}
+      NON_UNIQUE_CODE:     {source: PickListValueV2.nonUniqueExternalCode, type: STRING, length: 255, description: "Non-unique External Code"}
+
+  POSITION_MATRIX:
+    description: "Matrix relationships of a position (PositionMatrixRelationship, API guide p.1316)"
+    source: PositionMatrixRelationship
+    keys: [POSITION, POSITION_START_DATE, TYPE]
+    fields:
+      POSITION:            {source: PositionMatrixRelationship.Position_code, type: STRING, length: 128, description: "Position_Code"}
+      POSITION_START_DATE: {source: PositionMatrixRelationship.Position_effectiveStartDate, type: DATE, description: "Position_Position Start Date"}
+      TYPE:                {source: PositionMatrixRelationship.matrixRelationshipType, type: STRING, length: 128, picklist: PositionMatrixRelationshipType, description: "Type"}
+      RELATED_POSITION:    {source: PositionMatrixRelationship.relatedPosition, type: STRING, length: 128, description: "Related Position"}
+
+  SECONDARY_ASSIGNMENT:
+    description: "Secondary assignments of a person under concurrent employment (SecondaryAssignments, API guide p.818)"
+    source: SecondaryAssignments
+    keys: [PERSON_ID, START_DATE]
+    fields:
+      PERSON_ID:  {source: SecondaryAssignments.externalCode, type: STRING, length: 128, description: "Person ID external"}
+      START_DATE: {source: SecondaryAssignments.effectiveStartDate, type: DATE, description: "Effective Start Date"}
+      END_DATE:   {source: SecondaryAssignments.effectiveEndDate, type: DATE, description: "effectiveEndDate"}
+
+  SECONDARY_ASSIGNMENT_ITEM:
+    description: "Secondary employments of a secondary assignment, a composite child upserted with its parent (SecondaryAssignmentsItem, API guide p.822)"
+    source: SecondaryAssignmentsItem
+    keys: [PERSON_ID, START_DATE, EXTERNAL_CODE]
+    fields:
+      PERSON_ID:     {source: SecondaryAssignmentsItem.SecondaryAssignments_externalCode, type: STRING, length: 128, description: "Secondary Assignments_Person ID External"}
+      START_DATE:    {source: SecondaryAssignmentsItem.SecondaryAssignments_effectiveStartDate, type: DATE, description: "Secondary Assignments_Effective Start Date"}
+      EXTERNAL_CODE: {source: SecondaryAssignmentsItem.externalCode, type: STRING, length: 128, description: "External Code"}
+      USERID:        {source: SecondaryAssignmentsItem.usersSysId, type: STRING, length: 100, description: "User ID of the secondary employment"}
+
+  TODO_ENTRY:
+    description: "To-do items (TodoEntryV2, API guide p.408-411)"
+    source: TodoEntryV2
+    keys: [TODO_ID]
+    fields:
+      TODO_ID:     {source: TodoEntryV2.todoEntryId, type: DECIMAL, description: "todoEntryId"}
+      CATEGORY_ID: {source: TodoEntryV2.categoryId, type: STRING, description: "categoryId"}
+      STATUS:      {source: TodoEntryV2.status, type: INTEGER, description: "0 None, 1 New, 2 Current, 3 Done, 4 Deleted (API guide p.410)"}
+      NAME:        {source: TodoEntryV2.todoEntryName, type: STRING, description: "todoEntryName"}
+      SUBJECT_ID:  {source: TodoEntryV2.subjectId, type: STRING, length: 100, description: "subjectId"}
+      USERID:      {source: TodoEntryV2.userId, type: STRING, description: "userId"}
+      DUE_DATE:    {source: TodoEntryV2.dueDate, type: DATETIME, description: "dueDate"}
+      COMPLETED:   {source: TodoEntryV2.completedDateTime, type: DATETIME, description: "completedDateTime"}
+      LINK_URL:    {source: TodoEntryV2.linkUrl, type: STRING, length: 2000, description: "linkUrl"}
+
+  CANDIDATE_LIGHT:
+    description: "Candidate profiles, light entity (CandidateLight, API guide p.2981-2984)"
+    source: CandidateLight
+    keys: [CANDIDATE_ID]
+    fields:
+      CANDIDATE_ID:    {source: CandidateLight.candidateId, type: INTEGER, description: "Candidate Id"}
+      FIRST_NAME:      {source: CandidateLight.firstName, type: STRING, description: "First Name"}
+      LAST_NAME:       {source: CandidateLight.lastName, type: STRING, description: "Last Name"}
+      PRIMARY_EMAIL:   {source: CandidateLight.primaryEmail, type: STRING, description: "Primary Email"}
+      CONTACT_EMAIL:   {source: CandidateLight.contactEmail, type: STRING, description: "Email"}
+      COUNTRY:         {source: CandidateLight.country, type: STRING, description: "Country/Region"}
+      CITY:            {source: CandidateLight.city, type: STRING, description: "City"}
+      ZIP:             {source: CandidateLight.zip, type: STRING, description: "Postal Code"}
+      LOCALE:          {source: CandidateLight.candidateLocale, type: STRING, description: "Candidate Locale"}
+      CURRENT_COMPANY: {source: CandidateLight.currentCompany, type: STRING, description: "Current Company"}
+      CURRENT_TITLE:   {source: CandidateLight.currentTitle, type: STRING, description: "Current Title"}
+      PRIVACY_AGREED:  {source: CandidateLight.agreeToPrivacyStatement, type: STRING, description: "Agreed to Privacy Statement"}
+      ANONYMIZED:      {source: CandidateLight.anonymized, type: STRING, description: "Anonymized Flag"}
+      USERS_SYS_ID:    {source: CandidateLight.usersSysId, type: STRING, description: "Users sys id"}
+      EXTERNAL:        {source: CandidateLight.externalCandidate, type: BOOLEAN, description: "External Candidate"}
+      CREATED:         {source: CandidateLight.creationDateTime, type: DATETIME, description: "Creation Date"}
+
+  INTERVIEW_IND_ASSESSMENT:
+    description: "Interviewer feedback per applicant (InterviewIndividualAssessment, API guide p.2947-2950)"
+    source: InterviewIndividualAssessment
+    keys: [ASSESSMENT_ID]
+    fields:
+      ASSESSMENT_ID: {source: InterviewIndividualAssessment.interviewIndividualAssessmentId, type: INTEGER, description: "Interview Individual Assessment Id"}
+      OVERALL_ID:    {source: InterviewIndividualAssessment.interviewOverallAssessmentId, type: INTEGER, description: "Interview Overall Assessment Id"}
+      REF_ID:        {source: InterviewIndividualAssessment.refId, type: INTEGER, description: "Ref Id"}
+      TYPE:          {source: InterviewIndividualAssessment.type, type: STRING, description: "Type"}
+      RATING:        {source: InterviewIndividualAssessment.rating, type: STRING, description: "Rating"}
+      COMMENTS:      {source: InterviewIndividualAssessment.comments, type: STRING, description: "Comments"}
+
+  INTERVIEW_OVERALL_ASSESSMENT:
+    description: "Overall interview assessment (InterviewOverallAssessment, API guide p.2946-2947)"
+    source: InterviewOverallAssessment
+    keys: [ASSESSMENT_ID]
+    fields:
+      ASSESSMENT_ID:    {source: InterviewOverallAssessment.interviewOverallAssessmentId, type: INTEGER, description: "Interview Overall Assessment Id"}
+      INTERVIEW_REF_ID: {source: InterviewOverallAssessment.interviewRefId, type: INTEGER, description: "Interview Ref Id"}
+      OVERALL_RATING:   {source: InterviewOverallAssessment.overallRating, type: STRING, description: "Overall Rating"}
+      COMMENTS:         {source: InterviewOverallAssessment.comments, type: STRING, length: 4000, description: "Comments; notes over 4000 characters in all are refused (API guide p.2947)"}
+      TYPE:             {source: InterviewOverallAssessment.type, type: STRING, description: "Type"}
+
+  JOB_APP_INTERVIEW:
+    description: "Interviews of a job application (JobApplicationInterview, API guide p.2938-2941)"
+    source: JobApplicationInterview
+    keys: [INTERVIEW_ID]
+    fields:
+      INTERVIEW_ID:   {source: JobApplicationInterview.applicationInterviewId, type: INTEGER, description: "Application Interview Id"}
+      APPLICATION_ID: {source: JobApplicationInterview.applicationId, type: INTEGER, description: "Job Application Id"}
+      SOURCE:         {source: JobApplicationInterview.source, type: STRING, description: "Source"}
+      TEMPLATE_TYPE:  {source: JobApplicationInterview.templateType, type: STRING, description: "Template Type"}
+      START_DATE:     {source: JobApplicationInterview.startDate, type: DATETIME, description: "Interview Start Date"}
+      END_DATE:       {source: JobApplicationInterview.endDate, type: DATETIME, description: "Interview End Date"}
+      STATUS:         {source: JobApplicationInterview.status, type: STRING, description: "Status"}
+      NOTES:          {source: JobApplicationInterview.notes, type: STRING, description: "Notes"}
+
+  JOB_APP_QUESTION_RESPONSE:
+    description: "Applicant answers to screening questions (JobApplicationQuestionResponse, API guide p.2929)"
+    source: JobApplicationQuestionResponse
+    keys: [APPLICATION_ID, ORDER]
+    fields:
+      APPLICATION_ID:  {source: JobApplicationQuestionResponse.applicationId, type: INTEGER, description: "Job Application Id"}
+      ORDER:           {source: JobApplicationQuestionResponse.order, type: INTEGER, description: "Question Order"}
+      ANSWER:          {source: JobApplicationQuestionResponse.answer, type: STRING, description: "Answer"}
+      QUESTION:        {source: JobApplicationQuestionResponse.question, type: STRING, description: "Question"}
+      TYPE:            {source: JobApplicationQuestionResponse.type, type: STRING, description: "Type"}
+      EXPECTED_ANSWER: {source: JobApplicationQuestionResponse.expectedAnswer, type: STRING, description: "Expected Answer"}
+      HIGH_LOW:        {source: JobApplicationQuestionResponse.highLow, type: STRING, description: "High/Low"}
+      MAX_LENGTH:      {source: JobApplicationQuestionResponse.maxLength, type: DECIMAL, description: "Max Length"}
+
+  JOBLOCATION:
+    description: "Requisition job locations (JobLocation, API guide p.2812-2814)"
+    source: JobLocation
+    keys: [EXTERNAL_CODE]
+    fields:
+      EXTERNAL_CODE:        {source: JobLocation.externalCode, type: STRING, length: 128, description: "Location Code"}
+      NAME:                 {source: JobLocation.name_defaultValue, type: STRING, length: 255, description: "Location Name"}
+      COUNTRY:              {source: JobLocation.country, type: STRING, length: 128, check_table: Country, description: "Country/Region"}
+      STATE_PROVINCE:       {source: JobLocation.stateProvince, type: STRING, length: 128, description: "State/Province"}
+      CITY:                 {source: JobLocation.city_defaultValue, type: STRING, length: 255, description: "City"}
+      POSTAL_CODE:          {source: JobLocation.postalCode, type: STRING, length: 50, description: "ZIP/Postal Code"}
+      LOCATION_FO:          {source: JobLocation.locationFO, type: STRING, length: 32, check_table: FOLocation, description: "FO Location"}
+      OVERRIDE_COORDINATES: {source: JobLocation.overrideCoordinates, type: BOOLEAN, description: "Override Coordinates"}
+      OVERRIDE_LATITUDE:    {source: JobLocation.overriddenLatitude, type: DECIMAL, description: "Override Latitude"}
+      OVERRIDE_LONGITUDE:   {source: JobLocation.overriddenLongitude, type: DECIMAL, description: "Override Longitude"}
+
+  JOBLOCATION_LONG_FORMAT:
+    description: "Long location formats per country (JobLocationLongFormat)"
+    source: JobLocationLongFormat
+    keys: [EXTERNAL_CODE]
+    fields:
+      EXTERNAL_CODE: {source: JobLocationLongFormat.externalCode, type: STRING, length: 128, description: "externalCode"}
+      COUNTRY:       {source: JobLocationLongFormat.country, type: STRING, length: 128, check_table: Country, description: "country"}
+      NAME:          {source: JobLocationLongFormat.name_defaultValue, type: STRING, length: 255, description: "name"}
+
+  JOBLOCATION_LONG_CONFIG:
+    description: "Fields of a long location format (JobLocationLongFormatConfigGO)"
+    source: JobLocationLongFormatConfigGO
+    keys: [FORMAT, CONFIG_ID]
+    fields:
+      FORMAT:    {source: JobLocationLongFormatConfigGO.JobLocationLongFormat_externalCode, type: STRING, length: 128, description: "Job Location Long format_externalCode"}
+      CONFIG_ID: {source: JobLocationLongFormatConfigGO.locationFormatConfigId, type: INTEGER, description: "locationFormatConfigId"}
+      FIELD_ID:  {source: JobLocationLongFormatConfigGO.fieldId, type: STRING, length: 128, description: "ID"}
+      SEPARATOR: {source: JobLocationLongFormatConfigGO.separator, type: STRING, length: 128, description: "Separator"}
+
+  JOBLOCATION_SHORT_FORMAT:
+    description: "Short location formats (JobLocationShortFormat, API guide p.2802)"
+    source: JobLocationShortFormat
+    keys: [EXTERNAL_CODE]
+    fields:
+      EXTERNAL_CODE: {source: JobLocationShortFormat.externalCode, type: STRING, length: 128, description: "externalCode"}
+      NAME:          {source: JobLocationShortFormat.name_defaultValue, type: STRING, length: 255, description: "name"}
+
+  JOBLOCATION_SHORT_CONFIG:
+    description: "Fields of a short location format (JobLocationShortFormatConfigGO, API guide p.2812)"
+    source: JobLocationShortFormatConfigGO
+    keys: [FORMAT, CONFIG_ID]
+    fields:
+      FORMAT:    {source: JobLocationShortFormatConfigGO.JobLocationShortFormat_externalCode, type: STRING, length: 128, description: "Job Location Short Format_externalCode"}
+      CONFIG_ID: {source: JobLocationShortFormatConfigGO.locationFormatConfigId, type: INTEGER, description: "locationFormatConfigId"}
+      FIELD_ID:  {source: JobLocationShortFormatConfigGO.fieldId, type: STRING, length: 128, description: "ID"}
+      SEPARATOR: {source: JobLocationShortFormatConfigGO.separator, type: STRING, length: 128, description: "Separator"}
+
+  JOBREQ_FWD_CANDIDATE:
+    description: "Candidates forwarded to a requisition (JobReqFwdCandidates, API guide p.2799-2800)"
+    source: JobReqFwdCandidates
+    keys: [JOB_REQ_ID, CANDIDATE_ID]
+    fields:
+      JOB_REQ_ID:      {source: JobReqFwdCandidates.jobReqId, type: INTEGER, description: "Job Requisition Id"}
+      CANDIDATE_ID:    {source: JobReqFwdCandidates.candidateId, type: INTEGER, description: "Candidate Id"}
+      STATUS:          {source: JobReqFwdCandidates.status, type: STRING, description: "Status"}
+      TYPE:            {source: JobReqFwdCandidates.type, type: STRING, description: "Referral Type"}
+      REFERRED_BY:     {source: JobReqFwdCandidates.referredBy, type: STRING, description: "Referred By"}
+      EXPIRATION_DATE: {source: JobReqFwdCandidates.expirationDate, type: DATETIME, description: "Expiration Date"}
+
+  JOBREQ_SCREENING_QUESTION:
+    description: "Screening questions of a requisition (JobReqScreeningQuestion, API guide p.2855-2858)"
+    source: JobReqScreeningQuestion
+    keys: [JOB_REQ_ID, LOCALE, ORDER]
+    fields:
+      JOB_REQ_ID:            {source: JobReqScreeningQuestion.jobReqId, type: INTEGER, description: "Job Requisition Id"}
+      LOCALE:                {source: JobReqScreeningQuestion.locale, type: STRING, description: "JobReq Question Locale"}
+      ORDER:                 {source: JobReqScreeningQuestion.order, type: INTEGER, description: "JobReq Question Order"}
+      QUESTION_ID:           {source: JobReqScreeningQuestion.questionId, type: INTEGER, description: "Question Id"}
+      QUESTION_NAME:         {source: JobReqScreeningQuestion.questionName, type: STRING, description: "JobReq Question Name"}
+      QUESTION_TYPE:         {source: JobReqScreeningQuestion.questionType, type: STRING, description: "JobReq Question Type"}
+      EXPECTED_ANSWER_VALUE: {source: JobReqScreeningQuestion.expectedAnswerValue, type: DECIMAL, description: "JobReq Question Expected Answer Value"}
+      EXPECTED_DIR:          {source: JobReqScreeningQuestion.expectedDir, type: STRING, description: "JobReq Question Expected Dir"}
+      PARENT_ID:             {source: JobReqScreeningQuestion.questionParentId, type: INTEGER, description: "JobReq Question Parent Id"}
+      PARENT_RESPONSE:       {source: JobReqScreeningQuestion.questionParentResponse, type: STRING, description: "JobReq Question Parent Response"}
+      MAX_LENGTH:            {source: JobReqScreeningQuestion.maxLength, type: INTEGER, description: "JobReq Question Max Length"}
+      WEIGHT:                {source: JobReqScreeningQuestion.questionWeight, type: DECIMAL, description: "Job Req Question Weight"}
+      REQUIRED:              {source: JobReqScreeningQuestion.required, type: BOOLEAN, description: "Applicant must answer"}
+      DISQUALIFIER:          {source: JobReqScreeningQuestion.disqualifier, type: BOOLEAN, description: "Applicant must answer correctly"}
+      SCORE:                 {source: JobReqScreeningQuestion.score, type: BOOLEAN, description: "Include in screening score"}
+      RATING_SCALE:          {source: JobReqScreeningQuestion.ratingScale, type: STRING, description: "Answer range"}
+
+  OFFER_LETTER:
+    description: "Offer letters of a job application (OfferLetter, API guide p.3012-3013); the letter file is not read"
+    source: OfferLetter
+    keys: [OFFER_LETTER_ID]
+    fields:
+      OFFER_LETTER_ID:  {source: OfferLetter.offerLetterId, type: INTEGER, description: "Offer Letter Id"}
+      APPLICATION_ID:   {source: OfferLetter.applicationId, type: INTEGER, description: "Application Id"}
+      TEMPLATE_ID:      {source: OfferLetter.templateId, type: INTEGER, description: "templateId"}
+      SEND_MODE:        {source: OfferLetter.sendMode, type: STRING, description: "Send Mode"}
+      STATUS:           {source: OfferLetter.status, type: STRING, description: "Status"}
+      JOB_START_DATE:   {source: OfferLetter.jobStartDate, type: DATETIME, description: "Job Start Date"}
+      OFFER_SENT:       {source: OfferLetter.offerSentDate, type: DATETIME, description: "Offer Sent Date"}
+      OFFER_EXPIRATION: {source: OfferLetter.offerExpirationDate, type: DATETIME, description: "Offer Expiration Date"}
+      CURRENCY:         {source: OfferLetter.currencyCode, type: STRING, check_table: Currency, description: "Currency Code"}
+      COUNTRY_CODE:     {source: OfferLetter.countryCode, type: STRING, description: "countryCode"}
+
+  STATEPROVINCE:
+    description: "States and provinces for job locations (StateProvince)"
+    source: StateProvince
+    keys: [STATE_CODE]
+    fields:
+      STATE_CODE:   {source: StateProvince.stateCode, type: STRING, length: 10, description: "State Code"}
+      ABBREVIATION: {source: StateProvince.stateAbbreviation, type: STRING, length: 10, description: "State Abbreviation"}
+      COUNTRY:      {source: StateProvince.country, type: STRING, length: 128, check_table: Country, description: "Country/Region"}
+      NAME:         {source: StateProvince.stateName_defaultValue, type: STRING, length: 255, description: "State Name"}
+
+  ONB2_BUDDY_RESPONSIBLE:
+    description: "Responsible users of an Onboarding task (ONB2BuddyActivityResponsible)"
+    source: ONB2BuddyActivityResponsible
+    keys: [ACTIVITY_ID, EXTERNAL_CODE]
+    fields:
+      ACTIVITY_ID:      {source: ONB2BuddyActivityResponsible.ONB2BuddyActivity_activityId, type: STRING, length: 128, description: "Buddy Task_Task ID"}
+      EXTERNAL_CODE:    {source: ONB2BuddyActivityResponsible.externalCode, type: STRING, length: 128, description: "externalCode"}
+      RESPONSIBLE_USER: {source: ONB2BuddyActivityResponsible.responsibleUser, type: STRING, length: 100, description: "Responsible User"}
+
+  ONB2_EQUIPMENT_RESPONSIBLE:
+    description: "Responsible users of an Onboarding task (ONB2EquipmentActivityResponsible)"
+    source: ONB2EquipmentActivityResponsible
+    keys: [ACTIVITY_ID, EXTERNAL_CODE]
+    fields:
+      ACTIVITY_ID:      {source: ONB2EquipmentActivityResponsible.ONB2EquipmentActivity_activityId, type: STRING, length: 128, description: "Equipment Task_Task ID"}
+      EXTERNAL_CODE:    {source: ONB2EquipmentActivityResponsible.externalCode, type: STRING, length: 128, description: "externalCode"}
+      RESPONSIBLE_USER: {source: ONB2EquipmentActivityResponsible.responsibleUser, type: STRING, length: 100, description: "Responsible User"}
+
+  ONB2_BUDDY_ACTIVITY:
+    description: "Onboarding buddy tasks (ONB2BuddyActivity)"
+    source: ONB2BuddyActivity
+    keys: [ACTIVITY_ID]
+    fields:
+      ACTIVITY_ID:    {source: ONB2BuddyActivity.activityId, type: STRING, length: 128, description: "Task ID"}
+      PROCESS:        {source: ONB2BuddyActivity.process, type: STRING, length: 128, description: "Process ID"}
+      BUDDY_USER:     {source: ONB2BuddyActivity.buddyUser, type: STRING, length: 100, description: "Buddy User ID"}
+      STATUS:         {source: ONB2BuddyActivity.activityStatus, type: STRING, length: 128, description: "Task Status"}
+      DUE_DATE:       {source: ONB2BuddyActivity.dueDate, type: DATE, description: "Due Date"}
+      COMPLETED_DATE: {source: ONB2BuddyActivity.completedDate, type: DATE, description: "Completed Date"}
+      SUBJECT_USER:   {source: ONB2BuddyActivity.subjectUser, type: STRING, length: 100, description: "Subject User"}
+
+  ONB2_EQUIPMENT_ACTIVITY:
+    description: "Onboarding equipment tasks (ONB2EquipmentActivity, API guide p.2505-2506)"
+    source: ONB2EquipmentActivity
+    keys: [ACTIVITY_ID]
+    fields:
+      ACTIVITY_ID:        {source: ONB2EquipmentActivity.activityId, type: STRING, length: 128, description: "Task ID"}
+      PROCESS:            {source: ONB2EquipmentActivity.process, type: STRING, length: 128, description: "Process ID"}
+      EQUIPMENT_TYPE:     {source: ONB2EquipmentActivity.equipmentType, type: STRING, length: 128, description: "Equipment Type ID"}
+      EQUIPMENT_VALUE:    {source: ONB2EquipmentActivity.equipmentValue, type: STRING, length: 128, description: "Equipment ID"}
+      EQUIPMENT_STATUS:   {source: ONB2EquipmentActivity.equipmentStatus, type: STRING, length: 128, description: "Equipment Request Status"}
+      NOT_NEEDED_COMMENT: {source: ONB2EquipmentActivity.notNeededComment, type: STRING, length: 2000, description: "Equipment Cancellation Comment"}
+      DUE_DATE:           {source: ONB2EquipmentActivity.dueDate, type: DATE, description: "Due Date"}
+      SUBJECT_USER:       {source: ONB2EquipmentActivity.subjectUser, type: STRING, length: 100, description: "Subject User"}
+
+  ONB2_EQUIPMENT_TYPE:
+    description: "Onboarding equipment types (ONB2EquipmentType)"
+    source: ONB2EquipmentType
+    keys: [CODE]
+    fields:
+      CODE:        {source: ONB2EquipmentType.code, type: STRING, length: 128, description: "Equipment Type ID"}
+      DESCRIPTION: {source: ONB2EquipmentType.description_defaultValue, type: STRING, length: 300, description: "Description"}
+      IN_USE:      {source: ONB2EquipmentType.inUse, type: STRING, length: 128, description: "In Use Status"}
+
+  ONB2_EQUIPMENT_VALUE:
+    description: "Onboarding equipment items of a type (ONB2EquipmentTypeValue)"
+    source: ONB2EquipmentTypeValue
+    keys: [CODE]
+    fields:
+      CODE:        {source: ONB2EquipmentTypeValue.code, type: STRING, length: 128, description: "Equipment Type Value ID"}
+      DESCRIPTION: {source: ONB2EquipmentTypeValue.description_defaultValue, type: STRING, length: 300, description: "Description"}
+      IN_USE:      {source: ONB2EquipmentTypeValue.inUse, type: STRING, length: 128, description: "In Use Status"}
+      TYPE:        {source: ONB2EquipmentTypeValue.type, type: STRING, length: 128, description: "Equipment Type ID"}
+
+  ONB2_PROCESS_RESPONSIBLE:
+    description: "Responsible users of Onboarding process tasks (ONB2ProcessResponsible)"
+    source: ONB2ProcessResponsible
+    keys: [EXTERNAL_CODE]
+    fields:
+      EXTERNAL_CODE:    {source: ONB2ProcessResponsible.externalCode, type: STRING, length: 128, description: "externalCode"}
+      ACTIVITY_ID:      {source: ONB2ProcessResponsible.activityId, type: STRING, length: 255, description: "activityId"}
+      PROCESS:          {source: ONB2ProcessResponsible.process, type: STRING, length: 128, description: "process"}
+      RESPONSIBLE_USER: {source: ONB2ProcessResponsible.responsibleUser, type: STRING, length: 100, description: "responsibleUser"}
+      SUBJECT_USER:     {source: ONB2ProcessResponsible.subjectUser, type: STRING, length: 100, description: "subjectUser"}
+
+  ONB2_PROCESS_TASK:
+    description: "Tasks of an Onboarding process (ONB2ProcessTask)"
+    source: ONB2ProcessTask
+    keys: [PROCESS_ID, TASK_ID]
+    fields:
+      PROCESS_ID: {source: ONB2ProcessTask.ONB2Process_processId, type: STRING, length: 128, description: "Process_Process ID"}
+      TASK_ID:    {source: ONB2ProcessTask.taskId, type: STRING, length: 128, description: "Process Task ID"}
+      STATUS:     {source: ONB2ProcessTask.status, type: STRING, length: 128, description: "Process Task Status"}
+      TYPE:       {source: ONB2ProcessTask.type, type: STRING, length: 128, description: "Process Task Type"}
+      START_DATE: {source: ONB2ProcessTask.startDate, type: DATETIME, description: "Process Task Start Date"}
+      END_DATE:   {source: ONB2ProcessTask.endDate, type: DATETIME, description: "Process Task End Date"}
+
+  ONB2_PROCESS_TRIGGER:
+    description: "Onboarding process initiations (ONB2ProcessTrigger)"
+    source: ONB2ProcessTrigger
+    keys: [TRIGGER_ID]
+    fields:
+      TRIGGER_ID:         {source: ONB2ProcessTrigger.triggerId, type: STRING, length: 128, description: "Process Initiation ID"}
+      STATUS:             {source: ONB2ProcessTrigger.triggerStatus, type: STRING, length: 128, description: "Process Initiation Status"}
+      TRIGGER_TYPE:       {source: ONB2ProcessTrigger.triggerType, type: STRING, length: 128, description: "Process Initiation Type"}
+      HIRE_TYPE:          {source: ONB2ProcessTrigger.hireType, type: STRING, length: 128, description: "Hire Type"}
+      REHIRE_USER:        {source: ONB2ProcessTrigger.rehireUser, type: STRING, length: 100, description: "Rehire User"}
+      ONBOARDING_INFO_ID: {source: ONB2ProcessTrigger.onboardingInfoId, type: STRING, length: 255, description: "onboardingInfoId"}
+      APPLICATION_ID:     {source: ONB2ProcessTrigger.rcmApplicationId, type: INTEGER, description: "Job Application ID"}
+      CANDIDATE_ID:       {source: ONB2ProcessTrigger.rcmCandidateId, type: INTEGER, description: "Candidate ID"}
+
+  ONB2_PROCESS_USER_TASK:
+    description: "User tasks of an Onboarding process (ONB2ProcessUserTask)"
+    source: ONB2ProcessUserTask
+    keys: [TASK_ID]
+    fields:
+      TASK_ID:          {source: ONB2ProcessUserTask.taskId, type: STRING, length: 128, description: "Task ID"}
+      REF_TASK_ID:      {source: ONB2ProcessUserTask.refTaskId, type: STRING, length: 255, description: "Reference Task ID"}
+      CATEGORY:         {source: ONB2ProcessUserTask.category, type: STRING, length: 128, description: "Category"}
+      STATUS:           {source: ONB2ProcessUserTask.status, type: STRING, length: 128, description: "Status"}
+      TYPE:             {source: ONB2ProcessUserTask.type, type: STRING, length: 128, description: "Type"}
+      MANDATORY:        {source: ONB2ProcessUserTask.mandatory, type: BOOLEAN, description: "mandatory"}
+      START_DATE:       {source: ONB2ProcessUserTask.startDate, type: DATE, description: "Start Date"}
+      DUE_DATE:         {source: ONB2ProcessUserTask.taskDueDate, type: DATE, description: "Task Due Date"}
+      END_DATE:         {source: ONB2ProcessUserTask.endDate, type: DATE, description: "End Date"}
+      PARTICIPANT_TYPE: {source: ONB2ProcessUserTask.participantType, type: STRING, length: 128, description: "Participant Type"}
+
+  ONB2_PROCESS_VARIANT:
+    description: "Onboarding process variants (ONB2ProcessVariant)"
+    source: ONB2ProcessVariant
+    keys: [ID]
+    fields:
+      ID:            {source: ONB2ProcessVariant.id, type: STRING, length: 128, description: "id"}
+      NAME:          {source: ONB2ProcessVariant.name_defaultValue, type: STRING, length: 255, description: "name"}
+      PROCESS_TYPE:  {source: ONB2ProcessVariant.processType, type: STRING, length: 128, description: "processType"}
+      STATUS:        {source: ONB2ProcessVariant.status, type: STRING, length: 128, description: "status"}
+      PRE_DELIVERED: {source: ONB2ProcessVariant.preDelivered, type: BOOLEAN, description: "preDelivered"}
+      CONFIG_VALID:  {source: ONB2ProcessVariant.configDataValid, type: BOOLEAN, description: "configDataValid"}
+
+  MENTORING_PROGRAM:
+    description: "Mentoring programs (MentoringProgram, API guide p.3054)"
+    source: MentoringProgram
+    keys: [EXTERNAL_ID]
+    fields:
+      EXTERNAL_ID:        {source: MentoringProgram.externalId, type: INTEGER, description: "externalId"}
+      NAME:               {source: MentoringProgram.name, type: STRING, length: 100, description: "Name"}
+      STATUS:             {source: MentoringProgram.status, type: STRING, length: 128, description: "Status"}
+      MATCHING_TYPE:      {source: MentoringProgram.matchingType, type: STRING, length: 128, description: "Matching Type"}
+      START_DATE:         {source: MentoringProgram.startDate, type: DATE, description: "Planned start"}
+      END_DATE:           {source: MentoringProgram.endDate, type: DATE, description: "Planned completion"}
+      MENTOR_SIGNUP_DATE: {source: MentoringProgram.mentorSignupDate, type: DATE, description: "Planned Mentor Sign Up Date"}
+      MENTEE_SIGNUP_DATE: {source: MentoringProgram.menteeSignupDate, type: DATE, description: "Planned Mentee Sign Up Date"}
+      MATCHING_DATE:      {source: MentoringProgram.matchingDate, type: DATE, description: "Matching Date"}
+      MAX_MENTEES:        {source: MentoringProgram.maximumOfMentee, type: INTEGER, description: "Maximum Number of Mentees"}
+      MAX_MENTORS:        {source: MentoringProgram.maximumOfMentor, type: INTEGER, description: "Maximum Number of Mentors"}
+      AUTO_DECLINE:       {source: MentoringProgram.autoDeclineRequestEnabled, type: BOOLEAN, description: "Auto-Decline Unanswered Mentoring Requests"}
+      AUTO_DECLINE_DAYS:  {source: MentoringProgram.autoDeclineTimeoutDays, type: INTEGER, description: "Number of Days Until Automatic Decline"}
+
+  TIME_ACCOUNT_PAYOUT:
+    description: "Time account payouts (TimeAccountPayout, API guide p.1571-1573)"
+    source: TimeAccountPayout
+    keys: [EXTERNAL_CODE]
+    fields:
+      EXTERNAL_CODE:   {source: TimeAccountPayout.externalCode, type: STRING, length: 128, description: "Time Account Payout External Code"}
+      USERID:          {source: TimeAccountPayout.userId, type: STRING, length: 100, description: "User"}
+      TIME_ACCOUNT:    {source: TimeAccountPayout.timeAccount, type: STRING, length: 128, description: "Time Account"}
+      ACCOUNT_TYPE:    {source: TimeAccountPayout.accountType, type: STRING, length: 128, check_table: TimeAccountType, description: "Time Account Type"}
+      PAYOUT_SCENARIO: {source: TimeAccountPayout.payoutScenario, type: STRING, length: 128, description: "Payout Scenario"}
+      POSTING_DATE:    {source: TimeAccountPayout.postingDate, type: DATE, description: "Posting Date"}
+      QUANTITY:        {source: TimeAccountPayout.quantity, type: DECIMAL, description: "Quantity"}
+      UNIT:            {source: TimeAccountPayout.unit, type: STRING, length: 128, description: "Unit"}
+      RATE_CATEGORY:   {source: TimeAccountPayout.rateCategory, type: STRING, length: 128, description: "Rate Category"}
+      APPROVAL_STATUS: {source: TimeAccountPayout.approvalStatus, type: STRING, length: 128, description: "Approval Status"}
+
+  WORK_SCHEDULE:
+    description: "Work schedules (WorkSchedule, API guide p.1523-1546)"
+    source: WorkSchedule
+    keys: [EXTERNAL_CODE]
+    fields:
+      EXTERNAL_CODE:          {source: WorkSchedule.externalCode, type: STRING, length: 128, description: "External Code"}
+      NAME:                   {source: WorkSchedule.externalName_defaultValue, type: STRING, length: 255, description: "External Name"}
+      STARTING_DATE:          {source: WorkSchedule.startingDate, type: DATE, description: "Starting Date"}
+      MODEL_CATEGORY:         {source: WorkSchedule.modelCategory, type: STRING, length: 128, description: "SIMPLE, PERIOD or SCHEDULE (API guide p.1524)"}
+      PERIOD_MODEL:           {source: WorkSchedule.periodModel, type: STRING, length: 128, description: "Period Model"}
+      TIME_RECORDING_VARIANT: {source: WorkSchedule.timeRecordingVariant, type: STRING, length: 128, description: "DURATION or CLOCK_TIME (API guide p.1524)"}
+      INDIVIDUAL:             {source: WorkSchedule.individualWorkSchedule, type: BOOLEAN, description: "Is Individual Work Schedule"}
+      USERID:                 {source: WorkSchedule.userId, type: STRING, length: 100, description: "User"}
+      COUNTRY:                {source: WorkSchedule.country, type: STRING, length: 128, check_table: Country, description: "Country/Region"}
+      SHIFT_CLASSIFICATION:   {source: WorkSchedule.shiftClassification, type: STRING, length: 128, description: "Shift Classification"}
+      CROSS_MIDNIGHT:         {source: WorkSchedule.crossMidnightAllowed, type: BOOLEAN, description: "Cross-Midnight Allowed"}
+      AVG_HOURS_PER_DAY:      {source: WorkSchedule.averageHoursPerDay, type: DECIMAL, description: "Average Hours Per Day"}
+      AVG_HOURS_PER_WEEK:     {source: WorkSchedule.averageHoursPerWeek, type: DECIMAL, description: "Average Hours Per Week"}
+      AVG_DAYS_PER_WEEK:      {source: WorkSchedule.averageWorkingDaysPerWeek, type: DECIMAL, description: "Average Working Days Per Week"}
+
+  WORK_SCHEDULE_DAY:
+    description: "Days of a SIMPLE work schedule (WorkScheduleDay, API guide p.1546-1547)"
+    source: WorkScheduleDay
+    keys: [SCHEDULE, DAY]
+    fields:
+      SCHEDULE:      {source: WorkScheduleDay.WorkSchedule_externalCode, type: STRING, length: 128, description: "Work Schedule_External Code"}
+      DAY:           {source: WorkScheduleDay.day, type: INTEGER, description: "Day"}
+      WORKING_HOURS: {source: WorkScheduleDay.workingHours, type: DECIMAL, description: "Planned Hours (Decimal)"}
+      HOURS_MINUTES: {source: WorkScheduleDay.hoursAndMinutes, type: STRING, length: 255, description: "Planned Hours And Minutes (hh:mm)"}
+
+  WORK_SCHEDULE_DAY_MODEL:
+    description: "Work schedule day models (WorkScheduleDayModel, API guide p.1547-1551)"
+    source: WorkScheduleDayModel
+    keys: [EXTERNAL_CODE]
+    fields:
+      EXTERNAL_CODE:          {source: WorkScheduleDayModel.externalCode, type: STRING, length: 128, description: "External Code"}
+      NAME:                   {source: WorkScheduleDayModel.externalName_defaultValue, type: STRING, length: 255, description: "External Name"}
+      TIME_RECORDING_VARIANT: {source: WorkScheduleDayModel.timeRecordingVariant, type: STRING, length: 128, description: "Time Recording Variant"}
+      WORKING_HOURS:          {source: WorkScheduleDayModel.workingHours, type: DECIMAL, description: "Planned Hours (Decimal)"}
+      HOURS_MINUTES:          {source: WorkScheduleDayModel.hoursAndMinutes, type: STRING, length: 255, description: "Planned Hours And Minutes (hh:mm)"}
+      NON_WORKING_DAY:        {source: WorkScheduleDayModel.nonWorkingDay, type: BOOLEAN, description: "Non-Working Day"}
+      COUNTRY:                {source: WorkScheduleDayModel.country, type: STRING, length: 128, check_table: Country, description: "Country/Region"}
+      CROSS_MIDNIGHT:         {source: WorkScheduleDayModel.crossMidnightAllowed, type: BOOLEAN, description: "Cross-Midnight Allowed"}
+      VARIANT_USAGE:          {source: WorkScheduleDayModel.variantUsage, type: STRING, length: 128, description: "Day Model Usage"}
+
+  WORK_SCHEDULE_DAY_ASSIGN:
+    description: "Day models assigned to the days of a PERIOD work schedule (WorkScheduleDayModelAssignment, API guide p.1551-1552)"
+    source: WorkScheduleDayModelAssignment
+    keys: [SCHEDULE, DAY]
+    fields:
+      SCHEDULE:      {source: WorkScheduleDayModelAssignment.WorkSchedule_externalCode, type: STRING, length: 128, description: "Work Schedule_External Code"}
+      DAY:           {source: WorkScheduleDayModelAssignment.day, type: INTEGER, description: "Day"}
+      CATEGORY:      {source: WorkScheduleDayModelAssignment.category, type: STRING, length: 128, description: "Category"}
+      DAY_MODEL:     {source: WorkScheduleDayModelAssignment.dayModel, type: STRING, length: 128, description: "Day Model"}
+      WORKING_HOURS: {source: WorkScheduleDayModelAssignment.dayWorkingHours, type: DECIMAL, description: "Planned Hours (Decimal)"}
+      HOURS_MINUTES: {source: WorkScheduleDayModelAssignment.hoursAndMinutes, type: STRING, length: 255, description: "Planned Hours And Minutes (hh:mm)"}
+
+  WORK_SCHEDULE_DAY_SEGMENT:
+    description: "Working time and unpaid break segments of a day model (WorkScheduleDayModelSegment, API guide p.1553-1559)"
+    source: WorkScheduleDayModelSegment
+    keys: [DAY_MODEL, EXTERNAL_CODE]
+    fields:
+      DAY_MODEL:     {source: WorkScheduleDayModelSegment.WorkScheduleDayModel_externalCode, type: STRING, length: 128, description: "Work Schedule Day Model_External Code"}
+      EXTERNAL_CODE: {source: WorkScheduleDayModelSegment.externalCode, type: STRING, length: 128, description: "External Code"}
+      CATEGORY:      {source: WorkScheduleDayModelSegment.category, type: STRING, length: 128, description: "Category"}
+      START_TIME:    {source: WorkScheduleDayModelSegment.startTime, type: STRING, description: "Start time (Edm.Time)"}
+      END_TIME:      {source: WorkScheduleDayModelSegment.endTime, type: STRING, description: "End time (Edm.Time)"}
