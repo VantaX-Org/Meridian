@@ -18,6 +18,11 @@ Keys:
   default is the SAP standard JPB label property of each entity.
 - ``first_record``: {picklist id: values a person's first record may hold} for the target rules
   (sap/sf_target_rules.py first_record, L2).
+- ``move_security`` (L10f): permission groups and role assignments (move_order.SECURITY: DynamicGroup, RBPRole,
+  RBPRule and the group definition sets) load only when the project switches this on. Off by default: they are left
+  out of the plan, listed, and never archived or sent. On, they load in their own last wave, with a plan warning.
+- ``learning_licensed`` (L10g): the customer licenses SAP SuccessFactors Learning. Off, the Learning tables are
+  listed as not licensed; on, their rows go to the archive file with the Learning API route stated (no writer yet).
 """
 from __future__ import annotations
 
@@ -38,7 +43,10 @@ DEFAULTS: dict[str, Any] = {
     # JobDescTemplate by title (the properties carry one <prop>_<locale> per locale switched on)
     "jpb_labels": {"FamilyEntity": "name", "RoleEntity": "name", "JobProfile": "name", "JobDescTemplate": "title"},
     "first_record": {},
+    "move_security": False,
+    "learning_licensed": False,
 }
+FLAGS = ("move_security", "learning_licensed")
 
 SELECT_SQL = "SELECT project, body, updated_by, updated_at FROM move_policies WHERE tenant_id = :t AND project = :p"
 LIST_SQL = "SELECT project, body, updated_by, updated_at FROM move_policies WHERE tenant_id = :t ORDER BY project"
@@ -55,6 +63,9 @@ def resolve(stored: Optional[dict | str]) -> dict:
     bad = sorted(set(out["decisions"]) - set(DECISIONS))
     if bad:
         raise ValueError(f"unknown decision(s) {', '.join(bad)}; known: {', '.join(DECISIONS)}")
+    for k in FLAGS:
+        if not isinstance(out[k], bool):
+            raise ValueError(f"{k} is true or false, not {out[k]!r}")
     return out
 
 

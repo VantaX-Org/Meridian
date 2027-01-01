@@ -57,8 +57,14 @@ HELP_COLUMNS = ["Sheet", "Entity set", "Column", "Label", "Required", "Type", "F
                 "Reference set", "Values", "Example", "Note"]
 
 
+# A set whose sheet is not its $metadata shape (slice L10f): {set: (row key, columns)}. A permission group is its
+# name, type and members; groupID is a system key the target makes ([G] p.357, p.365), so a row is keyed by name.
+SHAPED = {"DynamicGroup": (("groupName",), ("groupName", "groupType", "std_username"))}
+
+
 def _type(cat: dict, s: str) -> dict:
-    return cat["types"].get(cat["sets"][s]["type"]) or {"keys": [], "properties": {}, "navigations": {}}
+    t = cat["types"].get(cat["sets"][s]["type"]) or {"keys": [], "properties": {}, "navigations": {}}
+    return {**t, "keys": list(SHAPED[s][0])} if s in SHAPED else t
 
 
 def extra_columns(cat: dict, s: str) -> dict[str, str]:
@@ -74,12 +80,18 @@ def extra_columns(cat: dict, s: str) -> dict[str, str]:
                                         "tracking system, mandatory (API guide p.2528)")
     for n in inline_navs(cat, s):
         out[n] = FILE_NOTE + "; sent inline with the record as its attachment (API guide p.2955, p.2962)"
+    if s in SHAPED:
+        out[sf_module_api.MEMBERS] = ("the group's members: SuccessFactors user names, separated by commas; each "
+                                      "becomes one 'username equals' filter of the group (API guide p.365-367). "
+                                      "A group with no member is never sent")
     return out
 
 
 def columns(cat: dict, s: str) -> list[str]:
     """The set's keys, then its upsertable properties, in $metadata order; no password. A binary one is a file
     column (``file_columns``). Then its ``extra_columns``."""
+    if s in SHAPED:
+        return list(SHAPED[s][1])
     t = _type(cat, s)
     props = t["properties"]
     own = [p for p, v in props.items() if v["upsertable"] and p not in t["keys"] and "password" not in p.lower()]
@@ -111,6 +123,9 @@ def set_note(s: str, cat: dict) -> str:
     from api.services.migration.move_order import FUNCTION_OF, route_of
     if route := route_of(s, cat):
         note = f"Loads through {route}."
+        if s in SHAPED:
+            note += (" Security data: it loads only when the project's policy move_security is on. groupType is "
+                     "permission or ectworkflow. A group name the target already holds is left as it is.")
         if FUNCTION_OF.get(s) == "initiateOnboardingForUser":
             note += (" Only an onboarding still to run (processType ONBOARDING, processStatus OPEN or NOT_STARTED) "
                      "is started: userId is user, startDate is targetDate. Offboarding and finished processes go to "

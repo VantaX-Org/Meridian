@@ -88,6 +88,9 @@ SF_MOVE_STAGES: tuple[tuple[str, tuple[str, ...], tuple[str, ...]], ...] = (
     ("Workflow history", _EC, (
         "WfRequest", "WfRequestStep", "WfRequestComments", "WfRequestParticipator", "EMEvent", "EMEventAttribute",
         "EMMonitoredProcess", "TodoEntryV2")),
+    # security data, last: groups name users and role assignments name groups. In a plan only when the project's
+    # policy move_security is on (slice L10f, move_order.SECURITY); a group loads through sf_module_api.group_call
+    ("Security: permission groups and role assignments", _EC, ("DynamicGroup", "RBPRole", "RBPRule")),
 )
 # Audit trails, snapshots, trend data, workflow and event history: the target API has no create for them, so they
 # go out as a read-only history archive (method history_import, exported, never upserted).
@@ -342,9 +345,10 @@ def build_move_plan(modules: Iterable[str], dictionary, frames=None, columns_of=
     wave comes from the catalogue's references and ``order_edges`` (a mapping pack's load_order), SF_MOVE_STAGES
     being the fallback (move_order.place), and a set the destination does not take on /upsert gets its route.
     Every SF step carries the ``reason`` for its wave."""
-    from api.services.migration.move_order import function_of, place, route_of
+    from api.services.migration.move_order import function_of, is_security, place, route_of
     from api.services.migration.move_policy import resolve
     policy = policy or resolve(None)
+    security_warning = None
     modules = list(dict.fromkeys(modules))
     unplaced: list[dict] = []
     steps: list[dict] = []
@@ -361,6 +365,15 @@ def build_move_plan(modules: Iterable[str], dictionary, frames=None, columns_of=
         else:
             sap_modules.append(m)
     raw = _raw_steps(sf_modules, {s["entity"] for s in sf}, frames, unplaced)
+    held = [s for s in sf + raw if is_security(s["entity"])]
+    if held and not policy.get("move_security"):  # off by default: listed, never loaded or archived
+        unplaced += [{"module": s["module"], "table": s["table"], "entity": s["entity"], "reason": SECURITY_OFF}
+                     for s in held]
+        sf = [s for s in sf if not is_security(s["entity"])]
+        raw = [s for s in raw if not is_security(s["entity"])]
+    elif held:
+        security_warning = SECURITY_ON.format(", ".join(sorted({s["entity"] for s in held})))
+    unplaced, learning = _learning(unplaced, frames, policy.get("learning_licensed", False))
     placed = place([s["entity"] for s in sf + raw], cat, order_edges)
     for s in sf + raw:
         s.update(wave=placed[s["entity"]]["wave"], reason=placed[s["entity"]]["reason"])
@@ -374,7 +387,7 @@ def build_move_plan(modules: Iterable[str], dictionary, frames=None, columns_of=
     for w in sorted(by_wave):
         ordered = _order(by_wave[w], rank)
         steps += ordered + _second_passes(ordered, dictionary)  # pass 2 runs once the whole wave is in
-    steps += sorted(raw, key=lambda s: (s["wave"], placed[s["entity"]]["rank"]))
+    steps += sorted(raw, key=lambda s: (s["wave"], placed[s["entity"]]["rank"])) + learning
     if sap_modules:
         from checks.runner import get_required_columns
         lp = build_plan(sap_modules, dictionary, columns_of or get_required_columns)
@@ -387,7 +400,7 @@ def build_move_plan(modules: Iterable[str], dictionary, frames=None, columns_of=
                               "method": "archive_only" if t in _CHANGE_DOCS else
                               ("bapi" if o.module == "material_master" else "file_load"),
                               "rows": rows, "history_rows": hist, "purge_type": None, "pass": 1, "fields": None})
-    warnings = full_purge_warnings(steps, full_purge)
+    warnings = full_purge_warnings(steps, full_purge) + ([security_warning] if security_warning else [])
     loaded = {s["entity"] for s in steps}
     for name, v in sorted((config_lists or {}).items()):
         if name not in loaded and (v["create_values"] or (v.get("source_wins") and v["conflicts"])):  # lists with a data step are narrowed by config_filter
@@ -408,6 +421,37 @@ def build_move_plan(modules: Iterable[str], dictionary, frames=None, columns_of=
             "not_reachable": [{"entity": e, "reason": why} for e, why in sorted(_unread(frames).items())
                               if any(_match(e, sets) for _, _, sets in SF_MOVE_STAGES)] if sf_modules else [],
             "config": {k: {n: v[n] for n in ("present", "create", "conflict")} for k, v in (config_lists or {}).items()}}
+
+
+SECURITY_OFF = ("security data (permission groups and role assignments): left out. The project's policy "
+                "move_security is off, which is the default; switch it on to move them in their own last wave")
+SECURITY_ON = ("Security data moves: {} load in their own last wave because the project's policy move_security is on. "
+               "Groups decide who may see and change what in SuccessFactors. Each group is created with its listed "
+               "members only (user names), never with criteria that reach everyone, and a group name the target "
+               "already holds is left as it is. Role assignments go to the archive file: re-create them in "
+               "Manage Permission Roles. Check every group and member before the live run.")
+
+
+def _learning(unplaced: list[dict], frames, licensed: bool) -> tuple[list[dict], list[dict]]:
+    """Slice L10g. The Learning tables (learning_management) name no SF OData entity: the Learning OData V4 services
+    take them (move_order.LEARNING_ROUTE) and no writer is built. Licensed (the project's policy learning_licensed),
+    each becomes an archive_only step with that route, its rows going to the archive file; else it stays listed as
+    not licensed. Returns (unplaced, learning steps)."""
+    from api.services.migration.move_order import LEARNING_MODULE, LEARNING_ROUTE
+    owned = set(OWNED_TABLES.get(LEARNING_MODULE, ()))
+    mine = [u for u in unplaced if u.get("module") == LEARNING_MODULE and u.get("table") in owned and "entity" not in u]
+    rest = [u for u in unplaced if u not in mine]
+    if not licensed:
+        return rest + [{**u, "reason": "SAP SuccessFactors Learning is not licensed for this project (policy "
+                                      f"learning_licensed off). Route when it is: {LEARNING_ROUTE}"} for u in mine], []
+    steps = []
+    for u in mine:
+        rows, hist = _rows(frames, u["table"])
+        steps.append({"module": LEARNING_MODULE, "table": u["table"], "entity": u["table"], "wave": _OTHER_WAVE,
+                      "method": "archive_only", "route": LEARNING_ROUTE, "rows": rows, "history_rows": hist,
+                      "purge_type": None, "pass": 1, "fields": None,
+                      "reason": "Learning data: no SF OData entity; archive file until a Learning writer is built"})
+    return rest, steps
 
 
 def full_purge_warnings(steps: list[dict], full_purge: Iterable[str]) -> list[str]:

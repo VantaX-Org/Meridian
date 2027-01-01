@@ -40,7 +40,8 @@ def test_person_keyed_classification_over_the_sf_tables():
     sf = [n for n in D.tables if n.startswith(("EMP", "PER", "FO"))]
     f = TableFrames({n: pd.DataFrame({f"{n}.{k}": [] for k in D.keys(n)}) for n in sf})
     keyed = sorted(n for n in sf if im.person_column(n, f, D))
-    assert keyed == sorted(n for n in sf if n.startswith(("EMP", "PER")))
+    # PERMISSION_* (L10f: groups, roles, rules) share the PER prefix but are not keyed by a person
+    assert keyed == sorted(n for n in sf if n.startswith(("EMP", "PER")) and not n.startswith("PERMISSION_"))
     assert not any(n.startswith("FO") for n in keyed)  # foundation loads in full
     raw = TableFrames({"SFRAW_PerPersonal": pd.DataFrame({"SFRAW_PerPersonal.personIdExternal": ["p1"],
                                                           "__raw_key__": ["personIdExternal=p1|startDate=x"]}),

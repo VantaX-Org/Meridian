@@ -285,6 +285,9 @@ class PolicyBody(BaseModel):
                                        description="label property per Job Profile Builder entity")
     first_record: dict[str, list[str]] = Field(default_factory=dict,
                                                description="picklist id to the values a first record may hold")
+    move_security: bool = Field(False, description="move permission groups and role assignments (security data); "
+                                                   "off by default")
+    learning_licensed: bool = Field(False, description="the customer licenses SAP SuccessFactors Learning")
 
 
 class PolicyOut(BaseModel):

@@ -18,6 +18,15 @@
 - **Parameters.** ``userId`` is ONB2Process.user, ``startDate`` its targetDate ("Candidate target hiring date",
   p.2502), ``atsApplicationId`` the process trigger's atsApplicationId (ONB2ProcessTrigger, reached through
   ONB2Process.processTriggerNav) or a template's ``atsApplicationId`` column.
+- **Permission groups (slice L10f).** A DynamicGroup upsert replaces or creates a group from a fully expanded
+  definition; without groupID it creates one (p.357, p.365). Query cannot expand the definition (p.357, p.359), so
+  a flat DynamicGroup row holds no members. Meridian sends only what the guide's create sample sends (p.365-367):
+  groupName, groupType (permission or ectworkflow, mandatory, p.357-358) and one include pool whose filter on
+  ``std_username`` lists each member with the operator ``eq``. userType is never sent (p.358: the API cannot set it),
+  nor groupID (system key). A group with no member is never sent: an empty include pool is not a definition, and
+  Meridian never sends a group whose criteria could reach everyone. "Users aren't validated in API calls" (p.365):
+  the members are checked against the move's users before the load. A group the target already holds under the same
+  name is left as it is (create only).
 - **Recruiting no nulls.** "The current design of the Recruiting OData APIs doesn't allow you to update any
   property with a null value" (Candidate p.2955, JobOffer p.2993, JobReqFwdCandidates p.2923, question responses
   p.2929, background checks p.2931): a blank is never sent to a Recruiting set (``no_nulls``).
@@ -63,7 +72,76 @@ def onboarding_call(rec: dict) -> tuple[Optional[dict], str, str]:
     return {**params, "startDate": _iso(params["startDate"])}, "call", ""
 
 
-CALLS = {"initiateOnboardingForUser": onboarding_call}
+GROUP_TYPES = ("permission", "ectworkflow")  # [G] p.358
+MEMBERS = "std_username"  # the DGField of the guide's create sample, [G] p.367; std_ prefix for standard elements, p.392
+_SPLIT = re.compile(r"[\s,;]+")
+
+
+def members(rec: dict) -> list[str]:
+    """The user names of a group record's ``std_username`` cell (a list, or text split on commas, semicolons or
+    white space), in order, without repeats."""
+    v = rec.get(MEMBERS)
+    items = v if isinstance(v, (list, tuple)) else _SPLIT.split(str(v or ""))
+    return list(dict.fromkeys(str(x).strip() for x in items if str(x).strip()))
+
+
+def _node(uri: str, **kw: Any) -> dict:
+    return {"__metadata": {"uri": uri}, **kw}
+
+
+def group_call(rec: dict) -> tuple[Optional[dict], str, str]:
+    """(payload, kind, why) of one DynamicGroup record: kind ``call`` with the upsert payload of a new group, exactly
+    the shape of SAP's create sample ([G] p.365-367), ``archive`` (no members: nothing Meridian may send) or ``error``
+    (no name, or a group type the API does not take)."""
+    name = str(rec.get("groupName") or "").strip()
+    gtype = str(rec.get("groupType") or "").strip()
+    users = members(rec)
+    if not users:
+        return None, "archive", (f"no members ({MEMBERS}): the definition of a group cannot be read with a query "
+                                 "(API guide p.357) and a group without an include filter is never sent; archived")
+    if not name:
+        return None, "error", "groupName is blank: the group cannot be named or matched in the target"
+    if gtype not in GROUP_TYPES:
+        return None, "error", (f"groupType {gtype or 'blank'}: an upsert needs permission or ectworkflow "
+                               "(API guide p.357-358)")
+    exprs = [_node("DGExpression", operator=_node("DGFieldOperator", token="eq"),
+                   values=[_node("DGFieldValue", fieldValue=u)]) for u in users]
+    field = _node("DGField", name=MEMBERS, allowedOperators=_node("DGFieldOperator", token="eq"))
+    pool = _node("DGPeoplePool", filters=[_node("DGFilter", expressions=exprs, field=field)])
+    return _node("DynamicGroup", groupName=name, groupType=gtype, dgIncludePools=[pool]), "call", ""
+
+
+def member_issues(records: list[tuple[str, dict]], users: set[str]) -> list[dict]:
+    """A ``warning`` per group naming a member who is not a user name of the move (User.username): SF does not check
+    members (API guide p.365), so a wrong name silently matches no one. None when the move holds no user names."""
+    out: list[dict] = []
+    for key, rec in records if users else ():
+        unknown = [u for u in members(rec) if u not in users]
+        if unknown:
+            out.append({"entity": "DynamicGroup", "field": MEMBERS, "records": [key], "severity": "warning",
+                        "reason": f"{len(unknown)} member(s) are not user names of this move: "
+                                  f"{', '.join(unknown[:5])}; SuccessFactors does not check group members "
+                                  "(API guide p.365), so each must already be a user in the target"})
+    return out
+
+
+CALLS = {"initiateOnboardingForUser": onboarding_call, "upsert": group_call}
+
+
+def _held_names(connector, name: str) -> bool:
+    """The target already holds a group named ``name`` (GET DynamicGroup, filter on groupName, [G] p.357)."""
+    q = name.replace("'", "''")
+    df = connector.read_entity_set("DynamicGroup", select=["groupID", "groupName"], filter_expr=f"groupName eq '{q}'")
+    return len(df) > 0
+
+
+def _upsert_group(connector, payload: dict) -> dict:
+    """One group, one call (create only): a name the target holds is not sent again."""
+    if _held_names(connector, payload["groupName"]):
+        return {"status": "ok", "http_code": None,
+                "message": "the target already holds a group of this name; it is left as it is (create only)"}
+    r = connector.upsert("DynamicGroup", [payload], purge_type="incremental", chunk_size=1, strict_isolate=True)[0]
+    return {**r, "message": r.get("message") or ("group created" if r["status"] == "ok" else "")}
 
 
 def send(step: dict, batch: list[tuple[str, dict]], connector, dry_run: bool) -> list[dict]:
@@ -80,6 +158,10 @@ def send(step: dict, batch: list[tuple[str, dict]], connector, dry_run: bool) ->
             out.append({"key": key, "status": "failed", "http_code": None, "message": why})
         elif dry_run:
             out.append({"key": key, "status": "checked", "http_code": None, "message": f"{fn} would be called"})
+        elif fn == "upsert":
+            out.append({"key": key, **{k: v for k, v in _upsert_group(connector, payload or {}).items()
+                                       if k in ("status", "http_code", "message")}})
+            continue
         else:
             r = connector.call_function(fn, payload)
             if r["status"] != "ok" and ALREADY_OPEN in (r.get("message") or ""):

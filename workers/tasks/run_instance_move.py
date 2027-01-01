@@ -407,8 +407,11 @@ def preflight_move(self, tenant_id: str, plan_id: str) -> str:
                     recs = [kr for b in s["batches"] for kr in b]
                     _preflight_progress(session, tenant_id, plan_id, i, len(steps), s, len(recs), issues)
                     if s["method"] == "module_api":  # a function call per record: only its parameters are checked
-                        from api.services.migration.sf_module_api import issues as api_issues
+                        from api.services.migration.sf_module_api import issues as api_issues, member_issues
                         issues += api_issues(s, recs)
+                        if s["entity"] == "DynamicGroup":  # SF does not check a group's members (p.365)
+                            issues += member_issues(recs, im._values(ctx["frames"], ctx["dictionary"],
+                                                                     ("User.username",)))
                         continue
                     issues += im.metadata_issues(s, recs, meta)
                     issues += im.reference_issues(s, recs, ctx["dictionary"], config)

@@ -25,6 +25,22 @@ MODULE_API: tuple[tuple[tuple[str, ...], str], ...] = (
 # wins: these are never sent to /upsert, whatever the catalogue. First match wins.
 ONB_START = ("module API: initiateOnboardingForUser (an ONB2Process insert, update or delete does not start "
              "onboarding), [G] p.2501-2502, p.2527-2529")
+# Role-based permission sets (slice L10f): security data, never in a plan unless the project's policy move_security is on
+# (move_policy). A group is created with its full definition ([G] p.357, p.365-367); the definition sets
+# (DGPeoplePool, DGFilter, DGExpression, DGField, DGFieldValue, DGFieldOperator, DynamicGroupDefinition) have no upsert
+# of their own ([G] p.372-382: "use the DynamicGroup entity").
+GROUP_PARTS = ("DGPeoplePool", "DGFilter", "DGExpression", "DGField", "DGFieldValue", "DGFieldOperator",
+               "DynamicGroupDefinition")
+SECURITY = ("DynamicGroup", "RBPRole", "RBPRule", "RBPBasicPermission", *GROUP_PARTS)
+GROUP_ROUTE = ("module API: DynamicGroup upsert with the full group definition, one call per group, created without "
+               "groupID, members as user names (std_username), [G] p.357-358, p.365-367")
+# [G] 6.7.4.10 Global Benefits: each of these lists Query as its only operation (p.994-1156)
+BENEFITS_QUERY_ONLY = (
+    "Benefit", "BenefitEnrollment", "BenefitEnrollmentDependencyDetails", "BenefitInsuranceCoverage",
+    "BenefitInsuranceCoverageDetails", "BenefitInsuranceCoverageOptions", "BenefitInsuranceEnrolleeOptions",
+    "BenefitInsurancePlan", "BenefitInsurancePlanUK", "BenefitInsurancePlanUSA", "BenefitInsuranceProvider",
+    "BenefitInsuranceRateChart", "BenefitInsuranceRateChartEnrollee", "BenefitInsuranceRateChartFixedAmount",
+    "BenefitSchedulePeriod", "BenefitSchedules", "InsuranceBenefitDetails", "InsuranceEnrollmentFieldsConfiguration")
 DOC_ROUTES: tuple[tuple[tuple[str, ...], str], ...] = (
     (("ONB2Process",), ONB_START),
     (("ONB2ProcessTrigger",), "module API: written by initiateOnboardingForUser, never loaded on its own, [G] p.2527"),
@@ -41,9 +57,29 @@ DOC_ROUTES: tuple[tuple[tuple[str, ...], str], ...] = (
     # [G] p.2978: Query only on the set; p.2961 sends a background inline on the Candidate insert (not built: gap)
     (("CandidateBackground_*",), "archive file: SAP documents Query only for CandidateBackground_*, [G] p.2978; "
                                  "a background goes in inline on the Candidate insert, p.2961 (not built)"),
+    # Role-based permissions (slice L10f). Security data: loads only when the project's policy move_security is on.
+    (("DynamicGroup",), GROUP_ROUTE),
+    (("RBPRole",), "archive file: SAP recommends the Manage Permission Roles admin tool, not the API, to create "
+                   "permission roles (only basic permissions, role assignments not verified), [G] p.348, p.350"),
+    (("RBPRule",), "archive file: a role assignment names the target's own roleId and groupId, which the target makes "
+                   "(system keys, [G] p.352, p.357); re-create it in Manage Permission Roles once roles and groups exist"),
+    (GROUP_PARTS, "module API: part of a DynamicGroup definition, sent inside the group, never on its own, "
+                  "[G] p.372-382"),
+    # Global Benefits: the guide documents Query only ("This API is read-only. To create or edit data, please use
+    # imports function") for these, whatever a tenant's sap:upsertable says
+    (BENEFITS_QUERY_ONLY, "SF import: Import and Export Data (MDF object); SAP documents Query only for the Global "
+                          "Benefits entities, [G] 6.7.4.10, p.994-1156 (BenefitEnrollment p.1033)"),
 )
-# The function import a module-API route calls, per set: built behind the load's guards (instance_move.load)
-FUNCTION_OF = {"ONB2Process": "initiateOnboardingForUser"}
+# The function import a module-API route calls, per set: built behind the load's guards (instance_move.load).
+# GROUP_UPSERT: not a function import, one /upsert call per group with its full definition (sf_module_api.group_call)
+GROUP_UPSERT = "upsert"
+FUNCTION_OF = {"ONB2Process": "initiateOnboardingForUser", "DynamicGroup": GROUP_UPSERT}
+# Learning (slice L10g): LMS data is not in the SF OData catalogue; SAP's Learning OData V4 services take it. No writer is
+# built: docs/sf-learning-connector-design.md lists the documented calls.
+LEARNING_MODULE = "learning_management"
+LEARNING_ROUTE = ("module API (not built): SAP SuccessFactors Learning OData V4 services, assignments through "
+                  "userService itemAssignments, completions through recordLearningEvents, [G] p.1823, p.2271, p.2392; "
+                  "KBA 2931079; design in docs/sf-learning-connector-design.md")
 # An MDF object (the catalogue gives it the MDF system properties) goes in through Import and Export Data
 # (KBA 2163074, https://userapps.support.sap.com/sap/support/knowledge/en/2163074: MDF and FO imports).
 MDF_MARKER = "mdfSystem"
@@ -77,9 +113,16 @@ def function_of(entity: str, cat: Optional[dict]) -> Optional[str]:
     """The function import a set loads through (FUNCTION_OF), when the destination has it (or its catalogue is not
     known); else None, and the set goes to the archive file."""
     fn = FUNCTION_OF.get(entity)
+    if fn == GROUP_UPSERT:  # an upsert, not a function import: the destination must take the set on /upsert
+        s = (cat or {}).get("sets", {}).get(entity)
+        return fn if cat is None or (s and s.get("upsertable")) else None
     if fn and cat is not None and fn not in (cat.get("functions") or {}):
         return None
     return fn
+
+
+def is_security(entity: str) -> bool:
+    return _match(entity, SECURITY)
 
 
 def _floor(entity: str, cat: Optional[dict]) -> tuple[int, str]:
