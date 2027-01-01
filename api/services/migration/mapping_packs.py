@@ -399,14 +399,15 @@ def _check_entity(ent: str, spec: dict, cat: dict, issues: list, fed: set[str],
         spec = {**spec, "fields": {p: f for p, f in (spec.get("fields") or {}).items()
                                    if p in props or p not in anywhere}}
     where = f"target {ent}"
-    if not s["upsertable"]:
+    writable, must = _load_flags(cat, ent)
+    if not (s["upsertable"] or writable):
         issues.append(_issue("warning", where, ent, "the destination marks this entity set not upsertable: "
                                                     "it loads by another route (import, module API) or not at all"))
     mapped = []
     for p in spec.get("fields") or {}:
         if p in props:
             mapped.append(p)
-            if not props[p]["upsertable"]:
+            if p not in writable:
                 issues.append(_issue("warning", where, f"{ent}.{p}", "the destination marks this property "
                                                                      "not upsertable"))
         elif p in navs:
@@ -414,13 +415,25 @@ def _check_entity(ent: str, spec: dict, cat: dict, issues: list, fed: set[str],
             issues.append(_issue("warning", where, f"{ent}.{p}", "a navigation: the load sends it as a link"))
         else:
             issues.append(_issue("error", where, f"{ent}.{p}", "the destination has no such property"))
-    required = sorted(p for p, v in props.items() if v["required"] and v["upsertable"] and p not in mapped)
+    required = sorted(p for p in must if p in writable and p not in mapped)
     if required and spec.get("from") in fed:
         issues.append(_issue("warning", where, ", ".join(required), "required by the destination, mapped by "
                                                                     "nothing: collected by template"))
-    writable = sorted(p for p, v in props.items() if v["upsertable"])
-    return {"mapped": mapped, "required_unmapped": required, "unmapped": len(set(writable) - set(mapped)),
+    return {"mapped": mapped, "required_unmapped": required, "unmapped": len(writable - set(mapped)),
             "upsertable": s["upsertable"]}
+
+
+def _load_flags(cat: dict, ent: str) -> tuple[set[str], set[str]]:
+    """(properties a load may send to ``ent``, properties it must send): SF's sap:upsertable and required, or for
+    an S/4HANA Cloud set (one the merged catalogue names a ``service`` for) what sap.s4_catalogue.loadability lets
+    a create or an update send and requires on create."""
+    t = cat["types"].get(cat["sets"][ent]["type"]) or {}
+    if cat["sets"][ent].get("service") is None:
+        props = t.get("properties") or {}
+        return {p for p, v in props.items() if v["upsertable"]}, {p for p, v in props.items() if v["required"]}
+    from sap.s4_catalogue import loadability
+    load = loadability(cat, ent)
+    return {p for p, v in load.items() if v["creatable"] or v["updatable"]}, {p for p, v in load.items() if v["required"]}
 
 
 # ── apply: source to canonical ───────────────────────────────────────────────
@@ -1000,7 +1013,7 @@ def to_target(pack: dict, c: Canonical, cat: Optional[dict] = None,
         if not out:
             continue
         rows.setdefault(ent, []).extend(out)
-        writable = {p for p, v in (t.get("properties") or {}).items() if v["upsertable"]} if cat else set(props)
+        writable = _load_flags(cat, ent)[0] if cat else set(props)
         got = {"rows": len(out), "mapped": len(props), "unmapped": len(writable - set(props)),
                "defaulted": len(kinds.get(DEFAULT, ())), "derived": len(kinds.get(DERIVED, ())),
                "template": len(kinds.get(TEMPLATE, ()))}

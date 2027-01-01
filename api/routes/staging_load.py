@@ -503,7 +503,17 @@ def _rules_work(tenant_id: str, run_id: uuid.UUID, migration_object: Optional[st
     return str(run.dest_system_id), staging, mandatory, gaps
 
 
-@router.post("/runs/{run_id}/staging/target-rules")
+class StagingRulesOut(BaseModel):
+    """POST /systems/{id}/target-rules's answer with the staging tables read and the template's mandatory fields."""
+    model_config = ConfigDict(extra="allow")
+    summary: dict
+    gaps: list[str]
+    system_id: str
+    staging_tables: int
+    mandatory: int
+
+
+@router.post("/runs/{run_id}/staging/target-rules", response_model=StagingRulesOut)
 async def staging_target_rules(
     run_id: uuid.UUID,
     request: Request,

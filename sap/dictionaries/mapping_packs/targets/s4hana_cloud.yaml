@@ -1,0 +1,23 @@
+# Canonical HR model (../canonical_hr.yaml) to an S/4HANA Cloud Public Edition destination's released OData APIs
+# (slice P2.5). Author: NXT Jidoku.
+#
+# No entity is mapped here, on purpose:
+#
+# - The canonical model holds HR tables only (person, employment, job, pay, time, org, talent: 33 tables). It has no
+#   business partner, customer or supplier table, so nothing in it fills API_BUSINESS_PARTNER (A_BusinessPartner,
+#   A_Customer, A_Supplier; communication scenario SAP_COM_0008, gaps.md R10, KBA 2859009) without inventing what a
+#   person row means as a business partner.
+# - An HR person is not loaded into S/4HANA Cloud through API_BUSINESS_PARTNER in any SAP document found for this
+#   slice, so mapping person or address rows onto it would be a guess.
+# - Every property name written here must resolve in the destination's stored $metadata (sap/s4_catalogue.merge).
+#   None is shipped because no document of a real released service is stored with Meridian to check one against.
+#
+# A project pack fills S/4 entity sets with ``target: s4hana_cloud`` and its own ``targets`` ({EntitySet: {from,
+# fields}} as targets/successfactors.yaml), named as its destination's documents name them. mapping_packs.validate
+# checks every one against the merged catalogue of the destination's service documents: a set or property the
+# documents lack is an error, one no load can send is a warning. The collection template
+# (api/services/migration/s4_templates.py) prefills through such a pack.
+
+target: s4hana_cloud
+version: 1
+entities: {}

@@ -207,6 +207,16 @@ class ServiceDocumentOut(BaseModel):
     version: Optional[str] = None
     sets: int = 0
     loadable_sets: int = Field(default=0, description="sets that take inserts or updates")
+    value_lists_read: Optional[int] = Field(default=None, description="value lists read for this service's "
+                                                                      "document; None: not read, or read for an "
+                                                                      "older document")
+    value_list_errors: dict[str, str] = Field(default_factory=dict, description="Collection.Property: why not read")
+
+
+class QueuedOut(BaseModel):
+    """A task accepted onto the queue."""
+    task_id: str
+    status: str
 
 
 def _doc_out(d: dict) -> dict:
@@ -229,8 +239,18 @@ async def list_service_documents(system_id: str, db: AsyncSession = Depends(get_
                                  role: str = Depends(require_permission("view", scope=scope_from_path))) -> list:
     """The released OData services stored for an S/4HANA Cloud system, with their scenario and set counts."""
     await _s4_system(db, tenant, system_id)
-    rows = (await db.execute(s4docs.SELECT_SQL, {"t": str(tenant.id), "s": system_id})).fetchall()
-    return [_doc_out(d) for d in s4docs.documents(rows)]
+    import json
+    p = {"t": str(tenant.id), "s": system_id}
+    rows = (await db.execute(s4docs.SELECT_SQL, p)).fetchall()
+    read = {r[0]: json.loads(r[2]) for r in (await db.execute(s4docs.VALUES_SQL, p)).fetchall() if r[2]}
+    out = []
+    for d in s4docs.documents(rows):
+        got = read.get(d["service"]) or {}
+        current = got.get("metadata_hash") == d["metadata_hash"] and d["metadata_hash"]
+        vals = got.get("values") or {} if current else {}
+        out.append({**_doc_out(d), "value_lists_read": len(vals.get("codes") or {}) if current else None,
+                    "value_list_errors": dict(vals.get("errors") or {})})
+    return out
 
 
 @router.put("/systems/{system_id}/service-documents/{service}", response_model=ServiceDocumentOut)
@@ -272,7 +292,7 @@ async def delete_service_document(system_id: str, service: str, request: Request
     await db.commit()
 
 
-@router.post("/systems/{system_id}/service-documents/refresh", status_code=202)
+@router.post("/systems/{system_id}/service-documents/refresh", status_code=202, response_model=QueuedOut)
 async def refresh_service_documents(system_id: str, db: AsyncSession = Depends(get_db),
                                     tenant: Tenant = Depends(get_tenant),
                                     role: str = Depends(require_permission("manage_systems", scope=scope_from_path))
@@ -283,7 +303,7 @@ async def refresh_service_documents(system_id: str, db: AsyncSession = Depends(g
     return {"task_id": run_s4_catalogue.delay(str(tenant.id), system_id).id, "status": "queued"}
 
 
-@router.post("/systems/{system_id}/service-documents/value-lists", status_code=202)
+@router.post("/systems/{system_id}/service-documents/value-lists", status_code=202, response_model=QueuedOut)
 async def read_value_lists(system_id: str, db: AsyncSession = Depends(get_db), tenant: Tenant = Depends(get_tenant),
                            role: str = Depends(require_permission("manage_systems", scope=scope_from_path))) -> dict:
     """Queue a read of the value-help collections the stored value_list target rules name (GET only), so those
