@@ -311,6 +311,7 @@ def validate(pack: dict, source_fields: Optional[dict[str, set[str]]] = None, ca
             issues.append(_issue("error", "target", name, "the destination has no such entity set"))
             continue
         entities[ent] = _check_entity(ent, spec, cat, issues, fed)
+    _check_load_order(pack.get("load_order"), cat, issues)
     mpol = pack.get("merge_policy") or {}
     for where, pol in [("merge_policy.template", mpol.get("template", "fill_blanks")),
                        *((f"merge_policy.fields {f}", v) for f, v in (mpol.get("fields") or {}).items())]:
@@ -331,6 +332,27 @@ def validate(pack: dict, source_fields: Optional[dict[str, set[str]]] = None, ca
                        "target_entities": len(entities),
                        "target_properties": sum(len(e.get("mapped", [])) for e in entities.values())},
             "entities": entities}
+
+
+def _check_load_order(edges: Any, cat: Optional[dict], issues: list) -> None:
+    """``load_order``: [{before, after, reason}] edges the move adds to the destination's own order
+    (move_order.place). An edge needs both ends and two different sets; with the destination's catalogue, a set it
+    does not have is an error (place would drop the edge without a word)."""
+    if edges is None:
+        return
+    if not isinstance(edges, list):
+        issues.append(_issue("error", "load_order", "", "a list of {before, after, reason} edges"))
+        return
+    for i, e in enumerate(edges):
+        where = f"load_order {i + 1}"
+        if not isinstance(e, dict) or not e.get("before") or not e.get("after"):
+            issues.append(_issue("error", where, str(e), "an edge needs before and after"))
+            continue
+        if e["before"] == e["after"]:
+            issues.append(_issue("error", where, e["before"], "an edge from a set to itself orders nothing"))
+        for end in ("before", "after"):
+            if cat is not None and e[end] not in cat["sets"]:
+                issues.append(_issue("error", where, e[end], "the destination has no such entity set"))
 
 
 def _check_name(key: str, model: dict, tmap: dict, issues: list, where: str) -> None:
@@ -726,6 +748,7 @@ def to_target(pack: dict, c: Canonical, cat: Optional[dict] = None) -> tuple[dic
         t = (cat["types"].get(cat["sets"][ent]["type"]) or {}) if cat else {}
         known = set(t.get("properties") or {}) | set(t.get("navigations") or {}) if cat else None
         props = {p: f for p, f in (spec.get("fields") or {}).items() if known is None or p in known}
+        as_text = _boolean_text(tmap, model_fields(spec["from"]), props, t)
         fields["rejected"] += len(spec.get("fields") or {}) - len(props)
         keys = [k for k in (t.get("keys") or []) if k in props] or list(props)[:1]
         out, seen = [], set()
@@ -739,6 +762,8 @@ def to_target(pack: dict, c: Canonical, cat: Optional[dict] = None) -> tuple[dic
                 vm = vmaps.get(f"{ent}.{p}") or vmaps.get(f"{name}.{p}")
                 if vm:
                     v = (ISO_ALPHA2_TO_3 if vm == "@iso_alpha3" else {str(a): str(b) for a, b in vm.items()}).get(v, v)
+                elif p in as_text:
+                    v = as_text[p].get(v, v)
                 rec[p], prov[p] = v, pr.get(f, "") or SOURCE
                 k = _kind(prov[p])
                 cells[k] = cells.get(k, 0) + 1
@@ -761,6 +786,24 @@ def to_target(pack: dict, c: Canonical, cat: Optional[dict] = None) -> tuple[dic
         for k in ("mapped", "unmapped", "defaulted", "derived", "template"):
             fields[k] += per[ent][k]
     return rows, {"fields": fields, "cells": cells, "entities": per}
+
+
+def model_fields(table: str) -> dict:
+    return (canonical()["tables"].get(table) or {}).get("fields") or {}
+
+
+def _boolean_text(tmap: dict, fields: dict, props: dict[str, str], t: dict) -> dict[str, dict[str, str]]:
+    """{property: {"true": text, "false": text}} for each boolean canonical field the destination types as a string
+    (Edm.String, not Edm.Boolean) whose MaxLength holds the target map's ``boolean_text``; read from the catalogue
+    per tenant, so a tenant whose property is Edm.Boolean still gets true/false."""
+    text = {str(k): str(v) for k, v in (tmap.get("boolean_text") or {}).items()}
+    out = {}
+    for p, f in props.items():
+        d = (t.get("properties") or {}).get(p) or {}
+        if text and (fields.get(f) or {}).get("type") == "boolean" and d.get("type") == "Edm.String" \
+                and all(len(x) <= (d.get("max_length") or len(x)) for x in text.values()):
+            out[p] = text
+    return out
 
 
 def apply(pack: dict, sources: dict[str, pd.DataFrame], cat: Optional[dict] = None,
@@ -896,9 +939,9 @@ def sources_from_frames(pack: dict, frames) -> dict[str, pd.DataFrame]:
     out = {}
     for t in source_tables(pack):
         df = frames.frames.get(RAW_PREFIX + t) if (pack.get("source") or {}).get("type") == "sf" else None
-        if df is not None and len(df):
-            pre = t + "."
-            out[t] = df.rename(columns=lambda col: col[len(pre):] if col.startswith(pre) else col)
+        if df is not None and len(df):  # the extract names raw columns SFRAW_<set>.<property>
+            pres = (RAW_PREFIX + t + ".", t + ".")
+            out[t] = df.rename(columns=lambda col: next((col[len(p):] for p in pres if col.startswith(p)), col))
             continue
         plain = frames.plain(t) if t in frames.frames else None
         if plain is not None:
@@ -934,7 +977,9 @@ def into_frames(frames, rows: dict[str, list]) -> dict:
             if missing := [p for p in props if p not in fmap]:
                 report["unhoused"][ent] = missing
         else:
-            df = pd.DataFrame([{**{f"{ent}.{p}": v for p, v in r.items()}, "__raw_key__": k} for k, r, _ in recs])
+            # SFRAW_<set>.<property>, as the extract writes a raw set (raw_records strips that prefix)
+            df = pd.DataFrame([{**{f"{im.RAW_PREFIX}{ent}.{p}": v for p, v in r.items()}, "__raw_key__": k}
+                               for k, r, _ in recs])
             frames.frames[im.RAW_PREFIX + ent] = df
             report["tables"][ent] = im.RAW_PREFIX + ent
     frames.reset_caches()

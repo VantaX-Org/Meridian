@@ -309,6 +309,17 @@ def _raw_steps(modules: list[str], covered: set[str], frames, unplaced: list) ->
                             "method": method_of(ent), "rows": 0 if df is None else len(df), "history_rows": 0,
                             "purge_type": PURGE_DEFAULT, "effective": None, "pass": 1, "fields": None, "raw": True})
                 covered = covered | {ent}
+    # a set no stage names still loads when the move holds rows for it: the mapping stage wrote it (a pack's target
+    # entity, a template's new set: mapping_packs.into_frames), and move_order.place gives it a wave with its reason
+    mod = next((m for _, mods, _ in SF_MOVE_STAGES for m in modules if m in mods), modules[0] if modules else None)
+    for ent in have:
+        df = frames.frames.get(RAW_PREFIX + ent)
+        if mod is None or ent in covered or ent in unread or df is None or not len(df):
+            continue
+        out.append({"module": mod, "table": RAW_PREFIX + ent, "entity": ent, "wave": stage_of(ent),
+                    "method": method_of(ent), "rows": len(df), "history_rows": 0, "purge_type": PURGE_DEFAULT,
+                    "effective": None, "pass": 1, "fields": None, "raw": True})
+        covered = covered | {ent}
     return out
 
 
@@ -462,9 +473,13 @@ def step_records(step: dict, frames, dictionary, id_map: Optional[dict] = None) 
     return out
 
 
-def raw_records(step: dict, frames, id_map: Optional[dict] = None) -> list[tuple[str, dict]]:
+def raw_records(step: dict, frames, id_map: Optional[dict] = None, cat: Optional[dict] = None) -> list[tuple[str, dict]]:
     """(record key, payload) for a raw SFRAW_ step: every property the extract read, blanks left out, oldest
-    effective-dated record first. The key is the $metadata key the extract wrote to ``__raw_key__``."""
+    effective-dated record first. The key is the $metadata key the extract wrote to ``__raw_key__``.
+
+    With the destination catalogue ``cat``, a property the destination marks ``sap:upsertable="false"`` (audit
+    stamps, ``lastModifiedDateTime``, SF-computed fields) is left out, with its file markers: SF refuses it per
+    record (gaps.md 14). The step's ``dropped_read_only`` names each dropped property and its count."""
     df = frames.frames.get(step["table"]) if frames is not None else None
     if df is None or len(df) == 0:
         return []
@@ -474,12 +489,30 @@ def raw_records(step: dict, frames, id_map: Optional[dict] = None) -> list[tuple
     if eff:
         df = df.iloc[pd.to_datetime(df[eff], errors="coerce", utc=True).argsort(kind="stable")]
     out = []
+    read_only = _read_only(cat, step["entity"])
+    dropped: dict[str, int] = {}
     for i, row in enumerate(df.to_dict("records")):
         key = str(row.pop("__raw_key__", "") or f"row:{i}")
         rec = {p: (id_map or {}).get(str(v), v) if p in _RAW_PERSON_PROPS else v for p, v in row.items()
                if not (v is None or (isinstance(v, float) and pd.isna(v)) or str(v).strip() == "")}
+        for p in [p for p in rec if _base_prop(p) in read_only]:
+            rec.pop(p)
+            dropped[_base_prop(p)] = dropped.get(_base_prop(p), 0) + 1
         out.append((key, rec))
+    if dropped:
+        step["dropped_read_only"] = dict(sorted(dropped.items()))
     return out
+
+
+def _base_prop(p: str) -> str:
+    return p.removesuffix(BLOB_REF).removesuffix(FILE_BYTES)
+
+
+def _read_only(cat: Optional[dict], entity: str) -> set[str]:
+    """Properties of ``entity`` the destination marks not upsertable (L1 catalogue flags); none without a catalogue."""
+    s = (cat or {}).get("sets", {}).get(entity)
+    t = cat["types"].get(s["type"]) if cat and s else None
+    return {p for p, d in ((t or {}).get("properties") or {}).items() if not d.get("upsertable", True)}
 
 
 def spool_blobs(prefix: str, prop: str, put: Callable[[str, bytes], None]) -> Callable[[list[dict]], None]:
@@ -1200,6 +1233,7 @@ def parse_metadata(xml: str) -> dict[str, dict]:
     flags = ("upsertable", "creatable", "updatable")
     types = {n: {"properties": {p: {a: d[a] for a in ("required", "upsertable", "max_length", "type")}
                                 for p, d in t["properties"].items()},
+                 "navigations": {v: tt for v, tt in (t.get("navigations") or {}).items() if v not in t.get("many", ())},
                  **{a: t[a] for a in flags}} for n, t in cat["types"].items()}
     for name, st in cat["sets"].items():
         if name in types:
@@ -1209,6 +1243,93 @@ def parse_metadata(xml: str) -> dict[str, dict]:
         if f["set"] in types:
             types[f["set"]].setdefault("fills", {}).setdefault(f["field"], []).append(f"{f['via']}:{f['code_set']}")
     return types
+
+
+def is_link(v: Any) -> bool:
+    return isinstance(v, dict) and "uri" in (v.get("__metadata") or {})
+
+
+def _key_literal(v: Any, typ: str) -> str:
+    """An OData V2 key predicate literal: 'text' (quotes doubled), datetime'YYYY-MM-DDT00:00:00', 499L, 7."""
+    from api.services.migration.mapping_packs import _date
+
+    s = str(v)
+    if typ in ("Edm.DateTime", "Edm.DateTimeOffset"):
+        return f"datetime'{_date(s)}T00:00:00'"
+    if typ == "Edm.Int64":
+        return f"{s}L"
+    if typ in ("Edm.Int32", "Edm.Int16", "Edm.Byte", "Edm.Decimal", "Edm.Boolean", "Edm.Double"):
+        return s
+    return "'" + s.replace("'", "''") + "'"
+
+
+def link_navigations(steps: list[dict], cat: Optional[dict]) -> dict[str, int]:
+    """A navigation a record carries as a plain code (``Position.parentPosition: "P1"``, the way an SF extract or a
+    mapping pack reads it) becomes the link SF's upsert takes: ``{"__metadata": {"uri": "Position(code='P1',
+    effectiveStartDate=datetime'2021-01-01T00:00:00')"}}``. SAP SuccessFactors API Reference Guide (OData V2), 2H
+    2026: an upsert payload references another entity by its ``__metadata.uri`` (p.158, ``subjectUserIdNav``;
+    p.244, ``cust_attachmentNav``); a link to an effective-dated record names one of its time slices, and the
+    source slice must start after the target record's earliest slice (p.172-174). So a target keyed by one code
+    and a start date links to the earliest slice of that code this load holds; a code the load does not hold is
+    left as it is and metadata_issues refuses it (never a guessed key). Changes batches in place; returns
+    {linked, unresolved}."""
+    out = {"linked": 0, "unresolved": 0}
+    if not cat:
+        return out
+    by_type: dict[str, list[str]] = {}
+    for name, s in cat["sets"].items():
+        by_type.setdefault(s["type"], []).append(name)
+    earliest: dict[str, dict[str, str]] = {}  # target set -> {code: earliest start}
+
+    def slices(target: str, code_key: str, date_key: str) -> dict[str, str]:
+        if target not in earliest:
+            from api.services.migration.mapping_packs import _date
+            got: dict[str, str] = {}
+            for s in steps:
+                if s["entity"] != target:
+                    continue
+                for b in s.get("batches") or []:
+                    for _, r in b:
+                        c, d = r.get(code_key), _date(str(r.get(date_key) or ""))
+                        if c not in (None, "") and d and (str(c) not in got or d < got[str(c)]):
+                            got[str(c)] = d
+            earliest[target] = got
+        return earliest[target]
+
+    for s in steps:
+        st = cat["sets"].get(s["entity"])
+        t = cat["types"].get(st["type"]) if st else None
+        if not t:
+            continue
+        navs = {p: tt for p, tt in (t.get("navigations") or {}).items() if p not in t.get("many", ())
+                and p not in t["properties"]}
+        for b in s.get("batches") or []:
+            for _, r in b:
+                for p in set(r) & set(navs):
+                    v = r[p]
+                    if v in (None, "") or is_link(v):
+                        continue
+                    sets = by_type.get(navs[p]) or []
+                    tt = cat["types"].get(navs[p]) or {}
+                    keys, props = tt.get("keys") or [], tt.get("properties") or {}
+                    dates = [k for k in keys if (props.get(k) or {}).get("type") in ("Edm.DateTime", "Edm.DateTimeOffset")]
+                    codes = [k for k in keys if k not in dates]
+                    uri = None
+                    if len(sets) == 1 and len(codes) == 1 and len(dates) <= 1:
+                        vals = {codes[0]: v}
+                        if dates:
+                            d = slices(sets[0], codes[0], dates[0]).get(str(v))
+                            vals = {**vals, dates[0]: d} if d else {}
+                        if vals:
+                            uri = sets[0] + ("(" + _key_literal(v, props[codes[0]]["type"]) + ")" if len(keys) == 1 else
+                                             "(" + ",".join(f"{k}={_key_literal(vals[k], props[k]['type'])}"
+                                                            for k in keys) + ")")
+                    if uri:
+                        r[p] = {"__metadata": {"uri": uri}}
+                        out["linked"] += 1
+                    else:
+                        out["unresolved"] += 1
+    return out
 
 
 def metadata_issues(step: dict, records: list[tuple[str, dict]], meta: dict) -> list[dict]:
@@ -1235,9 +1356,16 @@ def metadata_issues(step: dict, records: list[tuple[str, dict]], meta: dict) -> 
                     "reason": f"the target does not accept upserts on {ent}; its rows go to the archive file"})
         return out
     sent = {p.removesuffix(BLOB_REF) for _, r in records for p in r if not p.endswith(FILE_BYTES)}
-    for p in sorted(sent - set(m["properties"]) - {"__metadata"}):
+    navs = m.get("navigations") or {}
+    for p in sorted(sent - set(m["properties"]) - set(navs) - {"__metadata"}):
         out.append({"entity": ent, "field": p, "records": [], "severity": "error",
                     "reason": f"{ent}.{p} is not in the target's $metadata"})
+    for p in sorted(sent & set(navs)):  # link_navigations made a link of every value it could resolve
+        bare = [k for k, r in records if p in r and not is_link(r[p])]
+        if bare:
+            out.append({"entity": ent, "field": p, "records": bare[:SAMPLE_CAP], "severity": "error",
+                        "reason": f"{ent}.{p} is a navigation to {navs[p]}: it is sent as a link, and {len(bare)} "
+                                  f"value(s) name no {navs[p]} record this load holds, so no link key can be formed"})
     for p in sorted(sent & {p for p, d in m["properties"].items() if not d.get("upsertable", True)}):
         out.append({"entity": ent, "field": p, "records": [k for k, r in records if p in r][:SAMPLE_CAP],
                     "severity": "warning",

@@ -10,6 +10,7 @@ from pathlib import Path
 import pandas as pd
 import pytest
 
+from api.services.migration import instance_move as im
 from api.services.migration import mapping_packs as mp
 from checks.frames import TableFrames
 from sap.ddic import get_dictionary
@@ -309,8 +310,11 @@ def test_into_frames_uses_the_dictionary_table_else_the_raw_table():
     assert rep["tables"]["EmpJob"] == "EMPJOBHIST"
     assert "EMPJOBHIST" in frames.frames and any(c.startswith("EMPJOBHIST.") for c in frames.frames["EMPJOBHIST"])
     assert rep["tables"]["EmpEmploymentTermination"] == "SFRAW_EmpEmploymentTermination"
-    assert list(frames.frames["SFRAW_EmpEmploymentTermination"].columns) == ["EmpEmploymentTermination.userId",
-        "EmpEmploymentTermination.endDate", "__raw_key__"]
+    assert list(frames.frames["SFRAW_EmpEmploymentTermination"].columns) == [
+        "SFRAW_EmpEmploymentTermination.userId", "SFRAW_EmpEmploymentTermination.endDate", "__raw_key__"]
+    # the columns are the extract's own (SFRAW_<set>.<property>), so raw_records sends bare property names
+    step = {"entity": "EmpEmploymentTermination", "table": "SFRAW_EmpEmploymentTermination"}
+    assert im.raw_records(step, frames) == [("k2", {"userId": "u1", "endDate": "2023-03-31"})]
 
 
 def test_download_modules_come_from_the_pack():
