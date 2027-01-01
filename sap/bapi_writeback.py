@@ -620,12 +620,15 @@ class RecordResult:
     export: list[dict] = field(default_factory=list)   # fields not sent, each {field, reason}: they go by export
     connector_error: bool = False                      # error is a lost or refused RFC connection, not SAP's answer
     stale: list[dict] = field(default_factory=list)    # fields changed in SAP since the fix: {field, expected, found}
+    # the before-image: each changed field's SAP value read before anything was sent (None: not readable); only
+    # taken when the record is applied. What a reconciliation's undo plan puts back (api/services/migration/sap_reconcile.py)
+    before: Optional[dict[str, Optional[str]]] = None
 
     def as_dict(self) -> dict:
         return {"record_key": self.record_key, "bapis": self.bapi_calls, "fields": self.fields,
                 "simulated": self.simulated, "simulate_messages": self.simulate_messages, "applied": self.applied,
                 "committed": self.committed, "messages": self.messages, "error": self.error, "export": self.export,
-                "stale": self.stale}
+                "stale": self.stale, "before": self.before}
 
 
 # Key fields of each table a write-back changes, used to read the field's current value before it is changed.
@@ -649,23 +652,41 @@ def _norm(v: Any) -> str:
         return s
 
 
-def check_stale(conn: Any, keys: dict[str, str], based_on: dict[str, Any]) -> list[dict]:
+def read_current(conn: Any, keys: dict[str, str], fields: Any) -> dict[str, Optional[str]]:
+    """Each TABLE.FIELD's current SAP value, read by its table's key from ``keys`` (one read per table). None when it
+    cannot be read: the table has no known key, the record key lacks its leading key field, the read is refused,
+    or the key matches no single row. Reads only."""
+    by_table: dict[str, list[str]] = {}
+    for f in fields:
+        table, _, col = _full(f).partition(".")
+        by_table.setdefault(table, []).append(col)
+    out: dict[str, Optional[str]] = {}
+    for table, cols in by_table.items():
+        kcols = [k for k in _TABLE_KEYS.get(table, ()) if k in keys]
+        row: Optional[dict] = None
+        if cols and kcols and kcols[0] == _TABLE_KEYS[table][0]:
+            try:
+                # ponytail: one read of all the record's fields of a table; fine while they fit RFC_READ_TABLE's 512 bytes
+                rows = _rows(conn, table, sorted(set(cols)), " AND ".join(f"{k} = {_lit(keys[k])}" for k in kcols))
+            except _ReadFailed:
+                rows = []
+            row = rows[0] if len(rows) == 1 else None
+        for c in cols:
+            out[f"{table}.{c}"] = None if row is None else row.get(c, "")
+    return out
+
+
+def check_stale(conn: Any, keys: dict[str, str], based_on: dict[str, Any],
+                current: Optional[dict[str, Optional[str]]] = None) -> list[dict]:
     """Fields whose current SAP value differs from the value the fix was based on ([] = all unchanged).
 
     A field that cannot be read back, or whose key matches no single row, is reported too (found None): it is not
-    sent, because Meridian never overwrites a value it could not compare."""
+    sent, because Meridian never overwrites a value it could not compare. ``current`` is a ``read_current`` result
+    already taken for these fields."""
+    cur = read_current(conn, keys, based_on) if current is None else current
     out: list[dict] = []
     for f, expected in sorted(based_on.items()):
-        table, _, col = _full(f).partition(".")
-        cols = [k for k in _TABLE_KEYS.get(table, ()) if k in keys]
-        found: Optional[str] = None
-        if cols and cols[0] == _TABLE_KEYS[table][0]:
-            try:
-                rows = _rows(conn, table, [col], " AND ".join(f"{k} = {_lit(keys[k])}" for k in cols))
-            except _ReadFailed:
-                rows = []
-            if len(rows) == 1:
-                found = rows[0].get(col, "")
+        found = cur.get(_full(f))
         if found is None or _norm(found) != _norm(expected):
             out.append({"field": _full(f), "expected": "" if expected is None else str(expected), "found": found})
     return out
@@ -710,8 +731,14 @@ def write_record(conn: Any, module: str, record_key: str, changes: dict[str, Any
             return res
         res.bapi_calls = sorted(calls)
         base = {f: v for f, v in (based_on or {}).items() if f in changes or _full(f) in {_full(c) for c in changes}}
+        current: dict[str, Optional[str]] = {}
+        if base or apply:  # one read serves the stale check and the before-image
+            current = read_current(conn, {**parse_key(record_key), **parse_key(call_key)},
+                                   set(changes) | set(base))
+        if apply:
+            res.before = {_full(f): current.get(_full(f)) for f in changes}
         if base:
-            res.stale = check_stale(conn, {**parse_key(record_key), **parse_key(call_key)}, base)
+            res.stale = check_stale(conn, {}, base, current)
             if res.stale:
                 res.error = "Changed in SAP since the fix was proposed; not sent: " + "; ".join(
                     f"{s['field']} expected {s['expected']!r}, "

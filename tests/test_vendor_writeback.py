@@ -105,7 +105,9 @@ def test_cvi_vendor_fields_are_mapped_to_business_partner_calls():
     # each BAPI simulated (no TESTRUN on these: called, then rolled back), then the real calls and one commit
     assert conn.names() == [BPC, bw.ROLLBACK, BPA, bw.ROLLBACK, BPB, bw.ROLLBACK, BPC, BPA, BPB, bw.COMMIT]
     assert sorted(conn.searched) == sorted([BPC, BPA, BPB])
-    assert [t for t, _ in conn.reads] == ["CVI_VEND_LINK", "BUT000", "LFA1", "BUT020", "BUT0BK"]
+    # the vendor lookup, then the before-image (LFA1 and LFBK by the vendor key) before anything is sent
+    assert [t for t, _ in conn.reads] == ["CVI_VEND_LINK", "BUT000", "LFA1", "BUT020", "BUT0BK", "LFA1", "LFBK"]
+    assert set(r.before) == {"LFA1.NAME1", "LFA1.ORT01", "LFBK.KOINH"}
 
 
 def test_the_address_number_in_the_record_key_is_used_and_checked_against_the_partner():
