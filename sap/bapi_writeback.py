@@ -734,7 +734,7 @@ def write_record(conn: Any, module: str, record_key: str, changes: dict[str, Any
         current: dict[str, Optional[str]] = {}
         if base or apply:  # one read serves the stale check and the before-image
             current = read_current(conn, {**parse_key(record_key), **parse_key(call_key)},
-                                   set(changes) | set(base))
+                                   sorted(set(changes) | set(base)))  # sorted: one read order every run
         if apply:
             res.before = {_full(f): current.get(_full(f)) for f in changes}
         if base:
