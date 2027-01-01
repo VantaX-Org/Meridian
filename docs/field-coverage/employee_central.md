@@ -592,7 +592,7 @@ Read: `y` when the current extraction plan pulls the field. Rules: all / enabled
 | PAYMENTINFO | IS_CURRENT | true on the record in force today (end date 9999-12-31, else the latest start on or before today); history rows are false | y | 1 / 1 | EC1018 |  |
 | PAYMENTINFO | USERID |  | y | 1 / 1 | EC230 |  |
 | PAYMENTINFO | EFFECTIVE_DATE |  | y | 2 / 2 | EC636, EC767 |  |
-| PAYMENTINFO | EXTERNAL_CODE |  | y | 1 / 1 | EC637 |  |
+| PAYMENTINFO | EXTERNAL_CODE | Detail code, Edm.Int64 ([G] p.1198 sample keys, externalCode=6853L) | y | 1 / 1 | EC637 |  |
 | PAYMENTINFO | PAY_TYPE | Main payment method or expenses | y | 1 / 1 | EC769 |  |
 | PAYMENTINFO | PAYMENT_METHOD |  | y | 1 / 1 | EC638 |  |
 | PAYMENTINFO | BANK_COUNTRY |  | y | 6 / 6 | EC220, EC222, EC223, EC224, EC225, EC228 |  |
