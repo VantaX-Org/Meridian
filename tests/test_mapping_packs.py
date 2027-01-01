@@ -254,13 +254,15 @@ def test_sap_hcm_extract_maps_to_sf_rows():
     assert {e: len(r) for e, r in rows.items() if e in ("PerPerson", "PerPersonal", "EmpJob", "EmpEmployment",
                                                          "EmpEmploymentTermination", "EmpPayCompRecurring",
                                                          "Position", "FOJobCode")} == {
-        "PerPerson": 3, "PerPersonal": 4, "EmpJob": 4, "EmpEmployment": 3, "EmpEmploymentTermination": 1,
-        "EmpPayCompRecurring": 7, "Position": 3, "FOJobCode": 2}
+        "PerPerson": 3, "PerPersonal": 4, "EmpJob": 5, "EmpEmployment": 3, "EmpEmploymentTermination": 1,
+        "EmpPayCompRecurring": 7, "Position": 5, "FOJobCode": 2}
     job = {(r["userId"], r["startDate"]): r for _, r, _ in rows["EmpJob"]}
     moved = job[("00001001", "2022-07-01")]
     assert moved["location"] == "P200" and moved["eventReason"] == "DATACHG"
     assert moved["jobTitle"] == "Engineer" and moved["managerId"] == "00001003"
     assert job[("00001003", "2018-06-01")]["managerId"] == "NO_MANAGER"
+    # the leave (PA0000 withdrawal, after PA0001 ended) is its own row, the last PA0001 values carried forward
+    assert job[("00001002", "2023-04-01")]["eventReason"] == "TERRES" and job[("00001002", "2023-04-01")]["location"] == "P100"
     emp = {r["userId"]: r for _, r, _ in rows["EmpEmployment"]}
     assert emp["00001001"]["startDate"] == "2019-03-01" and emp["00001001"]["originalStartDate"] == "2019-03-01"
     assert emp["00001001"]["seniorityDate"] == "2017-01-01"
