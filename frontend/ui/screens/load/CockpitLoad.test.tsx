@@ -46,6 +46,19 @@ describe("CockpitLoad", () => {
     await waitFor(() => expect(screen.getByRole("button", { name: "Load the run's cleaned tables instead" })).toBeTruthy());
   });
 
+  it("shows the approver which workbook they approve and binds the decision to it", async () => {
+    renderScreen(<CockpitLoad id="mig-0003" />);
+    expect(await screen.findByText("No workbook checked yet")).toBeTruthy();
+    fireEvent.change(screen.getByLabelText("The filled collection workbook"), { target: { files: [new File(["x"], "plant_1000_filled.xlsx")] } });
+    expect(await screen.findByText("3f9a1c0e7b2d")).toBeTruthy();
+    expect(screen.getAllByText("plant_1000_filled.xlsx").length).toBe(2); // the drop zone and the approval panel
+    expect(screen.getByRole("group", { name: "Rows per table in the workbook" })).toBeTruthy();
+    expect(screen.getByText("0 tables fail; 0 blocking findings, 12 warnings")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Approve this workbook" }));
+    await waitFor(() => expect(screen.queryByRole("button", { name: "Approve this workbook" })).toBeNull());
+    expect(screen.getByText("Alex Example")).toBeTruthy();
+  });
+
   it("says why a role cannot generate, download or reconcile", async () => {
     can.allow = false;
     renderScreen(<CockpitLoad id="mig-0002" />);

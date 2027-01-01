@@ -227,7 +227,8 @@ export function StagingLoad({ id, filled = null, migrationObject, onLoaded }: { 
   const fileKey = filled ? `${filled.name}|${filled.size}|${filled.lastModified}` : "";
   const dry = useQuery({
     queryKey: ["load", fx, "staging", id, migrationObject ?? "", fileKey],
-    queryFn: () => (filled ? checkFilledStaging(id, filled, migrationObject) : getStagingDryRun(id, migrationObject)), retry: false,
+    // a filled workbook's dry run keeps its sha256 on the run: the approval panel reads it again
+    queryFn: () => (filled ? checkFilledStaging(id, filled, migrationObject).then((r) => { void invalidateLoad(qc); return r; }) : getStagingDryRun(id, migrationObject)), retry: false,
   });
   const recon = useRecon(id);
   const bad = (e: unknown) => toast(errorSentence(e, t("The staging load failed")), "bad");
@@ -252,7 +253,7 @@ export function StagingLoad({ id, filled = null, migrationObject, onLoaded }: { 
         <span title={why ?? (blocked ? t("Fix the checks below first.") : undefined)}>
           <Button onClick={() => go.mutate(true)} disabled={!can || blocked || go.isPending}>{t("Test run")}</Button>
         </span>
-        <span title={why ?? (blocked ? t("Fix the checks below first.") : t("Needs the run's load approval."))}>
+        <span title={why ?? (blocked ? t("Fix the checks below first.") : filled ? t("Needs a second user's approval of this workbook.") : t("Needs the run's load approval."))}>
           <Button variant="primary" onClick={() => setAsk(true)} disabled={!can || blocked || go.isPending}>{t("Load into staging")}</Button>
         </span>
       </div>
@@ -311,7 +312,7 @@ export function StagingLoad({ id, filled = null, migrationObject, onLoaded }: { 
       </Gate>
       <Confirm open={ask} title={t("Load into staging?")}
         confirmLabel={t("Load into staging")} cancelLabel={t("Cancel")} onConfirm={() => go.mutate(false)} onCancel={() => setAsk(false)}>
-        {t("Writes every checked table into the target's staging tables after a test run. It needs the load approval.")}
+        {filled ? t("Writes every checked table of the workbook into the target's staging tables after a test run. It needs the approval of this exact file.") : t("Writes every checked table into the target's staging tables after a test run. It needs the load approval.")}
       </Confirm>
     </>
   );

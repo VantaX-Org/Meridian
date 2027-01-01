@@ -8,11 +8,12 @@ import { roleReason, useCan } from "@/lib/permissions";
 import { useFixture } from "@/lib/api/v2/fixture";
 import { errorSentence } from "@/lib/api/v2/client";
 import {
-  downloadStagingTemplate, draftStagingUndo, generateStagingRules, getMappingPacks, getStagingReconcile, reconcileStaging,
-  type StagingReconcile, type StagingRulesOut,
+  decideLoad, downloadStagingTemplate, draftStagingUndo, generateStagingRules, getLoadApproval, getMappingPacks, getStagingReconcile,
+  reconcileStaging, type StagingReconcile, type StagingRulesOut,
 } from "@/lib/api/v2/migration";
 import { Button, Card, DataTable, EmptyState, Field, FieldChip, FileDrop, Input, Select, StatTile, Stepper, useToast } from "@/ui/kit";
 import { Gate, when } from "./common";
+import { invalidateLoad } from "./hooks";
 import { StagingLoad } from "./RunExtras";
 
 const GAPS_SHOWN = 5;
@@ -23,6 +24,60 @@ function undoRefusal(e: unknown): string {
   const d = (e as { response?: { data?: { detail?: unknown } } } | null)?.response?.data?.detail as { message?: string; reasons?: string[] } | string | undefined;
   if (d && typeof d === "object") return [d.message, ...(d.reasons ?? [])].filter(Boolean).join(" ");
   return errorSentence(e, t("The undo could not be drafted"));
+}
+
+/**
+ * The four-eyes approval of the run's last checked filled workbook, read from the server so the approver, on another
+ * browser, sees which file they approve: its name, the start of its sha256, its rows per table and its dry-run
+ * findings. The approval names those bytes; the server refuses to load any other file with it.
+ */
+function WorkbookApproval({ id }: { id: string }) {
+  const fx = useFixture();
+  const qc = useQueryClient();
+  const toast = useToast();
+  const ok = useCan()("approve");
+  const [comment, setComment] = useState("");
+  const q = useQuery({ queryKey: ["ui", "load", fx, "approval", id], queryFn: () => getLoadApproval(id) });
+  const w = q.data?.workbook ?? null;
+  const decide = useMutation({
+    mutationFn: (d: "approved" | "rejected") => decideLoad(id, d, comment || undefined, w?.sha256),
+    onSuccess: (_r, d) => { toast(d === "approved" ? t("Workbook approved") : t("Workbook rejected"), "good"); setComment(""); },
+    onError: (e) => toast(errorSentence(e, t("The decision could not be saved. The user who sent the workbook cannot decide it.")), "bad"),
+    onSettled: () => void invalidateLoad(qc),
+  });
+  const title = !ok ? roleReason("approve") : decide.isPending ? t("Working…") : undefined;
+  return (
+    <Gate loading={q.isLoading} error={q.isError} retry={() => void q.refetch()} what={t("the workbook approval")}>
+      {w ? (
+        <>
+          <dl className="mx-tiles">
+            <StatTile label={t("Workbook")} value={<span title={w.name}>{w.name}</span>} note={t("Checked {d} by {who}", { d: when(w.uploaded_at), who: w.uploaded_by_label || t("Unknown") })} />
+            <StatTile label={t("File fingerprint")} value={<code className="mx-code" title={w.sha256}>{w.sha256.slice(0, 12)}</code>} note={t("SHA-256 of the file's bytes")} />
+            <StatTile label={t("Dry-run findings")} value={w.ok ? t("Ready") : t("Not ready")}
+              note={t("{f, plural, one {# table fails} other {# tables fail}}; {e, plural, one {# blocking finding} other {# blocking findings}}, {n, plural, one {# warning} other {# warnings}}", { f: w.checks_failed, e: w.target_errors, n: w.target_warnings })} />
+            <StatTile label={t("Approval of this file")} value={w.decision === "approved" ? (w.decided_by_label || t("Approved")) : w.decision === "rejected" ? t("Rejected") : t("Waiting")} note={when(w.decided_at)} />
+          </dl>
+          <DataTable<[string, number]>
+            label={t("Rows per table in the workbook")}
+            rows={Object.entries(w.tables)}
+            rowKey={([tb]) => tb}
+            columns={[
+              { key: "t", label: t("Table"), render: ([tb]) => <FieldChip code={tb} /> },
+              { key: "r", label: t("Rows"), align: "end", sort: ([, n]) => n, render: ([, n]) => formatInt(n) },
+            ]}
+          />
+          {w.comment ? <p className="mx-muted">{w.comment}</p> : null}
+          {!w.decision ? (
+            <div className="mx-links">
+              <Input aria-label={t("Comment")} placeholder={t("Comment")} value={comment} onChange={(e) => setComment(e.target.value)} />
+              <Button variant="primary" onClick={() => decide.mutate("approved")} disabled={!ok || decide.isPending} title={title}>{t("Approve this workbook")}</Button>
+              <Button onClick={() => decide.mutate("rejected")} disabled={!ok || decide.isPending} title={title}>{t("Reject this workbook")}</Button>
+            </div>
+          ) : null}
+        </>
+      ) : <EmptyState heading={t("No workbook checked yet")} body={t("Drop the filled workbook and let its dry run finish. A second user then approves that exact file.")} />}
+    </Gate>
+  );
 }
 
 /**
@@ -128,6 +183,10 @@ export function CockpitLoad({ id }: { id: string }) {
             <Button onClick={() => setFilled(null)}>{t("Load the run's cleaned tables instead")}</Button>
           </div>
         ) : null}
+      </Card>
+
+      <Card title={t("Workbook approval")} sub={t("A second user approves the exact file checked last; a changed file needs a new approval")}>
+        <WorkbookApproval id={id} />
       </Card>
 
       <Card title={t("Check and load")} sub={filled ? t("Checks and loads the filled workbook") : t("Checks and loads the run's cleaned tables")}>
