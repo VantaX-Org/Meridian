@@ -1760,3 +1760,353 @@ rules:
     fix_map:
       __other__: Set the time account type from the source account.
     record_fix_template: 'Time sheet {TIMESHEET.USERID} {TIMESHEET.DATE}: time account {TIMESHEET.TIME_ACCOUNT_ID} has no type.'
+
+  # L10 module depth: load-side rules on the Time Off and payment tables, with SAP evidence (sap_reference)
+  - id: TIME108
+    field: TIMEACCOUNT.TIME_ACCOUNT_ID
+    check_class: null_check
+    severity: critical
+    dimension: completeness
+    message: Time account has no external code
+    why_it_matters: The external code is the time account's business key. Bookings and absences name the account by it.
+    rule_authority: sap_hard_constraint
+    sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, 6.7.4.16.1.20 TimeAccount, p.1434: externalCode
+      is the business key; accountType, startDate, endDate, bookingStartDate and bookingEndDate are required'
+    sap_impact: The TimeAccount upsert is rejected; the account and every booking on it are not loaded.
+    fix_map:
+      __blank__: Give the account its source external code, or a new unique code.
+    record_fix_template: 'Time account {TIMEACCOUNT.TIME_ACCOUNT_ID} of {TIMEACCOUNT.USERID}: the external code is blank.'
+  - id: TIME109
+    field: TIMEACCOUNT.USERID
+    check_class: null_check
+    severity: critical
+    dimension: completeness
+    message: Time account has no user
+    why_it_matters: A time account belongs to one employment. Without the user it cannot be booked or shown in Time Off.
+    rule_authority: best_practice
+    sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, 6.7.4.16.1.20 TimeAccount, p.1434: externalCode
+      is the business key; accountType, startDate, endDate, bookingStartDate and bookingEndDate are required'
+    sap_impact: The account is created for nobody; its balance is lost for the employee.
+    fix_map:
+      __blank__: Set the user the account belongs to.
+    record_fix_template: 'Time account {TIMEACCOUNT.TIME_ACCOUNT_ID} of {TIMEACCOUNT.USERID}: the user is blank.'
+  - id: TIME110
+    field: TIMEACCOUNT.ACCOUNT_TYPE
+    check_class: null_check
+    severity: high
+    dimension: completeness
+    message: Time account has no time account type
+    why_it_matters: The time account type sets the unit, the period and the booking rules of the account.
+    rule_authority: sap_hard_constraint
+    sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, 6.7.4.16.1.20 TimeAccount, p.1434: externalCode
+      is the business key; accountType, startDate, endDate, bookingStartDate and bookingEndDate are required'
+    sap_impact: The TimeAccount upsert is rejected.
+    fix_map:
+      __blank__: Set the time account type of the source account.
+    record_fix_template: 'Time account {TIMEACCOUNT.TIME_ACCOUNT_ID} of {TIMEACCOUNT.USERID}: the time account type is blank.'
+  - id: TIME111
+    field: TIMEACCOUNT.START_DATE
+    check_class: null_check
+    severity: high
+    dimension: completeness
+    message: Time account has no validity start
+    why_it_matters: The account's validity decides which period its accruals and bookings fall in.
+    rule_authority: sap_hard_constraint
+    sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, 6.7.4.16.1.20 TimeAccount, p.1434: externalCode
+      is the business key; accountType, startDate, endDate, bookingStartDate and bookingEndDate are required'
+    sap_impact: The TimeAccount upsert is rejected.
+    fix_map:
+      __blank__: Set the account's valid-from date.
+    record_fix_template: 'Time account {TIMEACCOUNT.TIME_ACCOUNT_ID} of {TIMEACCOUNT.USERID}: the valid-from date is blank.'
+  - id: TIME112
+    field: TIMEACCOUNT.END_DATE
+    check_class: null_check
+    severity: high
+    dimension: completeness
+    message: Time account has no validity end
+    why_it_matters: The account's validity decides which period its accruals and bookings fall in.
+    rule_authority: sap_hard_constraint
+    sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, 6.7.4.16.1.20 TimeAccount, p.1434: externalCode
+      is the business key; accountType, startDate, endDate, bookingStartDate and bookingEndDate are required'
+    sap_impact: The TimeAccount upsert is rejected.
+    fix_map:
+      __blank__: Set the account's valid-until date.
+    record_fix_template: 'Time account {TIMEACCOUNT.TIME_ACCOUNT_ID} of {TIMEACCOUNT.USERID}: the valid-until date is blank.'
+  - id: TIME113
+    field: TIMEACCOUNT.BOOKING_START_DATE
+    check_class: null_check
+    severity: high
+    dimension: completeness
+    message: Time account has no first booking date
+    why_it_matters: The bookable period says when absences and adjustments may post to the account.
+    rule_authority: sap_hard_constraint
+    sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, 6.7.4.16.1.20 TimeAccount, p.1434: externalCode
+      is the business key; accountType, startDate, endDate, bookingStartDate and bookingEndDate are required'
+    sap_impact: The TimeAccount upsert is rejected.
+    fix_map:
+      __blank__: Set the first date bookings are possible.
+    record_fix_template: 'Time account {TIMEACCOUNT.TIME_ACCOUNT_ID} of {TIMEACCOUNT.USERID}: the booking-possible-from date
+      is blank.'
+  - id: TIME114
+    field: TIMEACCOUNT.BOOKING_END_DATE
+    check_class: null_check
+    severity: high
+    dimension: completeness
+    message: Time account has no last booking date
+    why_it_matters: The bookable period says when absences and adjustments may post to the account.
+    rule_authority: sap_hard_constraint
+    sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, 6.7.4.16.1.20 TimeAccount, p.1434: externalCode
+      is the business key; accountType, startDate, endDate, bookingStartDate and bookingEndDate are required'
+    sap_impact: The TimeAccount upsert is rejected.
+    fix_map:
+      __blank__: Set the last date bookings are possible.
+    record_fix_template: 'Time account {TIMEACCOUNT.TIME_ACCOUNT_ID} of {TIMEACCOUNT.USERID}: the booking-possible-until date
+      is blank.'
+  - id: TIME115
+    field: TIMEACCOUNT.END_DATE
+    check_class: cross_field_check
+    fail_when: '`TIMEACCOUNT.START_DATE` > `TIMEACCOUNT.END_DATE`'
+    require_populated: true
+    severity: high
+    dimension: consistency
+    message: Time account ends before it starts
+    why_it_matters: An account valid until a date before its start has no validity at all.
+    rule_authority: best_practice
+    sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, 6.7.4.16.1.20 TimeAccount, p.1434: externalCode
+      is the business key; accountType, startDate, endDate, bookingStartDate and bookingEndDate are required'
+    sap_impact: Time Off cannot book on the account; the balance is never available.
+    fix_map:
+      __other__: Correct the valid-from or valid-until date.
+    record_fix_template: 'Time account {TIMEACCOUNT.TIME_ACCOUNT_ID} of {TIMEACCOUNT.USERID}: valid until {TIMEACCOUNT.END_DATE}
+      is before valid from {TIMEACCOUNT.START_DATE}.'
+  - id: TIME116
+    field: TIMEACCOUNT.BOOKING_END_DATE
+    check_class: cross_field_check
+    fail_when: '`TIMEACCOUNT.BOOKING_START_DATE` > `TIMEACCOUNT.BOOKING_END_DATE`'
+    require_populated: true
+    severity: high
+    dimension: consistency
+    message: Time account bookable period ends before it starts
+    why_it_matters: A bookable period that ends before it starts lets nothing post to the account.
+    rule_authority: best_practice
+    sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, 6.7.4.16.1.20 TimeAccount, p.1434: externalCode
+      is the business key; accountType, startDate, endDate, bookingStartDate and bookingEndDate are required'
+    sap_impact: Absences and the opening balance cannot be booked on the account.
+    fix_map:
+      __other__: Correct the bookable period.
+    record_fix_template: 'Time account {TIMEACCOUNT.TIME_ACCOUNT_ID} of {TIMEACCOUNT.USERID}: bookable until {TIMEACCOUNT.BOOKING_END_DATE}
+      is before bookable from {TIMEACCOUNT.BOOKING_START_DATE}.'
+  - id: TIME117
+    field: TIMEACCOUNT.TIME_ACCOUNT_ID
+    check_class: uniqueness_check
+    fields:
+    - TIMEACCOUNT.TIME_ACCOUNT_ID
+    severity: high
+    dimension: uniqueness
+    message: Two time accounts share one external code
+    why_it_matters: 'The external code is the business key: the second record overwrites the first on upsert.'
+    rule_authority: sap_hard_constraint
+    sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, 6.7.4.16.1.20 TimeAccount, p.1434: externalCode
+      is the business key; accountType, startDate, endDate, bookingStartDate and bookingEndDate are required'
+    sap_impact: One account is lost with its bookings.
+    fix_map:
+      __other__: Give each account its own external code.
+    record_fix_template: 'Time account {TIMEACCOUNT.TIME_ACCOUNT_ID} of {TIMEACCOUNT.USERID}: the external code is used twice.'
+  - id: TIME118
+    field: TIMEACCOUNTDETAIL.TIME_ACCOUNT_ID
+    check_class: null_check
+    severity: critical
+    dimension: completeness
+    message: Time account booking names no time account
+    why_it_matters: A booking is a child of its time account and is keyed by the account's external code.
+    rule_authority: sap_hard_constraint
+    sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, 6.7.4.16.1.21 TimeAccountDetail, p.1441-1442:
+      create only MANUAL_ADJUSTMENT details; the example payload sends bookingUnit, bookingAmount, bookingDate and bookingType'
+    sap_impact: The TimeAccountDetail upsert is rejected.
+    fix_map:
+      __blank__: Set the external code of the account the booking belongs to.
+    record_fix_template: 'Time account {TIMEACCOUNTDETAIL.TIME_ACCOUNT_ID}, booking {TIMEACCOUNTDETAIL.BOOKING_ID}: the time
+      account is blank.'
+  - id: TIME119
+    field: TIMEACCOUNTDETAIL.BOOKING_ID
+    check_class: null_check
+    severity: critical
+    dimension: completeness
+    message: Time account booking has no external code
+    why_it_matters: The booking's external code is its key within the account.
+    rule_authority: sap_hard_constraint
+    sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, 6.7.4.16.1.21 TimeAccountDetail, p.1441-1442:
+      create only MANUAL_ADJUSTMENT details; the example payload sends bookingUnit, bookingAmount, bookingDate and bookingType'
+    sap_impact: The TimeAccountDetail upsert is rejected.
+    fix_map:
+      __blank__: Give the booking a unique external code within its account.
+    record_fix_template: 'Time account {TIMEACCOUNTDETAIL.TIME_ACCOUNT_ID}, booking {TIMEACCOUNTDETAIL.BOOKING_ID}: the booking
+      external code is blank.'
+  - id: TIME120
+    field: TIMEACCOUNTDETAIL.BOOKING_TYPE
+    check_class: null_check
+    severity: high
+    dimension: completeness
+    message: Time account booking has no posting type
+    why_it_matters: The posting type says what the booking is. A load sends manual adjustments only; accruals and entitlements
+      are calculated by Time Off in the destination.
+    rule_authority: sap_hard_constraint
+    sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, 6.7.4.16.1.21 TimeAccountDetail, p.1441-1442:
+      create only MANUAL_ADJUSTMENT details; the example payload sends bookingUnit, bookingAmount, bookingDate and bookingType'
+    sap_impact: The TimeAccountDetail upsert is rejected.
+    fix_map:
+      __blank__: Set the posting type; for an opening balance use MANUAL_ADJUSTMENT.
+    record_fix_template: 'Time account {TIMEACCOUNTDETAIL.TIME_ACCOUNT_ID}, booking {TIMEACCOUNTDETAIL.BOOKING_ID}: the posting
+      type is blank.'
+  - id: TIME121
+    field: TIMEACCOUNTDETAIL.BOOKING_AMOUNT
+    check_class: null_check
+    severity: high
+    dimension: completeness
+    message: Time account booking has no amount
+    why_it_matters: The amount is what the booking adds to or takes from the balance.
+    rule_authority: sap_hard_constraint
+    sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, 6.7.4.16.1.21 TimeAccountDetail, p.1441-1442:
+      create only MANUAL_ADJUSTMENT details; the example payload sends bookingUnit, bookingAmount, bookingDate and bookingType'
+    sap_impact: The TimeAccountDetail upsert is rejected; the opening balance is wrong.
+    fix_map:
+      __blank__: Set the amount posted.
+    record_fix_template: 'Time account {TIMEACCOUNTDETAIL.TIME_ACCOUNT_ID}, booking {TIMEACCOUNTDETAIL.BOOKING_ID}: the amount
+      is blank.'
+  - id: TIME122
+    field: TIMEACCOUNTDETAIL.BOOKING_UNIT
+    check_class: null_check
+    severity: high
+    dimension: completeness
+    message: Time account booking has no unit
+    why_it_matters: The unit (days or hours) must match the account type's unit for the amount to mean anything.
+    rule_authority: sap_hard_constraint
+    sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, 6.7.4.16.1.21 TimeAccountDetail, p.1441-1442:
+      create only MANUAL_ADJUSTMENT details; the example payload sends bookingUnit, bookingAmount, bookingDate and bookingType'
+    sap_impact: The TimeAccountDetail upsert is rejected.
+    fix_map:
+      __blank__: Set the posting unit of the account type.
+    record_fix_template: 'Time account {TIMEACCOUNTDETAIL.TIME_ACCOUNT_ID}, booking {TIMEACCOUNTDETAIL.BOOKING_ID}: the unit
+      is blank.'
+  - id: TIME123
+    field: TIMEACCOUNTDETAIL.BOOKING_DATE
+    check_class: null_check
+    severity: high
+    dimension: completeness
+    message: Time account booking has no posting date
+    why_it_matters: The posting date places the booking in the account's bookable period.
+    rule_authority: sap_hard_constraint
+    sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, 6.7.4.16.1.21 TimeAccountDetail, p.1441-1442:
+      create only MANUAL_ADJUSTMENT details; the example payload sends bookingUnit, bookingAmount, bookingDate and bookingType'
+    sap_impact: The TimeAccountDetail upsert is rejected.
+    fix_map:
+      __blank__: Set the posting date, inside the account's bookable period.
+    record_fix_template: 'Time account {TIMEACCOUNTDETAIL.TIME_ACCOUNT_ID}, booking {TIMEACCOUNTDETAIL.BOOKING_ID}: the posting
+      date is blank.'
+  - id: TIME124
+    field: TIMEACCOUNTDETAIL.BOOKING_DATE
+    check_class: cross_field_check
+    fail_when: (`TIMEACCOUNTDETAIL.BOOKING_DATE` < `TIMEACCOUNT.BOOKING_START_DATE`) | (`TIMEACCOUNTDETAIL.BOOKING_DATE` > `TIMEACCOUNT.BOOKING_END_DATE`)
+    require_populated: true
+    severity: high
+    dimension: consistency
+    message: Time account booking is dated outside the account's bookable period
+    why_it_matters: Time Off posts a booking only inside its account's bookable period.
+    rule_authority: best_practice
+    sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, 6.7.4.16.1.21 TimeAccountDetail, p.1441-1442:
+      create only MANUAL_ADJUSTMENT details; the example payload sends bookingUnit, bookingAmount, bookingDate and bookingType'
+    sap_impact: The booking is rejected or never counts in the balance.
+    fix_map:
+      __other__: Move the posting date into the bookable period.
+    record_fix_template: 'Time account {TIMEACCOUNTDETAIL.TIME_ACCOUNT_ID}, booking {TIMEACCOUNTDETAIL.BOOKING_ID}: posted {TIMEACCOUNTDETAIL.BOOKING_DATE},
+      outside the account''s bookable period.'
+  - id: TIME125
+    field: EMPLOYEETIME.USERID
+    check_class: null_check
+    severity: critical
+    dimension: completeness
+    message: Absence has no user
+    why_it_matters: An absence belongs to one employment; without the user it cannot be created.
+    rule_authority: sap_hard_constraint
+    sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, 6.7.4.16.1.5 EmployeeTime, p.1350: absences
+      are created through upsert (userId, timeType, startDate, endDate)'
+    sap_impact: The EmployeeTime upsert is rejected.
+    fix_map:
+      __blank__: Set the user the absence belongs to.
+    record_fix_template: 'Absence {EMPLOYEETIME.ABSENCE_ID} of {EMPLOYEETIME.USERID}: the user is blank.'
+  - id: TIME126
+    field: EMPLOYEETIME.TIME_TYPE
+    check_class: null_check
+    severity: critical
+    dimension: completeness
+    message: Absence has no time type
+    why_it_matters: The time type decides the deduction from the time account and the payroll treatment.
+    rule_authority: sap_hard_constraint
+    sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, 6.7.4.16.1.5 EmployeeTime, p.1350: absences
+      are created through upsert (userId, timeType, startDate, endDate)'
+    sap_impact: The EmployeeTime upsert is rejected.
+    fix_map:
+      __blank__: Set the time type of the absence.
+    record_fix_template: 'Absence {EMPLOYEETIME.ABSENCE_ID} of {EMPLOYEETIME.USERID}: the time type is blank.'
+  - id: TIME127
+    field: EMPLOYEETIME.START_DATE
+    check_class: null_check
+    severity: critical
+    dimension: completeness
+    message: Absence has no start date
+    why_it_matters: An absence is dated; the start date is required.
+    rule_authority: sap_hard_constraint
+    sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, 6.7.4.16.1.5 EmployeeTime, p.1350: absences
+      are created through upsert (userId, timeType, startDate, endDate)'
+    sap_impact: The EmployeeTime upsert is rejected.
+    fix_map:
+      __blank__: Set the absence start date.
+    record_fix_template: 'Absence {EMPLOYEETIME.ABSENCE_ID} of {EMPLOYEETIME.USERID}: the start date is blank.'
+  - id: TIME128
+    field: EMPLOYEETIME.END_DATE
+    check_class: cross_field_check
+    fail_when: '`EMPLOYEETIME.END_DATE`.isna() & ~`EMPLOYEETIME.UNDETERMINED_END`.astype(''string'').str.lower().isin([''true'',''y'',''1'',''x''])'
+    severity: high
+    dimension: completeness
+    message: Absence has no end date and is not marked undetermined end
+    why_it_matters: An absence needs an end date unless it is flagged as having an undetermined end.
+    rule_authority: sap_hard_constraint
+    sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, 6.7.4.16.1.5 EmployeeTime, p.1350: absences
+      are created through upsert (userId, timeType, startDate, endDate)'
+    sap_impact: The EmployeeTime upsert is rejected; the account deduction cannot be calculated.
+    fix_map:
+      __other__: Set the end date, or mark the end as undetermined.
+    record_fix_template: 'Absence {EMPLOYEETIME.ABSENCE_ID} of {EMPLOYEETIME.USERID}: no end date.'
+  - id: TIME129
+    field: EMPLOYEETIME.END_DATE
+    check_class: cross_field_check
+    fail_when: '`EMPLOYEETIME.START_DATE` > `EMPLOYEETIME.END_DATE`'
+    require_populated: true
+    severity: high
+    dimension: consistency
+    message: Absence ends before it starts
+    why_it_matters: An absence that ends before it starts has no length.
+    rule_authority: best_practice
+    sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, 6.7.4.16.1.5 EmployeeTime, p.1350: absences
+      are created through upsert (userId, timeType, startDate, endDate)'
+    sap_impact: The EmployeeTime upsert is rejected.
+    fix_map:
+      __other__: Correct the start or end date.
+    record_fix_template: 'Absence {EMPLOYEETIME.ABSENCE_ID} of {EMPLOYEETIME.USERID}: ends {EMPLOYEETIME.END_DATE} before it
+      starts {EMPLOYEETIME.START_DATE}.'
+  - id: TIME130
+    field: EMPLOYEETIME.ABSENCE_ID
+    check_class: uniqueness_check
+    fields:
+    - EMPLOYEETIME.ABSENCE_ID
+    severity: high
+    dimension: uniqueness
+    message: Two absences share one external code
+    why_it_matters: 'The external code is the absence''s key: the second record overwrites the first on upsert.'
+    rule_authority: sap_hard_constraint
+    sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, 6.7.4.16.1.5 EmployeeTime, p.1350: absences
+      are created through upsert (userId, timeType, startDate, endDate)'
+    sap_impact: One absence is lost.
+    fix_map:
+      __other__: Give each absence its own external code.
+    record_fix_template: 'Absence {EMPLOYEETIME.ABSENCE_ID} of {EMPLOYEETIME.USERID}: the external code is used twice.'

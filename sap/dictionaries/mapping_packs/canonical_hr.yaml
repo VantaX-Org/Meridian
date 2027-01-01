@@ -281,6 +281,104 @@ tables:
       percent: {type: decimal}
       purpose: {type: string}
       pay_type: {type: string}
+      job_country: {type: string, description: ISO 3166 alpha-3 country whose country payment fields apply}
+      account_type: {type: string, description: Country field (account type)}
+      account_holder_relationship: {type: string, description: Country field (whose account it is)}
+  recurring_deduction:
+    description: Recurring deductions from pay, over time
+    interval: true
+    keys: [user_id, pay_component]
+    fields:
+      person_id: {type: string}
+      user_id: {type: string}
+      valid_from: {type: date}
+      valid_to: {type: date}
+      pay_component: {type: string}
+      amount: {type: decimal, description: Amount, percentage or number of units}
+      currency: {type: string}
+      frequency: {type: string}
+      end_date: {type: date, description: Last date the deduction is taken}
+      unit: {type: string}
+      reference: {type: string}
+  one_time_deduction:
+    description: One-time deductions from pay
+    keys: [user_id, pay_component, deduction_date]
+    fields:
+      person_id: {type: string}
+      user_id: {type: string}
+      pay_component: {type: string}
+      amount: {type: decimal}
+      currency: {type: string}
+      deduction_date: {type: date}
+      unit: {type: string}
+      reference: {type: string}
+  bank:
+    description: Banks that payment details name
+    keys: [bank_id]
+    fields:
+      bank_id: {type: string}
+      name: {type: string}
+      country: {type: string}
+      bic: {type: string}
+      routing_number: {type: string}
+      branch: {type: string}
+      city: {type: string}
+      status: {type: string}
+
+  # ── time off and time recording ─────────────────────────────────────────
+  time_account:
+    description: Time accounts (leave and other balances), one per person, account type and period
+    keys: [user_id, account_id]
+    fields:
+      person_id: {type: string}
+      user_id: {type: string}
+      account_id: {type: string}
+      account_type: {type: string}
+      start_date: {type: date}
+      end_date: {type: date}
+      booking_from: {type: date, description: First date bookable against the account}
+      booking_to: {type: date, description: Last date bookable against the account}
+      closed: {type: boolean}
+  time_account_opening:
+    description: >-
+      The balance of a time account at cut-over, as one booking per account. The destination books it as a
+      manual adjustment; accruals and entitlements are calculated again by the destination's own time off.
+    keys: [account_id, booking_id]
+    fields:
+      person_id: {type: string}
+      user_id: {type: string}
+      account_id: {type: string}
+      booking_id: {type: string}
+      booking_type: {type: string}
+      amount: {type: decimal}
+      unit: {type: string, description: Days or hours, as the account type counts}
+      booking_date: {type: date}
+      comment: {type: string}
+  absence:
+    description: Absences (leave, sickness and other time off)
+    keys: [user_id, absence_id]
+    fields:
+      person_id: {type: string}
+      user_id: {type: string}
+      absence_id: {type: string}
+      time_type: {type: string}
+      start_date: {type: date}
+      end_date: {type: date}
+      start_time: {type: string}
+      end_time: {type: string}
+      undetermined_end: {type: boolean}
+  time_record:
+    description: Recorded working time, from a time sheet or an external time system
+    keys: [user_id, record_id]
+    fields:
+      person_id: {type: string}
+      user_id: {type: string}
+      record_id: {type: string}
+      date: {type: date}
+      time_type: {type: string}
+      hours: {type: decimal, description: Duration recording}
+      start_time: {type: string, description: Clock time recording}
+      end_time: {type: string, description: Clock time recording}
 
   # ── work permits ────────────────────────────────────────────────────────
   work_permit:

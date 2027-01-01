@@ -36,7 +36,7 @@ Read: `y` when the current extraction plan pulls the field. Rules: all / enabled
 | PAYMENTINFO | IS_CURRENT | true on the record in force today (end date 9999-12-31, else the latest start on or before today); history rows are false | y | 1 / 1 | PAY220 |  |
 | PAYMENTINFO | USERID |  | y | 6 / 6 | PAY052, PAY053, PAY133, PAY136, PAY137, PAY207 |  |
 | PAYMENTINFO | EFFECTIVE_DATE |  | y | 8 / 8 | PAY051, PAY052, PAY131, PAY132, PAY133, PAY135 +2 more |  |
-| PAYMENTINFO | EXTERNAL_CODE |  | y | 1 / 1 | PAY130 |  |
+| PAYMENTINFO | EXTERNAL_CODE | Detail code, Edm.Int64 ([G] p.1198 sample keys, externalCode=6853L) | y | 2 / 2 | PAY130, PAY228 |  |
 | PAYMENTINFO | PAY_TYPE | Main payment method or expenses | y | 3 / 3 | PAY049, PAY052, PAY207 |  |
 | PAYMENTINFO | PAYMENT_METHOD |  | y | 1 / 1 | PAY035 |  |
 | PAYMENTINFO | BANK_COUNTRY |  | y | 85 / 85 | PAY037, PAY046, PAY047, PAY048, PAY054, PAY055 +79 more |  |

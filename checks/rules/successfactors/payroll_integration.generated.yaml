@@ -6,6 +6,23 @@ module: payroll_integration
 target_state: SUCCESSFACTORS
 generated: true
 rules:
+- id: DXRc7800e2f
+  enabled: false
+  field: BANK.BANK_COUNTRY
+  check_class: referential_check
+  severity: high
+  dimension: consistency
+  message: Bank country must exist in the check table Country.externalCode
+  why_it_matters: BANK_COUNTRY (Bank country) is defined in the SAP Data Dictionary with check table Country.externalCode
+    on domain n/a. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
+    it depends on.
+  rule_authority: sap_hard_constraint
+  sap_impact: Processes that read BANK_COUNTRY resolve it through check table Country.externalCode; an unknown value leaves
+    the record unclassified and can block posting, pricing or reporting.
+  fix_map:
+    __other__: BANK.BANK_COUNTRY '{invalid_value}' is not defined in the check table Country.externalCode. Correct it there
+      or add the missing entry.
+  record_fix_template: BANK.BANK_COUNTRY points at a check table Country.externalCode entry that does not exist.
 - id: DXV97b96f9f
   enabled: false
   field: HRPY_RGDIR.SRTZA
@@ -80,3 +97,20 @@ rules:
   fix_map:
     __other__: 'HRPY_RGDIR.INPTY ''{invalid_value}'' is not in domain PAYTY. Set it to one of: A, B, C, S.'
   record_fix_template: 'HRPY_RGDIR.INPTY is {actual_value}; expected one of: A, B, C, S.'
+- id: DXRaab5e401
+  enabled: false
+  field: PAYMENTMETHOD_COUNTRY.COUNTRY
+  check_class: referential_check
+  severity: high
+  dimension: consistency
+  message: Country the method is assigned to must exist in the check table Country.externalCode
+  why_it_matters: COUNTRY (Country the method is assigned to) is defined in the SAP Data Dictionary with check table Country.externalCode
+    on domain n/a. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
+    it depends on.
+  rule_authority: sap_hard_constraint
+  sap_impact: Processes that read COUNTRY resolve it through check table Country.externalCode; an unknown value leaves the
+    record unclassified and can block posting, pricing or reporting.
+  fix_map:
+    __other__: PAYMENTMETHOD_COUNTRY.COUNTRY '{invalid_value}' is not defined in the check table Country.externalCode. Correct
+      it there or add the missing entry.
+  record_fix_template: PAYMENTMETHOD_COUNTRY.COUNTRY points at a check table Country.externalCode entry that does not exist.

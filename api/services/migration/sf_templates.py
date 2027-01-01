@@ -53,6 +53,29 @@ FILE_NOTE = "file to attach: the path of the file inside the zip uploaded with t
 # API reference, PicklistOption; T2 $metadata: EmpJob.employeeClassNav -> PicklistOption, Position's -> PickListValueV2)
 LEGACY_PICKLIST = "PicklistOption"
 _DATE_TYPES = ("Edm.DateTime",)
+# Module specifics (slice L10): a column SAP's module API limits or explains, by set (a country family by its base)
+# and property. SAP SuccessFactors API Reference Guide (OData V2), 2H 2026 ([G]).
+NOTES = {
+    ("TimeAccountDetail", "bookingType"): "opening balance: MANUAL_ADJUSTMENT only; the destination calculates accruals "
+                                          "and entitlements itself ([G] 6.7.4.16.1.21 p.1441)",
+    ("TimeAccountDetail", "bookingAmount"): "the balance at cut-over, in the unit of the account type",
+    ("PaymentInformationDetailV3", "externalCode"): "a whole number per worker and date (Edm.Int64; [G] p.1198)",
+    ("PaymentInformationDetailV3", "PaymentInformationDetailV3_externalCode"):
+        "the externalCode of this worker's row on the PaymentInformationDetailV3 sheet ([G] p.1194)",
+    ("PaymentInformationDetailV3", "iban"): "checked on upload: ISO 13616 check digits",
+    ("Bank", "businessIdentifierCode"): "checked on upload: ISO 9362, 8 or 11 characters",
+    ("PaymentInformationDetailV3", "businessIdentifierCode"): "checked on upload: ISO 9362, 8 or 11 characters",
+    ("ExternalTimeData", "hours"): "duration recording; for clock times give startTime and endTime instead "
+                                   "([G] 6.7.4.16.2.1 p.1575)",
+}
+
+
+def module_note(cat: dict, s: str, p: str) -> str:
+    """NOTES for ``s.p``; a country family member (PaymentInformationDetailV3ZAF) takes its base's notes."""
+    base = (cat["sets"].get(s, {}).get("family") or [s])[0]
+    return NOTES.get((s, p)) or NOTES.get((base, p), "")
+
+
 HELP_COLUMNS = ["Sheet", "Entity set", "Column", "Label", "Required", "Type", "Format", "Max length", "Picklist",
                 "Reference set", "Values", "Example", "Note"]
 
@@ -246,6 +269,7 @@ def build(cat: dict, values: Optional[dict], sets: list[str], *, prefill: Option
 
     from api.services.branded_xlsx import _list_formula, _unique_title, guard_sap_reimport_cell, strip_illegal_chars
     from api.services.sf_roundtrip import MARKER, marker_rows
+    from sap.sf_target_rules import ROUTE_VALUES
 
     today = today or dt.date.today().isoformat()
     prefill, rebase, marker = prefill or {}, rebase or {}, marker or {}
@@ -301,7 +325,9 @@ def build(cat: dict, values: Optional[dict], sets: list[str], *, prefill: Option
                 ws.cell(row=r, column=i).number_format = "@"
             kind, ref = value_source(cat, s, h, values)
             vals = allowed(values, kind, ref, today)
-            note = ""
+            if only := ROUTE_VALUES.get((s, h)):  # a write the module API limits (sf_target_rules [F])
+                vals = [x for x in vals if x in only] or list(only)
+            note = module_note(cat, s, h)
             if vals and len(vals) <= MAX_LIST:
                 dv = DataValidation(type="list", formula1=_list_formula(ws, tuple(vals)), allow_blank=True,
                                     showErrorMessage=True, errorTitle="Not an allowed value",
@@ -311,7 +337,7 @@ def build(cat: dict, values: Optional[dict], sets: list[str], *, prefill: Option
                 lists += 1
             elif vals:
                 note = f"{len(vals)} values: too many for a dropdown; see {ref} in the destination"
-            elif kind:
+            elif kind and not note:
                 note = "values not read from the destination yet"
             if v["type"] == "Edm.Binary":
                 note = FILE_NOTE

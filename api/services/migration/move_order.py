@@ -20,7 +20,14 @@ NOMINATION = ("module API: NominationService upsertNomination (OData V4, /odatav
               "NominationService.svc/v1/, isPoolNomination for a talent pool member), [G] p.3136-3138")
 MODULE_API: tuple[tuple[tuple[str, ...], str], ...] = (
     (("NominationTarget", "Successor", "TalentPool"), NOMINATION),
-    (("EmployeeTimeSheet*",), "module API: ExternalTimeData (EmployeeTimeSheet is query only), [G]"),
+    (("EmployeeTimeSheet*", "TimeRecording"),
+     "module API: ExternalTimeData upsert (EmployeeTimeSheet and TimeRecording are query only), [G] 6.7.4.16.2.1 "
+     "p.1574-1576, 6.7.4.16.2.6 p.1593"),
+)
+# A route Meridian sends itself: the set's records go to this entity on /upsert instead, when the destination
+# has it upsertable ([G] p.1575: "must be used every time a customer wants to import external time data").
+MODULE_SEND: tuple[tuple[tuple[str, ...], str], ...] = (
+    (("EmployeeTimeSheet*", "TimeRecording"), "ExternalTimeData"),
 )
 # Sets whose SAP guide names a narrower write path than the destination's sap:upsertable says (slice L10). The guide
 # wins: these are never sent to /upsert, whatever the catalogue. First match wins.
@@ -146,6 +153,14 @@ def function_of(entity: str, cat: Optional[dict]) -> Optional[str]:
 
 def is_security(entity: str) -> bool:
     return _match(entity, SECURITY)
+
+
+def module_send(entity: str, cat: Optional[dict]) -> Optional[str]:
+    """The entity a module route writes ``entity``'s records to, when the destination takes it on /upsert."""
+    for patterns, target in MODULE_SEND:
+        if _match(entity, patterns) and ((cat or {}).get("sets", {}).get(target) or {}).get("upsertable"):
+            return target
+    return None
 
 
 def _floor(entity: str, cat: Optional[dict]) -> tuple[int, str]:

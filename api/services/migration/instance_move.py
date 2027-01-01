@@ -66,7 +66,8 @@ SF_MOVE_STAGES: tuple[tuple[str, tuple[str, ...], tuple[str, ...]], ...] = (
         "TimeType", "TimeAccountType", "TimeTypeProfile", "HolidayCalendar", "Holiday", "HolidayAssignment",
         "WorkSchedule", "WorkScheduleDayModelAssignment", "AvailableTimeType")),
     ("Time data", ("time_attendance",), (
-        "TimeAccount", "TimeAccountDetail", "EmployeeTime", "EmployeeTimeCalendar", "EmployeeTimeSheetEntry")),
+        "TimeAccount", "TimeAccountDetail", "EmployeeTime", "EmployeeTimeCalendar", "EmployeeTimeSheetEntry",
+        "TimeRecording")),
     ("PMGM and development", ("performance_goals", "succession_planning"), (
         "FormTemplate", "FormFolder", "FormHeader", "FormContent", "FormAuditTrail", "CompetencyContent", "Goal_*",
         "SimpleGoal", "TalentRatings", "CalibrationSession",
@@ -345,7 +346,7 @@ def build_move_plan(modules: Iterable[str], dictionary, frames=None, columns_of=
     wave comes from the catalogue's references and ``order_edges`` (a mapping pack's load_order), SF_MOVE_STAGES
     being the fallback (move_order.place), and a set the destination does not take on /upsert gets its route.
     Every SF step carries the ``reason`` for its wave."""
-    from api.services.migration.move_order import function_of, is_security, place, route_of
+    from api.services.migration.move_order import function_of, is_security, module_send, place, route_of
     from api.services.migration.move_policy import resolve
     policy = policy or resolve(None)
     security_warning = None
@@ -378,9 +379,13 @@ def build_move_plan(modules: Iterable[str], dictionary, frames=None, columns_of=
     for s in sf + raw:
         s.update(wave=placed[s["entity"]]["wave"], reason=placed[s["entity"]]["reason"])
         route = route_of(s["entity"], cat)
-        if route and s["method"] == "upsert":  # never sent to /upsert: a built function import (L10b) is called,
-            fn = function_of(s["entity"], cat)  # every other route's rows go to the archive file (SF import: L13)
-            s.update(method="module_api" if fn else "archive_only", route=route, **({"function": fn} if fn else {}))
+        if route and s["method"] == "upsert":  # never sent to /upsert as itself
+            send = module_send(s["entity"], cat)
+            fn = function_of(s["entity"], cat)
+            if send:  # a module route Meridian builds (L10c): the records go to ``send`` (module_records)
+                s.update(source_entity=s["entity"], entity=send, route=route)
+            else:  # a built function import (L10b) is called, every other route's rows go to the archive file (L13)
+                s.update(method="module_api" if fn else "archive_only", route=route, **({"function": fn} if fn else {}))
         elif route:  # a form or an audit trail already goes to a file: the plan still names SAP's reason (L10e)
             s["route"] = route
         if s.get("function") == "upsertNomination":  # nominations come from the position and pool link tables
@@ -392,7 +397,7 @@ def build_move_plan(modules: Iterable[str], dictionary, frames=None, columns_of=
     for w in sorted(by_wave):
         ordered = _order(by_wave[w], rank)
         steps += ordered + _second_passes(ordered, dictionary)  # pass 2 runs once the whole wave is in
-    steps += sorted(raw, key=lambda s: (s["wave"], placed[s["entity"]]["rank"])) + learning
+    steps += sorted(raw, key=lambda s: (s["wave"], placed[s.get("source_entity", s["entity"])]["rank"])) + learning
     if sap_modules:
         from checks.runner import get_required_columns
         lp = build_plan(sap_modules, dictionary, columns_of or get_required_columns)
@@ -569,6 +574,124 @@ def _read_only(cat: Optional[dict], entity: str) -> set[str]:
     s = (cat or {}).get("sets", {}).get(entity)
     t = cat["types"].get(s["type"]) if cat and s else None
     return {p for p, d in ((t or {}).get("properties") or {}).items() if not d.get("upsertable", True)}
+
+
+# ── module routes (slice L10) ─────────────────────────────────────────────────
+# ExternalTimeData property <- source column, first present wins: TimeRecording ([G] 6.7.4.16.2.6 p.1593-1595),
+# EmployeeTimeSheetEntry, and the TIMESHEET table of the SF dictionary. [G] 6.7.4.16.2.1 p.1575-1576.
+_EXTERNAL_TIME_FROM = {"userId": ("userId", "USERID"), "startDate": ("startDate", "date", "DATE"),
+                       "timeType": ("timeType", "ENTRY_TIME_TYPE"), "startTime": ("startTime", "ENTRY_START_TIME"),
+                       "endTime": ("endTime", "ENTRY_END_TIME"), "hours": ("quantityInHours", "HOURS")}
+_EXTERNAL_TIME_NEEDS = ("userId", "startDate", "timeType")
+
+
+def _blank(v) -> bool:
+    return v is None or (isinstance(v, float) and pd.isna(v)) or str(v).strip() == ""
+
+
+def _edm_time(v) -> str:
+    """HH:MM[:SS] as the Edm.Time ExternalTimeData takes (``PT13H20M``, [G] p.1576); an Edm.Time passes."""
+    v = str(v).strip()
+    m = re.fullmatch(r"(\d{1,2}):(\d{2})(?::(\d{2}))?", v)
+    if not m:
+        return v
+    h, mi, sec = int(m[1]), int(m[2]), int(m[3] or 0)
+    return f"PT{h}H{mi}M" + (f"{sec}S" if sec else "")
+
+
+def module_records(step: dict, frames, id_map: Optional[dict] = None) -> tuple[list[tuple[str, dict]], int]:
+    """(record key, ExternalTimeData payload) for a time sheet step the module route writes, and the number of
+    records left out for want of user, date or time type. Duration records send ``hours``
+    (TimeRecording.durationInMinutes / 60), clock records ``startTime`` and ``endTime`` and no hours ([G] p.1575).
+    ``externalCode`` is fixed per source record, so a rerun updates the same entry."""
+    df = frames.frames.get(step["table"]) if step.get("raw") else frames.plain(step["table"])
+    if df is None or len(df) == 0:
+        return [], 0
+    pre = step["table"] + "."
+    df = df.rename(columns=lambda c: c[len(pre):] if c.startswith(pre) else c)
+    out, held = [], 0
+    for i, row in enumerate(df.to_dict("records")):
+        key = str(row.get("__raw_key__") or row.get("__key__") or f"row:{i}")
+        rec = {}
+        for p, cols in _EXTERNAL_TIME_FROM.items():
+            v = next((row[c] for c in cols if c in row and not _blank(row[c])), None)
+            if v is not None:
+                rec[p] = v
+        if "hours" not in rec and not _blank(row.get("durationInMinutes")):
+            rec["hours"] = str(round(float(row["durationInMinutes"]) / 60, 4))
+        if "startTime" in rec and "endTime" in rec:
+            rec["startTime"], rec["endTime"] = _edm_time(rec["startTime"]), _edm_time(rec["endTime"])
+            rec.pop("hours", None)
+        else:
+            rec.pop("startTime", None), rec.pop("endTime", None)
+        if any(p not in rec for p in _EXTERNAL_TIME_NEEDS):
+            held += 1
+            continue
+        rec["userId"] = (id_map or {}).get(str(rec["userId"]), rec["userId"])
+        rec["startDate"] = _odata_date(rec["startDate"])
+        rec["externalCode"] = hashlib.sha1(f"{step.get('source_entity')}|{key}".encode()).hexdigest()[:32]
+        out.append((f"USERID={rec['userId']}|{key}", rec))
+    return out, held
+
+
+def route_filter(step: dict, records: list[tuple[str, dict]]) -> tuple[list[tuple[str, dict]], int]:
+    """``records`` narrowed to the values a module API creates (sf_target_rules.ROUTE_VALUES: TimeAccountDetail
+    bookingType MANUAL_ADJUSTMENT only, [G] p.1441), and how many were held back (accruals, entitlements:
+    the destination calculates them itself)."""
+    from sap.sf_target_rules import ROUTE_VALUES
+
+    rules = [(p, set(v)) for (e, p), v in ROUTE_VALUES.items() if e == step["entity"]]
+    if not rules:
+        return records, 0
+    kept = [kr for kr in records if all(str(kr[1].get(p, "")) in allowed for p, allowed in rules)]
+    return kept, len(records) - len(kept)
+
+
+BALANCE_USERS = 50  # users per EmpTimeAccountBalance read: the $filter stays well inside a URL
+
+
+def balance_reconcile(source: list[dict], target: list[dict], tolerance: float = 0.0001) -> dict:
+    """Time account balances, source against destination, by user and time account type (EmpTimeAccountBalance
+    rows: userId, timeAccountType, balance). Counts only; the destination calculates accruals itself, so a
+    difference is a lead to check, not an error."""
+    def by(rows):
+        out: dict[tuple, float] = {}
+        for r in rows:
+            try:
+                k = (str(r.get("userId")), str(r.get("timeAccountType")))
+                out[k] = out.get(k, 0.0) + float(r.get("balance") or 0)
+            except (TypeError, ValueError):
+                continue
+        return out
+    s, t = by(source), by(target)
+    both = set(s) & set(t)
+    return {"source_accounts": len(s), "target_accounts": len(t), "matched": len(both),
+            "equal": sum(1 for k in both if abs(s[k] - t[k]) <= tolerance),
+            "different": sum(1 for k in both if abs(s[k] - t[k]) > tolerance),
+            "missing_in_target": len(set(s) - set(t)), "extra_in_target": len(set(t) - set(s))}
+
+
+def read_balances(conn, time_accounts: list[dict], frames) -> dict:
+    """GET EmpTimeAccountBalance for the users and account types of the time accounts sent, and reconcile them
+    with the source's (SFRAW_EmpTimeAccountBalance, when the move extract read it). The set is query only and
+    needs userId and timeAccountType in $filter ([G] 6.7.4.6.13 p.797-799); balanceAsOfDate defaults to today."""
+    src_df = frames.frames.get(RAW_PREFIX + "EmpTimeAccountBalance") if frames is not None else None
+    if src_df is None:
+        return {"reason": "the move extract has no EmpTimeAccountBalance: balances not compared"}
+    pre = RAW_PREFIX + "EmpTimeAccountBalance."
+    source = src_df.rename(columns=lambda c: c[len(pre):] if c.startswith(pre) else c).to_dict("records")
+    users = sorted({str(r["userId"]) for r in time_accounts if r.get("userId")})
+    types = sorted({str(r["accountType"]) for r in time_accounts if r.get("accountType")})
+    if not users or not types:
+        return {"reason": "the time accounts sent name no user or account type"}
+    q = lambda vs: ",".join("'" + v.replace("'", "''") + "'" for v in vs)  # noqa: E731
+    target: list[dict] = []
+    for i in range(0, len(users), BALANCE_USERS):
+        part = users[i:i + BALANCE_USERS]
+        target += conn.read_entity_set("EmpTimeAccountBalance", filter_expr=(
+            f"userId in {q(part)} and timeAccountType in {q(types)}")).to_dict("records")
+    mine = set(users)
+    return balance_reconcile([r for r in source if str(r.get("userId")) in mine], target)
 
 
 def spool_blobs(prefix: str, prop: str, put: Callable[[str, bytes], None]) -> Callable[[list[dict]], None]:
@@ -1885,6 +2008,10 @@ def load(plan_steps: list[dict], connector, store: Store, dry_run: bool = True, 
         report["waves"].append(wrep)
         for s in by_wave[w]:
             srep: dict[str, Any] = {"entity": s["entity"], "pass": s.get("pass", 1), "sent": 0, "ok": 0, "failed": 0, "error_rate": 0.0}
+            if s.get("held_back"):  # records a module API does not create (route_filter, module_records)
+                srep["held_back"] = s["held_back"]
+            if s.get("source_entity"):
+                srep["source_entity"] = s["source_entity"]
             wrep["steps"].append(srep)
             batches = s.get("batches") or []
             purges = batch_purges(s, batches)

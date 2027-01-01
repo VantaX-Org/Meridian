@@ -93,6 +93,26 @@ maps:
     payment_method: paymentMethod, bank_country: bankCountry, bank: bank, account_number: accountNumber, iban: iban, swift: businessIdentifierCode,
     routing_number: routingNumber, account_owner: accountOwner, currency: currency, amount: amount, percent: percent, purpose: purpose,
     pay_type: payType}
+- to: bank
+  from: Bank
+  fields: {bank_id: externalCode, name: bankName, country: bankCountry, bic: businessIdentifierCode, routing_number: routingNumber,
+    branch: bankBranch, city: city, status: effectiveStatus}
+- to: recurring_deduction
+  from: RecurringDeductionItem
+  fields: {user_id: RecurringDeduction_userSysId, valid_from: RecurringDeduction_effectiveStartDate, pay_component: payComponentType,
+    amount: amount, currency: currency, frequency: frequency, end_date: endDate, unit: unitOfMeasure, reference: referenceId}
+- to: one_time_deduction
+  from: OneTimeDeduction
+  fields: {user_id: userSysId, pay_component: payComponentType, amount: amount, currency: currency, deduction_date: deductionDate,
+    unit: unitOfMeasure, reference: referenceId}
+- to: time_account
+  from: TimeAccount
+  fields: {account_id: externalCode, user_id: userId, account_type: accountType, start_date: startDate, end_date: endDate,
+    booking_from: bookingStartDate, booking_to: bookingEndDate, closed: accountClosed}
+- to: absence
+  from: EmployeeTime
+  fields: {absence_id: externalCode, user_id: userId, time_type: timeType, start_date: startDate, end_date: endDate, start_time: startTime,
+    end_time: endTime, undetermined_end: undeterminedEndDate}
 - to: work_permit
   from: EmpWorkPermit
   fields: {user_id: userId, country: country, document_type: documentType, document_number: documentNumber, issue_date: issueDate,

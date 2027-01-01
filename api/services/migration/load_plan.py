@@ -39,7 +39,7 @@ EC_LOAD_ORDER: tuple[str, ...] = (
     "USERACCOUNT", "PERINFO", "PER_GLOBAL_INFO", "PEREMAIL", "PERPHONE", "PERADDRESS", "PEREMERGENCY",
     "PERSOCIALACCOUNT",
     "EMPEMPLOYMENT", "EMPGLOBALASSIGNMENT", "EMPWORKPERMIT",
-    "EMPJOBHIST", "EMPJOBRELATIONSHIPS", "PAYMENTINFO",
+    "EMPJOBHIST", "EMPJOBRELATIONSHIPS", "PAYMENTINFO_HEADER", "PAYMENTINFO",
 )
 
 # The tables each migration object owns. The first table is the object's anchor; an object is planned only when its
@@ -64,14 +64,14 @@ OWNED_TABLES: dict[str, tuple[str, ...]] = {
     "accounts_receivable": ("BSID",),
     # SuccessFactors: Employment is the anchor, the order inside the object is EC_LOAD_ORDER.
     "employee_central": ("EMPEMPLOYMENT",) + tuple(t for t in EC_LOAD_ORDER if t != "EMPEMPLOYMENT"),
-    "compensation": ("COMPINFO", "PAYCOMPNONREC"),
+    "compensation": ("COMPINFO", "PAYCOMPNONREC", "RECURRINGDEDUCTION", "ONETIMEDEDUCTION"),
     "benefits": ("BENEFITENROLLMENT", "DEPENDENT"),
     "performance_goals": ("GOALPLAN", "PMREVIEWRESULT"),
     "succession_planning": ("SUCCESSIONCANDIDATE",),
-    "time_attendance": ("TIMESHEET",),
+    "time_attendance": ("TIMESHEET", "TIMEACCOUNT", "TIMEACCOUNTDETAIL", "EMPLOYEETIME"),
     "learning_management": ("LEARNINGASSIGNMENT", "LEARNINGCOMPLETION"),
     "recruiting_onboarding": ("JOBREQUISITION", "CANDIDATE", "JOBAPPLICATION", "JOBOFFER", "ONBOARDINGCANDIDATEINFO"),
-    "payroll_integration": ("PAYRESULT",),
+    "payroll_integration": ("PAYRESULT", "BANK", "PAYMENTMETHOD", "PAYMENTMETHOD_COUNTRY"),
 }
 
 # SuccessFactors has no DDIC check tables between objects (a compensation record points at its user by USERID, which

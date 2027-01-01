@@ -266,7 +266,10 @@ def _steps(plan: dict, ctx: dict, config: dict) -> list[dict]:
     for w in plan["plan"].get("waves", []):
         for s in w["steps"]:
             s = dict(s)
-            if s["method"] == "module_api":  # one call per record (sf_module_api); batches checkpoint
+            if s.get("source_entity") and s["method"] == "upsert":  # a module route (L10c): ExternalTimeData
+                recs, held = im.module_records(s, ctx["frames"], _id_map(plan))
+                s["batches"], s["held_back"] = im.person_batches(s, recs), held
+            elif s["method"] == "module_api":  # one call per record (sf_module_api); batches checkpoint
                 # a raw set's call parameters are never cut to the properties the target upserts
                 recs = (im.raw_records(s, ctx["frames"], _id_map(plan)) if s.get("raw")
                         else im.step_records(s, ctx["frames"], ctx["dictionary"], _id_map(plan)))
@@ -276,10 +279,13 @@ def _steps(plan: dict, ctx: dict, config: dict) -> list[dict]:
                 s["batches"] = [recs[i:i + im.API_BATCH] for i in range(0, len(recs), im.API_BATCH)]
             elif s.get("raw"):
                 recs = im.raw_records(s, ctx["frames"], _id_map(plan), ctx.get("target_cat"))
+                if s["method"] == "upsert":
+                    recs, s["held_back"] = im.route_filter(s, recs)
                 s["batches"] = (im.person_batches(s, recs) if s["method"] == "upsert"
                                 else [recs[i:i + 1000] for i in range(0, len(recs), 1000)])
             elif s["method"] == "upsert":
                 recs = im.config_filter(s, im.step_records(s, ctx["frames"], ctx["dictionary"], _id_map(plan)), config)
+                recs, s["held_back"] = im.route_filter(s, recs)
                 s["batches"] = im.person_batches(s, recs)
             elif s["method"] == "config_create":
                 s["batches"] = [im.config_records(s["entity"], config)] if s["entity"] in config else []
@@ -810,6 +816,8 @@ def reconcile_move(self, tenant_id: str, recon_id: str) -> str:
                 target = rc.reread(conn, e, cat, rc.people_of(cat, e, [r for _, r in sent]))
                 summary, rows = rc.reconcile_records(e, sent, target, cat, status_of.get(e))
                 result["entities"].append(summary)
+                if e == "TimeAccount" and sent:  # balances per account type, GET only ([G] p.797, slice L10c)
+                    result["balances"] = im.read_balances(conn, [r for _, r in sent], ctx["frames"])
                 _rls(session, tenant_id)
                 session.execute(text("""INSERT INTO move_recon_records (tenant_id, recon_id, entity, record_key, sf_key,
                         sent_status, http_code, message, found, diff_fields)

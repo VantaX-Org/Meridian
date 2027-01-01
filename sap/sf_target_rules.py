@@ -20,6 +20,9 @@ date_range     cross_field_check    the effective start and end date properties
 continuity     interval_check       effective-dated sets without seqNumber: no overlap and no gap per business key
 csf_country    domain_value_check   a country family member (``PerGlobalInfo<CTY>``): its ``country`` is <CTY>
 csf_required   null_check           ``sap:required`` on a country family member: required for that country [A]
+format         format_check         an SAP standard bank property: ``iban`` ISO 13616 check digits [E],
+               regex_check          ``businessIdentifierCode`` ISO 9362 [E]
+module_route   domain_value_check   a write the module API limits: TimeAccountDetail.bookingType MANUAL_ADJUSTMENT [F]
 ============== ==================== ==========================================================================
 
 [A] SAP SuccessFactors API Reference Guide (OData V2), 6.2.4 "OData Annotations for Properties", p.93-94:
@@ -30,6 +33,11 @@ csf_required   null_check           ``sap:required`` on a country family member:
     Edm.DateTime and Edm.DateTimeOffset ISO 8601, Edm.Int16/32/64 and Edm.Byte integers.
 [D] SAP SuccessFactors API Reference Guide (OData V2), EmpJob "Business Keys: userId + startDate + seqNumber"
     (and p.37578 of the guide text: MCPD entities carry seqNumber as a business key).
+[E] ISO 13616 (IBAN, mod-97 check digits: checks.types.format_check.valid_iban) and ISO 9362 (BIC: 4 letters bank,
+    2 letters country, 2 location, optional 3 branch); the properties are SAP's standard ``iban`` and
+    ``businessIdentifierCode`` of PaymentInformationDetailV3 and Bank ([G] 6.7.4.11 p.1191-1219).
+[F] SAP SuccessFactors API Reference Guide (OData V2), 6.7.4.16.1.21 TimeAccountDetail, p.1441: the OData API is
+    meant to create MANUAL_ADJUSTMENT details only; accruals and entitlements are calculated by Time Off.
 
 Rules are stored per destination system (sf_target_rules, migration 243) and never written to YAML, so the claim
 counts do not include them. A curated YAML rule on the same SF property and check class wins: the generated rule
@@ -62,7 +70,14 @@ FAMILIES = {
     "first_record": ("FIRST", "high", "consistency"), "key_unique": ("UNIQ", "high", "uniqueness"),
     "date_range": ("DATE", "high", "consistency"), "continuity": ("IVL", "medium", "consistency"),
     "csf_country": ("CSF", "high", "validity"), "csf_required": ("CSFREQ", "high", "completeness"),
-    "self_reference": ("SELF", "high", "consistency")}
+    "self_reference": ("SELF", "high", "consistency"), "format": ("FMT", "high", "validity"),
+    "module_route": ("ROUTE", "high", "validity")}
+# SAP standard properties whose values follow a published standard [E], and the check that proves it
+FORMATS = {"iban": {"check_class": "format_check", "format": "iban", "std": "ISO 13616 check digits"},
+           "businessIdentifierCode": {"check_class": "regex_check", "std": "ISO 9362",
+                                      "pattern": r"^[A-Z]{4}[A-Z]{2}[A-Z0-9]{2}([A-Z0-9]{3})?\Z"}}
+# writes a module API limits to some values [F]: {(set, property): allowed values}
+ROUTE_VALUES = {("TimeAccountDetail", "bookingType"): ["MANUAL_ADJUSTMENT"]}
 _DOC = "SAP SuccessFactors API Reference Guide (OData V2) 6.2.4, p.93-94"
 _CSDL = "OData V2 CSDL property facets"
 _DATE_TYPES = ("Edm.DateTime", "Edm.DateTimeOffset")
@@ -242,6 +257,15 @@ def generate(cat: dict, params: dict | None = None, curated: dict | None = None)
                     f"{s} periods of one {', '.join(group)} overlap or leave a gap",
                     f"$metadata {s}: effective dated on {start}/{end}, business key {', '.join(group)}",
                     group_by=[f"{s}.{k}" for k in group], start=f"{s}.{start}", end=f"{s}.{end}", mode="continuous")
+        for p, v in writable.items():
+            if (fmt := FORMATS.get(p)) and v["type"] == "Edm.String":
+                add("format", p, fmt["check_class"], f"{s}.{p} fails the {fmt['std']}",
+                    f"{fmt['std']} on SAP's standard {s}.{p} ([E])",
+                    **{k: fmt[k] for k in ("format", "pattern") if k in fmt})
+            if allowed := ROUTE_VALUES.get((s, p)):
+                add("module_route", p, "domain_value_check",
+                    f"{s}.{p} is not {' or '.join(allowed)}: the API creates no other", "[F]",
+                    allowed_values=list(allowed))
         if csf and (ck := _country_key(t)):
             add("csf_country", ck, "domain_value_check", f"{s} holds a record for another country than {family[1]}",
                 f"$metadata: {s} is the {family[1]} member of country family {family[0]}",

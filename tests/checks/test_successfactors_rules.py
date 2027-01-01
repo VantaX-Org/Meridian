@@ -16,14 +16,14 @@ EXPECTED_COUNTS = {
     # tests/test_sf_ec_depth_rules2.py DELETED), dropping the live count by 3.
     # EC768 removed (679131b6b): PaymentInformationDetailV3 has one start date, nothing to compare.
     "employee_central": 1247,  # L10f: EC1344-EC1356 role-based permissions; EC728-EC781 field sweep (less EC768), EC900-EC906 contact and job history, full-coverage field sweep
-    "compensation": 232,  # COMP137 deleted; tombstoned, see tests/test_sf_comp_depth_rules.py DELETED
+    "compensation": 243,  # COMP137 deleted; tombstoned, see tests/test_sf_comp_depth_rules.py DELETED; L10: COMP265-275
     "recruiting_onboarding": 116,  # L10a: REC108-REC120
     "learning_management": 95,  # batch 6: LMS092-LMS101
     "performance_goals": 114,  # batch 6: PERF091-PERF108; L10e: PERF109-PERF117
     "succession_planning": 116,  # batch 6: SUC092-SUC101, TrendData SUC102-SUC113; L10e: SUC114-SUC120
-    "time_attendance": 101,  # batch 6: TIME092-TIME107
+    "time_attendance": 124,  # batch 6: TIME092-TIME107; L10: TIME108-130
     "benefits": 115,  # L10f: BEN133-BEN137 benefit definitions
-    "payroll_integration": 271,
+    "payroll_integration": 282,  # L10: PAY228-238
 }
 
 REQUIRED_ENRICHMENT_FIELDS = ["fix_map", "rule_authority", "why_it_matters", "sap_impact"]
@@ -147,7 +147,7 @@ def test_total_sf_rule_count():
     for module_name in EXPECTED_COUNTS:
         rules = _load_rules(module_name)
         total += len(rules)
-    assert total == 2407, f"Expected 2407 total SF rules, got {total}"
+    assert total == 2452, f"Expected 2452 total SF rules, got {total}"
 
 
 # ---- Test 6: domain_value_check rules have valid_values_with_labels ----

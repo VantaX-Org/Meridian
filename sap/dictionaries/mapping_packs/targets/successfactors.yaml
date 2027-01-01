@@ -11,7 +11,9 @@
 # where:  a df.eval filter on the canonical rows (engine python)
 # fields: target property: canonical field
 # An entity set ending in "*" is a numbered family (Goal_1, Goal_2, ...): the pack parameter
-# family.<base> names the member, else the lowest plan the tenant has.
+# family.<base> names the member, else the lowest plan the tenant has. With ``family_member: <canonical field>`` it is
+# a country family (PaymentInformationDetailV3ZAF, ...): each row goes to the member of its own country.
+# inverse: false  -- written only; the SF-to-SF pack (mapping_packs.sf_to_sf_pack) does not read it back.
 
 target: successfactors
 version: 1
@@ -205,6 +207,62 @@ entities:
       percent: percent
       purpose: purpose
       payType: pay_type
+  # a country member per row's job country ([G] 6.7.4.11 p.1194-1219: one set per country, a child of the detail);
+  # SF-to-SF moves them through the raw path, so the inverse pack skips them
+  PaymentInformationDetailV3*:
+    from: payment_info
+    family_member: job_country
+    inverse: false
+    fields:
+      PaymentInformationV3_worker: user_id
+      PaymentInformationV3_effectiveStartDate: valid_from
+      PaymentInformationDetailV3_externalCode: line
+      accountType: account_type
+      accountHolderRelationship: account_holder_relationship
+  Bank:
+    from: bank
+    fields: {externalCode: bank_id, bankName: name, bankCountry: country, businessIdentifierCode: bic, routingNumber: routing_number, bankBranch: branch, city: city, effectiveStatus: status}
+  # deductions: [G] 6.7.4.5.3 RecurringDeduction p.708 (items carry the amounts), 6.7.4.5.2 OneTimeDeduction p.701
+  RecurringDeduction:  # the header, one per user and date, from the items' own key parts
+    from: recurring_deduction
+    distinct: true
+    inverse: false
+    fields: {userSysId: user_id, effectiveStartDate: valid_from}
+  RecurringDeductionItem:
+    from: recurring_deduction
+    fields:
+      RecurringDeduction_userSysId: user_id
+      RecurringDeduction_effectiveStartDate: valid_from
+      payComponentType: pay_component
+      amount: amount
+      currency: currency
+      frequency: frequency
+      endDate: end_date
+      unitOfMeasure: unit
+      referenceId: reference
+  OneTimeDeduction:
+    from: one_time_deduction
+    fields: {userSysId: user_id, payComponentType: pay_component, amount: amount, currency: currency, deductionDate: deduction_date, unitOfMeasure: unit, referenceId: reference}
+
+  # ── time off and time recording ──
+  # [G] TimeAccount 6.7.4.16.1.20 p.1434; TimeAccountDetail 6.7.4.16.1.21 p.1441 (the API creates manual
+  # adjustments only: the opening balance, never accruals); EmployeeTime 6.7.4.16.1.5 p.1350; ExternalTimeData
+  # 6.7.4.16.2.1 p.1574-1576 (external time data goes into the time sheet through it; EmployeeTimeSheet and
+  # TimeRecording are query only, p.1593)
+  TimeAccount:
+    from: time_account
+    fields: {externalCode: account_id, userId: user_id, accountType: account_type, startDate: start_date, endDate: end_date, bookingStartDate: booking_from, bookingEndDate: booking_to, accountClosed: closed}
+  TimeAccountDetail:
+    from: time_account_opening
+    inverse: false
+    fields: {TimeAccount_externalCode: account_id, externalCode: booking_id, bookingType: booking_type, bookingAmount: amount, bookingUnit: unit, bookingDate: booking_date, comment: comment}
+  EmployeeTime:
+    from: absence
+    fields: {externalCode: absence_id, userId: user_id, timeType: time_type, startDate: start_date, endDate: end_date, startTime: start_time, endTime: end_time, undeterminedEndDate: undetermined_end}
+  ExternalTimeData:
+    from: time_record
+    inverse: false
+    fields: {externalCode: record_id, userId: user_id, startDate: date, timeType: time_type, hours: hours, startTime: start_time, endTime: end_time}
 
   # ── work permits ──
   EmpWorkPermit:
@@ -307,3 +365,5 @@ defaults:
   position.status: A
   job_code.status: A
   talent_pool.status: A
+  bank.status: A
+  time_account_opening.booking_type: MANUAL_ADJUSTMENT   # [G] p.1441: the only posting type the API is meant to create
