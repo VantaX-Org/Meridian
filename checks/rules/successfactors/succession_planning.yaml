@@ -2195,3 +2195,64 @@ rules:
     fix_map:
       __other__: Set the nominee's rank as a whole number (1, 2, 3 ...).
     record_fix_template: 'Nominee {SUCCESSIONCANDIDATE.NOMINEE_ID} for {SUCCESSIONCANDIDATE.POSITION_ID}: rank {SUCCESSIONCANDIDATE.RANKING}.'
+  # Slice LZ: curated rules for sets that held data but had only generated rules (sap_reference cites the API guide)
+  - id: SUC121
+    field: MENTORING_PROGRAM.NAME
+    check_class: null_check
+    severity: high
+    dimension: completeness
+    message: Mentoring program has no name
+    why_it_matters: Employees sign up to the program by its name.
+    rule_authority: sap_hard_constraint
+    sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, p.94: sap:required marks a property whose value is required
+      (MentoringProgram.name); SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, MentoringProgram, p.3054: externalId, name,
+      status, maximumMentee and matchingType of a mentoring program'
+    sap_impact: The program is refused.
+    fix_map:
+      __blank__: Enter the program name.
+    record_fix_template: 'Mentoring program {MENTORING_PROGRAM.EXTERNAL_ID}: no name.'
+  - id: SUC122
+    field: MENTORING_PROGRAM.MATCHING_TYPE
+    check_class: null_check
+    severity: high
+    dimension: completeness
+    message: Mentoring program has no matching type
+    why_it_matters: The matching type decides how mentors and mentees are paired.
+    rule_authority: sap_hard_constraint
+    sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, MentoringProgram, p.3054: externalId, name, status, maximumMentee
+      and matchingType of a mentoring program'
+    sap_impact: The program is refused.
+    fix_map:
+      __blank__: Set the matching type.
+    record_fix_template: 'Mentoring program {MENTORING_PROGRAM.EXTERNAL_ID}: no matching type.'
+  - id: SUC123
+    field: MENTORING_PROGRAM.START_DATE
+    check_class: cross_field_check
+    fail_when: '`MENTORING_PROGRAM.START_DATE` > `MENTORING_PROGRAM.END_DATE`'
+    require_populated: true
+    severity: medium
+    dimension: consistency
+    message: Mentoring program starts after its planned completion
+    why_it_matters: The program's planned period is reversed.
+    rule_authority: best_practice
+    sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, MentoringProgram, p.3054: externalId, name, status, maximumMentee
+      and matchingType of a mentoring program'
+    sap_impact: The program is never running.
+    fix_map:
+      __other__: Correct the start or completion date.
+    record_fix_template: 'Mentoring program {MENTORING_PROGRAM.EXTERNAL_ID}: starts after it ends.'
+  - id: SUC124
+    field: MENTORING_PROGRAM.AUTO_DECLINE_DAYS
+    check_class: cross_field_check
+    fail_when: '`MENTORING_PROGRAM.AUTO_DECLINE`.astype(''string'').str.lower() == ''true'' & `MENTORING_PROGRAM.AUTO_DECLINE_DAYS`.isna()'
+    severity: medium
+    dimension: completeness
+    message: Mentoring program auto-declines requests but sets no days
+    why_it_matters: Auto-decline needs the number of days after which a request is declined.
+    rule_authority: best_practice
+    sap_reference: 'SAP SuccessFactors API Reference Guide (OData V2), 2H 2026, MentoringProgram, p.3054: externalId, name, status, maximumMentee
+      and matchingType of a mentoring program'
+    sap_impact: Requests wait for ever or are declined at once.
+    fix_map:
+      __other__: Set the number of days or turn auto-decline off.
+    record_fix_template: 'Mentoring program {MENTORING_PROGRAM.EXTERNAL_ID}: auto-decline without days.'
