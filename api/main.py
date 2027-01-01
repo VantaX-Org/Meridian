@@ -27,6 +27,7 @@ from api.routes.migration import router as migration_router
 from api.routes.staging_load import router as staging_load_router
 from api.routes.ewm_load import router as ewm_load_router
 from api.routes.s4_load import router as s4_load_router
+from api.routes.fieldglass_load import router as fieldglass_load_router
 from api.routes.cloud_load import router as cloud_load_router
 from api.routes.sap_load_reconcile import router as sap_load_reconcile_router
 from api.routes.instance_move import router as instance_move_router
@@ -530,6 +531,7 @@ app.include_router(migration_router)
 app.include_router(staging_load_router)
 app.include_router(ewm_load_router)
 app.include_router(s4_load_router)
+app.include_router(fieldglass_load_router)
 app.include_router(cloud_load_router)
 app.include_router(sap_load_reconcile_router)
 app.include_router(instance_move_router)

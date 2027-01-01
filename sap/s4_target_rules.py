@@ -140,5 +140,11 @@ def value_lists(rules: list[dict]) -> list[str]:
     return sorted({r["reference_set"] for r in rules if r["family"] == "value_list"})
 
 
+# The system types whose load destination is a set of OData services read from their own $metadata: S/4HANA Cloud
+# Public Edition and SAP BTP (the Business Partner API behind a BTP destination, sap/btp.py; the same connector
+# family, S4HanaCloudConnector, and the same P2 catalogue, rules, value lists, templates, load and reconcile).
+ODATA_TARGETS = ("s4hana_cloud", "btp")
+
+
 def is_s4_cloud(system_type: str | None) -> bool:
-    return system_type == "s4hana_cloud"
+    return system_type in ODATA_TARGETS

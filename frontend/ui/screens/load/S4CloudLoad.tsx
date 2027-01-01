@@ -27,12 +27,12 @@ const findingRows = (d: S4DryRun): FindingRow[] =>
   Object.entries(d.records).flatMap(([set, recs]) => Object.entries(recs).flatMap(([key, fs]) => fs.map((f) => ({ set, key, ...f }))));
 
 /**
- * The whole load into an S/4HANA Cloud target through its released OData APIs: the services' $metadata, the value
+ * The whole load into an S/4HANA Cloud or SAP BTP target through its OData APIs: the services' $metadata, the value
  * lists read from the target, the target rules, the collection template and the filled file read back, the dry run,
  * the four-eyes approval of those exact records, the load, the per-record results and the read-back. Every write
  * keeps the server's guards; this screen only calls them.
  */
-export function S4CloudLoad({ id, systemId }: { id: string; systemId: string }) {
+export function S4CloudLoad({ id, systemId, btp = false }: { id: string; systemId: string; btp?: boolean }) {
   const fx = useFixture();
   const qc = useQueryClient();
   const toast = useToast();
@@ -121,7 +121,7 @@ export function S4CloudLoad({ id, systemId }: { id: string; systemId: string }) 
 
   return (
     <>
-      <Stepper label={t("Load into S/4HANA Cloud")} size="compact" current={current} steps={steps} />
+      <Stepper label={btp ? t("Load into SAP BTP") : t("Load into S/4HANA Cloud")} size="compact" current={current} steps={steps} />
 
       <Card title={t("Service documents")} sub={t("The $metadata of each released OData service the load uses, one per communication scenario")}>
         <Gate loading={docs.isLoading} error={docs.isError} retry={() => void docs.refetch()} what={t("the service documents")}>
@@ -223,7 +223,7 @@ export function S4CloudLoad({ id, systemId }: { id: string; systemId: string }) 
         ) : null}
       </Card>
 
-      <Card title={t("Dry run")} sub={t("SAP documents no test-run mode for the released OData APIs of S/4HANA Cloud. This dry run is Meridian's own: the target rules and value lists on the records. Nothing is sent.")}>
+      <Card title={t("Dry run")} sub={btp ? t("SAP documents no test-run mode for these OData APIs. This dry run is Meridian's own: the target rules and value lists on the records. Nothing is sent.") : t("SAP documents no test-run mode for the released OData APIs of S/4HANA Cloud. This dry run is Meridian's own: the target rules and value lists on the records. Nothing is sent.")}>
         <div className="mx-links">
           <Button onClick={() => check.mutate()} disabled={!can("export") || !total || check.isPending}
             title={!can("export") ? roleReason("export") : !total ? t("Read a filled template first.") : undefined}>

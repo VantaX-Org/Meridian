@@ -21,10 +21,10 @@ export function saveBlob(blob: Blob, name: string): void {
 /**
  * Opens a file the API builds (an export, a report): the bearer token rides on the request and the browser saves the
  * result. A refusal's `detail` becomes the Error message. In fixture mode the file is a small text stand-in.
- * `path` is relative to /api/v1. Use "post" when taking the file changes state, with `body` when it uploads a form.
+ * `path` is relative to /api/v1. Use "post" when taking the file changes state, with `body` when it uploads a form or sends a JSON body.
  * Returns the file name that was saved.
  */
-export async function v2Download(path: string, params: Params | undefined, fallbackName: string, method: "get" | "post" = "get", body?: FormData): Promise<string> {
+export async function v2Download(path: string, params: Params | undefined, fallbackName: string, method: "get" | "post" = "get", body?: FormData | Record<string, unknown>): Promise<string> {
   const query = clean(params);
   if (fixtureActive()) {
     const f = fixtureDownload(path, query, fallbackName);
@@ -32,7 +32,7 @@ export async function v2Download(path: string, params: Params | undefined, fallb
     return f.name;
   }
   try {
-    const config = { responseType: "blob" as const, params: query, ...(body ? { headers: { "Content-Type": "multipart/form-data" } } : {}) };
+    const config = { responseType: "blob" as const, params: query, ...(body instanceof FormData ? { headers: { "Content-Type": "multipart/form-data" } } : {}) };
     const res = method === "post" ? await uploadApiClient.post<Blob>(`/api/v1${path}`, body, config) : await uploadApiClient.get<Blob>(`/api/v1${path}`, config);
     const disposition = String(res.headers?.["content-disposition"] ?? "");
     const hit = /filename\*=UTF-8''([^;]+)/i.exec(disposition)?.[1] ?? /filename="?([^";]+)"?/i.exec(disposition)?.[1];

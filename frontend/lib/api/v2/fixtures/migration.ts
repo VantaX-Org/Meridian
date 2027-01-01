@@ -387,7 +387,50 @@ const s4Item = (id: string, name: string) => ({ ItemID: id, Name: name, Category
 const s4Recon: Record<string, unknown> = {};
 let s4Loaded: { entity_set: string; record_key: string; operation: string | null; status: string; http_code: number | null; message: string | null; target_key: string | null; updated_at: string | null }[] = [];
 
+// SAP Fieldglass (api/routes/fieldglass_load.py): one synthetic connector, answered for any system id
+const fgCols = [{ name: "Code", type: "Text", required: "yes" }, { name: "Name", type: "Text", required: "yes" }, { name: "Active", type: "Yes/No", required: "no" }];
+const fgConn = { object: "cost_center", name: "Cost Center Upload", section: "5.18", pages: "1-2", versions: ["API-A-V1.0", "BULK-DELTA-V1.0", "BULK-FULL-V1.0"], predecessors: [], unique: "Code", connector: null as string | null, download: null as string | null, download_standard: "Cost Center Download", version: null as string | null, template: false, columns: fgCols, custom: [], extra: [], missing: [], refusal: "the upload connector name is not set" as string | null };
+let fgUploads: { object: string; status: string; records: number; http_code: number | null; message: string | null; file_sha256: string; uploaded_at: string }[] = [];
+
+function fgRead(path: string): unknown {
+  if (/^\/systems\/[^/]+\/fieldglass\/connectors$/.test(path)) return { connectors: [fgConn], gaps: ["the Integration Audit Trail has no documented API: per-record results are read back through the download connectors"], catalogue_hash: "fg:1" };
+  if (/^\/migration\/runs\/[^/]+\/fieldglass\/uploads$/.test(path)) return { uploads: fgUploads };
+  return NONE_MIGRATION;
+}
+
+function fgWrite(method: string, path: string, b: Record<string, unknown>): unknown {
+  if (method === "PUT" && /^\/systems\/[^/]+\/fieldglass\/connectors\/[^/]+$/.test(path)) {
+    fgConn.connector = (b.connector_name as string) || fgConn.connector;
+    fgConn.version = (b.version as string) || fgConn.version;
+    fgConn.refusal = !fgConn.connector ? "the upload connector name is not set" : !fgConn.version ? "the connector version is not set" : fgConn.version === "BULK-FULL-V1.0" ? "BULK-FULL deletes every record missing from the file" : null;
+    return fgConn;
+  }
+  if (method === "POST" && /^\/systems\/[^/]+\/fieldglass\/target-rules$/.test(path)) return { rules: 6, by_family: { required: 2, max_length: 2, enum: 1, key_unique: 1 }, gaps: [], metadata_hash: "fg:1" };
+  const m = /^\/migration\/runs\/([^/]+)\/fieldglass(\/.*)$/.exec(path);
+  if (method !== "POST" || !m) return NONE_MIGRATION;
+  const id = m[1];
+  const recs = (b.records ?? {}) as Record<string, Record<string, unknown>[]>;
+  const rows = recs.cost_center ?? [];
+  const sha = "5b1f0c9e7a3d2b4f6e8a0c1d3e5f7a9b1c3d5e7f9a1b3c5d7e9f1a3b5c7d9e1f";
+  if (m[2] === "/file/read") return { object: "cost_center", records: { cost_center: [{ Code: "CC1", Name: "Stores" }, { Code: "CC2", Name: "Workshop" }] }, unknown_columns: [], records_sha256: sha };
+  if (m[2] === "/dry-run") {
+    const bad = rows.filter((r) => !r.Name).map((r) => `Code=${String(r.Code)}`);
+    filledChecks[id] = { sha256: sha, name: `Fieldglass records: cost_center ${rows.length}`, at: new Date().toISOString(), tables: { cost_center: rows.length }, ok: bad.length === 0, checks_failed: 0, target_errors: bad.length, target_warnings: 0 };
+    return { sets: { cost_center: { records: rows.length, errors: bad.length, warnings: 0 } }, records: { cost_center: Object.fromEntries(bad.map((k) => [k, [{ rule: "FGT-REQ-cost_center-Name", severity: "high", message: "Name is required and blank" }]])) }, not_run: {}, ok: bad.length === 0, test_run: "SAP Fieldglass documents no test-run mode for uploads.", records_sha256: sha, order: ["cost_center"] };
+  }
+  if (m[2] === "/upload") {
+    const w = filledChecks[id];
+    if (!(w && loadDecisions[`${id}|${w.sha256}`]?.decision === "approved")) return refuse("No one has approved these records yet. A second user approves the exact records after their dry run.");
+    fgUploads = [{ object: "cost_center", status: "received", records: rows.length, http_code: 200, message: null, file_sha256: "9e2a", uploaded_at: new Date().toISOString() }];
+    return { status: "completed", uploads: fgUploads };
+  }
+  if (m[2] === "/reconcile") return { summary: { records: rows.length, found: rows.length, missing: 0, records_with_diffs: 0 }, records: [], records_truncated: false, undo: { items: 0, not_undoable: rows.length, reasons: [], notes: [] }, not_undoable: [], source: "fieldglass", by: null, at: new Date().toISOString() };
+  return NONE_MIGRATION;
+}
+
 function s4Read(path: string): unknown {
+  const fg = fgRead(path);
+  if (fg !== NONE_MIGRATION) return fg;
   const d = /^\/systems\/([^/]+)\/service-documents$/.exec(path);
   if (d) return d[1] === S4C ? s4Docs : [];
   if (/^\/migration\/runs\/[^/]+\/s4-load\/records$/.test(path)) {
@@ -399,6 +442,8 @@ function s4Read(path: string): unknown {
 }
 
 function s4Write(method: string, path: string, b: Record<string, unknown>): unknown {
+  const fg = fgWrite(method, path, b);
+  if (fg !== NONE_MIGRATION) return fg;
   const put = /^\/systems\/([^/]+)\/service-documents\/([^/]+)$/.exec(path);
   if (method === "PUT" && put) {
     const doc: S4Doc = { service: decodeURIComponent(put[2]), scenario: (b.scenario as string) || null, service_path: (b.service_path as string) || null, metadata_hash: b.edmx ? "f00d" : null, fetched_at: b.edmx ? new Date().toISOString() : null, version: b.edmx ? "4.0" : null, sets: b.edmx ? 1 : 0, loadable_sets: b.edmx ? 1 : 0, value_lists_read: null, value_list_errors: {} };
