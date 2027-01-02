@@ -53,7 +53,7 @@ tables:
       info_record: {type: string, sap: EINA.INFNR}
       supplier: {type: string, sap: EINA.LIFNR, description: Supplier (vendor) number}
       material: {type: string, sap: EINA.MATNR}
-      material_group: {type: string, sap: EINA.MATKL, description: Material group, for an info record without a material}
+      material_group: {type: string, sap: EINA.MATKL, description: "Material group, for an info record without a material"}
       short_text: {type: string, sap: EINA.TXZ01}
       order_unit: {type: string, sap: EINA.MEINS}
       numerator: {type: decimal, sap: EINA.UMREZ}
@@ -67,7 +67,7 @@ tables:
     fields:
       info_record: {type: string, sap: EINE.INFNR}
       purchasing_org: {type: string, sap: EINE.EKORG}
-      category: {type: string, sap: EINE.ESOKZ, description: Info record category (domain ESOKZ; 0 standard, 2 consignment, 3 subcontracting)}
+      category: {type: string, sap: EINE.ESOKZ, description: "Info record category (domain ESOKZ; 0 standard, 2 consignment, 3 subcontracting)"}
       plant: {type: string, sap: EINE.WERKS}
       purchasing_group: {type: string, sap: EINE.EKGRP}
       currency: {type: string, sap: EINE.WAERS}
@@ -113,7 +113,7 @@ tables:
     keys: [condition_record]
     fields:
       condition_record: {type: string, sap: KONH.KNUMH}
-      application: {type: string, sap: KONH.KAPPL, description: Application (V sales, M purchasing; T681A)}
+      application: {type: string, sap: KONH.KAPPL, description: "Application (V sales, M purchasing; T681A)"}
       usage: {type: string, sap: KONH.KVEWE}
       condition_table: {type: string, sap: KONH.KOTABNR, description: Condition table number (T681)}
       condition_type: {type: string, sap: KONH.KSCHL, description: Condition type (T685)}
@@ -139,7 +139,7 @@ tables:
       application: {type: string, sap: KONP.KAPPL}
       condition_type: {type: string, sap: KONP.KSCHL}
       rate: {type: decimal, sap: KONP.KBETR}
-      rate_unit: {type: string, sap: KONP.KONWA, description: Currency, or % for a percentage condition}
+      rate_unit: {type: string, sap: KONP.KONWA, description: "Currency, or % for a percentage condition"}
       pricing_unit: {type: decimal, sap: KONP.KPEIN}
       condition_unit: {type: string, sap: KONP.KMEIN}
       calculation_type: {type: string, sap: KONP.KRECH}

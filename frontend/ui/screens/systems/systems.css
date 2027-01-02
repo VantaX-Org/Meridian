@@ -21,3 +21,9 @@
 .mx-root .sy-refusal { display: flex; flex-direction: column; align-items: flex-start; gap: var(--mx-s2); padding: var(--mx-s3); border-radius: var(--mx-r-control); background: var(--mx-watch-soft); color: var(--mx-ink); }
 .mx-root .sy-refusal p { margin: 0; }
 .mx-root .sy-prod-sheet h2 { margin: 0; font-size: var(--mx-fs-title); line-height: var(--mx-lh-title); font-weight: var(--mx-w-heading); }
+/* System page: each former tab inside a merged tab is a section with its own h2 (SystemSection.tsx). */
+.mx-root .sy-section { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--mx-s4); min-inline-size: 0; scroll-margin-block-start: var(--mx-s6); }
+.mx-root .sy-section + .sy-section { padding-block-start: var(--mx-s6); border-block-start: 1px solid var(--mx-border); }
+.mx-root .sy-section-h { margin: 0; font-size: var(--mx-fs-title); line-height: var(--mx-lh-title); font-weight: var(--mx-w-heading); overflow-wrap: anywhere; }
+.mx-root .sy-section:focus-visible { outline: 2px solid var(--mx-focus); outline-offset: 2px; }
+.mx-root .sy-panel { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--mx-s6); min-inline-size: 0; }

@@ -68,9 +68,9 @@ GAPS = {
                  "object ([MO] p.237) comes from the project's template.",
     "project_profile": "TCJ41 (project profiles) is not in Meridian's DDIC bundle: PROJ.PROFL is not checked against "
                        "the destination's configuration.",
-    "qm_info_record": "No file or staging Cockpit object for the quality info record in [MO]'s list; only the "
-                      "direct transfer object Quality info record (p.13, ECC sources). QINF rows are checked and read "
-                      "back, and are loaded by direct transfer or in the target.",
+    "qm_info_record": "[MO] lists no file or staging Cockpit object for the "
+                      "quality info record, only the direct-transfer object Quality info record ([MO] p.13), for ECC sources. QINF "
+                      "rows are checked and read back, and are loaded by direct transfer or in the target.",
     "functional_location_bom": "TPST (functional location to BOM link) is not in Meridian's DDIC bundle: the PM - "
                                "Functional location BOM object ([MO] p.101) is not mapped.",
     "capacities": "Work centre capacities (KAKO, CRCA) are optional structures of Work center/Resource ([MO] p.239) "
@@ -106,58 +106,44 @@ def load_order(external: bool = False) -> dict:
 # ── consistency ─────────────────────────────────────────────────────────────
 
 CHECKS = {
-    "text_without_master": "a text, time segment or assignment row of a master the model does not hold",
+    "text_without_master": "A text, time segment or assignment row belongs to a master record that is not in the load",
     "superior_missing": "the superior functional location, superordinate equipment or superior WBS element is in "
                         "neither the load nor the destination",
     "hierarchy_cycle": "the hierarchy runs in a circle (functional locations, equipment, WBS elements, BOM explosion)",
-    "location_missing": "a location and account assignment (ILOAN) the model does not hold",
-    "installed_location_missing": "an equipment is installed at a functional location in neither the load nor the "
-                                  "destination ([MO] p.90)",
+    "location_missing": "A location and account assignment (ILOAN) is not in the load",
+    "installed_location_missing": "A piece of equipment is installed at a functional location that is neither in the load nor in the target",
     "installation_not_allowed": "an equipment is installed at a functional location that does not allow it "
                                 "(IFLOT.IEQUI)",
     "single_installation_exceeded": "more than one equipment installed at a functional location for single "
                                     "installation (IFLOT.EINZL)",
-    "work_centre_missing": "a work centre in neither the load nor the destination ([MO] p.88, p.99, p.105, p.206)",
-    "work_centre_cost_centre_missing": "a work centre without its cost centre assignment (mandatory, [MO] p.239)",
-    "measuring_point_object_missing": "a measuring point whose equipment or functional location is in neither the "
-                                      "load nor the destination ([MO] p.77)",
-    "measuring_point_result_missing": "a measuring point with neither a characteristic nor a code group ([MO] p.77)",
-    "counter_data_missing": "a counter without counter data (overflow reading or annual estimate; [MO] p.77)",
+    "work_centre_missing": "A work centre is neither in the load nor in the target",
+    "work_centre_cost_centre_missing": "A work centre has no cost centre assignment; the assignment is required",
+    "measuring_point_object_missing": "A measuring point's equipment or functional location is neither in the load nor in the target",
+    "measuring_point_result_missing": "A measuring point has neither a characteristic nor a code group",
+    "counter_data_missing": "A counter has no counter data (overflow reading or annual estimate)",
     "bom_header_missing": "a BOM link or item without its header",
-    "bom_without_items": "a BOM header without items (mandatory, [MO] p.27)",
-    "bom_alternatives": "more than one alternative per material, plant and usage: the Cockpit takes one ([MO] p.27)",
-    "bom_item_category_unsupported": "an item category the Cockpit object does not take (material BOM L, N, D, R, T, "
-                                     "[MO] p.27; equipment BOM L, N, T, p.86)",
-    "bom_component_not_material": "a BOM component in neither the load's materials nor the destination ([MO] p.27)",
-    "task_list_row_without_header": "an operation, sequence, material assignment or characteristic of a task list "
-                                    "the model does not hold",
-    "task_list_without_operation": "a task list without operations (mandatory, [MO] p.88, p.121, p.206)",
-    "task_list_without_material": "a routing or inspection plan without its material assignment (mandatory, "
-                                  "[MO] p.121, p.206)",
+    "bom_without_items": "A BOM header has no items; items are required",
+    "bom_alternatives": "A material, plant and usage has more than one BOM alternative; the Migration Cockpit takes one",
+    "bom_item_category_unsupported": "The BOM item category is one the Migration Cockpit object does not take (material BOM: L, N, D, R, T; equipment BOM: L, N, T)",
+    "bom_component_not_material": "A BOM component is neither among the load's materials nor in the target",
+    "task_list_row_without_header": "An operation, sequence, material assignment or characteristic belongs to a task list that is not in the load",
+    "task_list_without_operation": "A task list has no operations; operations are required",
+    "task_list_without_material": "A routing or inspection plan has no material assignment; the assignment is required",
     "task_list_object_missing": "an equipment or functional location task list without its object (EAPL/TAPL are "
                                 "not in the bundle: the template supplies it)",
-    "routing_before_bom": "the routing is valid from before the material's BOM, which then cannot be exploded "
-                          "([MO] p.206)",
-    "inspection_mic_missing": "an inspection characteristic names a master inspection characteristic in neither the "
-                              "load nor the destination ([MO] p.121)",
-    "inspection_method_missing": "an inspection characteristic names an inspection method in neither the load nor "
-                                 "the destination ([MO] p.121)",
-    "short_text_missing": "a master inspection characteristic or inspection method without a short text (mandatory, "
-                          "[MO] p.119, p.170)",
-    "production_version_bom_missing": "the production version's BOM is in neither the load nor the destination "
-                                      "([MO] p.189)",
-    "production_version_routing_missing": "the production version's routing is in neither the load nor the "
-                                          "destination ([MO] p.189)",
-    "maintenance_item_without_plan": "a maintenance item of a plan the model does not hold",
-    "maintenance_plan_without_item": "a maintenance plan without items (mandatory, [MO] p.139)",
-    "maintenance_item_task_list_missing": "the item's task list is in neither the load nor the destination "
-                                          "([MO] p.137)",
-    "maintenance_item_object_missing": "the item's equipment or functional location is in neither the load nor the "
-                                       "destination ([MO] p.137)",
-    "multiple_counter_plan": "a multiple counter plan: out of the Cockpit object's scope ([MO] p.139)",
-    "performance_counter_missing": "a cycle's measuring point is no counter in the load or the destination "
-                                   "([MO] p.139)",
-    "wbs_project_missing": "the WBS element's project is in neither the load nor the destination ([MO] p.237)",
+    "routing_before_bom": "The routing is valid from an earlier date than the material's BOM, so the BOM cannot be exploded",
+    "inspection_mic_missing": "An inspection characteristic names a master inspection characteristic that is neither in the load nor in the target",
+    "inspection_method_missing": "An inspection characteristic names an inspection method that is neither in the load nor in the target",
+    "short_text_missing": "A master inspection characteristic or inspection method has no short text; the short text is required",
+    "production_version_bom_missing": "The production version's BOM is neither in the load nor in the target",
+    "production_version_routing_missing": "The production version's routing is neither in the load nor in the target",
+    "maintenance_item_without_plan": "A maintenance item belongs to a plan that is not in the load",
+    "maintenance_plan_without_item": "A maintenance plan has no items; items are required",
+    "maintenance_item_task_list_missing": "The maintenance item's task list is neither in the load nor in the target",
+    "maintenance_item_object_missing": "The maintenance item's equipment or functional location is neither in the load nor in the target",
+    "multiple_counter_plan": "A multiple counter plan is outside what the Migration Cockpit object takes",
+    "performance_counter_missing": "A cycle's measuring point is not a counter in the load or in the target",
+    "wbs_project_missing": "The WBS element's project is neither in the load nor in the target",
     "wbs_level_inconsistent": "the WBS element's level is not its superior's level plus one",
     "wbs_orphan": "a WBS element below level 1 without a superior: the hierarchy is incomplete",
     "info_record_material_missing": "the quality info record's material is in neither the load nor the destination",

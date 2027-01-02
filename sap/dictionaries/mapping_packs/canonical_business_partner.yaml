@@ -39,7 +39,7 @@ tables:
       customer_account_group: {type: string, description: The account group of the partner's customer (source)}
       supplier_account_group: {type: string, description: The account group of the partner's supplier (source)}
       title: {type: string, description: Form of address key}
-      name1: {type: string, description: Organisation name, line 1}
+      name1: {type: string, description: "Organisation name, line 1"}
       name2: {type: string}
       name3: {type: string}
       name4: {type: string}

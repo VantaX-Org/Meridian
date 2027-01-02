@@ -59,7 +59,7 @@ tables:
       exchange_rate_difference_key: {type: string, sap: SKB1.KDFSL}
       tax_category: {type: string, sap: SKB1.MWSKZ}
       posting_without_tax: {type: boolean, sap: SKB1.XMWNO}
-      reconciliation_type: {type: string, sap: SKB1.MITKZ, description: Reconciliation account for account type (D customers, K vendors, A assets; blank is none)}
+      reconciliation_type: {type: string, sap: SKB1.MITKZ, description: "Reconciliation account for account type (D customers, K vendors, A assets; blank is none)"}
       alternative_account: {type: string, sap: SKB1.ALTKT}
       open_item_managed: {type: boolean, sap: SKB1.XOPVW}
       line_item_display: {type: boolean, sap: SKB1.XKRES}
@@ -238,7 +238,7 @@ tables:
       transferred_reserves: {type: decimal, sap: ANLC.KMAFA}
       investment_support: {type: decimal, sap: ANLC.KINVZ}
       revaluation: {type: decimal, sap: ANLC.KAUFW}
-      year_acquisitions: {type: decimal, sap: ANLC.ANSWL, description: Transactions of the year (acquisitions, retirements, transfers)}
+      year_acquisitions: {type: decimal, sap: ANLC.ANSWL, description: "Transactions of the year (acquisitions, retirements, transfers)"}
       year_ordinary_depreciation: {type: decimal, sap: ANLC.NAFAG, description: Ordinary depreciation posted in the year}
       year_special_depreciation: {type: decimal, sap: ANLC.SAFAG}
       year_unplanned_depreciation: {type: decimal, sap: ANLC.AAFAG}
@@ -300,10 +300,10 @@ tables:
       period: {type: string, sap: BSIS.MONAT}
       reference: {type: string, sap: BSIS.XBLNR}
       posting_key: {type: string, sap: BSIS.BSCHL, description: Posting key (TBSL)}
-      debit_credit: {type: string, sap: BSIS.SHKZG, description: S debit, H credit}
+      debit_credit: {type: string, sap: BSIS.SHKZG, description: "S debit, H credit"}
       currency: {type: string, sap: BSIS.WAERS, description: Document currency (TCURC)}
-      amount: {type: decimal, sap: BSIS.WRBTR, description: Amount in document currency, unsigned}
-      amount_local: {type: decimal, sap: BSIS.DMBTR, description: Amount in local currency, unsigned}
+      amount: {type: decimal, sap: BSIS.WRBTR, description: "Amount in document currency, unsigned"}
+      amount_local: {type: decimal, sap: BSIS.DMBTR, description: "Amount in local currency, unsigned"}
       amount_local_2: {type: decimal, sap: BSIS.DMBE2}
       amount_local_3: {type: decimal, sap: BSIS.DMBE3}
       tax_code: {type: string, sap: BSIS.MWSKZ}
@@ -338,7 +338,7 @@ tables:
       amount_local: {type: decimal, sap: BSID.DMBTR}
       amount_local_2: {type: decimal, sap: BSID.DMBE2}
       amount_local_3: {type: decimal, sap: BSID.DMBE3}
-      reconciliation_account: {type: string, sap: BSID.HKONT, description: The G/L account the item posts to (the reconciliation account, or a special G/L account)}
+      reconciliation_account: {type: string, sap: BSID.HKONT, description: "The G/L account the item posts to (the reconciliation account, or a special G/L account)"}
       tax_code: {type: string, sap: BSID.MWSKZ}
       text: {type: string, sap: BSID.SGTXT}
       baseline_date: {type: date, sap: BSID.ZFBDT, description: Baseline date for the due date}

@@ -56,6 +56,7 @@ from pathlib import Path
 
 import pandas as pd
 
+from sap.rule_text import keyed, msg
 from sap.sf_tables import _business_key, _target_set, module_for
 from sap.sf_target import active_values
 from sap.successfactors import HISTORY_DATES
@@ -131,7 +132,7 @@ def _rule(family: str, s: str, module: str, prop: str, check_class: str, message
     part, severity, dimension = FAMILIES[family]
     r = {"id": f"{PREFIX}-{part}-{s}-{prop}", "module": module, "set": s, "field": f"{s}.{prop}",
          "check_class": check_class, "severity": severity, "dimension": dimension, "message": message,
-         "source": source, "rule_authority": AUTHORITY, "generated": True, "family": family, **body}
+         "source": source, "rule_authority": AUTHORITY, "generated": True, "family": family, **keyed(message), **body}
     c = (curated or {}).get((f"{s}.{prop}", check_class))
     if c:
         r.update(severity=c.get("severity", severity), message=c.get("message") or message, curated=c["id"])
@@ -185,22 +186,23 @@ def generate(cat: dict, params: dict | None = None, curated: dict | None = None)
                 fam = "csf_required" if csf and p not in keys else "required"
                 via = [{"via": f"{s}.{f['via']}", "set": f["code_set"], "attribute": p}
                        for f in filled.get((s, p), ())]
-                add(fam, p, "null_check", f"{s}.{p} is required by the destination and blank",
+                add(fam, p, "null_check", msg("{field} is required by the destination and blank", field=f"{s}.{p}"),
                     f"$metadata {s}.{p}: " + ("key" if p in keys else f"sap:required=true ({_DOC})")
                     + (f"; SF can fill it on save from {', '.join(v['set'] + '.' + p for v in via)}" if via else ""),
                     **({"filled_from": via} if via else {}))
         for p, v in writable.items():
             if v["type"] == "Edm.String" and v.get("max_length"):
-                add("max_length", p, "regex_check", f"{s}.{p} is longer than {v['max_length']} characters",
+                add("max_length", p, "regex_check", msg("{field} is longer than {n} characters", field=f"{s}.{p}", n=v["max_length"]),
                     f"$metadata {s}.{p}: MaxLength={v['max_length']} ({_CSDL})",
                     pattern=rf"^[\s\S]{{0,{v['max_length']}}}\Z")
             if pat := _type_pattern(v):
                 facets = f" Precision={v['precision']} Scale={v.get('scale') or 0}" if v.get("precision") else ""
-                add("type", p, "regex_check", f"{s}.{p} is not a valid {v['type']}{facets}",
+                add("type", p, "regex_check", msg("{field} is not a valid {type}", field=f"{s}.{p}", type=f"{v['type']}{facets}"),
                     f"$metadata {s}.{p}: Type={v['type']}{facets} ({_CSDL})", pattern=pat)
             if v["picklist"]:
                 add("picklist", p, "domain_value_check",
-                    f"{s}.{p} is not an active value of picklist {v['picklist']} in the destination",
+                    msg("{field} is not an active value of picklist {picklist} in the destination", field=f"{s}.{p}",
+                        picklist=v["picklist"]),
                     f"$metadata {s}.{p}: sap:picklist={v['picklist']}; values: destination PickListValueV2, status A",
                     picklist=v["picklist"])
         start = next((k for k in keys if k in HISTORY_DATES), None) or (
@@ -209,7 +211,8 @@ def generate(cat: dict, params: dict | None = None, curated: dict | None = None)
             target = _target_set(cat, navs.get(p + "Nav"))
             if target in lists and not v["picklist"]:
                 add("reference", p, "in_force_check",
-                    f"{s}.{p} names a {target} that is not active in the destination on the record's date",
+                    msg("{field} names a {target} that is not active in the destination on the record's date",
+                        field=f"{s}.{p}", target=target),
                     f"$metadata {s}.{p}Nav -> {target}; codes: destination {target} rows by effective date",
                     reference_set=target, as_of_field=f"{s}.{start}" if start else None)
         for pr in by_set.get(s, ()):
@@ -218,7 +221,8 @@ def generate(cat: dict, params: dict | None = None, curated: dict | None = None)
             if pr["field"] not in props or (s, pr["via"]) in copies:
                 continue
             add("pair", f"{pr['via']}-{pr['field']}", "in_force_check",
-                f"{s}.{pr['field']} differs from {pr['code_set']}.{pr['attribute']} of the record's {pr['via']}",
+                msg("{field} differs from {attribute} of the record's {via}", field=f"{s}.{pr['field']}",
+                    attribute=f"{pr['code_set']}.{pr['attribute']}", via=pr["via"]),
                 f"$metadata: {s}.{pr['field']} and {pr['code_set']}.{pr['attribute']} name the same "
                 f"{'picklist' if pr['kind'] == 'picklist' else 'code list'}; {s}.{pr['via']}Nav -> {pr['code_set']}",
                 field=f"{s}.{pr['via']}", mode="pair", reference_set=pr["code_set"],
@@ -234,7 +238,8 @@ def generate(cat: dict, params: dict | None = None, curated: dict | None = None)
                             f"is project data (params.first_record.{pl})")
                 continue
             add("first_record", pr["field"], "in_force_check",
-                f"The first {s} record of a {', '.join(group)} does not hold a first value of picklist {pl}",
+                msg("The first {set} record of a {group} does not hold a first value of picklist {picklist}", set=s,
+                    group=", ".join(group), picklist=pl),
                 f"$metadata {s}.{pr['field']} sap:picklist={pl}, via {pr['via']} -> {pr['code_set']}."
                 f"{pr['attribute']}; allowed first values: project params", mode="first",
                 reference_set=pr["code_set"], attribute=pr["attribute"], pair_field=f"{s}.{pr['field']}",
@@ -242,35 +247,36 @@ def generate(cat: dict, params: dict | None = None, curated: dict | None = None)
                 allowed_values=sorted(first[pl]))
         for m, nav in _self_references(cat, s, t, group):
             add("self_reference", m, "in_force_check",
-                f"{s}.{m} names a {group[0]} with no {s} record on this record's date",
+                msg("{field} names a {owner} with no {set} record on this record's date", field=f"{s}.{m}", owner=group[0],
+                    set=s),
                 f"$metadata {s}: {nav} and the owner navigation lead to the same {t['navigations'][nav]}"
                 f" type; a {group[0]} is in force from its {s} records' {start}", reference_set=s,
                 as_of_field=f"{s}.{start}" if start else None, self_key=f"{s}.{group[0]}",
                 self_start=f"{s}.{start}" if start else None)
         if keys:
-            add("key_unique", keys[0], "uniqueness_check", f"Two {s} records share the key {', '.join(keys)}",
+            add("key_unique", keys[0], "uniqueness_check", msg("Two {table} records share the key {keys}", table=s, keys=", ".join(keys)),
                 f"$metadata {s} Key: {', '.join(keys)}", fields=[f"{s}.{k}" for k in keys])
         end = _ENDS.get(start or "")
         if start and end in props:
-            add("date_range", start, "cross_field_check", f"{s} record ends before it starts",
+            add("date_range", start, "cross_field_check", msg("{set} record ends before it starts", set=s),
                 f"$metadata {s}: {start} and {end}", require_populated=True,
                 fail_when=f"`{s}.{start}`.str.slice(0, 10) > `{s}.{end}`.str.slice(0, 10)")
             if group and "seqNumber" not in keys:
                 add("continuity", start, "interval_check",
-                    f"{s} periods of one {', '.join(group)} overlap or leave a gap",
+                    msg("{set} periods of one {group} overlap or leave a gap", set=s, group=", ".join(group)),
                     f"$metadata {s}: effective dated on {start}/{end}, business key {', '.join(group)}",
                     group_by=[f"{s}.{k}" for k in group], start=f"{s}.{start}", end=f"{s}.{end}", mode="continuous")
         for p, v in writable.items():
             if (fmt := FORMATS.get(p)) and v["type"] == "Edm.String":
-                add("format", p, fmt["check_class"], f"{s}.{p} fails the {fmt['std']}",
+                add("format", p, fmt["check_class"], msg("{field} fails the {standard}", field=f"{s}.{p}", standard=fmt["std"], texts=("standard",)),
                     f"{fmt['std']} on SAP's standard {s}.{p} ([E])",
                     **{k: fmt[k] for k in ("format", "pattern") if k in fmt})
             if allowed := ROUTE_VALUES.get((s, p)):
                 add("module_route", p, "domain_value_check",
-                    f"{s}.{p} is not {' or '.join(allowed)}: the API creates no other", "[F]",
+                    msg("{field} is not {values}: the API creates no other", field=f"{s}.{p}", values=" or ".join(allowed)), "[F]",
                     allowed_values=list(allowed))
         if csf and (ck := _country_key(t)):
-            add("csf_country", ck, "domain_value_check", f"{s} holds a record for another country than {family[1]}",
+            add("csf_country", ck, "domain_value_check", msg("{set} holds a record for another country than {country}", set=s, country=family[1]),
                 f"$metadata: {s} is the {family[1]} member of country family {family[0]}",
                 allowed_values=[family[1]])
     return {"rules": rules, "gaps": sorted(set(gaps))}
@@ -384,10 +390,12 @@ def _filled_on_save(rule: dict, df: pd.DataFrame, failing: pd.Series, values: di
             if i in out or code is None or code != code or str(code).strip() == "":
                 continue
             if not known:
-                out[i] = (f"loads with side effects: SF fills {rule['field']} on save from {v['set']} {code} when its "
-                          f"configuration copies it ({v['set']}.{v['attribute']} not read from the destination)")
+                out[i] = msg("loads with side effects: SF fills {field} on save from {set} {code} when its configuration copies "
+                             "it ({attribute} not read from the destination)", field=rule["field"], set=v["set"],
+                             code=code, attribute=f"{v['set']}.{v['attribute']}")
             elif (val := hit.get(i)) is not None and val == val and str(val).strip():
-                out[i] = f"loads with side effects: SF fills {rule['field']} on save from {v['set']} {code} ({val})"
+                out[i] = msg("loads with side effects: SF fills {field} on save from {set} {code} ({value})",
+                             field=rule["field"], set=v["set"], code=code, value=val)
     return out
 
 
@@ -439,9 +447,10 @@ def dry_run(cat: dict | None, rules: list[dict], records: dict[str, list], value
             side = _filled_on_save(ready, df, failing, values) if ready.get("filled_from") else {}
             out["rules"][rule["id"]] = {"checked": int(ev.population.sum()), "failed": int(failing.sum()) - len(side)}
             for i in failing[failing].index:
-                f = ({"rule": rule["id"], "severity": "low", "family": "side_effect", "message": side[i]} if i in side
-                     else {"rule": rule["id"], "severity": rule["severity"], "message": rule["message"],
-                           "family": rule["family"]})
+                f = ({"rule": rule["id"], "severity": "low", "family": "side_effect", "message": side[i], **keyed(side[i])}
+                     if i in side else {"rule": rule["id"], "severity": rule["severity"], "message": rule["message"],
+                                        "family": rule["family"],
+                                        **({k: rule[k] for k in ("message_key", "message_params") if k in rule})})
                 found.setdefault(keys[i], []).append(f)
         if not found:
             out["records"].pop(s)

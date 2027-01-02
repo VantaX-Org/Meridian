@@ -182,8 +182,8 @@
   --mx-prose-max: 72ch;
   --mx-r-chip: 4px;
   --mx-r-control: 8px;
-  --mx-r-card: 16px;
-  --mx-r-panel: 16px;
+  --mx-r-card: 10px;
+  --mx-r-panel: 12px;
   --mx-r-pill: 999px;
 
   /* DESIGN.md: one family, IBM Plex Sans, for UI and numerals; IBM Plex Mono for SAP identifiers only (app/fonts.ts) */

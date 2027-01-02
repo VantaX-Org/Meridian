@@ -102,7 +102,7 @@ tables:
       material: {type: string}
       text_id: {type: string, description: "SAPscript text id of object MATERIAL (GRUN basic data, BEST purchase order, PRUE inspection, IVER internal note)"}
       language: {type: string}
-      text: {type: string, description: The whole text, lines joined by a newline}
+      text: {type: string, description: "The whole text, lines joined by a newline"}
 
   # ── plant, storage location, warehouse ─────────────────────────────────
   material_plant:
@@ -224,11 +224,11 @@ tables:
     keys: [material, valuation_area, valuation_type]
     fields:
       material: {type: string, sap: MBEW.MATNR}
-      valuation_area: {type: string, sap: MBEW.BWKEY, description: Valuation area (a plant or a company code, per the destination's T001K)}
-      valuation_type: {type: string, sap: MBEW.BWTAR, description: Valuation type, blank without split valuation}
+      valuation_area: {type: string, sap: MBEW.BWKEY, description: "Valuation area (a plant or a company code, per the destination's T001K)"}
+      valuation_type: {type: string, sap: MBEW.BWTAR, description: "Valuation type, blank without split valuation"}
       valuation_class: {type: string, sap: MBEW.BKLAS, description: Valuation class (T025)}
       valuation_category: {type: string, sap: MBEW.BWTTY}
-      price_control: {type: string, sap: MBEW.VPRSV, description: S standard, V moving average}
+      price_control: {type: string, sap: MBEW.VPRSV, description: "S standard, V moving average"}
       moving_price: {type: decimal, sap: MBEW.VERPR}
       standard_price: {type: decimal, sap: MBEW.STPRS}
       price_unit: {type: decimal, sap: MBEW.PEINH}

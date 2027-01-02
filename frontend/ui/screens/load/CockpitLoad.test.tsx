@@ -101,7 +101,7 @@ describe("CockpitLoad", () => {
     expect(screen.getByText("What this pack does not move")).toBeTruthy();
     // a written gap reads as text, its citation as a readable source, and no internal key in the code face
     expect(screen.queryByText("house_bank")).toBeNull();
-    expect(screen.getByText(/No file or staging Cockpit object for house banks/)).toBeTruthy();
+    expect(screen.getByText(/lists no file or staging Cockpit object for house banks/)).toBeTruthy();
     // the dry run carries the pack's consistency findings; an error blocks the load
     expect(await screen.findByText("not_balanced")).toBeTruthy();
     // ... as the finding card every finding takes: severity, reach over the rows checked, why, fix, source, keys
@@ -146,8 +146,8 @@ describe("CockpitLoad", () => {
   });
 
   for (const [lang, cat, pack, object, title] of [
-    ["de", moveDe, "SAP-Finanzstammdaten und offene Posten in das kanonische Finanzmodell", "FI - Offener Posten Debitoren", /^Soll und Haben weichen je Buchungskreis ab/],
-    ["ja", moveJa, "SAP の財務マスタデータと未決済明細から正規財務モデルへ", "FI - 売掛金未決済明細", /^会社コードごとに借方と貸方が一致しません/],
+    ["de", moveDe, "SAP-Finanzstammdaten und offene Posten in das kanonische Finanzmodell", "FI - Offener Posten Debitoren", /^Soll und Haben weichen in einem Buchungskreis voneinander ab/],
+    ["ja", moveJa, "SAP の財務マスタデータと未決済明細から正規財務モデルへ", "FI - 売掛金未決済明細", /^会社コードで借方と貸方が一致しない/],
   ] as const) {
     it(`reads the server's pack, object and finding text in ${lang} by their ids`, async () => {
       registerMoveTexts(lang, cat);
@@ -161,7 +161,7 @@ describe("CockpitLoad", () => {
       expect(objSel.querySelector("option[value='ar_open_item']")?.textContent).toBe(object);
       const card = await screen.findByRole("article", { name: /^not_balanced / });
       expect(card.querySelector(".mx-finding-t")?.textContent).toMatch(title);
-      expect(document.body.textContent).not.toContain("debit and credit differ");
+      expect(document.body.textContent).not.toContain("Debit and credit differ");
     });
   }
 

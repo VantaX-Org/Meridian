@@ -1,6 +1,6 @@
 .mx-root .mx-brand { display: grid; gap: var(--mx-s5); }
 .mx-root .mx-brand-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr)); gap: var(--mx-s5); }
-.mx-root .mx-brand-stage { display: grid; gap: var(--mx-s5); padding: var(--mx-s5); border-radius: var(--mx-r-panel); background: var(--mx-raised); border: 1px solid var(--mx-border); color: var(--mx-ink); }
+.mx-root .mx-brand-stage { display: grid; gap: var(--mx-s5); padding: var(--mx-s5); border-radius: var(--mx-r-card); background: var(--mx-raised); border: 1px solid var(--mx-border); color: var(--mx-ink); }
 .mx-root .mx-brand-stage[data-dark] { background: var(--mx-panel); color: var(--mx-on-panel); border-color: var(--mx-panel); --mx-mark-ink: var(--mx-on-panel); --mx-mark-blue: var(--mx-panel-blue); }
 .mx-root .mx-brand-stage h2 { margin: 0; font-size: var(--mx-fs-body); font-weight: var(--mx-w-heading); }
 .mx-root .mx-brand-sizes { display: flex; align-items: flex-end; flex-wrap: wrap; gap: var(--mx-s5); padding-block: var(--mx-s5); border-block-end: 1px solid var(--mx-border); }

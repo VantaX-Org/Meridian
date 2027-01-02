@@ -26,7 +26,7 @@ export { usePhone } from "./usePhone";
 export { AletheiaDock } from "./AletheiaDock";
 export { AppShell, initials, type RailGroup, type RailItem, type ShellMenuItem, type ShellRail, type ShellSection } from "./AppShell";
 export { Button, type ButtonVariant } from "./Button";
-export { Card } from "./Card";
+export { Card, CardLevel } from "./Card";
 export { DetailPanel } from "./DetailPanel";
 export { DimensionBars, type DimensionItem } from "./DimensionBars";
 export { DqsPair, type PairRow } from "./DqsPair";

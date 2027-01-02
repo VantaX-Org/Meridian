@@ -3,6 +3,7 @@
 import { formatInt } from "@/lib/format";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { ruleText, type KeyedText } from "@/lib/v2/rule-text";
 import { t } from "@/lib/v2/i18n";
 import { useFixture, withFixture } from "@/lib/api/v2/fixture";
 import {
@@ -335,13 +336,13 @@ export function StagingLoad({ id, filled = null, migrationObject, move, onLoaded
             {rep.checks.some((c) => c.target_rules?.length) ? (
               <>
               <h3 className="mx-part-h">{t("Target rule findings")}</h3>
-              <DataTable<{ table: string; rule: string; records: number; severity: string; message?: string }>
+              <DataTable<{ table: string; rule: string; records: number; severity: string; message?: string } & KeyedText>
                 label={t("Target rule findings")}
                 rows={rep.checks.flatMap((c) => (c.target_rules ?? []).map((x) => ({ ...x, table: c.table })))}
                 rowKey={(x) => `${x.table}|${x.rule}`}
                 columns={[
                   { key: "t", label: t("Table"), render: (x) => <FieldChip code={x.table} /> },
-                  { key: "r", label: t("Rule"), render: (x) => <FieldChip code={x.rule} description={x.message || undefined} /> },
+                  { key: "r", label: t("Rule"), render: (x) => <FieldChip code={x.rule} description={ruleText(x) || undefined} /> },
                   { key: "s", label: t("Blocks the load"), render: (x) => (x.severity === "high" ? t("Yes") : t("No")) },
                   { key: "n", label: t("Records"), align: "end", sort: (x) => x.records, render: (x) => formatInt(x.records) },
                 ]}

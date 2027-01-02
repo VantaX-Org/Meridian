@@ -18,7 +18,7 @@ import { fixtureWrite } from "./fixtures";
 import type { StagingReconcile } from "./migration";
 
 export type CloudRecords = Record<string, Record<string, unknown>[]>;
-export interface CloudFinding { rule: string; severity: string; message: string; family?: string }
+export interface CloudFinding { rule: string; severity: string; message: string; family?: string; message_key?: string | null; message_params?: Record<string, string> | null; message_texts?: string[] | null; }
 export interface CloudStep { step: number; object: string; file: string; rows: number; why: string }
 export interface CloudDryRun {
   system_type: string;

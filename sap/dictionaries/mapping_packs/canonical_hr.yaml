@@ -122,7 +122,7 @@ tables:
     fields:
       person_id: {type: string}
       user_id: {type: string, description: The employment's id; the person id for a single employment}
-      assignment_type: {type: string, description: primary, global or concurrent}
+      assignment_type: {type: string, description: "primary, global or concurrent"}
       hire_date: {type: date}
       original_start_date: {type: date}
       seniority_date: {type: date}
@@ -153,7 +153,7 @@ tables:
       valid_to: {type: date}
       event: {type: string}
       event_reason: {type: string}
-      employment_status: {type: string, description: active, inactive, retired or withdrawn after the pack's value map}
+      employment_status: {type: string, description: "active, inactive, retired or withdrawn after the pack's value map"}
   working_time:
     description: Planned working time, over time
     interval: true
@@ -267,7 +267,7 @@ tables:
       user_id: {type: string}
       valid_from: {type: date}
       valid_to: {type: date}
-      line: {type: string, description: The payment line (main bank, other bank, ...)}
+      line: {type: string, description: "The payment line (main bank, other bank, ...)"}
       payment_method: {type: string}
       bank_country: {type: string}
       bank: {type: string}
@@ -294,7 +294,7 @@ tables:
       valid_from: {type: date}
       valid_to: {type: date}
       pay_component: {type: string}
-      amount: {type: decimal, description: Amount, percentage or number of units}
+      amount: {type: decimal, description: "Amount, percentage or number of units"}
       currency: {type: string}
       frequency: {type: string}
       end_date: {type: date, description: Last date the deduction is taken}
@@ -351,7 +351,7 @@ tables:
       booking_id: {type: string}
       booking_type: {type: string}
       amount: {type: decimal}
-      unit: {type: string, description: Days or hours, as the account type counts}
+      unit: {type: string, description: "Days or hours, as the account type counts"}
       booking_date: {type: date}
       comment: {type: string}
   absence:
@@ -402,7 +402,7 @@ tables:
     keys: [org_type, org_id]
     fields:
       org_id: {type: string}
-      org_type: {type: string, description: legal_entity, business_unit, division, department, location or cost_centre}
+      org_type: {type: string, description: "legal_entity, business_unit, division, department, location or cost_centre"}
       valid_from: {type: date}
       valid_to: {type: date}
       name: {type: string}
@@ -461,7 +461,7 @@ tables:
     fields:
       person_id: {type: string}
       user_id: {type: string}
-      kind: {type: string, description: performance, potential, competency or objective}
+      kind: {type: string, description: "performance, potential, competency or objective"}
       period_start: {type: date}
       period_end: {type: date}
       rating: {type: decimal}

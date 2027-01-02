@@ -385,11 +385,13 @@ def target_findings(rules: list[dict], values: Optional[dict], pick: dict[str, s
                 by_rule[rule] = by_rule.get(rule, 0) + 1
         sev = {r["id"]: r["severity"] for r in sel}
         text = {r["id"]: str(r.get("message") or "") for r in sel}
+        msg_keys = {r["id"]: {k: r[k] for k in ("message_key", "message_params", "message_texts") if r.get(k)} for r in sel}
         out["tables"][t] = {
             "errors": sum(1 for fs in per.values() if any(f["severity"] == "high" for f in fs)),
             "warnings": sum(1 for fs in per.values() if not any(f["severity"] == "high" for f in fs)),
             "records": len(per),
-            "by_rule": [{"rule": k, "records": n, "severity": sev.get(k, ""), "message": text.get(k, "")}
+            "by_rule": [{"rule": k, "records": n, "severity": sev.get(k, ""), "message": text.get(k, ""),
+                         **msg_keys.get(k, {})}
                         for k, n in sorted(by_rule.items(), key=lambda x: -x[1])[:RULE_SAMPLE]]}
     return out
 

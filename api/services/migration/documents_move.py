@@ -350,7 +350,7 @@ def _graph(name: str) -> tuple[list[str], list[dict], dict[str, str]]:
     nodes = [s.get("entity", n) for n, s in tmap["entities"].items()]
     nodes = [n for n in dict.fromkeys(nodes) if n not in together]
     edges = [{"before": together.get(e["before"], e["before"]), "after": together.get(e["after"], e["after"]),
-              "via": f"{name}: {e.get('reason', '')}", "required": e.get("required", True)}
+              "via": e.get("reason", ""), "required": e.get("required", True)}
              for e in tmap.get("load_order") or []]
     return nodes, edges, together
 

@@ -106,7 +106,7 @@ write-back until DR-2 is closed.
 | Step | URL | What they will see |
 |---|---|---|
 | 1 | `/?fixture=1&persona=basis` | the landscape shaped for Basis, with the next step "Extract SuccessFactors"; it opens the system inspector showing "Sign-in refused", and Test connection answers "OData connection failed" (the demo system is deliberately broken). |
-| 2 | `/s/a1b2c3d4-0001-4000-8000-000000000001?fixture=1&tab=extractions` | ECC production: extractions, schedules (`&tab=schedules`), configuration and drift (`&tab=configuration`), custom Z objects (`&tab=custom-objects`). |
+| 2 | `/s/a1b2c3d4-0001-4000-8000-000000000001?fixture=1&tab=extractions` | ECC production: extractions, schedules (on the same tab), configuration and drift, and custom Z objects (`&tab=config`, sections **Customising** and **Custom objects**). |
 | 3 | `/admin/users?fixture=1`, then `/admin/settings?fixture=1` | users and roles; settings with Appearance, Compliance and Sandbox. |
 | 4 | `/admin/policypacks?fixture=1&open=policypack:sox` | the SOX pack: classes, the rules that evidence them, breaches. |
 | 5 | `/work?fixture=1&sandbox=1` | "Sandbox mode is on: decisions apply to the sandbox run only." and "Sandbox: nothing leaves this deployment." |

@@ -584,7 +584,7 @@ export const startReconciliation = (id: string) => v2Send<{ reconciliation_id: s
 export interface StagingCheck {
   table: string; staging_table: string; rows: number; ok: boolean; columns: string[]; unknown_columns: string[]; missing_keys: string[];
   blank_keys: Record<string, number>; too_long: Record<string, number>; tab_or_newline_values: number; rows_over_512: number;
-  target_errors?: number; target_warnings?: number; target_rules?: { rule: string; records: number; severity: string; /** The rule's text: what it judges. */ message?: string }[];
+  target_errors?: number; target_warnings?: number; target_rules?: { rule: string; records: number; severity: string; /** The rule's text: what it judges. */ message?: string; message_key?: string | null; message_params?: Record<string, string> | null; message_texts?: string[] | null; }[];
   /** SQL path (KBA 3588725): blanks written as the column default or DDIC initial value, NUMC given leading zeros,
    * NUMC values that are not digits and blanks in NOT NULL columns without a default (both block the load). */
   transport?: "tab512" | "sql" | "file"; defaults?: Record<string, number>; numc_padded?: Record<string, number>;

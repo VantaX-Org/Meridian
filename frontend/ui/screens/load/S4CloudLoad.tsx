@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { formatInt } from "@/lib/format";
+import { ruleText, type KeyedText } from "@/lib/v2/rule-text";
 import { t } from "@/lib/v2/i18n";
 import { roleReason, useCan } from "@/lib/permissions";
 import { useFixture } from "@/lib/api/v2/fixture";
@@ -22,7 +23,7 @@ const GAPS_SHOWN = 5;
 const ROWS_SHOWN = 100;
 
 /** The findings of a dry run, one row per record and rule. */
-type FindingRow = { set: string; key: string; rule: string; severity: string; message: string };
+type FindingRow = { set: string; key: string; rule: string; severity: string; message: string } & KeyedText;
 const findingRows = (d: S4DryRun): FindingRow[] =>
   Object.entries(d.records).flatMap(([set, recs]) => Object.entries(recs).flatMap(([key, fs]) => fs.map((f) => ({ set, key, ...f }))));
 
@@ -249,7 +250,7 @@ export function S4CloudLoad({ id, systemId, btp = false }: { id: string; systemI
                 rowKey={(f) => `${f.set}|${f.key}|${f.rule}`}
                 columns={[
                   { key: "k", label: t("Record"), render: (f) => <FieldChip code={f.key} description={f.set} /> },
-                  { key: "r", label: t("Rule"), render: (f) => <FieldChip code={f.rule} description={f.message} /> },
+                  { key: "r", label: t("Rule"), render: (f) => <FieldChip code={f.rule} description={ruleText(f)} /> },
                   { key: "s", label: t("Severity"), render: (f) => (f.severity === "high" ? t("Blocking") : t("Warning")) },
                 ]}
               />

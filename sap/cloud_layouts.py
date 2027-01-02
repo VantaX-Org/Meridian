@@ -32,6 +32,8 @@ import io
 import json
 from typing import Any, Optional
 
+from sap.rule_text import keyed, msg
+
 FAMILIES = {"required": ("REQ", "high", "completeness"), "max_length": ("LEN", "high", "validity"),
             "enum": ("ENUM", "high", "validity"), "format": ("FMT", "high", "validity"),
             "one_of": ("ONE", "high", "completeness"), "condition": ("COND", "high", "consistency"), "key_unique": ("UNIQ", "high", "uniqueness")}
@@ -52,36 +54,40 @@ def generate(layouts: dict[str, dict], prefix: str, authority: str) -> dict:
             part, severity, dimension = FAMILIES[fam]
             rules.append({"id": f"{prefix}-{part}-{obj}-{col}", "module": obj, "set": obj, "field": f"{obj}.{col}",
                           "check_class": cls, "severity": severity, "dimension": dimension, "message": msg,
-                          "source": src, "rule_authority": authority, "generated": True, "family": fam, **body})
+                          "source": src, "rule_authority": authority, "generated": True, "family": fam, **keyed(msg),
+                          **body})
         for c in lay["columns"]:
             n, src = c["name"], c.get("source") or lay["source"]
             if c.get("required") is True:
-                add("required", n, "null_check", f"{lay['label']}: {n} is required and blank", src)
+                add("required", n, "null_check", msg("{object}: {field} is required and blank", object=lay["label"], field=n), src)
             elif c.get("required") == "create" and lay.get("update_key"):  # an update may leave it out
-                add("required", n, "cross_field_check", f"{lay['label']}: {n} is required on create and blank",
+                add("required", n, "cross_field_check", msg("{object}: {field} is required on create and blank", object=lay["label"], field=n),
                     src, fail_when=f"`{obj}.{lay['update_key']}`.isna() & `{obj}.{n}`.isna()")
             if c.get("max_length"):
-                add("max_length", n, "regex_check", f"{lay['label']}: {n} is longer than {c['max_length']} characters",
+                add("max_length", n, "regex_check", msg("{object}: {field} is longer than {n} characters", object=lay["label"], field=n,
+                        n=c["max_length"]),
                     src, pattern=rf"^[\s\S]{{0,{c['max_length']}}}\Z")
             if c.get("values"):
-                add("enum", n, "domain_value_check", f"{lay['label']}: {n} is not one of {', '.join(c['values'])}",
+                add("enum", n, "domain_value_check", msg("{object}: {field} is not one of {values}", object=lay["label"], field=n,
+                        values=", ".join(c["values"])),
                     src, allowed_values=list(c["values"]))
             if c.get("pattern"):
-                add("format", n, "regex_check", f"{lay['label']}: {n} is not {c['format']}", src,
+                add("format", n, "regex_check", msg("{object}: {field} is not {format}", object=lay["label"], field=n, format=c["format"],
+                        texts=("format",)), src,
                     pattern=c["pattern"])
         for names, src in lay.get("one_of") or []:
             expr = " & ".join(f"`{obj}.{n}`.isna()" for n in names)
-            add("one_of", names[0], "cross_field_check", f"{lay['label']}: give at least one of {', '.join(names)}",
+            add("one_of", names[0], "cross_field_check", msg("{object}: give at least one of {fields}", object=lay["label"], fields=", ".join(names)),
                 src, fail_when=expr)
         for cond in lay.get("conditions") or []:
             expr = cond["fail_when"]
             for c in lay["columns"]:
                 expr = expr.replace(f"`{c['name']}`", f"`{obj}.{c['name']}`")
-            add("condition", cond["name"], "cross_field_check", f"{lay['label']}: {cond['message']}", cond["source"],
+            add("condition", cond["name"], "cross_field_check", msg("{object}: {condition}", object=lay["label"], condition=cond["message"], texts=("condition",)), cond["source"],
                 fail_when=expr)
         if lay.get("keys"):
             add("key_unique", lay["keys"][0], "uniqueness_check",
-                f"Two {lay['label']} rows share {', '.join(lay['keys'])}", lay["source"],
+                msg("Two {object} rows share {keys}", object=lay["label"], keys=", ".join(lay["keys"])), lay["source"],
                 fields=[f"{obj}.{k}" for k in lay["keys"]])
     return {"rules": rules, "gaps": []}
 

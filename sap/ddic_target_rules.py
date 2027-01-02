@@ -50,6 +50,7 @@ from pathlib import Path
 from typing import Any, Iterable
 
 from sap.ddic import Dictionary, Field, Table
+from sap.rule_text import Msg, keyed, msg
 from sap.sf_target_rules import _type_pattern
 
 PREFIX = "DDT"
@@ -74,24 +75,24 @@ _SAME = {"required": ("null_check",), "cockpit_required": ("null_check",), "max_
          "check_table": ("in_force_check", "referential_check", "exists_check")}
 
 
-def _cat_pattern(f: Field) -> tuple[str, str] | None:
+def _cat_pattern(f: Field) -> tuple[str, Msg] | None:
     """(pattern, what it states) for the field's DDIC type, or None when the type says nothing a text check proves."""
     t = (f.type or "").upper()
     if t == "NUMC" and f.length:
-        return rf"^\d{{0,{f.length}}}\Z", f"NUMC {f.length}: digits only"
+        return rf"^\d{{0,{f.length}}}\Z", msg("NUMC {n}: digits only", n=f.length)
     if t == "DATS":
-        return _DATS, "DATS: a date YYYYMMDD or 00000000"
+        return _DATS, msg("DATS: a date YYYYMMDD or 00000000")
     if t == "TIMS":
-        return _TIMS, "TIMS: a time HHMMSS"
+        return _TIMS, msg("TIMS: a time HHMMSS")
     if t in ("DEC", "CURR", "QUAN") and f.length:
         pat = _type_pattern({"type": "Edm.Decimal", "precision": f.length, "scale": f.decimals})
-        return (pat, f"{t} {f.length},{f.decimals}") if pat else None
+        return (pat, msg("{type} {n},{d}", type=t, n=f.length, d=f.decimals)) if pat else None
     if t in _INT:
         pat = _type_pattern({"type": _INT[t]})
-        return (pat, f"{t}: an integer") if pat else None
+        return (pat, msg("{type}: an integer", type=t)) if pat else None
     if t == "FLTP":
         pat = _type_pattern({"type": "Edm.Double"})
-        return (pat, "FLTP: a number") if pat else None
+        return (pat, msg("FLTP: a number")) if pat else None
     return None
 
 
@@ -118,7 +119,7 @@ def _rule(family: str, table: str, module: str, field: str, check_class: str, me
     part, severity, dimension = FAMILIES[family]
     r = {"id": f"{PREFIX}-{part}-{table}-{field}", "module": module, "set": table, "field": f"{table}.{field}",
          "check_class": check_class, "severity": severity, "dimension": dimension, "message": message,
-         "source": source, "rule_authority": AUTHORITY, "generated": True, "family": family, **body}
+         "source": source, "rule_authority": AUTHORITY, "generated": True, "family": family, **keyed(message), **body}
     for cls in _SAME[family]:
         c = curated.get((r["field"], cls))
         if c:
@@ -139,7 +140,7 @@ def _table_rules(t: Table, module: str, curated: dict, gaps: list[str], family_r
     for n, f in fields.items():
         if f.key or n in must:
             why = "key field (DD03L KEYFLAG)" if f.key else "mandatory in the Migration Cockpit object (project)"
-            add(family_req, n, "null_check", f"{name}.{n} is required by the destination and blank",
+            add(family_req, n, "null_check", msg("{field} is required by the destination and blank", field=f"{name}.{n}"),
                 f"DDIC {name}.{n}: {why}")
     for n, f in fields.items():
         t_ = (f.type or "").upper()
@@ -149,10 +150,10 @@ def _table_rules(t: Table, module: str, curated: dict, gaps: list[str], family_r
             gaps.append(f"conversion exit {f.conversion_exit}: length, type and check-table rules not generated "
                         f"(the external form differs from the stored one)")
         if t_ in _CHAR_TYPES and f.length and not external and t_ not in ("DATS", "TIMS", "NUMC"):
-            add("max_length", n, "regex_check", f"{name}.{n} is longer than {f.length} characters",
+            add("max_length", n, "regex_check", msg("{field} is longer than {n} characters", field=f"{name}.{n}", n=f.length),
                 f"DDIC {name}.{n}: {t_} {f.length} ([A])", pattern=rf"^[\s\S]{{0,{f.length}}}\Z")
         if not external and (pat := _cat_pattern(f)):
-            add("type", n, "regex_check", f"{name}.{n} is not {pat[1]}", f"DDIC {name}.{n}: {pat[1]} ([A])",
+            add("type", n, "regex_check", Msg("{field} is not " + pat[1].key, {"field": f"{name}.{n}", **pat[1].params}), f"DDIC {name}.{n}: {pat[1]} ([A])",
                 pattern=pat[0])
         if f.fixed_values:
             values = f.allowed_values()
@@ -160,19 +161,19 @@ def _table_rules(t: Table, module: str, curated: dict, gaps: list[str], family_r
                 gaps.append(f"fixed_value {name}.{n}: domain {f.domain} has an interval; not judged")
             elif len(values) > 1 or any(str(v).strip() for v in values):
                 add("fixed_value", n, "domain_value_check",
-                    f"{name}.{n} is not a fixed value of domain {f.domain}",
+                    msg("{field} is not a fixed value of domain {domain}", field=f"{name}.{n}", domain=f.domain),
                     f"DDIC {name}.{n}: domain {f.domain} fixed values (DD07L) ([B])",
                     allowed_values=sorted(v for v in values if str(v).strip()))
         if f.check_table and f.check_field and f.check_table != name and not external:
             # ponytail: a composite check-table key is judged on the field's own column only; add the other
             # DD05S columns to the code rows if a test shows a value valid in one plant and not another
             ref = f"{f.check_table}.{f.check_field}"
-            add("check_table", n, "in_force_check", f"{name}.{n} names a value {ref} of the destination lacks",
+            add("check_table", n, "in_force_check", msg("{field} names a value {ref} of the destination lacks", field=f"{name}.{n}", ref=ref),
                 f"DDIC {name}.{n}: check table {f.check_table}, column {f.check_field} (DD03L CHECKTABLE, DD05S) "
                 f"([C]); values: the destination's {f.check_table}", reference_set=ref)
     keys = [n for n in t.keys if n in fields]
     if keys:
-        add("key_unique", keys[0], "uniqueness_check", f"Two {name} records share the key {', '.join(keys)}",
+        add("key_unique", keys[0], "uniqueness_check", msg("Two {table} records share the key {keys}", table=name, keys=", ".join(keys)),
             f"DDIC {name} primary key: {', '.join(keys)} ([A])", fields=[f"{name}.{k}" for k in keys])
     return out
 

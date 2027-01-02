@@ -29,7 +29,7 @@ export interface ServiceDocument {
 }
 export interface Queued { task_id: string; status: string }
 export interface S4TargetRules { summary: Record<string, unknown>; gaps: string[]; metadata_hash?: string | null; generated_at?: string | null }
-export interface S4Finding { rule: string; severity: string; message: string }
+export interface S4Finding { rule: string; severity: string; message: string; message_key?: string | null; message_params?: Record<string, string> | null; message_texts?: string[] | null; }
 export interface S4DryRun {
   sets: Record<string, { records: number; service?: string; error?: string; errors?: number; warnings?: number; unknown_properties?: string[]; duplicate_keys?: number }>;
   records: Record<string, Record<string, S4Finding[]>>;

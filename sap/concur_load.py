@@ -190,7 +190,7 @@ def _record_305() -> list[dict]:
         2: _emp(2, "First Name", 20, True, 32), 3: _emp(3, "Middle Name", 20, False, 32),
         4: _emp(4, "Last Name", 20, True, 32),
         5: _emp(5, "Employee ID", 20, True, 48, note="unique; changed only by the 320 record"),
-        6: _emp(6, "Login ID", 21, True, 64, pattern=login, fmt="user@domain without %[#!*&()~`'{^}\\|/?><,;:\"+=]",
+        6: _emp(6, "Login ID", 21, True, 64, pattern=login, fmt="user@domain, free of the special characters a Concur login refuses",
                 note="unique across all Concur products"),
         7: _emp(7, "Password", 21, "when the 100 record's Password Generation is TEXT", 30),
         8: _emp(8, "Email Address", 22, "when the employee form requires it", 255),

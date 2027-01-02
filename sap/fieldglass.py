@@ -54,6 +54,7 @@ import httpx
 import yaml
 
 from sap.base import CloudConnectionParams, SAPConnectorError
+from sap.rule_text import keyed as _keyed, msg as _msg
 from sap.s4hana_cloud import S4HanaCloudConnector
 
 LAYOUTS = Path(__file__).parent / "dictionaries" / "fieldglass_connectors.yaml"
@@ -217,36 +218,41 @@ def generate(cat: dict) -> dict:
                 rules.append({"id": f"{PREFIX}-{part}-{s}-{p}", "module": s, "set": s, "field": f"{s}.{p}",
                               "check_class": cls, "severity": sev, "dimension": dim, "message": msg,
                               "source": f"{src} {why}".strip(), "rule_authority": AUTHORITY, "generated": True,
-                              "family": fam, **body})
+                              "family": fam, **_keyed(msg), **body})
             req = c["required"]
             if req == "yes" or isinstance(req, list):
                 ops = None if req == "yes" else list(req)
-                on = "" if ops is None else f" on modification type {'/'.join(ops)}"
-                add("required", "null_check", f"{meta['name']}: {p} is required{on} and blank",
+                add("required", "null_check", _msg("{object}: {field} is required and blank", object=meta["name"], field=p)
+                    if ops is None else _msg("{object}: {field} is required on modification type {ops} and blank",
+                                             object=meta["name"], field=p, ops="/".join(ops)),
                     f"Required={'Yes' if ops is None else '/'.join(ops)}", ops=ops)
             elif req == "conditional":
                 gaps.append(f"required {s}.{p}: conditional ({c.get('note') or 'per the guide'}); judged by "
                             f"Fieldglass only")
             if c.get("length"):
-                add("max_length", "regex_check", f"{meta['name']}: {p} is longer than {c['length']} characters",
+                add("max_length", "regex_check", _msg("{object}: {field} is longer than {n} characters", object=meta["name"], field=p, n=c["length"]),
                     f"Field Length={c['length']}", pattern=rf"^[\s\S]{{0,{int(c['length'])}}}\Z")
             if c.get("values"):
-                add("enum", "domain_value_check", f"{meta['name']}: {p} is not one of {', '.join(c['values'])}",
+                add("enum", "domain_value_check", _msg("{object}: {field} is not one of {values}", object=meta["name"], field=p,
+                                                            values=", ".join(c["values"])),
                     f"Valid values: {', '.join(c['values'])}", allowed_values=list(c["values"]))
             elif c["type"] == "Date":
-                add("type", "regex_check", f"{meta['name']}: {p} is not a date {DATE_FORMAT}",
+                add("type", "regex_check", _msg("{object}: {field} is not a date {format}", object=meta["name"], field=p,
+                                                  format=DATE_FORMAT),
                     f"Data Type=Date (written with Date Format={DATE_FORMAT})", pattern=_ISO_DAY)
             elif c["type"] == "Decimal":
-                add("type", "regex_check", f"{meta['name']}: {p} is not a decimal number", "Data Type=Decimal",
+                add("type", "regex_check", _msg("{object}: {field} is not a decimal number", object=meta["name"], field=p),
+                    "Data Type=Decimal",
                     pattern=_DECIMAL)
         u = meta["unique"]
         if any(c["name"] == u for c in meta["columns"]):
             part, sev, dim = FAMILIES["key_unique"]
             rules.append({"id": f"{PREFIX}-{part}-{s}-{u}", "module": s, "set": s, "field": f"{s}.{u}",
                           "check_class": "uniqueness_check", "severity": sev, "dimension": dim,
-                          "message": f"{meta['name']}: two records share {u}",
                           "source": f"[LIB] {meta['section']} Unique Identifier: {u}", "rule_authority": AUTHORITY,
-                          "generated": True, "family": "key_unique", "fields": [f"{s}.{u}"]})
+                          "generated": True, "family": "key_unique", "fields": [f"{s}.{u}"],
+                          "message": (m := _msg("{object}: two records share {field}", object=meta["name"], field=u)),
+                          **_keyed(m)})
     return {"rules": rules, "gaps": sorted(set(gaps))}
 
 
@@ -289,8 +295,9 @@ def dry_run(cat: dict, rules: list[dict], records: dict[str, list[dict]]) -> dic
                 if r["family"] == "key_unique" or ops is None or op in ops:
                     use.append(r)
                 elif op == "" and "A" in ops:
-                    use.append({**r, "severity": "medium",
-                                "message": r["message"] + " (the record is an add if its code is new)"})
+                    add_if_new = " (the record is an add if its code is new)"
+                    use.append({**r, "severity": "medium", "message": r["message"] + add_if_new,
+                                **({"message_key": r["message_key"] + add_if_new} if r.get("message_key") else {})})
             got = rules_run(None, use, {s: part}, None)
             out["not_run"].update(got["not_run"])
             for k, fs in got["records"].get(s, {}).items():

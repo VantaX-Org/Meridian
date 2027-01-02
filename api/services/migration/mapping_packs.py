@@ -120,13 +120,19 @@ def shipped() -> dict[str, dict]:
 
 
 def parse(text: str) -> dict:
-    """A pack from YAML or JSON text (what the editor sends), checked for shape only."""
+    """A pack from YAML or JSON text (what the editor sends), checked for shape only: against
+    mapping_packs/schema/pack.schema.json."""
     try:
         body = yaml.safe_load(text)
     except yaml.YAMLError as e:
         raise PackError(f"not YAML or JSON: {e}") from None
     if not isinstance(body, dict) or not body.get("pack") or not isinstance(body.get("maps"), list):
         raise PackError("a pack needs a 'pack' id and a list of 'maps'")
+    from api.services.json_schema import errors
+
+    bad = errors(body, "pack")  # mapping_packs/schema/pack.schema.json
+    if bad:
+        raise PackError("the pack does not fit its schema: " + "; ".join(bad[:10]))
     return body
 
 
@@ -251,6 +257,22 @@ def offline_catalogue(pack: dict, release: str = "ecc6") -> Optional[dict]:
             "families": {}}
 
 
+def load_order_edges(load_order: Any) -> list[dict]:
+    """A target map's ``load_order`` as {before, after, reason} edges: a list of edges as written, or stages
+    ({stages: [...]}, targets/successfactors.yaml) whose ``{entity, after, why}`` items name what they load after."""
+    if not isinstance(load_order, dict):
+        return list(load_order or [])
+    return [{"before": d, "after": e["entity"], "reason": e.get("why", "")}
+            for s in load_order.get("stages") or [] for e in s["entities"] if isinstance(e, dict)
+            for d in e.get("after") or []]
+
+
+def move_stages(target: str) -> tuple[tuple[str, tuple[str, ...], tuple[str, ...]], ...]:
+    """(label, modules, entity sets in load order) of each stage of targets/<target>.yaml ``load_order``."""
+    return tuple((s["label"], tuple(s["modules"]), tuple(e if isinstance(e, str) else e["entity"] for e in s["entities"]))
+                 for s in _target_file(target)["load_order"]["stages"])
+
+
 def entity_order(pack: dict, entities: Optional[Iterable[str]] = None) -> dict:
     """The load order of the target map's entities (or ``entities``): its ``load_order`` edges and the pack's, as
     load_plan.derived_order gives it ({order, wave, ...})."""
@@ -260,7 +282,7 @@ def entity_order(pack: dict, entities: Optional[Iterable[str]] = None) -> dict:
     nodes = list(entities) if entities is not None else list(dict.fromkeys(
         s.get("entity", n) for n, s in tmap["entities"].items()))
     edges = [{"before": e["before"], "after": e["after"], "via": e.get("reason") or "load_order", "required": True}
-             for e in [*(tmap.get("load_order") or []), *(pack.get("load_order") or [])]]
+             for e in [*load_order_edges(tmap.get("load_order")), *(pack.get("load_order") or [])]]
     return derived_order(nodes, edges)
 
 
