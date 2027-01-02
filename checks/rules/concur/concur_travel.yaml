@@ -1,7 +1,9 @@
 # SAP Concur travel requests (canonical view CONCUR_TRAVEL_REQUEST in
 # sap/dictionaries/canonical/concur.yaml), read from
-# /api/v3.0/travelrequest/requests by sap/concur.py. The module existed in the
-# extraction registry with no rule pack; this is its first coverage.
+# Request v4 (/travelrequest/v4/requests, per Identity v4.1 user) by
+# sap/concur.py; Request v3.0 was decommissioned (SAP Concur release notes,
+# 10 Dec 2026). The module existed in the extraction registry with no rule
+# pack; this is its first coverage.
 #
 # Ordered-pair and sign invariants (START_DATE <= END_DATE, non-negative
 # TOTAL_POSTED_AMOUNT) are declared in the canonical dictionary and generated

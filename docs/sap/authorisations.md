@@ -14,7 +14,7 @@ Each system type has up to three technical users, one per role, so a read user c
 
 Every line has a status. **cited**: a public SAP page documents it (the source column; the note says when only a search-engine extract of that page could be read). **meridian**: the line states what Meridian's own code does (the file is named), not an SAP fact. **unverified**: no public SAP source was found, or the object's field names come from non-SAP sources only; confirm it on your release (SU21, SU24 and SU53 for ABAP, the SAP documentation of the service for cloud systems) before you rely on it. An ABAP line is cited only when both the object's fields and the reason the interface needs it are. The column *released* says whether every interface the line serves is allowed under the clean-core interface policy `released` (see `docs/sap/interface-register.md`); a line marked *no* is not needed on a system that runs under that policy.
 
-Grants: 443 distinct lines, 138 cited to a public SAP source, 1 stating Meridian's own code, 304 unverified.
+Grants: 449 distinct lines, 145 cited to a public SAP source, 1 stating Meridian's own code, 303 unverified.
 
 ## Role files
 
@@ -34,10 +34,10 @@ Each role is also a table in `docs/sap/auth/<system type>_<role>.csv` with the s
 | SAP SuccessFactors | `read` | `docs/sap/auth/successfactors_read.csv` | 23 | 10 |
 | SAP SuccessFactors | `write` | `docs/sap/auth/successfactors_write.csv` | 17 | 6 |
 | SAP SuccessFactors | `load` | `docs/sap/auth/successfactors_load.csv` | 18 | 6 |
-| SAP Concur | `read` | `docs/sap/auth/concur_read.csv` | 4 | 4 |
+| SAP Concur | `read` | `docs/sap/auth/concur_read.csv` | 10 | 2 |
 | SAP Concur | `load` | `docs/sap/auth/concur_load.csv` | 6 | 2 |
-| SAP Ariba | `read` | `docs/sap/auth/ariba_read.csv` | 1 | 1 |
-| SAP Ariba | `load` | `docs/sap/auth/ariba_load.csv` | 1 | 0 |
+| SAP Ariba | `read` | `docs/sap/auth/ariba_read.csv` | 3 | 2 |
+| SAP Ariba | `load` | `docs/sap/auth/ariba_load.csv` | 2 | 0 |
 | SAP Fieldglass | `load` | `docs/sap/auth/fieldglass_load.csv` | 2 | 0 |
 | SAP BTP | `read` | `docs/sap/auth/btp_read.csv` | 1 | 1 |
 | SAP BTP | `write` | `docs/sap/auth/btp_write.csv` | 1 | 1 |
@@ -735,9 +735,15 @@ Each role is also a table in `docs/sap/auth/<system type>_<role>.csv` with the s
 
 | Kind | Name | Field | Values | Scope | Interfaces | Required | Released | Status | Source | Note |
 |---|---|---|---|---|---|---|---|---|---|---|
-| scope | (scope of the deprecated Users v3.0 API not found) |  |  |  | concur.users_v3 | yes | no | **unverified** |  | SAP Concur deprecated Users v3.0 on 10 Nov 2022 (register source); move to Identity v4. |
-| scope | (scope of the legacy Request v3.0 API not found) |  |  |  | concur.request_v3 | yes | no | **unverified** |  |  |
-| scope | EXPRPT |  |  |  | concur.expense_v3 | yes | yes | **unverified** |  | The legacy Expense v3.0 scope, named in community answers only. |
+| scope | identity.user.ids.read |  |  |  | concur.identity_v4_1 | yes | yes | cited | https://developer.concur.com/api-reference/profile/v4.1.identity.html |  |
+| scope | identity.user.core.read |  |  |  | concur.identity_v4_1 | yes | yes | cited | https://developer.concur.com/api-reference/profile/v4.1.identity.html |  |
+| scope | identity.user.enterprise.read |  |  |  | concur.identity_v4_1 | yes | yes | cited | https://developer.concur.com/api-reference/profile/v4.1.identity.html | Employee number, cost center and department (the enterprise extension). |
+| setup | A company-level access token; Identity v4.1 refuses user-level tokens |  |  |  | concur.identity_v4_1 | yes | yes | cited | https://developer.concur.com/api-reference/profile/v4.1.identity.html |  |
+| scope | travelrequest.write |  |  |  | concur.request_v4 | yes | yes | cited | https://developer.concur.com/api-reference/request/v4.endpoints.request-resources.html | "Read and write Requests": the only scope the page documents for GET /travelrequest/v4/requests. Meridian only reads. |
+| scope | EXPRPT |  |  |  | concur.expense_group_configurations_v3 | optional | no | cited | https://developer.concur.com/api-reference/expense/expense-report/v3.reports.html | Deprecated API (26 Jun 2025); read only by the configuration loader. |
+| scope | EXPRPT |  |  |  | concur.expense_config_v3_other | optional | no | **unverified** |  | The paths themselves are not on a public page (sap/interfaces.yaml). |
+| scope | EXPRPT |  |  |  | concur.expense_v3 | yes | yes | cited | https://developer.concur.com/api-reference/expense/expense-report/v3.reports.html |  |
+| setup | The Web Services Admin role for the user the token acts as, so user=ALL returns every owner's reports |  |  |  | concur.expense_v3 | optional | yes | cited | https://developer.concur.com/api-reference/expense/expense-report/v3.reports.html | Without it Meridian reads the API user's own reports and marks the table partial. |
 | setup | An SAP Concur application (client id and secret) authorised by the company for the scopes above |  |  |  | concur.oauth.token | yes | yes | **unverified** |  |  |
 
 ## SAP Concur: `load`
@@ -755,12 +761,15 @@ Each role is also a table in `docs/sap/auth/<system type>_<role>.csv` with the s
 
 | Kind | Name | Field | Values | Scope | Interfaces | Required | Released | Status | Source | Note |
 |---|---|---|---|---|---|---|---|---|---|---|
-| setup | An approved SAP Ariba Developer Portal application for each API read |  |  |  | ariba.extraction | yes | no | **unverified** |  | The extraction paths themselves are unverified (sap/interfaces.yaml). |
+| setup | An application on the SAP Ariba Developer Portal for the Supplier Data API with Pagination, approved by SAP Ariba, with its application key, OAuth client id and secret; every URL carries the realm |  |  |  | ariba.supplier_data_pagination_v4.read | yes | yes | cited | https://help.sap.com/doc/63527aca54584ec19ae53a5b28d4b8f1/cloud/en-US/6e56c0b1fd1c49eb8e87befeae6c4ff2.pdf | "Only applications approved by the SAP Ariba APIs administration can execute OAuth authentication." |
+| setup | An approved SAP Ariba Developer Portal application for the Contract Workspace Retrieval API, and its runtime path in MERIDIAN_ARIBA_RUNTIME_PATHS |  |  |  | ariba.contract_workspace_retrieval | optional | no | **unverified** |  | The API is documented in the guide below; its runtime path is not public. Guide https://help.sap.com/doc/b35e07715fd24d08aa19bc2a6e634063/cloud/en-US/1ff06b2809a74d9f9303f190fa54f789.pdf |
+| setup | An approved SAP Ariba Developer Portal application for the Operational Reporting API for Procurement, and its runtime path in MERIDIAN_ARIBA_RUNTIME_PATHS |  |  |  | ariba.operational_reporting_procurement | optional | no | **unverified** |  | The API is documented in the guide below; its runtime path is not public. Guide https://help.sap.com/doc/053c2365029b4616a47c9c0e1b809f12/cloud/en-US/c402cec669eb455ea9979ad55c91914b.pdf |
 
 ## SAP Ariba: `load`
 
 | Kind | Name | Field | Values | Scope | Interfaces | Required | Released | Status | Source | Note |
 |---|---|---|---|---|---|---|---|---|---|---|
+| setup | An application on the SAP Ariba Developer Portal for the Supplier Data API with Pagination, approved by SAP Ariba, with its application key, OAuth client id and secret; every URL carries the realm |  |  |  | ariba.supplier_data_pagination_v4.read | yes | yes | cited | https://help.sap.com/doc/63527aca54584ec19ae53a5b28d4b8f1/cloud/en-US/6e56c0b1fd1c49eb8e87befeae6c4ff2.pdf | "Only applications approved by the SAP Ariba APIs administration can execute OAuth authentication." |
 | setup | An application on the SAP Ariba Developer Portal for the Supplier Data API with Pagination, approved by SAP Ariba, with its application key, OAuth client id and secret; every URL carries the realm |  |  |  | ariba.supplier_data_pagination_v4 | yes | yes | cited | https://help.sap.com/doc/63527aca54584ec19ae53a5b28d4b8f1/cloud/en-US/6e56c0b1fd1c49eb8e87befeae6c4ff2.pdf | "Only applications approved by the SAP Ariba APIs administration can execute OAuth authentication." |
 
 ## SAP Fieldglass: `load`
@@ -846,11 +855,10 @@ Each line below has no public SAP source that this generator could cite. Confirm
 - scenario `(scenario of API_GLACCOUNTINCHARTOFACCOUNTS not found)`: API_GLACCOUNTINCHARTOFACCOUNTS (G/L account)
 - scenario `SAP_COM_0009`: API_PRODUCT (product master)
 - scope `(List Item v4 scope not found)`
-- scope `(scope of the deprecated Users v3.0 API not found)`
-- scope `(scope of the legacy Request v3.0 API not found)`
 - scope `An XSUAA client (client credentials) whose authorities hold the scopes of the service behind the destination, granted by that application with grant-as-authority-to-apps`
 - scope `EXPRPT`
 - setup `A communication system and a communication user (inbound, basic or OAuth 2.0) for Meridian, used by one communication arrangement per scenario below`
 - setup `An SAP Concur application (client id and secret) authorised by the company for the scopes above`
-- setup `An approved SAP Ariba Developer Portal application for each API read`
+- setup `An approved SAP Ariba Developer Portal application for the Contract Workspace Retrieval API, and its runtime path in MERIDIAN_ARIBA_RUNTIME_PATHS`
+- setup `An approved SAP Ariba Developer Portal application for the Operational Reporting API for Procurement, and its runtime path in MERIDIAN_ARIBA_RUNTIME_PATHS`
 - setup `Migration Cockpit user role SAP_CA_DMC_MC_USER`

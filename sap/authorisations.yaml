@@ -27,6 +27,9 @@ x-sources:
   fieldglass: &FG_SRC https://help.sap.com/doc/a5fdbd31ebe94832aef0eb79066a8087/cloud/en-US/SAPFieldglassRESTAPIIntegrationGeneralReferenceGuide.pdf
   concur_upv4: &CONCUR_UP_SRC https://developer.concur.com/api-reference/user-provisioning/v4.user-provisioning.html
   concur_idv4: &CONCUR_ID_SRC https://developer.concur.com/api-reference/profile/v4.identity.html
+  concur_idv41: &CONCUR_ID41_SRC https://developer.concur.com/api-reference/profile/v4.1.identity.html
+  concur_reqv4: &CONCUR_REQ_SRC https://developer.concur.com/api-reference/request/v4.endpoints.request-resources.html
+  concur_exp3: &CONCUR_EXP_SRC https://developer.concur.com/api-reference/expense/expense-report/v3.reports.html
   xsuaa: &XSUAA_SRC https://help.sap.com/docs/btp/sap-business-technology-platform/application-security-descriptor-configuration-syntax
 
 objects:
@@ -396,23 +399,47 @@ interfaces:
     required: false
     note: Deprecated by SAP (KBA 3239495); prefer the SAML bearer with the customer's own key (sf.oauth.token).
   # ── SAP Concur ────────────────────────────────────────────────────────────────────────────────────────────────
-  concur.users_v3:
+  concur.identity_v4_1:
     roles: [read]
     grants:
-      - scope: (scope of the deprecated Users v3.0 API not found)
-        unverified: true
-        note: SAP Concur deprecated Users v3.0 on 10 Nov 2022 (register source); move to Identity v4.
-  concur.request_v3:
+      - scope: identity.user.ids.read
+        source: *CONCUR_ID41_SRC
+      - scope: identity.user.core.read
+        source: *CONCUR_ID41_SRC
+      - scope: identity.user.enterprise.read
+        source: *CONCUR_ID41_SRC
+        note: Employee number, cost center and department (the enterprise extension).
+      - setup: A company-level access token; Identity v4.1 refuses user-level tokens
+        source: *CONCUR_ID41_SRC
+  concur.request_v4:
     roles: [read]
     grants:
-      - scope: (scope of the legacy Request v3.0 API not found)
+      - scope: travelrequest.write
+        source: *CONCUR_REQ_SRC
+        note: '"Read and write Requests": the only scope the page documents for GET /travelrequest/v4/requests. Meridian only reads.'
+  concur.expense_group_configurations_v3:
+    roles: [read]
+    required: false
+    grants:
+      - scope: EXPRPT
+        source: *CONCUR_EXP_SRC
+        note: Deprecated API (26 Jun 2025); read only by the configuration loader.
+  concur.expense_config_v3_other:
+    roles: [read]
+    required: false
+    grants:
+      - scope: EXPRPT
         unverified: true
+        note: The paths themselves are not on a public page (sap/interfaces.yaml).
   concur.expense_v3:
     roles: [read]
     grants:
       - scope: EXPRPT
-        unverified: true
-        note: The legacy Expense v3.0 scope, named in community answers only.
+        source: *CONCUR_EXP_SRC
+      - setup: The Web Services Admin role for the user the token acts as, so user=ALL returns every owner's reports
+        source: *CONCUR_EXP_SRC
+        required: false
+        note: Without it Meridian reads the API user's own reports and marks the table partial.
   concur.identity_v4:
     roles: [load]
     grants:
@@ -440,18 +467,32 @@ interfaces:
       - setup: An SAP Concur application (client id and secret) authorised by the company for the scopes above
         unverified: true
   # ── SAP Ariba ─────────────────────────────────────────────────────────────────────────────────────────────────
+  ariba.supplier_data_pagination_v4.read:
+    roles: [read, load]
+    grants:
+      - setup: An application on the SAP Ariba Developer Portal for the Supplier Data API with Pagination, approved by SAP Ariba, with its application key, OAuth client id and secret; every URL carries the realm
+        source: *ARIBA_SRC
+        note: '"Only applications approved by the SAP Ariba APIs administration can execute OAuth authentication."'
   ariba.supplier_data_pagination_v4:
     roles: [load]
     grants:
       - setup: An application on the SAP Ariba Developer Portal for the Supplier Data API with Pagination, approved by SAP Ariba, with its application key, OAuth client id and secret; every URL carries the realm
         source: *ARIBA_SRC
         note: '"Only applications approved by the SAP Ariba APIs administration can execute OAuth authentication."'
-  ariba.extraction:
+  ariba.contract_workspace_retrieval:
     roles: [read]
+    required: false
     grants:
-      - setup: An approved SAP Ariba Developer Portal application for each API read
+      - setup: An approved SAP Ariba Developer Portal application for the Contract Workspace Retrieval API, and its runtime path in MERIDIAN_ARIBA_RUNTIME_PATHS
         unverified: true
-        note: The extraction paths themselves are unverified (sap/interfaces.yaml).
+        note: The API is documented in the guide below; its runtime path is not public. Guide https://help.sap.com/doc/b35e07715fd24d08aa19bc2a6e634063/cloud/en-US/1ff06b2809a74d9f9303f190fa54f789.pdf
+  ariba.operational_reporting_procurement:
+    roles: [read]
+    required: false
+    grants:
+      - setup: An approved SAP Ariba Developer Portal application for the Operational Reporting API for Procurement, and its runtime path in MERIDIAN_ARIBA_RUNTIME_PATHS
+        unverified: true
+        note: The API is documented in the guide below; its runtime path is not public. Guide https://help.sap.com/doc/053c2365029b4616a47c9c0e1b809f12/cloud/en-US/c402cec669eb455ea9979ad55c91914b.pdf
   # ── SAP Fieldglass ────────────────────────────────────────────────────────────────────────────────────────────
   fieldglass.connector: &FG
     roles: [load]

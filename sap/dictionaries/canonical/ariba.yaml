@@ -1,35 +1,52 @@
 # Meridian canonical views over SAP Ariba (REST).
 #
 # Rules address Ariba data as TABLE.FIELD (e.g. ARIBA_PO.ORDER_ID). A table's
-# `source` is the REST path the Ariba connector reads; a field's `source` is
-# the JSON property of each item, exactly as sap/ariba.py
-# (ARIBA_MODULE_ENDPOINTS) requests it. SUPPLIER on contracts, orders and
-# invoices is taken to hold the supplier ID (ARIBA_SUPPLIER.VENDOR_ID).
+# `source` is the read sap/ariba.py makes (ARIBA_MODULE_ENDPOINTS); a field's
+# `source` is the JSON property of each record as the API's public guide names
+# it (nested objects as dotted keys). A field with no `source` has no
+# documented property: it is not read, and the rules on it are not applicable
+# until a public SAP page names one. SUPPLIER on contracts, orders and invoices
+# is taken to hold the supplier ID (ARIBA_SUPPLIER.VENDOR_ID).
+#
+# Guides (help.sap.com, read 2 Jan 2027):
+#   [SDP] Supplier Data API with Pagination
+#         https://help.sap.com/doc/63527aca54584ec19ae53a5b28d4b8f1/cloud/en-US/6e56c0b1fd1c49eb8e87befeae6c4ff2.pdf
+#   [CWR] Contract Workspace Retrieval API
+#         https://help.sap.com/doc/b35e07715fd24d08aa19bc2a6e634063/cloud/en-US/1ff06b2809a74d9f9303f190fa54f789.pdf
+#   [OPR] Operational Reporting API for Procurement
+#         https://help.sap.com/doc/053c2365029b4616a47c9c0e1b809f12/cloud/en-US/c402cec669eb455ea9979ad55c91914b.pdf
 # Types: STRING, DATETIME, DECIMAL. length 0 = not fixed.
 
 system: ariba
 tables:
   ARIBA_SUPPLIER:
-    description: Supplier (sourcing / supplier management)
-    source: /api/sourcing-approval/v1/prod/vendors
+    # [SDP] p.14 vendorDataRequests; field labels from the field table (p.18-19) and the JSON sample (p.23). The
+    # address labels are anchor fields in the table; the sample does not show them, so a tenant that returns them
+    # under other keys reports them unavailable. Dates arrive as epoch milliseconds and are read as ISO 8601 UTC.
+    # Category is inside the qualifications list (p.19), one per category, so it is not a supplier column.
+    description: Supplier (SAP Ariba Supplier Lifecycle and Performance)
+    source: /api/supplierdatapagination/v4/prod/vendorDataRequests
     keys: [VENDOR_ID]
     invariants:
       # true of the payload by definition: a record cannot be updated before it exists
       - {kind: date_order, start: REGISTRATION_DATE, end: LAST_UPDATED}
     fields:
-      VENDOR_ID:             {source: VendorId, type: STRING, description: Supplier ID}
-      NAME:                  {source: Name, type: STRING, description: Supplier name}
-      COUNTRY:               {source: Country, type: STRING, description: Country}
-      REGION:                {source: Region, type: STRING, description: Region}
-      CITY:                  {source: City, type: STRING, description: City}
-      STATUS:                {source: Status, type: STRING, description: Status}
-      QUALIFICATION_STATUS:  {source: QualificationStatus, type: STRING, description: Qualification status}
-      CATEGORY:              {source: Category, type: STRING, description: Commodity category}
-      REGISTRATION_DATE:     {source: RegistrationDate, type: DATETIME, description: Registered on}
-      LAST_UPDATED:          {source: LastUpdated, type: DATETIME, description: Last updated}
+      VENDOR_ID:             {source: SM Vendor ID, type: STRING, description: Supplier ID (SM Vendor ID)}
+      ERP_VENDOR_ID:         {source: ERP Vendor ID, type: STRING, description: ERP vendor ID}
+      NAME:                  {source: Supplier Name, type: STRING, description: Supplier name}
+      COUNTRY:               {source: Address - Country Code, type: STRING, description: Country}
+      REGION:                {source: Address - Region Code, type: STRING, description: Region}
+      CITY:                  {source: Address - City, type: STRING, description: City}
+      STATUS:                {source: Registration Status, type: STRING, description: Registration status}
+      QUALIFICATION_STATUS:  {source: Qualification Status, type: STRING, description: Qualification status}
+      CATEGORY:              {type: STRING, description: Commodity category (no supplier-level property)}
+      REGISTRATION_DATE:     {source: Record Created Date, type: DATETIME, description: Record created on}
+      LAST_UPDATED:          {source: Last Update Date, type: DATETIME, description: Last updated}
   ARIBA_CONTRACT:
-    description: Contract (contract compliance)
-    source: /api/contract-compliance/v1/prod/contracts
+    # [CWR] GET /contractWorkspaces with $select (p.6-8). Register state unverified: the runtime path and the
+    # response body are not public, so the released policy refuses this read.
+    description: Contract workspace (SAP Ariba Contracts)
+    source: /contractWorkspaces
     keys: [CONTRACT_ID]
     invariants:
       - {kind: date_order, start: EFFECTIVE_DATE, end: EXPIRATION_DATE}
@@ -37,60 +54,66 @@ tables:
     fields:
       CONTRACT_ID:           {source: ContractId, type: STRING, description: Contract ID}
       TITLE:                 {source: Title, type: STRING, description: Title}
-      STATUS:                {source: Status, type: STRING, description: Status}
+      STATUS:                {source: ContractStatus, type: STRING, description: Contract status}
       EFFECTIVE_DATE:        {source: EffectiveDate, type: DATETIME, description: Effective from}
       EXPIRATION_DATE:       {source: ExpirationDate, type: DATETIME, description: Expires on}
       OWNER:                 {source: Owner, type: STRING, description: Contract owner}
       SUPPLIER:              {source: Supplier, type: STRING, description: Supplier ID}
-      CONTRACT_AMOUNT:       {source: ContractAmount, type: DECIMAL, description: Contract amount}
-      CURRENCY_CODE:         {source: CurrencyCode, type: STRING, description: Currency (ISO 4217)}
-      COMPLIANCE_STATUS:     {source: ComplianceStatus, type: STRING, description: Compliance status}
+      CONTRACT_AMOUNT:       {source: Amount, type: DECIMAL, description: Contract amount}
+      CURRENCY_CODE:         {type: STRING, description: Currency (ISO 4217); no documented property}
+      COMPLIANCE_STATUS:     {type: STRING, description: Compliance status; no documented property}
   ARIBA_PO:
-    description: Purchase order (procurement)
-    source: /api/procurement/v2/prod/purchaseOrders
+    # [OPR] system view ERPOrder_SAP_updatedRange (p.20), the last year in 31-day windows. Field names from p.18;
+    # TotalCost.Amount and TotalCost.Currency.UniqueName follow the documented money structure (p.12-13). Register
+    # state unverified: the runtime path and the synchronous response body are not public.
+    description: Purchase order (SAP Ariba Buying, ERP order)
+    source: /views/ERPOrder_SAP_updatedRange
     keys: [ORDER_ID]
     invariants:
       - {kind: non_negative, field: TOTAL_AMOUNT}
     fields:
-      ORDER_ID:              {source: OrderId, type: STRING, description: Purchase order ID}
-      TITLE:                 {source: Title, type: STRING, description: Title}
-      STATUS:                {source: Status, type: STRING, description: Status}
-      ORDER_DATE:            {source: OrderDate, type: DATETIME, description: Ordered on}
-      SUPPLIER:              {source: Supplier, type: STRING, description: Supplier ID}
-      TOTAL_AMOUNT:          {source: TotalAmount, type: DECIMAL, description: Order total}
-      CURRENCY_CODE:         {source: CurrencyCode, type: STRING, description: Currency (ISO 4217)}
-      COMPANY_CODE:          {source: CompanyCode, type: STRING, description: ERP company code}
-      PLANT:                 {source: Plant, type: STRING, description: ERP plant}
-      CREATED_BY:            {source: CreatedBy, type: STRING, description: Requester}
+      ORDER_ID:              {source: UniqueName, type: STRING, description: Purchase order ID}
+      TITLE:                 {type: STRING, description: Title; no documented property}
+      STATUS:                {source: StatusString, type: STRING, description: Status}
+      ORDER_DATE:            {source: TimeCreated, type: DATETIME, description: Created on}
+      SUPPLIER:              {type: STRING, description: Supplier ID; no documented property}
+      TOTAL_AMOUNT:          {source: TotalCost.Amount, type: DECIMAL, description: Order total}
+      CURRENCY_CODE:         {source: TotalCost.Currency.UniqueName, type: STRING, description: Currency (ISO 4217)}
+      COMPANY_CODE:          {type: STRING, description: ERP company code; no documented property}
+      PLANT:                 {type: STRING, description: ERP plant; no documented property}
+      CREATED_BY:            {type: STRING, description: Requester; no documented property}
   ARIBA_INVOICE:
-    description: Supplier invoice (procurement)
-    source: /api/procurement/v2/prod/invoices
+    # [OPR] system view Invoice_SAP_updatedRange (p.20); as ARIBA_PO.
+    description: Supplier invoice (SAP Ariba Buying)
+    source: /views/Invoice_SAP_updatedRange
     keys: [INVOICE_ID]
     invariants:
       - {kind: non_negative, field: TOTAL_AMOUNT}
     fields:
-      INVOICE_ID:            {source: InvoiceId, type: STRING, description: Invoice ID}
-      INVOICE_NUMBER:        {source: InvoiceNumber, type: STRING, description: Supplier invoice number}
-      STATUS:                {source: Status, type: STRING, description: Status}
-      INVOICE_DATE:          {source: InvoiceDate, type: DATETIME, description: Invoice date}
-      SUPPLIER:              {source: Supplier, type: STRING, description: Supplier ID}
-      TOTAL_AMOUNT:          {source: TotalAmount, type: DECIMAL, description: Invoice total}
-      CURRENCY_CODE:         {source: CurrencyCode, type: STRING, description: Currency (ISO 4217)}
-      PAYMENT_TERMS:         {source: PaymentTerms, type: STRING, description: Payment terms}
-      PURCHASE_ORDER_ID:     {source: PurchaseOrderId, type: STRING, description: Purchase order ID}
+      INVOICE_ID:            {source: UniqueName, type: STRING, description: Invoice ID}
+      INVOICE_NUMBER:        {type: STRING, description: Supplier invoice number; no documented property}
+      STATUS:                {source: StatusString, type: STRING, description: Status}
+      INVOICE_DATE:          {type: DATETIME, description: Invoice date; no documented property}
+      SUPPLIER:              {type: STRING, description: Supplier ID; no documented property}
+      TOTAL_AMOUNT:          {source: TotalCost.Amount, type: DECIMAL, description: Invoice total}
+      CURRENCY_CODE:         {source: TotalCost.Currency.UniqueName, type: STRING, description: Currency (ISO 4217)}
+      PAYMENT_TERMS:         {type: STRING, description: Payment terms; no documented property}
+      PURCHASE_ORDER_ID:     {type: STRING, description: Purchase order ID; no documented property}
   ARIBA_SPEND:
+    # Not read: no public SAP page names the Analytical Reporting spend fact or its fields (sap/ariba.py NO_SPEND_API).
+    # The extraction reports the table as failed with that sentence; the rules stay for uploaded spend data.
     description: Spend analysis record (module ariba_spend)
-    source: /api/spend-analysis/v1/prod/spendData
+    source: ariba-analytical-reporting:spend
     keys: [SPEND_ID]
     invariants:
       - {kind: non_negative, field: AMOUNT}
     fields:
-      SPEND_ID:              {source: SpendId, type: STRING, description: Spend record ID}
-      SUPPLIER:              {source: Supplier, type: STRING, description: Supplier ID}
-      CATEGORY:              {source: Category, type: STRING, description: Spend category}
-      AMOUNT:                {source: Amount, type: DECIMAL, description: Spend amount}
-      CURRENCY_CODE:         {source: CurrencyCode, type: STRING, description: Currency (ISO 4217)}
-      PERIOD:                {source: Period, type: STRING, description: Spend period}
-      COMPANY_CODE:          {source: CompanyCode, type: STRING, description: ERP company code}
-      COST_CENTER:           {source: CostCenter, type: STRING, description: Cost centre}
-      REGION:                {source: Region, type: STRING, description: Region}
+      SPEND_ID:              {type: STRING, description: Spend record ID}
+      SUPPLIER:              {type: STRING, description: Supplier ID}
+      CATEGORY:              {type: STRING, description: Spend category}
+      AMOUNT:                {type: DECIMAL, description: Spend amount}
+      CURRENCY_CODE:         {type: STRING, description: Currency (ISO 4217)}
+      PERIOD:                {type: STRING, description: Spend period}
+      COMPANY_CODE:          {type: STRING, description: ERP company code}
+      COST_CENTER:           {type: STRING, description: Cost centre}
+      REGION:                {type: STRING, description: Region}

@@ -101,3 +101,14 @@ published.pem` checks a pack off the box.
   the released CDS views behind them, and the S/4HANA Cloud entry is marked unverified.
 - Write-back, create and batch write-back runs are checked by the policy, but only extractions store their ledger.
 - No call was made to a live SAP system. The guard is tested on fake RFC connections and mocked HTTP transports.
+- SAP Ariba: suppliers are read through the Supplier Data API with Pagination (documented, allowed under `released`).
+  Contracts (Contract Workspace Retrieval API) and purchase orders and invoices (Operational Reporting API for
+  Procurement) are documented APIs, but their runtime path and response body are not on a public page, so their
+  entries are unverified and `released` refuses them. Under `classic` or `any` they run once the operator copies each
+  runtime path from the SAP Ariba Developer Portal into `MERIDIAN_ARIBA_RUNTIME_PATHS`, a JSON object with the keys
+  `contract_workspace_retrieval` and `operational_reporting_procurement` and path-only values on the base URL's host.
+  Spend is not read: no public page names the spend fact of the Analytical Reporting API.
+- SAP Concur: users come from Identity v4.1 and travel requests from Request v4, one user at a time; the Users v3.0
+  and Request v3.0 APIs are decommissioned and no longer in the code. Expense Reports and Entries v3.0 carry no
+  deprecation notice and stay. The configuration loader's Expense Group Configurations v3.0 read is deprecated, and
+  its expense type, payment type and policy reads are on no public page; both are refused under `released`.

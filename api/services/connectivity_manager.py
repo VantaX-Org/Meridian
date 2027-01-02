@@ -978,6 +978,8 @@ class ConnectivityManager:
                 except Exception as e:  # one failed entity set is reported, the others still read
                     coverage.append({"table": name, "status": "failed", "detail": str(e)[:300], "modules": [m]})
                     continue
+                if target.rename_map:  # API property -> the builder's column name (extraction_registry._PE_NAMES)
+                    df = df.rename(columns=target.rename_map)
                 frames[name] = df.rename(columns={c: f"{name}.{c}" for c in df.columns})
                 coverage.append({"table": name, "status": "live", "rows": len(df), "modules": [m],
                                  "purpose": "data", "window": target.filter or target.from_date})
@@ -2427,7 +2429,7 @@ class ConnectivityManager:
                 top=effective_max,
             )
         elif system_type in ("concur", "ariba"):
-            return connector._read_endpoint(target.source, {})
+            return connector.read_entity_set(target.source, select=target.fields or None)
 
         return pd.DataFrame()
 
