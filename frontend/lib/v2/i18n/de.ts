@@ -21314,4 +21314,9 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "Showing {n} of {total} runs. Search or show more.": "{n} von {total} Läufen angezeigt. Suchen oder mehr anzeigen.",
   "Show more runs": "Mehr Läufe anzeigen",
   "A different user from the one who placed the hold must release it.": "Die Aufbewahrungspflicht muss von einer anderen Person aufgehoben werden als der, die sie gesetzt hat.",
+  "A CSV of country, postcode, city and region. Loading a country replaces that country only.": "Eine CSV mit Land, Postleitzahl, Ort und Region. Das Laden eines Landes ersetzt nur dieses Land.",
+  "Columns: country, postcode, city, region. City and region are optional.": "Spalten: Land, Postleitzahl, Ort, Region. Ort und Region sind optional.",
+  "Loaded {when}.": "Geladen {when}.",
+  "Rows per country": "Zeilen je Land",
+  "Addresses in other countries are not judged.": "Adressen in anderen Ländern werden nicht bewertet.",
 };

@@ -59,8 +59,9 @@ def test_postal_code_upload_drops_rows_whose_city_or_region_is_a_formula(monkeyp
 
     stored: list[dict[str, str]] = []
 
-    async def _store(_db: Any, _tenant: Any, _sid: Any, _kind: str, records: list[dict[str, str]]) -> None:
+    async def _store(_db: Any, _tenant: Any, _sid: Any, _kind: str, records: list[dict[str, str]], **_kw: Any) -> Any:
         stored.extend(records)
+        return {"kind": "postal-codes", "records": len(records), "countries": ["ZA"]}
 
     monkeypatch.setattr(system_objects, "_store_reference", _store)
     monkeypatch.setenv("MERIDIAN_DEV_ROLE_HEADER", "1")
