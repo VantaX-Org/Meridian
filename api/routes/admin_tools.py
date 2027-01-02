@@ -289,8 +289,14 @@ def parse_bulk(fmt: str, content: str, module: str | None) -> list[dict[str, Any
         return out
     from openpyxl import load_workbook
 
+    from api.services import zip_guard
+
     try:
-        wb = load_workbook(io.BytesIO(base64.b64decode(content)), read_only=True, data_only=True)
+        raw = base64.b64decode(content)
+        zip_guard.check(raw)
+        wb = load_workbook(io.BytesIO(raw), read_only=True, data_only=True)
+    except zip_guard.ZipRejected as e:
+        raise HTTPException(status_code=e.status, detail=str(e))
     except (ValueError, OSError, KeyError, zipfile.BadZipFile, binascii.Error):
         raise HTTPException(status_code=422, detail="The file is not an Excel workbook.")
     ws = next((s for s in wb.worksheets if s.title not in ("Cover", "Instructions")), wb.worksheets[0])

@@ -1,6 +1,6 @@
 {
   "api": {
-    "include_router_calls": 175,
+    "include_router_calls": 177,
     "middleware": [
       "MetricsMiddleware",
       "SecurityHeadersMiddleware",
@@ -12,8 +12,8 @@
       "TenantMiddleware",
       "LocalAuthMiddleware"
     ],
-    "route_modules": 187,
-    "service_modules": 328
+    "route_modules": 189,
+    "service_modules": 337
   },
   "celery_beat_entries": 47,
   "code_size": {
@@ -22,44 +22,44 @@
       "lines": 2278
     },
     "api": {
-      "files": 543,
-      "lines": 178862
+      "files": 554,
+      "lines": 183168
     },
     "checks": {
       "files": 65,
       "lines": 12145
     },
     "db": {
-      "files": 242,
-      "lines": 25670
+      "files": 247,
+      "lines": 26197
     },
     "frontend (ts, tsx)": {
-      "files": 1690,
-      "lines": 209152
+      "files": 1705,
+      "lines": 211722
     },
     "llm": {
       "files": 3,
       "lines": 668
     },
     "sap": {
-      "files": 51,
-      "lines": 24175
+      "files": 54,
+      "lines": 25416
     },
     "scripts": {
-      "files": 37,
-      "lines": 9171
+      "files": 39,
+      "lines": 9335
     },
     "tests (py)": {
-      "files": 1167,
-      "lines": 167489
+      "files": 1182,
+      "lines": 171122
     },
     "updater": {
       "files": 1,
       "lines": 159
     },
     "workers": {
-      "files": 102,
-      "lines": 21139
+      "files": 103,
+      "lines": 21246
     }
   },
   "frontend": {
@@ -67,11 +67,11 @@
     "react": "19.2.3"
   },
   "migrations": {
-    "files": 227,
+    "files": 231,
     "head": [
-      "266"
+      "268"
     ],
-    "newest_file": "266_fix_draft_workflow.py"
+    "newest_file": "268_system_write_credentials.py"
   },
   "rbac": {
     "action_count": 30,
@@ -129,7 +129,7 @@
   },
   "rls": {
     "alembic_head": [
-      "266"
+      "268"
     ],
     "rls_tables": [
       "academy_assignments",
@@ -164,7 +164,6 @@
       "cleaning_queue",
       "cleaning_rules",
       "cleansing_modes",
-      "cloud_load_records",
       "comments",
       "concur_user_routes",
       "config_alignment_findings",
@@ -226,7 +225,6 @@
       "field_shift_anomalies",
       "field_usage",
       "fieldglass_connectors",
-      "fieldglass_uploads",
       "finding_records",
       "finding_root_causes",
       "findings",
@@ -251,10 +249,14 @@
       "llm_audit_log",
       "llm_decision_cache",
       "load_approvals",
+      "load_jobs",
       "load_learned_rules",
       "load_logs",
       "load_message_map",
+      "load_payloads",
       "load_predictor_stats",
+      "load_reconciliations",
+      "load_records",
       "load_shadow_groups",
       "load_shadow_matches",
       "load_shadow_runs",
@@ -346,7 +348,6 @@
       "rule_versions",
       "rules",
       "run_input_bundles",
-      "s4_load_records",
       "s4_service_documents",
       "sap_interface_calls",
       "sap_systems",
@@ -384,6 +385,7 @@
       "system_overrides",
       "system_pairs",
       "system_update_log",
+      "system_write_credentials",
       "table_profiles",
       "target_templates",
       "tenant_settings",
@@ -421,8 +423,8 @@
       "z_object_registry",
       "z_object_rules"
     ],
-    "tables": 297,
-    "tables_with_tenant_id": 285,
+    "tables": 299,
+    "tables_with_tenant_id": 287,
     "tables_without_tenant_id": [
       [
         "academy_course_versions",
@@ -473,12 +475,12 @@
         false
       ]
     ],
-    "tenant_tables_rls_enabled": 285,
-    "tenant_tables_rls_forced": 284,
+    "tenant_tables_rls_enabled": 287,
+    "tenant_tables_rls_forced": 286,
     "tenant_tables_rls_not_forced": [
       "audit_chain_head"
     ],
-    "tenant_tables_with_policy": 285,
+    "tenant_tables_with_policy": 287,
     "tenant_tables_without_rls": []
   },
   "rules": {
@@ -601,8 +603,8 @@
       "work.spec.ts"
     ],
     "playwright_tests_declared (static count of test( calls)": 264,
-    "pytest_files": 1127,
-    "pytest_files_postgres (_pg.py)": 233,
-    "vitest_files": 585
+    "pytest_files": 1141,
+    "pytest_files_postgres (_pg.py)": 236,
+    "vitest_files": 590
   }
 }

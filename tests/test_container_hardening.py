@@ -211,6 +211,22 @@ def test_every_service_drops_capabilities_and_privilege_gain(rel: str) -> None:
             assert name in ROOT_ALLOWED, f"{rel}:{name} runs as root"
 
 
+# Services allowed a process limit above the 512 of the x-hardening anchor: threads count against pids_limit.
+PIDS_ABOVE_DEFAULT = {"db": 2048, "api": 2048, "worker": 4096, "aletheia": 1024, "ollama": 1024}
+
+
+@pytest.mark.parametrize("rel", HARDENED_COMPOSE)
+def test_every_service_has_a_process_and_open_file_limit(rel: str) -> None:
+    """CIS Docker Benchmark section 5 (a PIDs cgroup limit, ulimits set explicitly): a fork bomb or a thread
+    leak stops at the service's own limit, and open files are bounded."""
+    for name, svc in _services(rel).items():
+        pids = svc.get("pids_limit")
+        assert isinstance(pids, int) and 0 < pids <= PIDS_ABOVE_DEFAULT.get(name, 512), f"{rel}:{name} pids_limit {pids}"
+        nofile = (svc.get("ulimits") or {}).get("nofile") or {}
+        assert isinstance(nofile, dict) and 0 < nofile.get("soft", 0) <= nofile.get("hard", 0) <= 1_048_576, \
+            f"{rel}:{name} ulimits.nofile {nofile}"
+
+
 @pytest.mark.parametrize("rel", HARDENED_COMPOSE)
 def test_every_service_has_a_read_only_root_filesystem(rel: str) -> None:
     for name, svc in _services(rel).items():

@@ -337,7 +337,9 @@ async def simulate_match_rules(
         request (create_engine was previously never disposed)."""
         sync_url = os.getenv("DATABASE_URL_SYNC", os.getenv("DATABASE_URL", ""))
         sync_url = sync_url.replace("postgresql+asyncpg://", "postgresql://")
-        sync_engine = create_engine(sync_url)
+        from db.tls import sync_connect_args
+
+        sync_engine = create_engine(sync_url, connect_args=sync_connect_args())
 
         _auto_merge = 0
         _auto_dismiss = 0

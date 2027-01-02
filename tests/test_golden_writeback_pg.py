@@ -42,6 +42,19 @@ class FakeOData:
         pass
 
 
+@pytest.fixture(autouse=True)
+def _no_signing_secret_left_behind(app_engine):  # noqa: F811
+    """These tests keep their tenants (G1, G2, G3, GE). The write credential seeded for them gives each a plain test
+    signing secret (tests/write_credential_fixture.py); take it off again, so a later reseal_all in the same database
+    does not seal it with a test key that a migration downgrade test cannot open."""
+    yield
+    from sqlalchemy import text
+
+    with app_engine[0].begin() as c:
+        c.execute(text("UPDATE tenants SET jwt_secret = NULL WHERE name IN ('G1', 'G2', 'G3', 'GE') "
+                       "AND jwt_secret = 'test-signing-secret'"))
+
+
 def _seed(owner, tid: str, stype: str, key: str, golden: dict, with_system: bool = True) -> str:
     from sqlalchemy import text
 
@@ -53,6 +66,8 @@ def _seed(owner, tid: str, stype: str, key: str, golden: dict, with_system: bool
                                  "VALUES (:t, :n, :s, 'https://x.test') RETURNING id"),
                             {"t": tid, "n": f"{stype}-{key}", "s": stype}).scalar()
             meta = {"system_id": str(sid), "source": "extraction"}
+            from tests.write_credential_fixture import add_write_credential
+            add_write_credential(c, tid, str(sid), secrets={"password": "w", "client_id": "wc", "client_secret": "ws"})
         c.execute(text("INSERT INTO analysis_versions (id, tenant_id, status, metadata) "
                        "VALUES (:v, :t, 'complete', CAST(:m AS jsonb))"), {"v": vid, "t": tid, "m": json.dumps(meta)})
         contrib = {f: {"value": v, "source_system": f"upload:{vid[:8]}", "extracted_at": "2026-10-01T00:00:00Z",
@@ -87,6 +102,10 @@ def test_golden_writeback_round_trip(app_engine, monkeypatch):  # noqa: F811
 
     sap = FakeOData()
     monkeypatch.setattr(gw, "connect_system", lambda session, t, sid: sap)
+    # the apply logs on with the write credential (api/services/write_credential.py), never the extraction user
+    logons: list[str] = []
+    monkeypatch.setattr("api.services.connectivity_manager.connect_sap_system",
+                        lambda st, p: logons.append(p["user"]) or sap)
     queued: list[tuple[str, str, str]] = []
     monkeypatch.setattr(gw, "enqueue", lambda rid, t, mode: queued.append((rid, t, mode)))
     monkeypatch.setenv("MERIDIAN_DEV_ROLE_HEADER", "1")
@@ -201,6 +220,7 @@ def test_golden_writeback_round_trip(app_engine, monkeypatch):  # noqa: F811
 
             # Apply: writes only the approved change; per-field results
             assert work() == [{"status": "applied", "counts": {"written": 1, "unchanged": 1, "unsupported": 1}}]
+            assert logons and set(logons) == {"MERIDIAN_WRITE"}  # the write user; simulation stays on the read one
             assert sap.patches == [{"OrganizationBPName1": "Acme Ltd"}]
             [done] = (await c.get(f"{base}/requests", headers=alice)).json()["requests"]
             assert done["status"] == "applied" and done["approved_by"] == "bob" and done["requested_by"] == "alice"
@@ -271,6 +291,10 @@ def test_golden_writeback_races_and_malformed_ids(app_engine, monkeypatch):  # n
     rec = _seed(owner, tid, "s4hana_cloud", "1000", GOLDEN)
     sap = FakeOData()
     monkeypatch.setattr(gw, "connect_system", lambda session, t, sid: sap)
+    # the apply logs on with the write credential (api/services/write_credential.py), never the extraction user
+    logons: list[str] = []
+    monkeypatch.setattr("api.services.connectivity_manager.connect_sap_system",
+                        lambda st, p: logons.append(p["user"]) or sap)
     queued: list[tuple[str, str, str]] = []
     monkeypatch.setattr(gw, "enqueue", lambda rid, t, mode: queued.append((rid, t, mode)))
     monkeypatch.setenv("MERIDIAN_DEV_ROLE_HEADER", "1")
@@ -378,6 +402,9 @@ def test_worker_error_releases_the_claim(app_engine, monkeypatch, mode):  # noqa
         raise InvalidTag()
 
     monkeypatch.setattr(gw, "connect_system", boom)
+    monkeypatch.setattr("api.services.connectivity_manager.connect_sap_system", lambda st, p: boom(None, None, None))
+    monkeypatch.setattr("api.services.write_credential.write_params",
+                        lambda *a, **k: {"system_type": "s4hana_cloud", "user": "MERIDIAN_WRITE"})
     if mode == "apply":  # the live-write gate passes (its refusals are tested in tests/test_live_write_gate.py)
         from api.config import settings
         from api.services import live_write_gate as gate

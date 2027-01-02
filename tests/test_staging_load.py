@@ -302,7 +302,7 @@ def _route_work(monkeypatch, target_env, ping=True, rules=()):
 
     systems = {"src": {"id": "src", "host": "h1", "client": "100", "sysnr": "00"},
                "tgt": {"id": "tgt", "host": "h2", "client": "100", "sysnr": "00", "migration_target": True,
-                       "environment": target_env}}
+                       "environment": target_env, "write_credential": True, "write_username": "MERIDIAN_WRITE"}}
     session = _Session(systems, rules)
     monkeypatch.setattr(wdb, "get_sync_engine", lambda: None)
     monkeypatch.setattr(wdb, "tenant_session", lambda e, t: contextlib.nullcontext(session))
@@ -312,6 +312,11 @@ def _route_work(monkeypatch, target_env, ping=True, rules=()):
     conn.close = lambda: None
     opened = []
     monkeypatch.setattr(gw, "connect_system", lambda s, t, sid: opened.append(sid) or conn)
+    # a test run or load logs on with the target's write credential (api/services/write_credential.py)
+    monkeypatch.setattr("api.services.write_credential.write_params", lambda s, t, sid, credential="sap": {
+        "system_type": "ecc", "user": "MERIDIAN_WRITE", "target": str(sid)})
+    monkeypatch.setattr("api.services.connectivity_manager.connect_sap_system",
+                        lambda st, p: opened.append(p["target"]) or conn)
     # the live-write gate on the fake session: live write-back on, no sandbox, the systems above, the run's approval
     # by a second user bound to the target as it is, a lock nobody else holds
     from api.config import settings

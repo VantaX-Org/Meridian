@@ -23,6 +23,7 @@ import pandas as pd
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
+from db.tls import async_connect_args
 from workers.celery_app import celery_app
 
 logger = logging.getLogger("meridian.worker.golden_records")
@@ -150,7 +151,7 @@ async def _build_for_module(
     if "+asyncpg" not in url and url.startswith("postgresql://"):
         url = url.replace("postgresql://", "postgresql+asyncpg://", 1)
 
-    engine = create_async_engine(url, pool_pre_ping=True)
+    engine = create_async_engine(url, pool_pre_ping=True, connect_args=async_connect_args())
     maker = async_sessionmaker(engine, expire_on_commit=False)
     source_system = f"upload:{str(version_id)[:8]}"
     use_ai = ai_survivorship_enabled(context=f"golden records {module}")  # decided once per module run

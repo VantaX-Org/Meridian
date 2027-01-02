@@ -794,6 +794,23 @@ class SystemCredential(Base):
     )
 
 
+class SystemWriteCredential(Base):
+    """The separate SAP write user of a system (migration 268); the read credential above never writes."""
+    __tablename__ = "system_write_credentials"
+
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    tenant_id = Column(UUID(as_uuid=True), ForeignKey("tenants.id"), nullable=False)
+    system_id = Column(UUID(as_uuid=True), ForeignKey("sap_systems.id", ondelete="CASCADE"), nullable=False,
+                       unique=True)
+    username = Column(Text, nullable=False, server_default="")
+    staging_user = Column(Text, nullable=True)
+    secret_sealed = Column(Text, nullable=False)  # MERIDIAN_DATA_KEY (api/services/crypto.py)
+    set_by = Column(UUID(as_uuid=True), nullable=True)
+    set_by_email = Column(Text, nullable=True)
+    created_at = Column(DateTime(timezone=True), nullable=False, server_default=text("now()"))
+    rotated_at = Column(DateTime(timezone=True), nullable=False, server_default=text("now()"))
+
+
 class SyncProfile(Base):
     __tablename__ = "sync_profiles"
 

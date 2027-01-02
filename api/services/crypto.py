@@ -1,4 +1,5 @@
-"""Symmetric encryption for secrets stored in the database (tenant LLM API key, SSO client secret).
+"""Symmetric encryption for secrets stored in the database (tenant LLM API key, SSO client secret, two-step sign-in
+secrets, SAP write credentials).
 
 New writes are sealed with the deployment data key, ``MERIDIAN_DATA_KEY`` (any long random string; a Fernet
 key is derived from it). Values written before it existed were sealed with a key derived from the tenant's
@@ -161,7 +162,8 @@ def reseal(encrypted: str, jwt_secret: str) -> str | None:
 
 
 # (column, key) of every value sealed by this module: tenants.llm_config (llm_settings.py), tenants.sso_config (auth_oidc.py);
-# reseal_all also re-seals users.mfa_secret and users.mfa_pending_secret (auth_mfa.py)
+# reseal_all also re-seals users.mfa_secret and users.mfa_pending_secret (auth_mfa.py) and
+# system_write_credentials.secret_sealed (the SAP write credential, write_credential.py)
 SEALED = (("llm_config", "api_key_encrypted"), ("sso_config", "client_secret_encrypted"))
 
 
@@ -202,6 +204,15 @@ def reseal_all(engine) -> int:  # type: ignore[no-untyped-def]
                 new = reseal(val, plain)
                 if new:
                     conn.execute(text(f"UPDATE users SET {col} = :v WHERE id = CAST(:u AS uuid)"), {"v": new, "u": uid})
+                    n += 1
+            # SAP write credentials (system_write_credentials.secret_sealed; api/services/write_credential.py)
+            for wid, val in conn.execute(text(
+                    "SELECT id::text, secret_sealed FROM system_write_credentials WHERE tenant_id = CAST(:t AS uuid)"),
+                    {"t": r["id"]}).fetchall():
+                new = reseal(val, plain)
+                if new:
+                    conn.execute(text("UPDATE system_write_credentials SET secret_sealed = :v WHERE id = CAST(:w AS uuid)"),
+                                 {"v": new, "w": wid})
                     n += 1
             if plain and not _on_key(stored, current):
                 conn.execute(text("UPDATE tenants SET jwt_secret = :s WHERE id = CAST(:t AS uuid)"),

@@ -19,6 +19,7 @@ import { PilotTab } from "./PilotTab";
 import { ReferenceTab } from "./ReferenceTab";
 import { Health, envLabel, errMsg, typeLabel, when } from "./shared";
 import { ProductionWrites } from "./ProductionWrites";
+import { WriteCredential } from "./WriteCredential";
 
 const TABS = ["extractions", "connection", "interfaces", "design", "config", "pilot", "reference", "custom"] as const;
 
@@ -73,7 +74,7 @@ export function System({ id }: { id: string }) {
       <Tabs idBase="system" label={t("System sections")} items={TABS.map((x) => ({ id: x, label: label[x] }))} value={tab} onChange={(id) => setTab(id as typeof tab)} />
       <div role="tabpanel" id={`system-panel-${tab}`} aria-labelledby={`system-tab-${tab}`}>
         {tab === "extractions" ? <ExtractionsTab id={id} source={sys.role !== "target"} /> : null}
-        {tab === "connection" ? <><ConnectionTab s={sys} />{sys.system_type === "successfactors" ? <OverridesCard id={id} /> : null}</> : null}
+        {tab === "connection" ? <><ConnectionTab s={sys} /><WriteCredential id={id} name={sys.name} />{sys.system_type === "successfactors" ? <OverridesCard id={id} /> : null}</> : null}
         {tab === "interfaces" ? <InterfacesTab id={id} /> : null}
         {tab === "design" ? <DesignTab id={id} /> : null}
         {tab === "config" ? <ConfigTab id={id} sf={sys.system_type === "successfactors"} /> : null}

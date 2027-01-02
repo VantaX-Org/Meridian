@@ -59,7 +59,9 @@ def test_xlsx_with_too_many_parts_is_refused_before_parsing():
 
 
 def test_xlsx_too_large_unpacked_is_refused(monkeypatch):
-    monkeypatch.setattr(workbook_formats, "MAX_UNPACKED_BYTES", 1000)
+    from api.config import settings
+
+    monkeypatch.setattr(settings, "upload_zip_max_unpacked_mb", 0)  # the shared guard, api/services/zip_guard.py
     with pytest.raises(HTTPException) as e:
         _read_frame(_zip(1, 2000), "xlsx")
     assert e.value.status_code == 413

@@ -355,6 +355,12 @@ def parse_table(data: bytes, filename: str | None) -> pd.DataFrame:
     """The log as a frame of strings: CSV (UTF-8), tab separated text or XLSX. Raises ValueError on anything else."""
     ext = (filename or "").rsplit(".", 1)[-1].lower()
     if ext == "xlsx":
+        from api.services import zip_guard
+
+        try:
+            zip_guard.check(data)
+        except zip_guard.ZipRejected as e:
+            raise ValueError(str(e)) from e
         df = pd.read_excel(io.BytesIO(data), dtype=str, keep_default_na=False)
     elif ext in ("csv", "tsv", "txt", "tab"):
         try:

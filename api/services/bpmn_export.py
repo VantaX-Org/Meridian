@@ -604,7 +604,11 @@ def _overlay_activities(overlay: Optional[Overlay]) -> dict[str, OverlayActivity
 
 
 def import_zip(data: bytes) -> ProcessModelDocument:
-    """Rebuild the document from a zip made by ``export_zip``. Node x,y come from the exported layout."""
+    """Rebuild the document from a zip made by ``export_zip``. Node x,y come from the exported layout. The zip passes
+    the upload guard first (api/services/zip_guard.py): ZipRejected, a ValueError, on a bomb or an unsafe entry."""
+    from api.services import zip_guard
+
+    zip_guard.check(data)
     with zipfile.ZipFile(io.BytesIO(data)) as z:
         names = {n.split("/", 1)[1]: n for n in z.namelist() if "/" in n}
         manifest = json.loads(z.read(names["manifest.json"]))

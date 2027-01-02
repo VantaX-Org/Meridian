@@ -26,6 +26,11 @@ x-hardening: &hardening
   read_only: true
   cap_drop: [ALL]
   security_opt: ["no-new-privileges:true"]
+  # A fork bomb or thread leak stops at the service's own process limit (threads count too), and open files are
+  # bounded. A busier service raises pids_limit below. No nproc ulimit: it counts per uid across the host.
+  pids_limit: 512
+  ulimits:
+    nofile: {soft: 65536, hard: 65536}
 
 x-app-config: &app-config
   ALETHEIA_RECORDS_DIR:
@@ -71,6 +76,7 @@ x-app-config: &app-config
   LOG_LEVEL:
   MERIDIAN_ALLOW_RLS_BYPASS_ROLE:
   MERIDIAN_API_INTERNAL_URL:
+  MERIDIAN_ARIBA_RUNTIME_PATHS:
   MERIDIAN_APP_URL:
   MERIDIAN_ATTR_AUTO_CONFIDENCE:
   MERIDIAN_ATTR_CLASS_TYPES:
@@ -225,6 +231,9 @@ x-app-config: &app-config
   MERIDIAN_TRIAGE_LLM:
   MERIDIAN_UPDATER_URL:
   MERIDIAN_UPDATE_WINDOW:
+  MERIDIAN_UPLOAD_ZIP_MAX_ENTRIES:
+  MERIDIAN_UPLOAD_ZIP_MAX_RATIO:
+  MERIDIAN_UPLOAD_ZIP_MAX_UNPACKED_MB:
   MERIDIAN_VERSION:
   MERIDIAN_WORKER_DB_MAX_OVERFLOW:
   MERIDIAN_WORKER_DB_POOL_SIZE:
@@ -285,6 +294,11 @@ x-app-connections: &app-connections
   DATABASE_URL_SYNC_FILE:
   REDIS_URL:
   REDIS_URL_FILE:
+  # TLS to Postgres (db/tls.py, docs/ops/database-tls.md): unset keeps today's plain connection on meridian-net
+  MERIDIAN_DB_SSLMODE:
+  MERIDIAN_DB_SSLROOTCERT:
+  MERIDIAN_DB_SSLCERT:
+  MERIDIAN_DB_SSLKEY:
 x-app-keys: &app-keys
   CREDENTIAL_MASTER_KEY:
   CREDENTIAL_MASTER_KEY_FILE:
@@ -334,6 +348,7 @@ services:
     image: postgres:16-alpine@sha256:0cefaabd882e42bcb2a2f3dc56d3ce4770560ba62fd7f197f1a2e008fd5731ab
     container_name: meridian-db
     <<: *hardening
+    pids_limit: 2048  # one backend process per connection, plus parallel workers
     cap_add: [CHOWN, DAC_READ_SEARCH, FOWNER, SETGID, SETUID]
     tmpfs:
       - /tmp
@@ -416,6 +431,7 @@ services:
     profiles: ["llm-bundled"]
     # Stock image, run as its own root user with no capabilities; its state is under /root/.ollama (a volume).
     <<: *hardening
+    pids_limit: 1024  # one thread per core for inference
     tmpfs:
       - /tmp
     volumes:
@@ -444,6 +460,10 @@ services:
       DATABASE_URL_SYNC_FILE:
       MERIDIAN_APP_PASSWORD:
       MERIDIAN_APP_PASSWORD_FILE:
+      MERIDIAN_DB_SSLMODE:
+      MERIDIAN_DB_SSLROOTCERT:
+      MERIDIAN_DB_SSLCERT:
+      MERIDIAN_DB_SSLKEY:
       MERIDIAN_DATA_KEY:
       MERIDIAN_DATA_KEY_FILE:
       MERIDIAN_DATA_KEY_PREVIOUS:
@@ -483,6 +503,7 @@ services:
     platform: linux/amd64
     container_name: meridian-api
     <<: *hardening
+    pids_limit: 2048  # uvicorn workers, each with its thread pool and DuckDB threads
     environment:
       <<: [*app-config, *app-connections, *app-keys]
       MERIDIAN_DUCKDB_TEMP_DIR: ${MERIDIAN_DUCKDB_TEMP_DIR:-/tmp/meridian-duckdb}
@@ -515,6 +536,7 @@ services:
     container_name: meridian-worker
     command: ["celery", "-A", "workers.celery_app", "worker", "--loglevel=info", "--concurrency=4"]
     <<: *hardening
+    pids_limit: 4096  # prefork children, each with DuckDB, BLAS and RFC threads
     environment:
       <<: [*app-config, *app-connections, *app-keys]
       # Task metrics from every prefork child, served on :9808 for Prometheus (job meridian-worker).

@@ -492,13 +492,19 @@ def _staging_db(s: Any, tenant_id: str, system_id: Any) -> tuple[dict, Any, str]
     return dict(row), cfg, decrypt_password(tenant_id, row["staging_db"].get("password_encrypted") or "")
 
 
-def _hana(s: Any, tenant_id: str, system_id: Any) -> Any:
+def _hana(s: Any, tenant_id: str, system_id: Any, write: Optional[dict] = None) -> Any:
     """A connection to the target's SAP HANA staging schema, guarded by its interface policy (the register's
-    hana.staging_schema.sql), counted under the database user."""
+    hana.staging_schema.sql), counted under the database user. ``write``: the staging part of the target's write
+    credential ({staging_user, staging_password}, handed over by the live-write gate), which a test run or load logs
+    on with; without it (dry runs, reads) the staging schema's own read user."""
+    import dataclasses
+
     from api.services.migration import staging_hana as sh
     from sap.interface_register import InterfaceGuard
 
     row, cfg, password = _staging_db(s, tenant_id, system_id)
+    if write is not None:
+        cfg, password = dataclasses.replace(cfg, user=write["staging_user"]), write["staging_password"]
     guard = InterfaceGuard(row["system_type"] or "")
     guard.bind(row.get("interface_policy") or "", cfg.user)
     return sh.connect(cfg, password, guard)
@@ -574,9 +580,10 @@ def _work(tenant_id: str, run_id: uuid.UUID, migration_object: Optional[str], ch
                 sha = ((s.execute(text("SELECT staging_filled FROM migration_runs WHERE id = :r AND tenant_id = :t"),
                                   {"r": run_id, "t": tenant_id}).scalar() or {}).get("sha256"))
             approval = None if mode == "test" else gate.load_approval(s, tenant_id, run_id, sha)
-            connect = (lambda: _hana(s, tenant_id, run.dest_system_id)) if path == "hana_sql" else None
+            connect = (lambda p: _hana(s, tenant_id, run.dest_system_id, p)) if path == "hana_sql" else None
             with gate.opened(s, kind, tenant_id, target_id=run.dest_system_id, subject=str(run_id), source=source,
-                             approval=approval, starter=starter, content_sha256=sha, connect=connect) as conn:
+                             approval=approval, starter=starter, content_sha256=sha, connect=connect,
+                             credential="staging" if path == "hana_sql" else "sap") as conn:
                 out, pick, staging = _checks(s, tenant_id, run, _found(conn, migration_object), tables, chosen,
                                              bool(filled), pack_id, move_object, _transport(path))
                 out["path"] = path

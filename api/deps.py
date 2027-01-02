@@ -6,6 +6,7 @@ from sqlalchemy import create_engine, event, text
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
 from api.config import settings
+from db.tls import async_connect_args, sync_connect_args
 from workers.db import reset_tenant_on_checkin
 
 # Each API process gets its share of the configured pool, so N workers never open more connections than one did.
@@ -14,7 +15,8 @@ engine = create_async_engine(
     settings.database_url, echo=False, pool_size=max(5, settings.db_pool_size // _share),
     max_overflow=max(5, settings.db_max_overflow // _share), pool_timeout=settings.db_pool_timeout,
     pool_pre_ping=True, pool_recycle=settings.db_pool_recycle,
-    connect_args={"server_settings": {"statement_timeout": str(settings.db_statement_timeout_ms)}},
+    connect_args={"server_settings": {"statement_timeout": str(settings.db_statement_timeout_ms)},
+                  **async_connect_args()},
 )
 # Tenant context never outlives the request: get_db sets it per transaction (set_config(..., true)), and any
 # session-level SET a route still issues is cleared when the connection goes back to the pool.
@@ -31,7 +33,7 @@ def get_sync_engine_or_create():
     if _sync_engine is None:
         _sync_engine = reset_tenant_on_checkin(create_engine(
             settings.database_url_sync, echo=False, pool_size=5, max_overflow=5,
-            pool_pre_ping=True, pool_recycle=settings.db_pool_recycle))
+            pool_pre_ping=True, pool_recycle=settings.db_pool_recycle, connect_args=sync_connect_args()))
     return _sync_engine
 
 

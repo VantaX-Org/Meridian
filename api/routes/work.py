@@ -2520,6 +2520,12 @@ async def import_sheet(
         raise HTTPException(status_code=413, detail="The file is larger than 25 MB.")
     if content[:4] != b"PK\x03\x04":
         raise HTTPException(status_code=422, detail="This is not an .xlsx file.")
+    from api.services import zip_guard
+
+    try:
+        zip_guard.check(content)
+    except zip_guard.ZipRejected as e:
+        raise HTTPException(status_code=e.status, detail=str(e))
     try:
         wb = load_workbook(io.BytesIO(content), read_only=True, data_only=True)
     except Exception:

@@ -1115,12 +1115,13 @@ def _read_frame(content: bytes, ext: str) -> pd.DataFrame:
             })
         df = pd.read_csv(io.StringIO(text), **_AS_TEXT)
     elif ext in ("xlsx", "xls"):
-        if ext == "xlsx":
-            from api.services.migration.workbook_formats import WorkbookError, check_zip_budget
-            try:
-                check_zip_budget(content)
-            except WorkbookError as e:
-                raise HTTPException(413, {"error": "workbook_too_large", "detail": str(e)})
+        from api.services import zip_guard
+        try:
+            # pandas opens any zip as xlsx, whatever the extension: guard every zip, refuse a .xlsx that is none
+            zip_guard.check(content) if ext == "xlsx" else zip_guard.check_if_zip(content)
+        except zip_guard.ZipRejected as e:
+            raise HTTPException(e.status, {"error": "workbook_too_large" if e.status == 413 else "unsafe_workbook",
+                                           "detail": str(e)})
         df = pd.read_excel(io.BytesIO(content), **_AS_TEXT)
     else:
         raise HTTPException(422, {"error": "invalid_file_type", "detail": "Unsupported extension"})

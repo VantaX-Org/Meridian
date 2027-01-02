@@ -20,6 +20,8 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 from sqlalchemy.orm import Session
 
+from db.tls import async_connect_args
+
 from workers.celery_app import celery_app
 from workers.db import get_sync_engine
 
@@ -67,7 +69,7 @@ async def _persist(tenant_id: str, run_id: str, config_result, z_result) -> dict
     from api.services.config_intelligence.persistence import ConfigIntelligencePersistence
     from api.services.z_object_intelligence.persistence import ZObjectPersistence
 
-    engine = create_async_engine(_async_url(), pool_pre_ping=True)
+    engine = create_async_engine(_async_url(), pool_pre_ping=True, connect_args=async_connect_args())
     maker = async_sessionmaker(engine, expire_on_commit=False)
     out = {"drift": 0}
     try:
@@ -115,7 +117,7 @@ async def _persist(tenant_id: str, run_id: str, config_result, z_result) -> dict
 async def _persist_variants(tenant_id: str, version_id: str, variants) -> int:
     from api.services.config_intelligence.persistence import ConfigIntelligencePersistence
 
-    engine = create_async_engine(_async_url(), pool_pre_ping=True)
+    engine = create_async_engine(_async_url(), pool_pre_ping=True, connect_args=async_connect_args())
     maker = async_sessionmaker(engine, expire_on_commit=False)
     try:
         async with maker() as db:
@@ -129,7 +131,7 @@ async def _persist_variants(tenant_id: str, version_id: str, variants) -> int:
 async def _persist_derivation(tenant_id: str, version_id: str, system_type: str, document: dict) -> None:
     from api.services.config_intelligence.persistence import ConfigIntelligencePersistence
 
-    engine = create_async_engine(_async_url(), pool_pre_ping=True)
+    engine = create_async_engine(_async_url(), pool_pre_ping=True, connect_args=async_connect_args())
     maker = async_sessionmaker(engine, expire_on_commit=False)
     try:
         async with maker() as db:
@@ -142,7 +144,7 @@ async def _persist_derivation(tenant_id: str, version_id: str, system_type: str,
 async def _z_context(tenant_id: str):
     from api.services.z_object_intelligence.persistence import ZObjectPersistence
 
-    engine = create_async_engine(_async_url(), pool_pre_ping=True)
+    engine = create_async_engine(_async_url(), pool_pre_ping=True, connect_args=async_connect_args())
     maker = async_sessionmaker(engine, expire_on_commit=False)
     try:
         async with maker() as db:

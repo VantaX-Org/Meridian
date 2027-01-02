@@ -313,6 +313,12 @@ def verify_bundle(data: bytes, public_key_pem: Optional[bytes] = None) -> dict[s
     def check(name: str, ok: bool, detail: str = "") -> None:
         checks.append({"name": name, "ok": bool(ok), "detail": detail})
 
+    from api.services import zip_guard
+
+    try:
+        zip_guard.check(data)
+    except zip_guard.ZipRejected as e:
+        return {"ok": False, "checks": [{"name": "zip", "ok": False, "detail": str(e)}]}
     try:
         z = zipfile.ZipFile(io.BytesIO(data))
         present = {i.filename: z.read(i.filename) for i in z.infolist()}

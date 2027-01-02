@@ -16,7 +16,7 @@ import json
 import logging
 import uuid
 from datetime import datetime, timedelta, timezone
-from typing import NoReturn, Optional
+from typing import Any, NoReturn, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, Field
@@ -557,10 +557,14 @@ async def approve_writeback(
             errors.append("The SAP system of this request has no stored credentials any more; register and connect "
                           "it before write-back")
         else:
-            def _connect():
+            def _connect(write: dict) -> Any:
+                """The RFC connector, logged on with the system's write credential the gate hands over (never the
+                extraction user of ``params``)."""
+                from api.services.write_credential import rfc_params
+
                 conn = get_connector().__enter__()  # the connector itself, as the with block gave it
                 try:
-                    conn.connect(params)
+                    conn.connect(rfc_params(write))
                 except BaseException:
                     conn.close()
                     raise

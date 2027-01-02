@@ -12,6 +12,8 @@ from sqlalchemy.engine import Engine
 from sqlalchemy.orm import Session
 from sqlalchemy.sql.elements import TextClause
 
+from db.tls import sync_connect_args
+
 _engine: Engine | None = None
 
 
@@ -89,6 +91,7 @@ def get_sync_engine() -> Engine:
             max_overflow=max(0, _env_int("MERIDIAN_WORKER_DB_MAX_OVERFLOW", 10)),
             pool_recycle=_env_int("MERIDIAN_DB_POOL_RECYCLE", 1800),
             pool_pre_ping=True,
+            connect_args=sync_connect_args(),  # MERIDIAN_DB_SSLMODE (db/tls.py)
         ))
     return _engine
 

@@ -13,6 +13,7 @@ from sqlalchemy import text
 from tests import workflow_seed as seed
 from tests.fake_sap_create import FakeSAP
 from tests.m2_client import make_client
+from tests.write_credential_fixture import add_write_credential
 
 pytestmark = pytest.mark.skipif(not os.getenv("MERIDIAN_TEST_DB_URL"), reason="requires MERIDIAN_TEST_DB_URL")
 
@@ -32,6 +33,7 @@ def world(monkeypatch):
                        "VALUES (:s, :t, 'ECC', 'ecc', 'sap-host', '100', '00')"), {"s": w["sys"], "t": w["tid"]})
         c.execute(text("INSERT INTO system_credentials (id, system_id, encrypted_password) "
                        "VALUES (gen_random_uuid(), :s, 'enc')"), {"s": w["sys"]})
+        add_write_credential(c, w["tid"], w["sys"])
         c.execute(text("INSERT INTO master_records (tenant_id, domain, sap_object_key, golden_fields, status) VALUES "
                        "(:t, 'material_master', 'MATNR=000000000000000777', CAST(:g AS jsonb), 'golden')"),
                   {"t": w["tid"], "g": '{"MAKT.MAKTX": "Hex bolt M8", "MARA.MEINS": "EA"}'})
