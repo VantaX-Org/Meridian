@@ -15,7 +15,11 @@ and the default comparator rules. Passes are unioned, so a pair found by any pas
                  sort far apart and so escape the neighbour window. O(n).
 
 A key value shared by more than MAX_BLOCK records is not a duplicate signal (a placeholder
-tax number, a shared switchboard phone): those groups are skipped and counted per pass. Each
+tax number, a shared switchboard phone): those groups are skipped and counted per pass (groups and
+records). A name block larger than MAX_BLOCK is not skipped: it is compared with overlapping
+sorted-neighbourhood windows (on the name and on the name with its tokens reversed), so a big
+postcode or material group still finds its near-duplicates, and the report says how many blocks.
+Phone numbers and postcodes are standardised per country first (sap.deterministic.intl). Each
 pair is scored by match_engine.score_candidate_pair, which upserts match_scores and queues
 the review band; populate_queue then turns queued pairs into steward merge decisions. Pairs
 a steward marked do_not_match are never scored.
@@ -26,7 +30,9 @@ tenant that holds the module and keeps only the pairs whose two records come fro
 system and description of both sides, which the review queue and the Across systems view read.
 """
 
+import copy
 import logging
+import time
 from collections.abc import Hashable
 from typing import Any, Optional
 
@@ -35,6 +41,7 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from checks.types.similarity_check import blocks, near_pairs
+from sap.deterministic.intl import phone_e164, postcode
 from workers.celery_app import celery_app
 from workers.db import get_sync_engine
 
@@ -43,9 +50,13 @@ logger = logging.getLogger("meridian.worker.run_match")
 CANDIDATE_THRESHOLD = 0.8  # looser than the similarity rules' 0.9: the match engine sets the band
 MAX_BLOCK = 300
 WINDOW = 8
-# ponytail: each pair is scored with its own queries; past this many candidates a run stops
-# and reports the rest as not scored. Batch score_candidate_pair (rules loaded once) to lift it.
-MAX_CANDIDATES = 200_000
+BIG_WINDOW = 16  # records either side compared inside a block larger than MAX_BLOCK
+# Candidates are scored strongest first (most passes agreeing). A run stops at MAX_CANDIDATES or when
+# SCORE_BUDGET_S has gone (the task's soft limit is 1800 s) and reports the rest as not scored.
+# ponytail: pairs are held in memory (~200 B each, so ~200 MB at the cap) and scored one by one; batch
+# score_candidate_pair (rules loaded once) or stream passes per block to lift the cap.
+MAX_CANDIDATES = 1_000_000
+SCORE_BUDGET_S = 1500
 # Normalised key values that mean "not known", never "the same record".
 _JUNK = {"", "0", "NA", "NONE", "NULL", "UNKNOWN", "TBA", "TBD", "XXX", "NOTAPPLICABLE", "NIL"}
 
@@ -86,11 +97,13 @@ PROFILES: dict[str, dict[str, Any]] = {
     },
     "sd_customer_master": {
         "id": "KNA1.KUNNR",
+        "standardise": [("KNA1.TELF1~e164", "KNA1.TELF1", "phone", "KNA1.LAND1"),
+                        ("KNA1.PSTLZ~n", "KNA1.PSTLZ", "post", "KNA1.LAND1")],
         "passes": [
             {"name": "tax_number_1", "kind": "key", "fields": [("KNA1.STCD1", "tax_exact")]},
             {"name": "tax_number_2", "kind": "key", "fields": [("KNA1.STCD2", "tax_exact")]},
             {"name": "vat_registration", "kind": "key", "fields": [("KNA1.STCEG", "tax_exact")]},
-            {"name": "phone", "kind": "key", "fields": [("KNA1.TELF1", "phone_e164")]},
+            {"name": "phone", "kind": "key", "fields": [("KNA1.TELF1~e164", "code_exact")]},
             {"name": "email", "kind": "key", "fields": [("ADR6.SMTP_ADDR", "email")]},
             {"name": "bank_account", "kind": "key",
              "fields": [("KNBK.BANKL", "code_exact"), ("KNBK.BANKN", "bank_exact")]},
@@ -135,12 +148,48 @@ PROFILES: dict[str, dict[str, Any]] = {
     },
 }
 
+# Vendors: LFA1 with its one-to-one LFBK (bank) and ADR6 (e-mail) children. A BUT000 vendor role is found
+# by business_partner (a role filter is not possible in the flat frame). Receivables match like customers.
+PROFILES["accounts_payable"] = {
+    "id": "LFA1.LIFNR",
+    "standardise": [("LFA1.TELF1~e164", "LFA1.TELF1", "phone", "LFA1.LAND1"),
+                    ("LFA1.PSTLZ~n", "LFA1.PSTLZ", "post", "LFA1.LAND1")],
+    "passes": [
+        {"name": "tax_number_1", "kind": "key", "fields": [("LFA1.STCD1", "tax_exact")]},
+        {"name": "tax_number_2", "kind": "key", "fields": [("LFA1.STCD2", "tax_exact")]},
+        {"name": "vat_registration", "kind": "key", "fields": [("LFA1.STCEG", "tax_exact")]},
+        {"name": "bank_account", "kind": "key",
+         "fields": [("LFBK.BANKL", "code_exact"), ("LFBK.BANKN", "bank_exact")]},
+        {"name": "phone", "kind": "key", "fields": [("LFA1.TELF1~e164", "code_exact")]},
+        {"name": "email", "kind": "key", "fields": [("ADR6.SMTP_ADDR", "email")]},
+        {"name": "legal_name_and_country", "kind": "key",
+         "fields": [("LFA1.NAME1", "name_legal"), ("LFA1.LAND1", "code_exact")]},
+        {"name": "name_neighbours", "kind": "neighbour", "field": "LFA1.NAME1", "comparator": "name_legal"},
+        {"name": "name_sounds_alike_in_country", "kind": "phonetic", "field": "LFA1.NAME1",
+         "comparator": "name_legal", "within": ["LFA1.LAND1"]},
+        {"name": "name_in_postcode", "kind": "blocked", "field": "LFA1.NAME1", "page": False,
+         "block_by": ["LFA1.LAND1", "LFA1.PSTLZ~n"]},
+    ],
+    "rules": [("LFA1.NAME1", "name_legal", 30, 0.85),
+              ("LFA1.STCEG", "tax_exact", 15, 1.0),
+              ("LFA1.STCD1", "tax_exact", 10, 1.0),
+              ("LFA1.STCD2", "tax_exact", 5, 1.0),
+              ("LFA1.STRAS", "address_tokens", 10, 0.7),
+              ("LFA1.PSTLZ", "code_exact", 5, 1.0),
+              ("LFA1.ORT01", "name_legal", 5, 0.85),
+              ("LFA1.LAND1", "code_exact", 5, 1.0),
+              ("LFA1.TELF1", "phone_e164", 5, 0.9),
+              ("ADR6.SMTP_ADDR", "email", 5, 1.0),
+              ("LFBK.BANKN", "bank_exact", 5, 1.0)],
+}
+PROFILES["accounts_receivable"] = copy.deepcopy(PROFILES["sd_customer_master"])
+
 # Seeded only for a domain with no match_rules at all.
 DEFAULT_RULES: dict[str, list[tuple[str, str, int, float]]] = {m: p["rules"] for m, p in PROFILES.items()}
 # module: (id column, name column, block-by columns): the blocked name pass, which the Dedup page uses.
 MATCH_KEYS: dict[str, tuple[str, str, list[str]]] = {
     m: (p["id"], ps["field"], ps["block_by"])
-    for m, p in PROFILES.items() for ps in p["passes"] if ps["kind"] == "blocked"}
+    for m, p in PROFILES.items() for ps in p["passes"] if ps["kind"] == "blocked" and ps.get("page", True)}
 
 _SEED_RULES = text("""
     INSERT INTO match_rules (id, tenant_id, domain, field, match_type, weight, threshold, active)
@@ -154,19 +203,58 @@ _DO_NOT_MATCH = text("""
 """)
 
 
-def candidate_pairs(df: pd.DataFrame,
-                    module: str) -> tuple[list[tuple[Hashable, Hashable, float]], dict[str, int]]:
-    """Index pairs whose names are near inside a block, plus what could not be compared."""
-    _, name_col, block_by = MATCH_KEYS[module]
-    kept, oversized = blocks(df, name_col, block_by, MAX_BLOCK)
-    compared = sum(len(g) for g in kept)
-    not_compared = sum(len(g) for g in oversized)
-    return near_pairs(df, name_col, kept, CANDIDATE_THRESHOLD), {
+def _window_groups(order: list, window: int) -> list[list]:
+    """Overlapping runs of 2*window records stepping by window: every two records fewer than
+    ``window`` apart in sort order share a run."""
+    return [order[i:i + 2 * window] for i in range(0, max(len(order) - window, 1), window)]
+
+
+def big_block_pairs(df: pd.DataFrame, name_col: str, idx: pd.Index) -> list[tuple[Hashable, Hashable, float]]:
+    """Near pairs inside one block larger than MAX_BLOCK: sorted neighbourhood on the name and on the name
+    with its tokens reversed (a typo in the first word still sorts next to its twin on the last word)."""
+    s = _normalised(df.loc[idx], name_col, "name_legal")
+    seen: dict[tuple[Hashable, Hashable], float] = {}
+    for order in (s.sort_values(), s.map(lambda v: " ".join(reversed(v.split()))).sort_values()):
+        for a, b, score in near_pairs(df, name_col, _window_groups(list(order.index), BIG_WINDOW),
+                                      CANDIDATE_THRESHOLD):
+            seen[_pair(a, b)] = score
+    return [(a, b, sc) for (a, b), sc in seen.items()]
+
+
+def candidate_pairs(df: pd.DataFrame, module: str,
+                    spec: Optional[dict] = None) -> tuple[list[tuple[Hashable, Hashable, float]], dict[str, int]]:
+    """Index pairs whose names are near inside a block, plus what could not be compared. A block larger
+    than MAX_BLOCK is compared with sorted-neighbourhood windows instead of being skipped; blocks are
+    processed one at a time so memory follows the largest block, not the table."""
+    name_col, block_by = (spec["field"], spec["block_by"]) if spec else MATCH_KEYS[module][1:]
+    kept, big = blocks(df, name_col, block_by, MAX_BLOCK)
+    pairs = near_pairs(df, name_col, kept, CANDIDATE_THRESHOLD)
+    for idx in big:
+        pairs += big_block_pairs(df, name_col, idx)
+    compared = sum(len(g) for g in kept) + sum(len(g) for g in big)
+    return pairs, {
         "compared": compared,
-        "blocks_skipped_too_large": len(oversized),
-        "records_not_compared": not_compared,
-        "records_not_blocked": len(df) - compared - not_compared,
+        "blocks_skipped_too_large": 0,  # kept for report readers: no block is skipped any more
+        "blocks_windowed": len(big),
+        "records_windowed": sum(len(g) for g in big),
+        "records_not_compared": 0,
+        "records_not_blocked": len(df) - compared,
     }
+
+
+_STANDARDISERS = {"phone": phone_e164, "post": postcode}
+
+
+def standardised(df: pd.DataFrame, module: str) -> pd.DataFrame:
+    """The frame plus the module's country-aware derived columns (``TABLE.FIELD~e164`` canonical phone,
+    ``~n`` comparable postcode), each read with the record's own country. Idempotent; a source column
+    that is missing leaves its derived column out, so passes using it report skipped."""
+    add = {}
+    for out, src, kind, country in PROFILES[module].get("standardise", []):
+        if out not in df.columns and src in df.columns:
+            c = df[country] if country in df.columns else pd.Series(None, index=df.index)
+            add[out] = [_STANDARDISERS[kind](v, k) for v, k in zip(df[src], c)]
+    return df.assign(**add) if add else df
 
 
 def pass_columns(p: dict) -> list[str]:
@@ -199,13 +287,15 @@ def key_pass(df: pd.DataFrame, fields: list[tuple[str, str]]) -> tuple[list[tupl
     key = parts[0] if len(parts) == 1 else parts[0].str.cat(parts[1:], sep="|")
     key = key[ok]
     pairs: list[tuple[Hashable, Hashable]] = []
-    oversized = 0
+    oversized = in_oversized = 0
     for idx in key.groupby(key).groups.values():
         if len(idx) > MAX_BLOCK:
             oversized += 1
+            in_oversized += len(idx)
         elif len(idx) > 1:
             pairs.extend(_pair(idx[i], idx[j]) for i in range(len(idx)) for j in range(i + 1, len(idx)))
-    return pairs, {"keyed": int(ok.sum()), "groups_skipped_too_large": oversized}
+    return pairs, {"keyed": int(ok.sum()), "groups_skipped_too_large": oversized,
+                                     "records_in_skipped_groups": in_oversized}
 
 
 def phonetic_pass(df: pd.DataFrame, col: str, comparator: str,
@@ -249,6 +339,7 @@ def profile_candidates(df: pd.DataFrame,
     """Every pass of the module's profile, unioned: pair -> names of the passes that found it."""
     found: dict[tuple[Hashable, Hashable], list[str]] = {}
     report: dict[str, dict] = {}
+    df = standardised(df, module)
     for p in PROFILES[module]["passes"]:
         missing = [c for c in pass_columns(p) if c not in df.columns]
         if missing:
@@ -261,7 +352,7 @@ def profile_candidates(df: pd.DataFrame,
         elif p["kind"] == "phonetic":
             pairs, stats = phonetic_pass(df, p["field"], p["comparator"], p["within"])
         else:
-            near, stats = candidate_pairs(df, module)
+            near, stats = candidate_pairs(df, module, p)
             pairs = [_pair(a, b) for a, b, _ in near]
         for k in pairs:
             found.setdefault(k, []).append(p["name"])
@@ -321,6 +412,7 @@ def match_frame(df: pd.DataFrame, module: str, tenant_id: str, session: Optional
     if profile is None:
         return {"status": "skipped", "reason": f"no match profile for {module}"}
     id_col = profile["id"]
+    df = standardised(df, module)
     usable = [p for p in profile["passes"] if all(c in df.columns for c in pass_columns(p))]
     if id_col not in df.columns or not usable:
         cols = dict.fromkeys([id_col, *(c for p in profile["passes"] for c in pass_columns(p))])
@@ -336,20 +428,26 @@ def match_frame(df: pd.DataFrame, module: str, tenant_id: str, session: Optional
     session.commit()
 
     found, passes = profile_candidates(df, module)
-    candidates = []
+    candidates = []  # (strength, a, b, key a, key b)
     mkeys = None if systems is None else master_keys(df, id_col, systems, tenant_id, module, session)
-    for a, b in found:
+    for (a, b), names in found.items():
         ida, idb = (str(df.at[a, id_col]), str(df.at[b, id_col])) if mkeys is None else (mkeys[a], mkeys[b])
         if systems is not None and systems.at[a]["system_id"] == systems.at[b]["system_id"]:
             continue  # a same-system pair belongs to that system's own run_match
         if ida != idb:  # identical keys are cleaning_engine's exact_pk duplicates
-            candidates.append({"category": "dedup", "record_key": f"{ida}|{idb}", "a": a, "b": b})
-    not_scored = max(len(candidates) - MAX_CANDIDATES, 0)
-    capped = candidates[:MAX_CANDIDATES]
+            candidates.append((len(names), a, b, ida, idb))
+    candidates.sort(key=lambda c: -c[0])  # most passes agreeing first: a cut loses the weakest pairs
+    reason = "candidate_cap" if len(candidates) > MAX_CANDIDATES else None
+    capped = [{"category": "dedup", "record_key": f"{c[3]}|{c[4]}", "a": c[1], "b": c[2]}
+              for c in candidates[:MAX_CANDIDATES]]
     to_score = drop_blocked_pairs(capped, blocked)
 
-    queued = 0
+    queued = scored = 0
+    deadline = time.monotonic() + SCORE_BUDGET_S
     for c in to_score:
+        if time.monotonic() > deadline:
+            reason = "time_budget"
+            break
         ida, _, idb = c["record_key"].partition("|")
         sources = None if systems is None else [
             _source(df, c["a"], str(df.at[c["a"], id_col]), systems.at[c["a"]], _text_cols(profile), ida),
@@ -357,10 +455,17 @@ def match_frame(df: pd.DataFrame, module: str, tenant_id: str, session: Optional
         res = score_candidate_pair(tenant_id, module, _record(df.loc[c["a"]]), _record(df.loc[c["b"]]),
                                    ida, idb, session, dry_run=False, sources=sources)
         queued += res["auto_action"] == "queued"
+        scored += 1
     legacy = next((passes[p["name"]] for p in profile["passes"] if p["kind"] == "blocked"), {})
-    return {"status": "complete", **{k: v for k, v in legacy.items() if k not in ("status", "pairs")},
-            "passes": passes, "candidates": len(candidates), "candidates_not_scored": not_scored,
-            "blocked": len(capped) - len(to_score), "scored": len(to_score), "queued": queued}
+    out = {"status": "complete", **{k: v for k, v in legacy.items() if k not in ("status", "pairs")},
+           "passes": passes, "candidates": len(candidates),
+           "candidates_not_scored": len(candidates) - len(capped) + len(to_score) - scored,
+           "not_scored_reason": reason,
+           "blocked": len(capped) - len(to_score), "scored": scored, "queued": queued}
+    if module in ("sd_customer_master", "accounts_receivable"):
+        from api.services.customer_groups import households
+        out["households"] = {k: v for k, v in households(df).items() if k != "households"}
+    return out
 
 
 @celery_app.task(bind=True, name="workers.tasks.run_match.run_match",

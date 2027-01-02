@@ -87,7 +87,9 @@ _TRANSLIT = str.maketrans({"ß": "ss", "ẞ": "SS", "æ": "ae", "Æ": "AE", "ø"
 _LEGAL_TAIL = re.compile(
     r"(?:^|\s)(?:and company|company|kgaa|gmbh|ag|kg|ohg|ug|se|plc|llc|llp|ltda|ltd|inc|corp|"
     r"pty|proprietary|limited|bv|nv|oy|oyj|ab|as|asa|sa|sas|srl|spa|sarl|de cv|cv|kk|"
-    r"kabushiki kaisha|yugen kaisha|godo kaisha|pte|pvt|bhd|sdn|jsc|ooo|zao|oao)$")
+    r"kabushiki kaisha|yugen kaisha|godo kaisha|pte|pvt|bhd|sdn|jsc|ooo|zao|oao|"
+    r"cc|npc|eurl|sl|bvba|cvba|aps|kft|sro|zrt|lp|pllc|sp z o o|s r o|a s|corporation|incorporated|"
+    r"gesellschaft mit beschrankter haftung)$")
 _LEGAL_JA = re.compile(r"株式会社|有限会社|合同会社|\(株\)|\(有\)")
 # Material description shorthand (MAKT.MAKTX is 40 characters, so stewards abbreviate).
 _DESC_ABBR = {"assy": "assembly", "asm": "assembly", "brg": "bearing", "brng": "bearing", "fltr": "filter",
