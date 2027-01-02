@@ -120,6 +120,44 @@ The 156 tables with RLS enabled, as listed in `docs/diligence/generated/counts.j
 
 `access_requests`, `ai_feedback_log`, `ai_proposed_rules`, `alert_channels`, `analysis_run_steps`, `analysis_versions`, `api_keys`, `assignment_rules`, `assignment_templates`, `audit_log`, `cleaning_audit`, `cleaning_metrics`, `cleaning_queue`, `cleaning_rules`, `comments`, `config_alignment_findings`, `config_drift_alerts`, `config_drift_log`, `config_health_scores`, `config_impact_results`, `config_inventory`, `config_items`, `config_loads`, `config_matches`, `config_process_steps`, `config_processes`, `config_snapshots`, `contract_breaches`, `contract_compliance_history`, `contract_versions`, `contracts`, `cost_avoidance`, `data_anomalies`, `data_duplicates`, `data_owners`, `data_relationships`, `ddic_domains`, `ddic_snapshots`, `ddic_tables`, `dedup_candidates`, `delegations`, `digest_deliveries`, `digest_schedules`, `dqs_history`, `escalation_steps`, `exception_billing`, `exception_comments`, `exception_rules`, `exceptions`, `export_packages`, `extraction_changes`, `field_dependencies`, `field_mappings`, `field_profiles`, `finding_records`, `finding_root_causes`, `findings`, `glossary_change_log`, `glossary_term_rules`, `glossary_terms`, `golden_writeback_requests`, `health_samples`, `impact_records`, `insight_feedback`, `known_issues`, `learned_rule_proposals`, `llm_audit_log`, `llm_decision_cache`, `master_record_history`, `master_records`, `match_rules`, `match_scores`, `mdm_merge_events`, `mdm_metrics`, `mdm_pair_constraints`, `migration_export_files`, `migration_gap_findings`, `migration_runs`, `migration_waves`, `notification_deliveries`, `notification_subscriptions`, `notifications`, `policy_field_classes`, `policy_packs`, `process_derivations`, `process_discovery_runs`, `process_discovery_schedules`, `process_discovery_variants`, `process_events`, `process_model_versions`, `process_models`, `process_variants`, `proven_cost_results`, `purge_log`, `record_fixes`, `record_hashes`, `record_issue_events`, `record_issues`, `record_relationships`, `remediation_batches`, `remediation_events`, `remediation_items`, `report_files`, `report_schedule_runs`, `report_schedules`, `reports`, `role_permissions`, `roles`, `rule_suppressions`, `rule_versions`, `rules`, `sap_systems`, `saved_views`, `scim_group_members`, `scim_group_role_map`, `scim_groups`, `scim_tokens`, `scim_users`, `share_links`, `skipped_deliveries`, `sla_policies`, `steward_assignments`, `steward_metrics`, `stewardship_queue`, `survivorship_rules`, `sync_profiles`, `sync_runs`, `system_credentials`, `system_module_map`, `system_update_log`, `table_profiles`, `tenant_settings`, `transfer_field_mappings`, `transfer_value_mappings`, `triage_settings`, `triage_team_members`, `triage_teams`, `undo_actions`, `user_role_scopes`, `users`, `watches`, `wave_certificate_signatures`, `wave_certificates`, `wave_gates`, `webhook_deliveries`, `webhooks`, `work_counts`, `work_groups`, `work_records`, `write_back_log`, `z_object_anomalies`, `z_object_baselines`, `z_object_findings`, `z_object_profiles`, `z_object_registry`, `z_object_rules`
 
+### Cross-tenant isolation proof (every table, every parameterless GET route)
+
+About 490 queries in `api/` read through row-level security alone, with no `tenant_id` in their `WHERE`. Rather
+than rely on each one, `tests/test_cross_tenant_isolation_pg.py` proves that no tenant can read another tenant's
+rows, connected as `meridian_app` (NOSUPERUSER NOBYPASSRLS, the role `api/services/db_role_guard.py` requires in
+production), never as the superuser the migrations run as. It has three parts:
+
+1. **Catalogue.** From the migrated database: every table with a `tenant_id` column has RLS enabled and forced,
+   and a permissive policy on `tenant_id = current_setting('app.tenant_id')`; no permissive read policy lacks
+   that condition. One table is enabled but not forced on purpose (`audit_chain_head`: the SECURITY DEFINER hash
+   chain trigger runs as the owner; `meridian_app` is not the owner, so the policy still applies to it). Every
+   table the app role can read with neither `tenant_id` nor RLS must be listed, with its reason, in
+   `GLOBAL_TABLES` (today: `tenants`, `alembic_version`, the five shared `academy_*` catalogue tables,
+   `relationship_types`, `rules_hq_cache`).
+2. **Tables.** Two tenants, each seeded with one row in every RLS table a generic, catalogue-driven seeder can
+   fill (255 of 268 tenant tables at migration 236). With `app.tenant_id` set to B, every row visible in every
+   tenant table and tenant view belongs to B, B sees its own seeded rows (so the check is not vacuous), and A's
+   rows in the three tables isolated through a parent are invisible; then the same with A and B swapped.
+3. **Routes.** Every GET route without a path parameter (368 at the time of writing), enumerated from the app's
+   router, is called through the real sign-in path (a session token signed with tenant B's own secret, for a B
+   admin) with the app's database engines connected as `meridian_app`. No response may contain tenant A's
+   marker, tenant id or user id. Only the server-sent event stream `/api/v1/jobs/events` is skipped (it never
+   ends; it relays a Redis channel named by the caller's tenant). The test also requires that most routes answer
+   200 and that many of them return tenant B's own seeded data.
+
+Seeding a deliberate leak (`CREATE POLICY ... ON users FOR SELECT USING (true)`) fails all three parts, the
+route sweep naming the exact endpoints that would have served the other tenant's users.
+
+It runs in the unit-test job (`.github/workflows/unit-tests.yml`, which provides Postgres). To run it locally
+against a throwaway Postgres 16 (the test migrates to head itself):
+
+```
+docker run -d --name iso-pg -e POSTGRES_USER=meridian_test -e POSTGRES_PASSWORD=meridian_test \
+    -e POSTGRES_DB=meridian_test -p 55437:5432 postgres:16-alpine
+MERIDIAN_TEST_DB_URL=postgresql://meridian_test:meridian_test@localhost:55437/meridian_test \
+    pytest tests/test_cross_tenant_isolation_pg.py -v -s
+```
+
 ## 6. Secrets handling
 
 | Secret | Where it lives | Protection |
