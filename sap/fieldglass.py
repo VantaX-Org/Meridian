@@ -343,6 +343,8 @@ class FieldglassConnector(S4HanaCloudConnector):
     as client id, its licence key as secret), the optional X-ApplicationKey, and the connector resource
     /api/vc/connector/<name>. Transport, secret masking and ``send`` (never retried) are S4HanaCloudConnector's."""
 
+    INTERFACE_SYSTEM = "fieldglass"  # register entries are matched for this system type
+
     _LABEL = "SAP Fieldglass"
     MODULE_ENTITIES: dict[str, list[dict[str, Any]]] = {}
     TOKEN_PATH = "/api/oauth2/v2.0/token"

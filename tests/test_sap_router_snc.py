@@ -33,7 +33,7 @@ def test_snc_off_ignores_partner():
 
 def test_route_params_from_dict_and_row():
     assert rfc_route_params({}) == {"saprouter": "", "snc_mode": False, "snc_partnername": "", "snc_qop": "",
-                                    "snc_myname": ""}
+                                    "snc_myname": "", "interface_policy": ""}
     row = SimpleNamespace(saprouter="/H/a/H/", snc_mode=True, snc_partnername="p:CN=X", snc_qop=None, snc_myname=None)
     assert rfc_route_params(row)["snc_mode"] is True and rfc_route_params(row)["saprouter"] == "/H/a/H/"
 
