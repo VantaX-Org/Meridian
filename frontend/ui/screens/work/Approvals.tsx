@@ -10,6 +10,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useFixture } from "@/lib/api/v2/fixture";
 import { postApproveBatch, postSendBack } from "@/lib/api/v2/work";
 import { approveWriteback, cancelBatchRun, checkBatchWriteback, downloadBatchSheet, getBatch, getBatchDiff, getBatchRun, patchBatchItem, getPendingWritebacks, OPEN_RUN, reassignBatch, resumeBatchRun, retryFailedBatchRun, sendBatchWriteback, type BatchWritebackCheck, type PendingWriteback, type WritebackRun } from "@/lib/api/v2/batches";
+import { productionRefusal } from "@/lib/api/v2/sys";
 import { approveBlock, BATCH_STATUS_LABEL, sentLine, trailOf, type BatchRow } from "@/lib/v2/batches";
 import { useAssignable, useBatchEvents, useBatches } from "@/lib/v2/approvals-queries";
 import { whole } from "@/lib/v2/format";
@@ -20,6 +21,7 @@ import { ExportPanel, isRefusal, RunRecords, SendRefusal } from "./BatchSend";
 import { day, useDo, writebackOutcome } from "./shared";
 import { displayKey } from "@/lib/v2/work";
 import { useCrumbs, Flow } from "@/ui/screens/flow";
+import { ProductionRefusal } from "@/ui/screens/systems/ProductionWrites";
 import { policyBlocks, type PolicyBlock } from "@/lib/api/v2/step10";
 import { PolicyBlocked } from "@/ui/screens/requests/RequestScreen";
 import { useCan } from "@/ui/screens/admin/common";
@@ -200,6 +202,7 @@ function RunPanel({ id }: { id: string }) {
       </dl>
       {r.pause_reason ? <p>{r.pause_reason}</p> : null}
       {r.errors.map((e) => <p key={e} className="mx-muted">{e}</p>)}
+      <ProductionRefusal text={[r.pause_reason, ...r.errors].find((x) => !!x && productionRefusal(x))} />
       <div className="mx-row">
         <Button variant="secondary" title={!ok ? t("Your role cannot change a run.") : !open ? t("The run has finished.") : t("Resume the paused run.")} disabled={!open || !ok} onClick={() => void run(() => resumeBatchRun(id), () => t("The run resumes."))}>{t("Resume")}</Button>
         <Button variant="secondary" title={!ok ? t("Your role cannot change a run.") : !open ? t("The run has finished.") : t("Stop the run.")} disabled={!open || !ok} onClick={() => void run(() => cancelBatchRun(id), () => t("The run is cancelled."))}>{t("Cancel run")}</Button>

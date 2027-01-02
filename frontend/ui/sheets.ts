@@ -17,9 +17,12 @@ import { AttributeReviewSheet } from "./screens/object-tabs/AttributeReview";
 import { LayerEntrySheet } from "./screens/rules/RuleW5Cards";
 import { RebuildSheet, type RebuildArg } from "./screens/admin/RebuildSheet";
 import { OverrideSheet, RuleSheet2, ScenarioSheet } from "./screens/load/KeySheets";
+import { PRODUCTION_WRITES_SHEET, ProductionWritesSheet } from "./screens/systems/ProductionWrites";
 
 /** The sheets any screen can open with useSheet().open(id, arg). Add one entry per sheet; keep its body in the screen's own folder. */
 export const SHEETS: Record<string, SheetDef> = {
+  // live-write gate: open or close a production system to writes (the arg is the system id)
+  [PRODUCTION_WRITES_SHEET]: { get label() { return t("Production writes"); }, render: (id) => createElement(ProductionWritesSheet, { id: String(id) }) },
   // batch 9
   person: { get label() { return t("Person"); }, render: renderPerson },
   invite: { get label() { return t("Invite a person"); }, render: renderInvite },

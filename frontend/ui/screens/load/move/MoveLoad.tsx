@@ -4,6 +4,7 @@ import { formatInt } from "@/lib/format";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { getSystemsExtended } from "@/lib/api/v2/runs";
+import { ProductionRefusal } from "@/ui/screens/systems/ProductionWrites";
 import { apiDetail, downloadCleansingLog, downloadErrors, moveKeys, RUN_DONE, runAction, startRun, usePlan, useRun, type RunCleansing, type Unfixable } from "@/lib/api/next/move";
 import { labelText } from "@/lib/v2/labels";
 import { t } from "@/lib/v2/i18n";
@@ -106,6 +107,7 @@ export function MoveLoad({ planId, runId, onRun, onBack, onNext }: { planId: str
             {realOk ? <Button variant="primary" onClick={onNext}>{t("Reconcile")}</Button> : null}
           </div>
           {err ? <p className="mx-field-e" role="alert">{apiDetail(err) ?? t("That did not work. Nothing was changed.")}</p> : null}
+          <ProductionRefusal text={(err ? apiDetail(err) : null) ?? r?.reason} systemId={plan?.target} />
         </div>
       </Card>
       {rows.length ? <Card title={t("By entity")}><DataTable columns={cols()} rows={rows} rowKey={(x) => x.key} label={t("By entity")} /></Card> : null}

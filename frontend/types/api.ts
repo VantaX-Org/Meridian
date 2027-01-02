@@ -1071,6 +1071,9 @@ export interface SAPSystemExtended {
   last_analysis_at: string | null;
   role: "source" | "target";
   migration_target?: boolean;
+  /** A production system an administrator opened to writes from Meridian (write-back, golden records, change requests,
+   *  SuccessFactors moves). Migration loads never write to production. PATCH /systems/{id}/production-writes. */
+  production_writes_allowed?: boolean;
   target_system_id: string | null;
   /** ABAP systems: how tables are read (sap/extraction_plan.py EXTRACTION_PATHS). Others: table_reader. */
   extraction_path?: ExtractionPath;

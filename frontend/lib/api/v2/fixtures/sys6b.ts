@@ -17,7 +17,7 @@ import type { SurvivorshipRule } from "@/lib/api/survivorship";
 import type { ModelRecord } from "@/lib/api/process-designer";
 import type { ModelSummary, ModelVersionRow, ProcessModelDocument, ProcessVariant, L4, L5 } from "@/types/process-model";
 import type { RuleDraft } from "../object";
-import type { OverrideEntry, SystemOverrides, SystemOverridesBody } from "../sys";
+import type { OverrideEntry, ProductionWritesChange, ProductionWritesState, SystemOverrides, SystemOverridesBody } from "../sys";
 import { systemsExtended, profilesOf, objectsOf } from "./runs";
 import { SURVIVORSHIP } from "./mdm";
 import { DRAFTS } from "./object";
@@ -63,7 +63,19 @@ interface State {
   survivorship: Map<string, SurvivorshipRule[]>;
   models: Map<string, { rec: ModelRecord; versions: { note: string; doc: ProcessModelDocument }[] }>;
   overrides: Map<string, SystemOverrides>;
+  /** Openings and closings of a production system to writes, newest first (GET /systems/{id}/production-writes). */
+  prodWrites: Map<string, ProductionWritesChange[]>;
 }
+
+// ECC production was opened for the write-back of a cleaned batch, closed over the year end and opened again;
+// SuccessFactors production has never been opened.
+const PROD_WRITES_SEED: [string, ProductionWritesChange[]][] = [
+  ["a1b2c3d4-0001-4000-8000-000000000001", [
+    { enabled: true, actor: "admin@example.test", at: "2026-12-30T07:42:00Z" },
+    { enabled: false, actor: "admin@example.test", at: "2026-12-23T16:05:00Z" },
+    { enabled: true, actor: "lead@example.test", at: "2026-11-18T09:12:00Z" },
+  ]],
+];
 
 function fresh(): State {
   return {
@@ -84,6 +96,7 @@ function fresh(): State {
     survivorship: new Map([[MM, SURVIVORSHIP.map((r) => ({ ...r, weight: 50 }))]]),
     models: new Map(),
     overrides: new Map(),
+    prodWrites: new Map(PROD_WRITES_SEED.map(([id, c]) => [id, c.map((x) => ({ ...x }))])),
   };
 }
 let st = fresh();
@@ -115,9 +128,14 @@ const bodyOf = (o: SystemOverrides): Record<string, unknown> => ({
   excluded_sets: o.excluded_sets.map((e) => e.key), locale: o.locale, page_size: o.page_size,
 });
 
+const prodWritesOpen = (id: string): boolean => st.prodWrites.get(id)?.[0]?.enabled ?? false;
 function allSystems(): SAPSystemExtended[] {
-  return [...systemsExtended().filter((s) => !st.deleted.has(s.id)).map((s) => ({ ...s, ...(st.patched.get(s.id) ?? {}) })), ...st.created.filter((s) => !st.deleted.has(s.id)).map((s) => ({ ...s, ...(st.patched.get(s.id) ?? {}) }))];
+  return withProdWrites([...systemsExtended().filter((s) => !st.deleted.has(s.id)).map((s) => ({ ...s, ...(st.patched.get(s.id) ?? {}) })), ...st.created.filter((s) => !st.deleted.has(s.id)).map((s) => ({ ...s, ...(st.patched.get(s.id) ?? {}) }))]);
 }
+function withProdWrites(list: SAPSystemExtended[]): SAPSystemExtended[] {
+  return list.map((s) => ({ ...s, production_writes_allowed: prodWritesOpen(s.id) }));
+}
+const isProd = (env: string | null | undefined): boolean => /^\s*(prd|prod|production|live|productive|prod[-_ ]?system)\s*$/i.test(env ?? "");
 
 /** The landscape with the systems this session connected (not extracted yet), and without the ones it removed. */
 export function withSystems(l: Landscape): Landscape {
@@ -465,6 +483,12 @@ export function sys6bRead(path: string, params: Params): unknown {
   const cmp = /^\/config-pairing\/compare\/([^/]+)$/.exec(path);
   if (cmp) return compare(decodeURIComponent(cmp[1]), params.object ? String(params.object) : undefined);
 
+  const pw = /^\/systems\/([^/]+)\/production-writes$/.exec(path);
+  if (pw) {
+    const s = allSystems().find((x) => x.id === decodeURIComponent(pw[1]));
+    if (!s) throw detail(404, "System not found");
+    return { id: s.id, environment: s.environment, production: isProd(s.environment), production_writes_allowed: prodWritesOpen(s.id), changes: (st.prodWrites.get(s.id) ?? []).map((c) => ({ ...c })) } satisfies ProductionWritesState;
+  }
   const sov = /^\/systems\/([^/]+)\/overrides$/.exec(path);
   if (sov) return overridesFor(decodeURIComponent(sov[1]));
   if (path === "/z-objects/registry") return { total: Z_ENTRIES.length, entries: zEntries() };
@@ -648,6 +672,14 @@ export function sys6bWrite(method: string, path: string, body: unknown): unknown
     const on = b.enabled === true;
     st.patched.set(id, { ...(st.patched.get(id) ?? {}), role: on ? "target" : "source", updated_at: iso() });
     return { id, migration_target: on };
+  }
+  const pwr = /^\/systems\/([^/]+)\/production-writes$/.exec(path);
+  if (method === "PATCH" && pwr) {
+    const id = decodeURIComponent(pwr[1]);
+    if (!allSystems().some((s) => s.id === id)) throw detail(404, "System not found");
+    const on = b.enabled === true;
+    st.prodWrites.set(id, [{ enabled: on, actor: "admin@example.test", at: iso() }, ...(st.prodWrites.get(id) ?? [])].slice(0, 20));
+    return { id, production_writes_allowed: on };
   }
   const sy = /^\/systems\/([^/]+)\/sync$/.exec(path);
   if (method === "POST" && sy) {

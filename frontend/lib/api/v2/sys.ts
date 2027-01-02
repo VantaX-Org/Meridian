@@ -78,6 +78,41 @@ export const updateSystem = (id: string, body: SystemPatch): Promise<SAPSystem> 
 /** PATCH /systems/{id}/migration-target: marks the system as the target of a paired move, or clears the mark. */
 export const setMigrationTarget = (id: string, enabled: boolean): Promise<{ id: string; migration_target: boolean }> =>
   v2Send("PATCH", `/systems/${encodeURIComponent(id)}/migration-target`, { enabled });
+/** One opening or closing of a production system to writes, as the audit log recorded it. */
+export interface ProductionWritesChange { enabled: boolean; actor: string | null; at: string }
+/** GET /systems/{id}/production-writes: the state and who changed it when, newest first (at most 20). */
+export interface ProductionWritesState {
+  id: string;
+  environment: string | null;
+  /** The live-write gate reads the environment as production. */
+  production: boolean;
+  production_writes_allowed: boolean;
+  changes: ProductionWritesChange[];
+}
+export const getProductionWrites = (id: string): Promise<ProductionWritesState> =>
+  v2Get<ProductionWritesState>(`/systems/${encodeURIComponent(id)}/production-writes`);
+/** PATCH /systems/{id}/production-writes (manage systems, audited). Either way it voids every approval given before,
+ *  because the setting is part of the target's fingerprint. */
+export const setProductionWrites = (id: string, enabled: boolean): Promise<{ id: string; production_writes_allowed: boolean }> =>
+  v2Send("PATCH", `/systems/${encodeURIComponent(id)}/production-writes`, { enabled });
+
+/**
+ * The live-write gate's two refusals of a production target (api/services/live_write_gate.py PRODUCTION_NOT_OPENED and
+ * PRODUCTION), verbatim: routes answer them as the detail and workers record them as the reason, so the sentence is the
+ * one carrier every path shares. tests/test_production_writes_ui_contract.py fails when the gate's words change.
+ */
+export const GATE_PRODUCTION_NOT_OPENED = "The target is a production system and no administrator has opened it to writes from Meridian (Systems, production writes); nothing was sent.";
+export const GATE_PRODUCTION = "The target is a production system; Meridian fills staging tables in non-production systems only.";
+/** The refusal code for a production target: `production_not_opened` (an administrator can open the system) or
+ *  `production_refused` (a migration load, never allowed); null for any other text. */
+export type ProductionRefusalCode = "production_not_opened" | "production_refused";
+export function productionRefusal(text: string | null | undefined): ProductionRefusalCode | null {
+  if (!text) return null;
+  if (text.includes(GATE_PRODUCTION_NOT_OPENED)) return "production_not_opened";
+  if (text.includes(GATE_PRODUCTION)) return "production_refused";
+  return null;
+}
+
 /** DELETE /systems/{id}: the credentials and schedules go with it; extracted runs and findings stay. */
 export const deleteSystem = (id: string): Promise<void> => v2Send<void>("DELETE", `/systems/${encodeURIComponent(id)}`);
 /** POST /systems/test-connection: tries a draft that is not saved. */
