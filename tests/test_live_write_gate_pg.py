@@ -99,6 +99,11 @@ async def test_an_admin_opens_a_production_system_to_writes_and_a_steward_cannot
             assert r.status_code == 200 and r.json() == {"id": sid, "production_writes_allowed": True}
             assert (await c.patch("/api/v1/systems/not-a-uuid/production-writes", json={"enabled": True},
                                   headers=admin)).status_code == 404
+            # the read names who opened it and when, for anyone who can see the system
+            state = (await c.get(path, headers=steward)).json()
+            assert state["production"] is True and state["production_writes_allowed"] is True
+            assert [ch["enabled"] for ch in state["changes"]] == [True] and state["changes"][0]["at"]
+            assert (await c.get("/api/v1/systems/not-a-uuid/production-writes", headers=admin)).status_code == 404
         with Session(engine) as s:
             s.execute(text("SELECT set_config('app.tenant_id', :t, false)"), {"t": tid})
             row = gate.target_row(s, tid, sid)

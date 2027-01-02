@@ -17,7 +17,7 @@ describe("the move text catalogues", () => {
       expect(Object.entries(C).filter(([, v]) => !v.trim()).map(([k]) => k)).toEqual([]);
     });
     it(`${lang} keeps every placeholder and citation token, and no middle dot`, () => {
-      const bad = Object.keys(EN).filter((k) => placeholders(C[k]).join() !== placeholders(EN[k]).join() || citations(C[k]).join() !== citations(EN[k]).join() || C[k].includes("\u00b7"));
+      const bad = Object.keys(EN).filter((k) => placeholders(C[k]).join() !== placeholders(EN[k]).join() || citations(C[k]).join() !== citations(EN[k]).join() || C[k].includes(String.fromCharCode(183)));
       expect(bad).toEqual([]);
     });
   }

@@ -736,6 +736,52 @@ async def set_production_writes(
     return {"id": system_id, "production_writes_allowed": body.enabled}
 
 
+class ProductionWritesChange(BaseModel):
+    enabled: bool
+    actor: Optional[str] = None  # the email the audit row names; None for a row with no person
+    at: str  # ISO-8601
+
+
+class ProductionWritesState(BaseModel):
+    id: str
+    environment: Optional[str] = None
+    production: bool  # the gate reads the environment as production (live_write_gate.is_production)
+    production_writes_allowed: bool
+    changes: list[ProductionWritesChange]  # newest first, at most 20, from audit_log
+
+
+@router.get("/systems/{system_id}/production-writes", response_model=ProductionWritesState)
+async def get_production_writes(
+    system_id: str,
+    db: AsyncSession = Depends(get_db),
+    tenant: Tenant = Depends(get_tenant),
+    role: str = Depends(require_permission("view", scope=scope_from_path)),
+) -> ProductionWritesState:
+    """Whether a production system is open to writes from Meridian, and who opened or closed it and when: the
+    audit rows PATCH /systems/{id}/production-writes wrote. Read with view, like the system list, so the people a
+    refusal stops can see who may open the system; the audit log itself stays with view audit."""
+    from api.services.live_write_gate import is_production
+
+    try:
+        uuid.UUID(system_id)
+    except ValueError:
+        raise HTTPException(status_code=404, detail="System not found")
+    await db.execute(text(f"SET app.tenant_id = '{str(tenant.id)}'"))
+    p = {"sid": system_id, "tid": str(tenant.id)}
+    found = (await db.execute(text("SELECT environment, COALESCE(production_writes_allowed, false) FROM sap_systems "
+                                   "WHERE id = CAST(:sid AS uuid) AND tenant_id = :tid"), p)).fetchone()
+    if not found:
+        raise HTTPException(status_code=404, detail="System not found")
+    rows = (await db.execute(text(
+        "SELECT after_json, actor_email, created_at FROM audit_log WHERE tenant_id = :tid AND action = "
+        "'production_writes' AND entity_type = 'sap_system' AND entity_id = :sid ORDER BY created_at DESC LIMIT 20"),
+        p)).fetchall()
+    changes = [ProductionWritesChange(enabled=bool((r[0] or {}).get("production_writes_allowed")), actor=r[1],
+                                      at=r[2].isoformat()) for r in rows]
+    return ProductionWritesState(id=system_id, environment=found[0], production=is_production(found[0]),
+                                 production_writes_allowed=bool(found[1]), changes=changes)
+
+
 @router.delete("/systems/{system_id}")
 async def delete_system(
     system_id: str,

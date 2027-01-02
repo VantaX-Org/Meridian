@@ -249,3 +249,26 @@ Token requests for the shell owner: the mock keeps the Setup tab strip in the ap
 - States (p33): `.mx-state` (empty, error, stale) and `.mx-progress` in `ui/kit/kit.css` follow the mock. The `/kit` gallery keeps the real components with no invented figures.
 - Mobile (p34): at 720px and below the shell shows the bottom `.mx-tabbar`; Home stacks to one column and the primary action stays reachable. Aletheia opens as a sheet.
 - Controls are 44px high, body text is 14px and the page gutter is 32px at desktop width.
+
+## Production writes (live-write gate)
+
+- `ui/screens/systems/ProductionWrites.tsx` holds the three parts. `ProductionWrites` shows, on every production system
+  (PRD, or any label the gate reads as production), the state as a `Badge` (watch "Open to writes", neutral "Closed to
+  writes"), the last change as "Opened by {who} on {when}" (`formatDate`, with its zone) and, for `manage_systems`, the
+  button. The card on `/s` shows the state and the last change; the canvas (`/s/{id}#production-writes`) adds the history
+  as a `Timeline`. Quality and development systems show nothing: the gate does not apply to them.
+- `ProductionWritesSheet` is a sheet (a task that ends), not a `Confirm`, registered in `ui/sheets.ts` as
+  `production-writes` so it sits over the page (a card's hover lift would otherwise contain it) and a refusal links
+  straight to it (`/s/{id}?open=production-writes:{id}`); it reads the system and its state itself. It states what opening allows, what stays
+  refused, what is still checked and that earlier approvals become void (the banner in the bad tone), and the primary
+  button stays off until the acknowledgement is ticked. Errors stay in the sheet with `role="alert"`.
+- `ProductionRefusal` renders the gate's refusal code for a production target (`production_not_opened`,
+  `production_refused`) as a `FieldChip` with its description, on the watch-soft fill, wherever a write shows its reason:
+  the batch send refusal and run panel (Approvals), golden record write-back requests, a failed change request and the
+  move load. It replaces **Send back** on a batch send refusal, because sending the batch back does not open the system.
+  It reads the code from the gate's sentence (`productionRefusal` in `lib/api/v2/sys.ts`), the one carrier that both the
+  HTTP detail and a worker's recorded reason share; `tests/test_production_writes_ui_contract.py` fails when the gate's
+  words change.
+- Data: `GET /api/v1/systems/{id}/production-writes` (view) answers the state and the last 20 changes from the audit log;
+  `PATCH` (manage systems, audited) changes it. No token was added; the classes `sy-prod*`, `sy-ack` and `sy-refusal` in
+  `systems.css` use existing tokens only.

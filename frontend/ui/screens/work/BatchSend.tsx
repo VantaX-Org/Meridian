@@ -13,6 +13,8 @@ import { t } from "@/lib/v2/i18n";
 import { Button, Confirm, DataTable, EmptyState, ErrorState, Field, FieldChip, Select, Skeleton, StatTile, Stepper, Textarea, useToast } from "@/ui/kit";
 import { useCan } from "@/ui/screens/admin/common";
 import { displayKey } from "@/lib/v2/work";
+import { productionRefusal } from "@/lib/api/v2/sys";
+import { ProductionRefusal } from "@/ui/screens/systems/ProductionWrites";
 
 const FORMATS: ExportFormat[] = ["cockpit_xlsx", "cockpit_csv", "mass_change_csv", "ltmc_xlsx", "mass_maintenance_zip"];
 const formatLabel = (f: ExportFormat): string => ({
@@ -42,7 +44,9 @@ export function SendRefusal({ error, batchId, fallback }: { error: unknown; batc
   return (
     <div className="mx-col" role="alert" data-testid="send-refusal">
       <p>{sentence}</p>
-      <Button variant="secondary" disabled={!can || back.isPending} title={can ? t("Return the batch to its owner so it can be approved again.") : t("Your role cannot approve a batch.")} onClick={() => setAsk(true)}>{t("Send back")}</Button>
+      {/* A production target not open to writes: sending the batch back does not help, opening the system does. */}
+      <ProductionRefusal text={sentence} />
+      {productionRefusal(sentence) ? null : <Button variant="secondary" disabled={!can || back.isPending} title={can ? t("Return the batch to its owner so it can be approved again.") : t("Your role cannot approve a batch.")} onClick={() => setAsk(true)}>{t("Send back")}</Button>}
       <Confirm open={ask} title={t("Send this batch back?")} confirmLabel={t("Send back")} cancelLabel={t("Cancel")} danger onCancel={() => setAsk(false)} onConfirm={() => back.mutate()}>
         <p>{t("The batch goes back to its owner with this reason: {reason}", { reason: sentence })}</p>
       </Confirm>
