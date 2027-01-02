@@ -1,0 +1,26 @@
+# =========================================================
+# Meridian — SAP HANA client overlay (optional extra), built ON THE CUSTOMER HOST
+#
+# The staging path hana_sql (SQL into the Migration Cockpit's remote SAP HANA staging
+# schema, api/services/migration/staging_hana.py) needs SAP's HANA client for Python,
+# hdbcli. It is licensed under the SAP Developer License Agreement
+# (https://tools.hana.ondemand.com/developer-license.txt), whose section 2(b) does not let
+# a licensee make it available to a third party, so published Meridian images never
+# contain it. The customer installs it here, from PyPI, under their own terms with SAP
+# (an on-premise SAP customer's use is also covered by their SAP software licence, as the
+# hdbcli PyPI page states).
+#
+#   docker buildx build --build-arg BASE_IMAGE=ghcr.io/vantax-org/meridian-api:<tag> \
+#       -t meridian-api:hana-local -f docker/Dockerfile.hana docker
+#   (the same for meridian-worker; BASE_IMAGE may be the :rfc-local image of
+#   scripts/build-rfc-overlay.sh to have both). docs/sap/staging-load.md has the steps.
+# Without it Meridian offers the Cockpit's own template file and nothing else changes.
+# =========================================================
+ARG BASE_IMAGE
+FROM ${BASE_IMAGE}
+
+USER root
+RUN --mount=type=cache,target=/root/.cache/pip,sharing=locked \
+    pip install "hdbcli>=2.20" \
+    && python -c "from hdbcli import dbapi; print('hdbcli', dbapi.__name__)"
+USER 10001:10001

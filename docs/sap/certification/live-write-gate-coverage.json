@@ -1,7 +1,7 @@
 {
   "counts": {
     "outside_gate": 0,
-    "write_sites": 16
+    "write_sites": 17
   },
   "generated_by": "python3 scripts/certification_pack.py proof",
   "policies": [
@@ -83,7 +83,7 @@
       "sandbox_kind": "s4_load"
     },
     "staging_load": {
-      "binds_content": false,
+      "binds_content": true,
       "four_eyes": true,
       "migration_load": true,
       "off_status": 403,
@@ -119,6 +119,7 @@
     "api.services.migration.sf_module_api._insert_goal",
     "api.services.migration.sf_module_api._upsert_group",
     "api.services.migration.sf_module_api.send",
+    "api.services.migration.staging_hana.HanaSqlWriter.write",
     "api.services.migration.staging_load.FunctionModuleWriter.write"
   ],
   "sites": [
@@ -207,6 +208,12 @@
       "target": "<connector>.call_function"
     },
     {
+      "file": "api/services/migration/staging_hana.py",
+      "function": "api.services.migration.staging_hana.HanaSqlWriter.write",
+      "reached_through": "sender api.services.migration.staging_hana.HanaSqlWriter.write",
+      "target": "<staging schema>.insert"
+    },
+    {
       "file": "api/services/migration/staging_load.py",
       "function": "api.services.migration.staging_load.FunctionModuleWriter.write",
       "reached_through": "sender api.services.migration.staging_load.FunctionModuleWriter.write",
@@ -220,6 +227,7 @@
     }
   ],
   "write_surface": [
+    "api.services.migration.staging_hana.HanaStaging.insert",
     "api.services.migration.staging_load.load",
     "sap.ariba_load.load",
     "sap.bapi_create.create",

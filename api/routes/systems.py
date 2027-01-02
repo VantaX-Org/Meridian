@@ -736,6 +736,127 @@ async def set_production_writes(
     return {"id": system_id, "production_writes_allowed": body.enabled}
 
 
+_HOST = re.compile(r"^[A-Za-z0-9](?:[A-Za-z0-9.-]{0,251}[A-Za-z0-9])?$")
+
+
+class StagingDatabaseBody(BaseModel):
+    """The Migration Cockpit's remote SAP HANA staging schema of a target (staging path hana_sql). For S/4HANA Cloud
+    Public Edition: the SAP HANA Cloud instance connected to the Cockpit by communication scenario SAP_COM_0678."""
+    host: str = Field(..., min_length=1, max_length=253, description="Host name only: no scheme, port or path")
+    port: int = Field(443, ge=1, le=65535, description="443 for SAP HANA Cloud; 3<NN>13 or 3<NN>15 on premise")
+    user: str = Field(..., min_length=1, max_length=256)
+    password: Optional[str] = Field(None, min_length=1, max_length=1024,
+                                    description="Omit to keep the stored one")
+    schema_name: str = Field(..., alias="schema", min_length=1, max_length=256,
+                             description="The schema that holds /1LT/DS_MAPPING and the staging tables")
+    encrypt: bool = True
+    validate_certificate: bool = True
+
+    model_config = {"populate_by_name": True}
+
+
+class StagingDatabaseOut(BaseModel):
+    id: str
+    staging_db: Optional[dict[str, Any]] = Field(None, description="host, port, user, schema, encrypt, "
+                                                                   "validate_certificate; never the password")
+    has_password: bool = False
+
+
+async def _staging_row(db: AsyncSession, tenant: Tenant, system_id: str) -> Any:
+    try:
+        uuid.UUID(system_id)
+    except ValueError:
+        raise HTTPException(status_code=404, detail="System not found")
+    await db.execute(text(f"SET app.tenant_id = '{str(tenant.id)}'"))
+    row = (await db.execute(text("SELECT system_type, staging_db FROM sap_systems "
+                                 "WHERE id = CAST(:sid AS uuid) AND tenant_id = :tid"),
+                            {"sid": system_id, "tid": str(tenant.id)})).fetchone()
+    if not row:
+        raise HTTPException(status_code=404, detail="System not found")
+    return row
+
+
+def _staging_out(system_id: str, stored: Optional[dict]) -> dict:
+    from api.services.migration.staging_hana import StagingDatabase
+
+    db = StagingDatabase.of(stored)
+    return {"id": system_id, "staging_db": db.public() if db else None,
+            "has_password": bool((stored or {}).get("password_encrypted"))}
+
+
+@router.get("/systems/{system_id}/staging-database", response_model=StagingDatabaseOut)
+async def get_staging_database(
+    system_id: str,
+    db: AsyncSession = Depends(get_db),
+    tenant: Tenant = Depends(get_tenant),
+    _role: str = Depends(require_permission("view", scope=scope_from_path)),
+):
+    """The target's Migration Cockpit staging schema (SAP HANA), without the password; null when none is set."""
+    row = await _staging_row(db, tenant, system_id)
+    return _staging_out(system_id, row[1])
+
+
+@router.put("/systems/{system_id}/staging-database", response_model=StagingDatabaseOut)
+async def set_staging_database(
+    system_id: str,
+    body: StagingDatabaseBody,
+    request: Request,
+    db: AsyncSession = Depends(get_db),
+    tenant: Tenant = Depends(get_tenant),
+    role: str = Depends(require_permission("manage_systems", scope=scope_from_path)),
+):
+    """Set the Migration Cockpit's remote SAP HANA staging schema of a target, for the staging path hana_sql. The
+    password is stored encrypted and never returned. The schema is part of the system's fingerprint: changing it voids
+    every load approval given before (api/services/live_write_gate.py). An S/4HANA Cloud target needs TLS with a
+    validated certificate (SAP HANA Cloud always encrypts)."""
+    import json
+
+    from api.services.credential_store import encrypt_password
+    from api.services.rbac import write_audit
+
+    row = await _staging_row(db, tenant, system_id)
+    host = body.host.strip()
+    if not _HOST.match(host):
+        raise HTTPException(status_code=422, detail="Give the SAP HANA host name only, without a scheme, port or path.")
+    if row[0] in HTTPS_ONLY_TYPES and not (body.encrypt and body.validate_certificate):
+        raise HTTPException(status_code=422, detail="An S/4HANA Cloud staging schema is SAP HANA Cloud: encrypt the "
+                                                    "connection and validate its certificate.")
+    before = dict(row[1] or {})
+    secret = encrypt_password(str(tenant.id), body.password) if body.password else before.get("password_encrypted")
+    if not secret:
+        raise HTTPException(status_code=422, detail="Give the database user's password.")
+    stored = {"host": host, "port": body.port, "user": body.user.strip(), "schema": body.schema_name.strip(),
+              "encrypt": body.encrypt, "validate_certificate": body.validate_certificate, "password_encrypted": secret}
+    await db.execute(text("UPDATE sap_systems SET staging_db = CAST(:j AS jsonb) "
+                          "WHERE id = CAST(:sid AS uuid) AND tenant_id = :tid"),
+                     {"j": json.dumps(stored), "sid": system_id, "tid": str(tenant.id)})
+    await write_audit(db, tenant.id, request, "staging_database", "sap_system", system_id,
+                      _staging_out(system_id, before)["staging_db"] or {},
+                      {**_staging_out(system_id, stored)["staging_db"], "password_changed": bool(body.password)})
+    await db.commit()
+    return _staging_out(system_id, stored)
+
+
+@router.delete("/systems/{system_id}/staging-database", response_model=StagingDatabaseOut)
+async def clear_staging_database(
+    system_id: str,
+    request: Request,
+    db: AsyncSession = Depends(get_db),
+    tenant: Tenant = Depends(get_tenant),
+    role: str = Depends(require_permission("manage_systems", scope=scope_from_path)),
+):
+    """Remove the target's staging schema and its password; the target then loads through the Cockpit's own file."""
+    from api.services.rbac import write_audit
+
+    row = await _staging_row(db, tenant, system_id)
+    await db.execute(text("UPDATE sap_systems SET staging_db = NULL WHERE id = CAST(:sid AS uuid) AND tenant_id = :tid"),
+                     {"sid": system_id, "tid": str(tenant.id)})
+    await write_audit(db, tenant.id, request, "staging_database", "sap_system", system_id,
+                      _staging_out(system_id, row[1])["staging_db"] or {}, {})
+    await db.commit()
+    return _staging_out(system_id, None)
+
+
 class ProductionWritesChange(BaseModel):
     enabled: bool
     actor: Optional[str] = None  # the email the audit row names; None for a row with no person

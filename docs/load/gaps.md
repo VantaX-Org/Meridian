@@ -286,7 +286,7 @@ From the sub-audit, verified with file:line at the time:
 
 | Target | Load path | Templates | Reconciliation |
 | --- | --- | --- | --- |
-| ECC / S/4 on-prem | Migration Cockpit staging, needing a customer function module (`staging_load.py:1-22`); BAPI create for material and BP only (`sap/bapi_create.py:54-59`) | Cockpit blank | `post_load`, `dest_score` |
+| ECC / S/4 on-prem | Migration Cockpit staging through the Cockpit's own template file (default) or SQL into the remote SAP HANA staging schema (`staging_hana.py`); the customer function module is legacy, off by default; BAPI create for material and BP only (`sap/bapi_create.py:54-59`) | Cockpit blank | `post_load`, `dest_score` |
 | S/4HANA Cloud | No write path; `$metadata` is fetched but never parsed (`sap/s4hana_cloud.py:537`) | | |
 | EWM | No load objects | | |
 | Ariba | Read only | | |

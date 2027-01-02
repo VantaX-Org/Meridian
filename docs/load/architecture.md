@@ -243,17 +243,27 @@ target map as a Python dict; the target YAMLs carry `load_order` but no object l
 
 ### ECC and S/4HANA on-premise: Migration Cockpit staging tables
 
-- Service: `api/services/migration/staging_load.py`: `discover` reads `/1LT/DS_MAPPING` (`MAPPING_TABLE`, line 52) and
-  the staging tables' fields over RFC; `validate` is the dry run; `FunctionModuleWriter` writes through a customer
-  function module named by `MERIDIAN_STAGING_LOAD_FUNCTION` (`staging_load_function`, `api/config.py:181`; empty by
-  default, and the load is then off). The module docstring states the interface it checks before any call
-  (`IV_TABNAME`, optional `IV_TESTRUN`, `IT_DATA`, `ET_RETURN`) and the SAP sources ([R9]). SAP documents no generic
-  remote-enabled insert into staging tables; that is why the function module is the customer's.
-- Routes: `api/routes/staging_load.py`, prefix `/migration`: `GET /runs/{run_id}/staging`, `POST .../staging/load`,
-  `POST .../staging/filled`, `POST .../staging/filled/load`, `POST .../staging/template`,
-  `POST .../staging/template/cockpit-file`, `POST .../staging/target-rules`, `POST|GET .../staging/reconcile`,
-  `GET .../staging/move-order`. `_guarded` applies the gates and `_work` runs validation, a test run of every table,
-  then the write; a failed table stops the load, with no rollback of tables already written.
+- Three staging paths (slice C8; `docs/sap/staging-load.md`). `cockpit_file`, the default: the approved filled
+  workbook written into the project's own Cockpit template file, which the customer uploads in the Cockpit; Meridian
+  writes nothing to SAP, and the hand-off passes the live-write gate's `check_handoff` (four eyes on the workbook's
+  bytes, bound to the target). `hana_sql`: parameterised INSERTs into the remote SAP HANA staging schema
+  (`api/services/migration/staging_hana.py`, `HanaSqlWriter`), one transaction per load, with the defaults KBA
+  3588725 asks of a direct write; for S/4HANA on premise and for S/4HANA Cloud Public Edition, whose SAP HANA Cloud
+  staging schema the Cockpit reaches through SAP_COM_0678. `function_module`: the legacy customer function module
+  (`FunctionModuleWriter`, `MERIDIAN_STAGING_LOAD_FUNCTION`, empty by default), not certifiable, registered with state
+  `customer` and refused by the clean-core policies `released` and `classic`.
+- Service: `api/services/migration/staging_load.py`: `discover` reads `/1LT/DS_MAPPING` and the staging tables' fields
+  over RFC (`staging_hana.HanaStaging.staging_tables` reads the same from the SAP HANA schema); `validate` is the dry
+  run per transport (`tab512`, `sql`, `file`); `rows_sha256` names the rows a load sends. The module docstring states
+  the legacy module's interface (`IV_TABNAME`, optional `IV_TESTRUN`, `IT_DATA`, `ET_RETURN`) and the SAP sources.
+- Routes: `api/routes/staging_load.py`, prefix `/migration`: `GET /runs/{run_id}/staging/paths`,
+  `GET /runs/{run_id}/staging`, `POST .../staging/load`, `POST .../staging/filled`, `POST .../staging/filled/load`,
+  `POST .../staging/template`, `POST .../staging/template/cockpit-file`, `POST .../staging/target-rules`,
+  `POST|GET .../staging/reconcile`, `GET .../staging/move-order`; the target's staging schema:
+  `GET|PUT|DELETE /systems/{id}/staging-database`. `_guarded` applies the gates and `_work` runs validation, a test
+  run of every table, then the write. Every load needs a second user's approval of exactly the rows sent (the dry
+  run's `rows_sha256`, checked again on the rows the worker sends) or of the workbook's bytes. On `hana_sql` a failed
+  table rolls every table back; the function module cannot take back tables already written.
 - Meridian fills staging tables only. The Cockpit's own steps stay the customer's.
 - Ledger: no per-record table. A load is an `audit_log` row (`action = 'staging_load'`, read back by `_loaded`,
   `api/routes/staging_load.py:207`) and the result on `migration_runs.staging_reconcile`.
@@ -348,7 +358,7 @@ target map as a Python dict; the target YAMLs carry `load_order` but no object l
   BAPI paths. The guard functions live in three modules (`instance_move.py`, `staging_load.py`,
   `api/routes/migration.py`).
 - **Live write paths are off by default.** `MERIDIAN_LIVE_WRITEBACK_ENABLED` defaults to false and
-  `MERIDIAN_STAGING_LOAD_FUNCTION` to empty (`api/config.py:178-181`). The repository states live-system runs only for
+  `MERIDIAN_STAGING_LOAD_FUNCTION` to empty (`api/config.py`); the default staging path writes nothing to SAP. The repository states live-system runs only for
   BAPI write-back, and only in the negative: `docs/admin-training/meridian-administrator-training.md:700` and
   `docs/diligence/architecture.md` (section 2) say live write-back has not yet been run against a live SAP system, and
   [gaps.md](gaps.md) says that "Addressed" does not mean a path has run against a live SAP system. No file in the

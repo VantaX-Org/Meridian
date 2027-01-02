@@ -7,7 +7,7 @@
 #
 # Fields
 #   id            RFC: the function module's name. HTTP: a dotted family name.
-#   kind          rfc | http
+#   kind          rfc | http | sql (statements on a database SAP documents for the purpose)
 #   systems       sap_systems.system_type values the interface is called on
 #   access        read | write | auth | metadata
 #   called_by     files that name the interface (the register test checks each one does)
@@ -17,7 +17,8 @@
 #                 the register when it disagrees with the computed one. HTTP: as the cited documentation states it.
 #                 released | classicAPI | noAPI | notToBeReleased | notToBeReleasedStable | deprecated | not-listed
 #                 (SAP's files do not name it) | customer (a customer's own object) | documented-rest (a documented
-#                 SAP cloud REST or OData API outside SAP's ABAP release files) | unverified (no SAP source found)
+#                 SAP cloud REST or OData API outside SAP's ABAP release files) | documented-sql (SQL on a database
+#                 schema SAP documents for that use) | unverified (no SAP source found)
 #   alternative   what SAP documents instead, where SAP's files name no successor
 #   prohibited    an SAP statement that forbids third-party use; refused under every policy but "any"
 #   source        a public source URL; otherwise unverified: true
@@ -30,7 +31,7 @@
 #   guarded       false: sent outside the connector's HTTP client (token requests), so neither refused nor counted
 #
 # States the clean-core policies allow (sap/interface_register.py POLICY_STATES):
-#   released  released, classicAPI, documented-rest
+#   released  released, classicAPI, documented-rest, documented-sql
 #   classic   everything SAP ships, except what SAP prohibits for third parties; no customer objects
 #   any       everything, including names not in this register (counted as unregistered)
 
@@ -189,10 +190,22 @@ interfaces:
     systems: [s4hana_onprem]
     access: write
     called_by: [api/services/migration/staging_load.py]
-    purpose: Fills Migration Cockpit staging tables through the function module the customer names.
+    purpose: Legacy staging path, off by default and not certifiable. Fills Migration Cockpit staging tables through a function module the customer writes; used only when MERIDIAN_STAGING_LOAD_FUNCTION names one and a load asks for path function_module.
     state: customer
-    alternative: SQL into the remote SAP HANA staging schema, or the Cockpit's XML/CSV template (KBA 3588725).
+    alternative: The Cockpit's own XML/CSV template file (staging path cockpit_file, the default), or SQL into the remote SAP HANA staging schema (hana.staging_schema.sql) (KBA 3588725).
     source: https://userapps.support.sap.com/sap/support/knowledge/en/3588725
+    note: A customer object is not an SAP-documented way to fill staging tables, so the policies released and classic refuse it before it is called.
+
+  # ── Migration Cockpit remote staging schema (SAP HANA, SQL) ─────────────────────────────────────────────────
+  - id: hana.staging_schema.sql
+    kind: sql
+    systems: [s4hana_onprem, s4hana_cloud]
+    access: write
+    called_by: [api/services/migration/staging_hana.py]
+    purpose: Staging path hana_sql. Reads /1LT/DS_MAPPING and the staging tables' columns (SYS.TABLE_COLUMNS, SYS.CONSTRAINTS) and inserts the approved rows into the staging tables the mapping names, in one transaction, through SAP's HANA client (hdbcli), which the customer installs (docker/Dockerfile.hana).
+    state: documented-sql
+    source: https://userapps.support.sap.com/sap/support/knowledge/en/3588725
+    note: KBA 3588725 (as cited by the certification research of 2 Jan 2027, not re-read for this entry) documents SQL into a remote SAP HANA staging schema, and for S/4HANA Cloud Public Edition an SAP HANA Cloud schema connected by communication scenario SAP_COM_0678 (Migration Cockpit Integration); the arrangement's setup steps are unverified. hdbcli is under the SAP Developer License Agreement (https://tools.hana.ondemand.com/developer-license.txt, section 2(b)) and is never shipped with Meridian.
 
   # ── ABAP systems: write-back and create (behind MERIDIAN_LIVE_WRITEBACK_ENABLED, four-eyes, simulate first) ──
   - id: BAPI_MATERIAL_SAVEDATA

@@ -1,6 +1,7 @@
 """The live-write gate: the one place every write to a customer's SAP system passes through.
 
-Meridian writes to SAP ECC and S/4HANA (BAPIs and the staging load function), S/4HANA Cloud and SAP BTP (OData),
+Meridian writes to SAP ECC and S/4HANA (BAPIs, SQL into the Migration Cockpit's remote SAP HANA staging schema and
+the legacy staging load function), S/4HANA Cloud and SAP BTP (OData, and the same staging schema SQL),
 SuccessFactors (OData upsert, insert, function imports and actions), Ariba, Concur and Fieldglass. Each write path
 enters this module twice:
 
@@ -32,6 +33,10 @@ system of record, which is usually production: they write to a production system
 opened that system to writes (sap_systems.production_writes_allowed, part of the fingerprint, so opening or closing it
 voids every approval given before). A migration load refuses production outright. A SuccessFactors instance move may
 load a production instance (loading the customer's live SuccessFactors is what a move is for) on the same opening.
+
+One hand-off is no write by Meridian and still passes here: the Migration Cockpit's own template file, filled from an
+approved workbook, which a person uploads in the Cockpit (``check_handoff``: the same four eyes on the same bytes and
+the same target binding, without the switch, the sandbox or a connection, because nothing is sent).
 
 tests/test_live_write_gate.py proves the checks; tests/test_live_write_gate_coverage.py proves that every SAP write
 call in api/ and workers/ is reached only inside ``opened`` (``SENDERS`` lists the functions that send on a
@@ -73,8 +78,11 @@ _PRODUCTION_RE = re.compile(r"^\s*(prd|prod|production|live|productive|prod[-_ ]
 # The endpoint and identity of a target: a change to any of these after an approval voids the approval.
 FINGERPRINT_FIELDS = ("id", "system_type", "environment", "host", "client", "sysnr", "saprouter", "base_url",
                       "company_id", "token_url", "auth_type", "username", "production_writes_allowed")
+# The Migration Cockpit's staging schema (sap_systems.staging_db: host, port, user, schema, TLS; never the password)
+# joins the fingerprint only when one is set, so a system without one keeps the fingerprint it had before.
+STAGING_DB_FIELDS = ("host", "port", "user", "schema", "encrypt", "validate_certificate")
 _SYSTEM_SQL = ("SELECT id, name, system_type, environment, host, client, sysnr, saprouter, base_url, company_id, "
-               "token_url, auth_type, username, migration_target, production_writes_allowed FROM sap_systems "
+               "token_url, auth_type, username, migration_target, production_writes_allowed, staging_db FROM sap_systems "
                "WHERE id = CAST(:s AS uuid) AND tenant_id = CAST(:t AS uuid)")
 
 
@@ -104,9 +112,9 @@ class Policy:
 POLICIES: dict[str, Policy] = {
     # Migration loads into a non-production target
     "staging_testrun": Policy("staging", True, True, four_eyes=False, binds_content=False),
-    # ponytail: the run's cleaned tables have no sha256 at approval time, so this approval binds the run and the
-    # target, not the bytes; a filled workbook (staging_workbook) binds its bytes.
-    "staging_load": Policy("staging", True, True, four_eyes=True, binds_content=False),
+    # the run's cleaned tables as sent: the approval names staging_load.rows_sha256 of the dry run; a filled
+    # workbook (staging_workbook) names its bytes
+    "staging_load": Policy("staging", True, True, four_eyes=True, binds_content=True),
     "staging_workbook": Policy("staging", True, True, four_eyes=True, binds_content=True),
     "s4_load": Policy("s4_load", True, True, four_eyes=True, binds_content=True),
     "cloud_load": Policy("cloud_load", True, True, four_eyes=True, binds_content=True),
@@ -138,6 +146,7 @@ SENDERS = frozenset({
     "api.services.migration.sf_module_api._upsert_group",
     "api.services.migration.sf_module_api._insert_goal",
     "api.services.migration.staging_load.FunctionModuleWriter.write",
+    "api.services.migration.staging_hana.HanaSqlWriter.write",
 })
 
 
@@ -177,8 +186,11 @@ def fingerprint(system: dict) -> str:
         if k == "production_writes_allowed":
             return "1" if v else ""
         return s
-    blob = json.dumps({k: norm(k, system.get(k)) for k in FINGERPRINT_FIELDS}, sort_keys=True)
-    return hashlib.sha256(blob.encode()).hexdigest()
+    doc: dict[str, Any] = {k: norm(k, system.get(k)) for k in FINGERPRINT_FIELDS}
+    stg = system.get("staging_db") or {}
+    if stg.get("host"):
+        doc["staging_db"] = {k: str(stg.get(k, "")).strip().lower() for k in STAGING_DB_FIELDS}
+    return hashlib.sha256(json.dumps(doc, sort_keys=True).encode()).hexdigest()
 
 
 def target_row(session: Any, tenant_id: str, system_id: Any) -> Optional[dict]:
@@ -312,6 +324,27 @@ def approval_refusal(approval: Optional[Approval], *, starter: Optional[str], co
     if bound != fingerprint(target):
         return 409, TARGET_CHANGED
     return None
+
+
+def check_handoff(session: Any, tenant_id: str, *, run_id: Any, target_id: Any, content_sha256: str,
+                  starter: Optional[str]) -> Optional[dict]:
+    """The Migration Cockpit's own template file, filled from a workbook, before Meridian hands it to a person to
+    upload in the Cockpit: approved by a user other than ``starter``, on these bytes (the workbook the run last dry-ran,
+    load_approval) and, when the run has a target, on that target as it is now (its fingerprint). No switch, no
+    sandbox and no connection: nothing is sent to SAP. Returns the target row (None without a target); raises
+    LiveWriteRefused. A production target is allowed: the customer's Cockpit, not Meridian, loads it."""
+    approval = load_approval(session, tenant_id, run_id, content_sha256)
+    target = target_row(session, tenant_id, target_id) if target_id else None
+    if target is None:
+        refused = check_live_approval({"decision": approval.decision, "decided_by": approval.decided_by}
+                                      if approval and approval.decision else None, starter)
+        if not refused and approval is not None and approval.content_sha256 != content_sha256:
+            refused = (409, CONTENT_CHANGED)
+    else:
+        refused = approval_refusal(approval, starter=starter, content_sha256=content_sha256, target=target)
+    if refused:
+        raise LiveWriteRefused(refused[0], refused[1], "approval")
+    return target
 
 
 # ── the checks, one at a time ─────────────────────────────────────────────────────────────────────────────────

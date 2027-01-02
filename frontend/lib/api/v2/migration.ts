@@ -6,9 +6,12 @@
  *   GET    /migration/runs/{id}                 (one analysis with its gaps grouped by object, kind and severity)
  *   GET    /migration/runs/{id}/records         (records that will or will not load, with the reasons)
  *   GET    /migration/runs/{id}/findings        (the field-level gaps, filtered and paged)
+ *   GET    /migration/runs/{id}/staging/paths   (the three staging paths for the run's target, the default first)
  *   GET    /migration/runs/{id}/staging         (dry run of the staging load: checks per table, nothing written)
  *   POST   /migration/runs/{id}/staging/load    (test run or load into the target's Migration Cockpit staging tables)
  *   POST   /migration/runs/{id}/staging/target-rules, /staging/template, /staging/filled, /staging/filled/load, /staging/reconcile
+ *   POST   /migration/runs/{id}/staging/template/cockpit-file (the approved workbook as the Cockpit's own template file)
+ *   GET|PUT|DELETE /systems/{id}/staging-database (the target's remote SAP HANA staging schema, never the password)
  *   GET    /migration/runs/{id}/staging/reconcile  (the last staging reconciliation kept on the run)
  *   POST   /sap-loads/staging/{id}/undo         (draft undo batch; refused with reasons when nothing can be undone)
  *   POST   /migration/runs/{id}/reconcile       (queue the post-load reconciliation against the target system)
@@ -580,12 +583,19 @@ export interface StagingCheck {
   table: string; staging_table: string; rows: number; ok: boolean; columns: string[]; unknown_columns: string[]; missing_keys: string[];
   blank_keys: Record<string, number>; too_long: Record<string, number>; tab_or_newline_values: number; rows_over_512: number;
   target_errors?: number; target_warnings?: number; target_rules?: { rule: string; records: number; severity: string; /** The rule's text: what it judges. */ message?: string }[];
+  /** SQL path (KBA 3588725): blanks written as the column default or DDIC initial value, NUMC given leading zeros,
+   * NUMC values that are not digits and blanks in NOT NULL columns without a default (both block the load). */
+  transport?: "tab512" | "sql" | "file"; defaults?: Record<string, number>; numc_padded?: Record<string, number>;
+  numc_not_digits?: Record<string, number>; not_null_blank?: Record<string, number>;
 }
 export interface StagingResult {
-  table: string; status: "written" | "checked" | "error" | "refused" | "skipped"; reason?: string; rows?: number; messages?: { type: string | null; message: string | null }[];
+  table: string; status: "written" | "checked" | "error" | "refused" | "skipped" | "rolled_back"; reason?: string; rows?: number; messages?: { type: string | null; message: string | null }[];
 }
 export interface StagingReport {
   checks: StagingCheck[]; unmatched: string[]; ok: boolean; function: string | null; results: StagingResult[]; status?: string; reason?: string;
+  /** The staging path checked or loaded, the sha256 of the rows a load sends (what the approver approves) and the
+   * transaction's end: committed, or rolled back when a table failed. */
+  path?: StagingPath; rows_sha256?: string; finish?: { committed: boolean; rolled_back: boolean };
   /** The target's DDIC rules run on every record first: their count, how many could not run, and whether they are older than its DDIC. */
   target_rules?: { rules: number; not_run?: number; stale?: boolean; note?: string };
   source?: "run" | "filled";
@@ -638,11 +648,33 @@ export interface MoveOrder { pack: string; target: string; objects: MoveOrderObj
 /** The pack's cross-object load order and what this run's target has had loaded into staging so far. Reads Meridian only. */
 export const getMoveOrder = (id: string, pack: string, object?: string) =>
   v2Get<MoveOrder>(`${run(id)}/staging/move-order`, { pack, ...(object ? { move_object: object } : {}) });
-/** Dry run: what the staging tables would refuse. Writes nothing. */
-export const getStagingDryRun = (id: string, migrationObject?: string, move?: MoveChoice) =>
-  v2Get<StagingReport>(`${run(id)}/staging`, { ...(migrationObject ? { migration_object: migrationObject } : {}), ...moveParams(move) });
+/** How the run's records reach the Migration Cockpit's staging tables: the Cockpit's own template file (default,
+ * Meridian writes nothing to SAP), SQL into the remote SAP HANA staging schema, or the legacy customer function module. */
+export type StagingPath = "cockpit_file" | "hana_sql" | "function_module";
+/** The live paths: Meridian itself writes to SAP. */
+export type LiveStagingPath = Exclude<StagingPath, "cockpit_file">;
+export interface StagingPathInfo {
+  id: StagingPath; available: boolean; reason: string | null; certifiable: boolean; writes: boolean; source: string;
+  interface: string | null; unverified: string[];
+}
+export interface StagingDatabase { host: string; port: number; user: string; schema: string; encrypt: boolean; validate_certificate: boolean }
+export interface StagingPaths {
+  default: StagingPath; driver_installed: boolean; paths: StagingPathInfo[]; staging_db: StagingDatabase | null;
+  target: { id: string | null; name: string | null; system_type: string | null; environment: string | null } | null;
+}
+export const getStagingPaths = (id: string) => v2Get<StagingPaths>(`${run(id)}/staging/paths`);
+/** Dry run: what the staging tables would refuse, checked for the path. Writes nothing; keeps the rows' sha256 for the approver. */
+export const getStagingDryRun = (id: string, migrationObject?: string, move?: MoveChoice, path?: LiveStagingPath) =>
+  v2Get<StagingReport>(`${run(id)}/staging`, { ...(migrationObject ? { migration_object: migrationObject } : {}), ...moveParams(move), ...(path ? { path } : {}) });
 /** Test run (testrun true) or the real load into the target's staging tables. */
-export const startStagingLoad = (id: string, body: { testrun: boolean; migration_object?: string; tables?: Record<string, string>; pack?: string; move_object?: string }) => v2Send<StagingReport>("POST", `${run(id)}/staging/load`, body);
+export const startStagingLoad = (id: string, body: { testrun: boolean; migration_object?: string; tables?: Record<string, string>; pack?: string; move_object?: string; path?: LiveStagingPath }) => v2Send<StagingReport>("POST", `${run(id)}/staging/load`, body);
+/** The target's remote SAP HANA staging schema (path hana_sql); the password is never returned. */
+export interface StagingDatabaseOut { id: string; staging_db: StagingDatabase | null; has_password: boolean }
+const stagingDb = (systemId: string) => `/systems/${encodeURIComponent(systemId)}/staging-database`;
+export const getStagingDatabase = (systemId: string) => v2Get<StagingDatabaseOut>(stagingDb(systemId));
+/** ``password`` omitted keeps the stored one. */
+export const saveStagingDatabase = (systemId: string, body: StagingDatabase & { password?: string }) => v2Send<StagingDatabaseOut>("PUT", stagingDb(systemId), body);
+export const removeStagingDatabase = (systemId: string) => v2Send<StagingDatabaseOut>("DELETE", stagingDb(systemId));
 /** Multipart POST on a run's staging routes; in fixture mode the in-memory fixture answers. */
 async function stagingPost<T>(id: string, rest: string, form: FormData): Promise<T> {
   if (fixtureActive()) return fixtureWrite<T>("POST", `${run(id)}${rest}`, Object.fromEntries(form.entries()), {});
@@ -662,11 +694,16 @@ export const generateStagingRules = (id: string, o: { template?: File | null; mi
 export const downloadStagingTemplate = (id: string, o: { template?: File | null; pack?: string; migrationObject?: string; moveObject?: string }) =>
   v2Download(`${run(id)}/staging/template`, undefined, `collection_${id}.xlsx`, "post", stagingForm({ template: o.template, pack: o.pack, migration_object: o.migrationObject, move_object: o.pack ? o.moveObject : undefined }));
 /** Dry run of a filled collection workbook of this run. Writes nothing. */
-export const checkFilledStaging = (id: string, file: File, migrationObject?: string, move?: MoveChoice) =>
-  stagingPost<StagingReport>(id, "/staging/filled", stagingForm({ filled: file, migration_object: migrationObject, ...moveParams(move) }));
-/** A filled collection workbook into the staging tables (or a test run), with the run's load approval. */
-export const loadFilledStaging = (id: string, file: File, testrun: boolean, migrationObject?: string, move?: MoveChoice) =>
-  stagingPost<StagingReport>(id, "/staging/filled/load", stagingForm({ filled: file, testrun, migration_object: migrationObject, ...moveParams(move) }));
+/** ``path`` cockpit_file with the project's ``template`` checks the workbook against the template alone, connecting to nothing. */
+export const checkFilledStaging = (id: string, file: File, migrationObject?: string, move?: MoveChoice, path?: StagingPath, template?: File | null) =>
+  stagingPost<StagingReport>(id, "/staging/filled", stagingForm({ filled: file, migration_object: migrationObject, ...moveParams(move), path, template }));
+/** A filled collection workbook into the staging tables (or a test run), with the approval of its bytes. */
+export const loadFilledStaging = (id: string, file: File, testrun: boolean, migrationObject?: string, move?: MoveChoice, path?: LiveStagingPath) =>
+  stagingPost<StagingReport>(id, "/staging/filled/load", stagingForm({ filled: file, testrun, migration_object: migrationObject, ...moveParams(move), path }));
+/** The approved filled workbook written into the project's own Cockpit template, for the customer to upload in the
+ * Migration Cockpit. Refused unless a second user approved these exact bytes for this target. */
+export const downloadCockpitFile = (id: string, filled: File, template: File) =>
+  v2Download(`${run(id)}/staging/template/cockpit-file`, undefined, template.name, "post", stagingForm({ filled, template }));
 export interface StagingReconcile {
   summary: { records: number; found: number; missing: number; records_with_diffs: number; unreadable_tables?: Record<string, string> };
   records: { record_key: string; module: string; found: boolean | null; diff_fields: string[] }[]; records_truncated: boolean;

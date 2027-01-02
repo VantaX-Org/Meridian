@@ -14,7 +14,7 @@ Each system type has up to three technical users, one per role, so a read user c
 
 Every line has a status. **cited**: a public SAP page documents it (the source column; the note says when only a search-engine extract of that page could be read). **meridian**: the line states what Meridian's own code does (the file is named), not an SAP fact. **unverified**: no public SAP source was found, or the object's field names come from non-SAP sources only; confirm it on your release (SU21, SU24 and SU53 for ABAP, the SAP documentation of the service for cloud systems) before you rely on it. An ABAP line is cited only when both the object's fields and the reason the interface needs it are. The column *released* says whether every interface the line serves is allowed under the clean-core interface policy `released` (see `docs/sap/interface-register.md`); a line marked *no* is not needed on a system that runs under that policy.
 
-Grants: 448 distinct lines, 140 cited to a public SAP source, 1 stating Meridian's own code, 307 unverified.
+Grants: 451 distinct lines, 140 cited to a public SAP source, 3 stating Meridian's own code, 308 unverified.
 
 ## Role files
 
@@ -26,11 +26,11 @@ Each role is also a table in `docs/sap/auth/<system type>_<role>.csv` with the s
 | SAP ECC | `write` | `docs/sap/auth/ecc_write.csv` | 85 | 40 |
 | SAP S/4HANA (on premise, private cloud) | `read` | `docs/sap/auth/s4hana_onprem_read.csv` | 154 | 107 |
 | SAP S/4HANA (on premise, private cloud) | `write` | `docs/sap/auth/s4hana_onprem_write.csv` | 93 | 46 |
-| SAP S/4HANA (on premise, private cloud) | `load` | `docs/sap/auth/s4hana_onprem_load.csv` | 14 | 1 |
+| SAP S/4HANA (on premise, private cloud) | `load` | `docs/sap/auth/s4hana_onprem_load.csv` | 15 | 1 |
 | SAP EWM | `read` | `docs/sap/auth/ewm_read.csv` | 47 | 18 |
 | SAP S/4HANA Cloud Public Edition | `read` | `docs/sap/auth/s4hana_cloud_read.csv` | 4 | 3 |
 | SAP S/4HANA Cloud Public Edition | `write` | `docs/sap/auth/s4hana_cloud_write.csv` | 4 | 3 |
-| SAP S/4HANA Cloud Public Edition | `load` | `docs/sap/auth/s4hana_cloud_load.csv` | 4 | 3 |
+| SAP S/4HANA Cloud Public Edition | `load` | `docs/sap/auth/s4hana_cloud_load.csv` | 6 | 4 |
 | SAP SuccessFactors | `read` | `docs/sap/auth/successfactors_read.csv` | 23 | 10 |
 | SAP SuccessFactors | `write` | `docs/sap/auth/successfactors_write.csv` | 17 | 6 |
 | SAP SuccessFactors | `load` | `docs/sap/auth/successfactors_load.csv` | 18 | 6 |
@@ -579,6 +579,7 @@ Each role is also a table in `docs/sap/auth/<system type>_<role>.csv` with the s
 | object | `S_RFC` | ACTVT | 16 |  | customer.staging_load_function | yes | no | cited | https://help.sap.com/doc/700f9a7e52c7497cad37f7c46023b7ff/3.0.11.0/en-US/77c5aae20863434eb8283c4d362d0e85.html | the function group is not in SAP's release files; read it in SE37 if FUGR is needed |
 | setup | The authorisations the customer's staging function module itself checks when it writes the Migration Cockpit staging tables |  |  |  | customer.staging_load_function | yes | no | **unverified** | meridian:api/services/migration/staging_load.py | Customer code; Meridian only calls it. SAP documents SQL into a remote SAP HANA staging schema and the XML/CSV template as the ways to fill staging tables (KBA 3588725). |
 | setup | Migration Cockpit user role SAP_CA_DMC_MC_USER |  |  |  | customer.staging_load_function | yes | no | **unverified** |  | Named for data transfer with the migration cockpit in an SAP Community blog (search extract only). |
+| setup | A database user on the remote SAP HANA staging schema with SELECT on /1LT/DS_MAPPING and the staging tables, SELECT on SYS.TABLE_COLUMNS and SYS.CONSTRAINTS, and INSERT on the staging tables |  |  |  | hana.staging_schema.sql | optional | yes | **unverified** | meridian:api/services/migration/staging_hana.py | The statements Meridian sends; the remote staging schema itself is as KBA 3588725 states it (certification research of 2 Jan 2027, not re-read). |
 
 ## SAP EWM: `read`
 
@@ -654,6 +655,8 @@ Each role is also a table in `docs/sap/auth/<system type>_<role>.csv` with the s
 
 | Kind | Name | Field | Values | Scope | Interfaces | Required | Released | Status | Source | Note |
 |---|---|---|---|---|---|---|---|---|---|---|
+| setup | A database user on the remote SAP HANA staging schema with SELECT on /1LT/DS_MAPPING and the staging tables, SELECT on SYS.TABLE_COLUMNS and SYS.CONSTRAINTS, and INSERT on the staging tables |  |  |  | hana.staging_schema.sql | optional | yes | **unverified** | meridian:api/services/migration/staging_hana.py | The statements Meridian sends; the remote staging schema itself is as KBA 3588725 states it (certification research of 2 Jan 2027, not re-read). |
+| scenario | SAP_COM_0678 |  | Migration Cockpit Integration (the SAP HANA Cloud staging schema the Cockpit reads) |  | hana.staging_schema.sql | optional | yes | **unverified** |  | Named by KBA 3588725 as the certification research cites it; the arrangement's setup steps were not read from an SAP source. |
 | setup | A communication system and a communication user (inbound, basic or OAuth 2.0) for Meridian, used by one communication arrangement per scenario below |  |  |  | s4hc.odata | yes | yes | **unverified** | https://developers.sap.com/tutorials/abap-environment-business-partner-scenario.md | The SAP tutorial describes the arrangement; the setup page on help.sap.com was not read. |
 | scenario | SAP_COM_0008 |  | API_BUSINESS_PARTNER (business partner, customer, supplier) |  | s4hc.odata | yes | yes | cited | https://developers.sap.com/tutorials/abap-environment-business-partner-scenario.md | "Business Partner (A2X) service, which is part of the standard communication scenario SAP_COM_0008" (read as a search extract). |
 | scenario | SAP_COM_0009 |  | API_PRODUCT (product master) |  | s4hc.odata | yes | yes | **unverified** |  | Named "Product Integration" in search extracts of SAP Cloud SDK and KBA texts only. |
@@ -847,6 +850,7 @@ Each line below has no public SAP source that this generator could cite. Confirm
 - permission `(no documented permission found)`: WorkflowConfig
 - scenario `(scenario of API_GLACCOUNTINCHARTOFACCOUNTS not found)`: API_GLACCOUNTINCHARTOFACCOUNTS (G/L account)
 - scenario `SAP_COM_0009`: API_PRODUCT (product master)
+- scenario `SAP_COM_0678`: Migration Cockpit Integration (the SAP HANA Cloud staging schema the Cockpit reads)
 - scope `(List Item v4 scope not found)`
 - scope `(scope of the deprecated Users v3.0 API not found)`
 - scope `(scope of the legacy Request v3.0 API not found)`

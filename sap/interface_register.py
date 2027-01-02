@@ -19,7 +19,7 @@
 
 Policies (per system, sap_systems.interface_policy; else the deployment's MERIDIAN_INTERFACE_POLICY; else ``any``):
 
-* ``released``  released, classicAPI and documented-rest only
+* ``released``  released, classicAPI, documented-rest and documented-sql only
 * ``classic``   everything SAP ships, except what SAP prohibits for third parties (SAP Note 3255746 for ODP over RFC),
                 and no customer objects
 * ``any``       everything, including names the register does not hold (counted as unregistered)
@@ -51,10 +51,10 @@ RELEASE_STATE_PATH = _HERE / "dictionaries/sap_release_state/release_state.json"
 
 POLICIES = ("released", "classic", "any")
 STATES = ("released", "classicAPI", "noAPI", "notToBeReleased", "notToBeReleasedStable", "deprecated", "not-listed",
-          "customer", "documented-rest", "unverified")
+          "customer", "documented-rest", "documented-sql", "unverified")
 # What each policy lets through. "classic" is everything SAP ships; prohibited entries are refused separately.
 POLICY_STATES: dict[str, frozenset[str]] = {
-    "released": frozenset({"released", "classicAPI", "documented-rest"}),
+    "released": frozenset({"released", "classicAPI", "documented-rest", "documented-sql"}),
     "classic": frozenset(set(STATES) - {"customer"}),
     "any": frozenset(STATES) | {"unregistered"},
 }
@@ -83,7 +83,7 @@ class SapState:
 @dataclass(frozen=True)
 class Interface:
     id: str
-    kind: str                        # rfc | http
+    kind: str                        # rfc | http | sql
     systems: tuple[str, ...]
     access: str
     state: str
@@ -215,8 +215,8 @@ def _entry(raw: dict[str, Any]) -> Interface:
     missing = {"id", "kind", "systems", "access", "state"} - set(raw)
     if missing:
         raise RegisterError(f"register entry {raw.get('id', '?')} has no {', '.join(sorted(missing))}")
-    if raw["kind"] not in ("rfc", "http"):
-        raise RegisterError(f"{raw['id']}: kind must be rfc or http")
+    if raw["kind"] not in ("rfc", "http", "sql"):
+        raise RegisterError(f"{raw['id']}: kind must be rfc, http or sql")
     if raw["state"] not in STATES:
         raise RegisterError(f"{raw['id']}: state {raw['state']!r} is not one of {', '.join(STATES)}")
     if not raw.get("source") and not raw.get("unverified"):
@@ -470,6 +470,24 @@ class InterfaceGuard:
             yield
         except BaseException:
             self._record(name, "rfc", "RFC", state, "error")
+            raise
+
+    @contextlib.contextmanager
+    def sql(self, interface: str) -> Iterator[None]:
+        """Around one SQL statement on a database SAP documents for the purpose (the Migration Cockpit's remote SAP
+        HANA staging schema): refuse it or count it, as ``rfc`` does, by the register entry's id."""
+        policy = self.policy
+        iface = register().by_id.get(interface)
+        iface = iface if iface is not None and iface.kind == "sql" else None
+        state = iface.state if iface else "unregistered"
+        if not allowed(iface, policy):
+            self._record(interface, "sql", "SQL", state, "refused")
+            raise InterfacePolicyError(refusal(interface, iface, policy))
+        self._record(interface, "sql", "SQL", state, "call")
+        try:
+            yield
+        except BaseException:
+            self._record(interface, "sql", "SQL", state, "error")
             raise
 
     def on_request(self, request: Any) -> None:

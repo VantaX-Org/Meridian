@@ -21,10 +21,16 @@ beforeEach(() => {
   window.history.replaceState(null, "", "/load/runs/mig-0002?fixture=1");
 });
 afterEach(() => { undo(); setLang("en"); });
+/** The live SQL path: the dry run of the run's cleaned tables against the target's staging tables. */
+const pickSql = async () => {
+  await waitFor(() => expect(document.querySelector("input[name='staging-path'][value='hana_sql']")).toBeTruthy());
+  fireEvent.click(document.querySelector("input[name='staging-path'][value='hana_sql']") as HTMLInputElement);
+};
 
 describe("CockpitLoad", () => {
   it("walks the target rules, the checks with the target's findings, the reconcile and a refused undo", async () => {
     renderScreen(<CockpitLoad id="mig-0002" />);
+    await pickSql();
     expect(await screen.findByText("Not reconciled yet")).toBeTruthy();
     // before a reconcile the tile says so too, instead of another reconciliation's count
     expect(await screen.findByText("Reconcile the load below to read the staging tables back")).toBeTruthy();
@@ -51,15 +57,17 @@ describe("CockpitLoad", () => {
 
   it("a filled workbook is checked in place of the run's tables", async () => {
     renderScreen(<CockpitLoad id="mig-0002" />);
+    await pickSql();
     const input = screen.getByLabelText("The filled collection workbook") as HTMLInputElement;
     fireEvent.change(input, { target: { files: [new File(["x"], "filled.xlsx")] } });
-    expect(await screen.findByText("Checks and loads the filled workbook")).toBeTruthy();
+    expect(await screen.findByText("SQL into the SAP HANA staging schema: checks and loads the filled workbook")).toBeTruthy();
     await waitFor(() => expect(screen.getByRole("button", { name: "Load the run's cleaned tables instead" })).toBeTruthy());
   });
 
   it("shows the approver which workbook they approve and binds the decision to it", async () => {
     renderScreen(<CockpitLoad id="mig-0003" />);
     expect(await screen.findByText("No workbook checked yet")).toBeTruthy();
+    await pickSql();
     fireEvent.change(screen.getByLabelText("The filled collection workbook"), { target: { files: [new File(["x"], "plant_1000_filled.xlsx")] } });
     expect(await screen.findByText("3f9a1c0e7b2d")).toBeTruthy();
     expect(screen.getByText(/^plant_1000_filled\.xlsx, 0\.1\skB$/)).toBeTruthy(); // the drop zone: name and size
@@ -81,6 +89,7 @@ describe("CockpitLoad", () => {
   });
   it("a move pack groups by model, picks an object, shows its load order, gaps and blocking consistency, and reads the target back", async () => {
     renderScreen(<CockpitLoad id="mig-0002" />);
+    await pickSql();
     const packSel = (await screen.findByLabelText("Mapping pack")) as HTMLSelectElement;
     await waitFor(() => expect(packSel.querySelector("optgroup[label='Finance master data and open items']")).toBeTruthy());
     expect((screen.getByLabelText("Object of the pack") as HTMLSelectElement).disabled).toBe(true);
@@ -128,6 +137,7 @@ describe("CockpitLoad", () => {
   it("every step of the stepper jumps to its card and gives it the focus", async () => {
     renderScreen(<CockpitLoad id="mig-0002" />);
     await screen.findByRole("button", { name: "Reconcile the load" });
+    await pickSql();
     const stepper = screen.getAllByRole("list", { name: "Load through the Migration Cockpit" })[0];
     for (const [step, card] of [["Target rules", "ck-rules"], ["Collection template", "ck-template"], ["Filled workbook", "ck-filled"], ["Check and load", "ck-load"], ["Reconcile", "ck-recon"]]) {
       fireEvent.click(within(stepper).getByRole("button", { name: new RegExp(`^${step}`) }));
@@ -143,6 +153,7 @@ describe("CockpitLoad", () => {
       registerMoveTexts(lang, cat);
       setLang(lang);
       renderScreen(<CockpitLoad id="mig-0002" />);
+      await pickSql();
       const packSel = (await screen.findByLabelText(lang === "de" ? "Mapping-Paket" : "マッピングパック")) as HTMLSelectElement;
       await waitFor(() => expect(packSel.querySelector("option[value='sap_finance']")?.textContent).toBe(pack));
       fireEvent.change(packSel, { target: { value: "sap_finance" } });

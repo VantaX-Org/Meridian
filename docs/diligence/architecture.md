@@ -46,7 +46,7 @@ flowchart LR
 | Check engine | `checks/` (28 check classes in `checks/runner.py::REGISTRY`, 19,486 rules in YAML) | inside API and worker | deterministic, see section 4 |
 | Agents | `agents/` (6-node LangGraph graph) | inside worker | see section 6 |
 | SAP connectors and load destinations | `sap/` | inside API and worker | RFC, OData V2/V4, REST, file upload, see section 7 and `docs/load/architecture.md` |
-| Schema | `db/schema.py`, `db/migrations/versions/` (226 files, head `260`, one linear chain) | inside API | Alembic runs at API start (`docker/entrypoint.api.sh`) |
+| Schema | `db/schema.py`, `db/migrations/versions/` (227 files, head `263`, one linear chain) | inside API | Alembic runs at API start (`docker/entrypoint.api.sh`) |
 | Frontend | `frontend/` (1,676 TS/TSX files, 206,433 lines) | `docker/Dockerfile.frontend.prod` | Next.js 16.4.6, React 19.2.3, standalone output |
 | Edge | `docker/nginx/meridian.conf` | `docker/Dockerfile.nginx` | the only published ports (80, 443) |
 | Object storage | Garage v2.4.1 | `docker/Dockerfile.garage` | AGPL-3.0, unmodified, own container (see [licences.md](licences.md)) |
@@ -88,7 +88,7 @@ BAPI write-back as the only path, which is no longer true.
 |---|---|---|---|
 | BAPI write-back | approved field fixes for material master, business partner and customer: each record's call checked against the connected system's BAPI interface, simulated (`TESTRUN`, or a call followed by a rollback) and committed only when RETURN holds no E or A message | worker | `sap/bapi_writeback.py`, `api/routes/writeback.py`, `workers/tasks/run_batch_writeback.py` |
 | BAPI create | new material and business partner records from approved change requests | worker | `sap/bapi_create.py`, `api/services/change_requests.py` |
-| Migration Cockpit staging | staging tables of S/4HANA on-premise through a customer-named function module (`MERIDIAN_STAGING_LOAD_FUNCTION`) | API request | `api/services/migration/staging_load.py`, `api/routes/staging_load.py` |
+| Migration Cockpit staging | the Cockpit's own template file from an approved workbook (default, no write by Meridian); SQL into the remote SAP HANA staging schema of S/4HANA on premise or S/4HANA Cloud Public Edition; legacy customer function module (`MERIDIAN_STAGING_LOAD_FUNCTION`, off by default, not certifiable) | API request | `api/services/migration/staging_load.py`, `api/services/migration/staging_hana.py`, `api/routes/staging_load.py` |
 | SuccessFactors move | OData V2 upserts per person batch, module APIs, before-images for undo | worker | `api/services/migration/instance_move.py`, `workers/tasks/run_instance_move.py` |
 | S/4HANA Cloud | released OData APIs, `$batch` | API request | `sap/s4_load.py`, `api/routes/s4_load.py` |
 | Ariba, Concur | supplier data imports; User Provisioning Service v4 or the employee import file | API request | `sap/ariba_load.py`, `sap/concur_load.py`, `api/routes/cloud_load.py` |
@@ -113,7 +113,7 @@ Role:     the API and workers connect as meridian_app (no superuser, no BYPASSRL
           migrations run as the owner role meridian (DATABASE_URL_MIGRATE)
 ```
 
-- Every table with a `tenant_id` column has RLS enabled: 285 of 285 on a database migrated to head `260`
+- Every table with a `tenant_id` column has RLS enabled: 285 of 285 on a database migrated to head `263`
   (2027-01-02), 284 of them also `FORCE`d; the exception, `audit_chain_head`, is written only by the audit
   hash-chain trigger running as the owner, and the app role holds SELECT on it only. Measured live with
   `python3 scripts/diligence_counts.py --rls`; the static guard is `tests/test_rls_conformance.py`, which

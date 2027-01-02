@@ -258,6 +258,9 @@ class _Rows:
     def first(self):
         return self.row
 
+    def scalar(self):
+        return self.row
+
 
 class _Session:
     """The worker's session: the run, its systems, the target's stored rules and nothing else."""
@@ -266,6 +269,7 @@ class _Session:
         self.systems = systems
         self.rules = list(rules)  # sf_target_rules rows (set, rules, metadata_hash, params, gaps, generated_at)
         self.updates = []
+        self.staging_filled = None  # the run's last dry run (migration_runs.staging_filled)
 
     def execute(self, sql, params=None):
         from types import SimpleNamespace
@@ -273,6 +277,8 @@ class _Session:
         if q.startswith("UPDATE"):
             self.updates.append(params)
             return _Rows(None)
+        if "SELECT staging_filled" in q:
+            return _Rows(self.staging_filled)
         if "migration_runs" in q:
             return _Rows(SimpleNamespace(status="analysed", dest_system_id="tgt", source_system_id="src"))
         if "sf_target_rules" in q:
@@ -316,7 +322,9 @@ def _route_work(monkeypatch, target_env, ping=True, rules=()):
     monkeypatch.setattr(gate, "run_lock", lambda *a, **k: contextlib.nullcontext())
     monkeypatch.setattr(gate, "load_approval", lambda s, t, run, sha=None: gate.Approval(
         "approved", "approver", sha, {"tgt": gate.fingerprint(systems["tgt"])}))
-    return (lambda *a, **k: route._work(*a, **{"starter": "starter", **k})), conn, opened, uuid.uuid4()
+    work = lambda *a, **k: route._work(*a, **{"starter": "starter", "path": "function_module", **k})  # noqa: E731
+    work.session = session
+    return work, conn, opened, uuid.uuid4()
 
 
 def test_route_refuses_prd_target_before_connecting(monkeypatch):
@@ -347,6 +355,25 @@ def test_route_load_test_runs_then_writes(monkeypatch):
 
     monkeypatch.setattr(settings, "staging_load_function", "Z_LOAD")
     work, conn, opened, rid = _route_work(monkeypatch, "QAS")
+    dry = work("t", rid, None, {}, "dry")
+    work.session.staging_filled = {"sha256": dry["rows_sha256"]}  # what the dry run kept and the approver saw
     out = work("t", rid, None, {}, "load")
     assert [r["status"] for r in out["results"]] == ["written"]
     assert [kw["IV_TESTRUN"] for fn, kw in conn.calls if fn == "Z_LOAD"] == ["X", ""]
+    assert out["rows_sha256"] == dry["rows_sha256"] and out["finish"] == {"committed": True, "rolled_back": False}
+
+
+def test_route_load_refuses_rows_other_than_the_approved(monkeypatch):
+    """The approval names the rows' sha256; a load whose rows hash differently sends nothing."""
+    import pytest
+
+    from api.config import settings
+    from api.services.live_write_gate import LiveWriteRefused
+
+    monkeypatch.setattr(settings, "staging_load_function", "Z_LOAD")
+    work, conn, opened, rid = _route_work(monkeypatch, "QAS")
+    work.session.staging_filled = {"sha256": "0" * 64}
+    with pytest.raises(LiveWriteRefused) as e:
+        work("t", rid, None, {}, "load")
+    assert e.value.status == 409 and "differs from what was approved" in e.value.detail
+    assert not [c for c in conn.calls if c[0] == "Z_LOAD"]

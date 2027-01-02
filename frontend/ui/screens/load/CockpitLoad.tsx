@@ -16,6 +16,8 @@ import { useMoveText, type moveText } from "@/lib/v2/i18n/move";
 import { Gate, when } from "./common";
 import { invalidateLoad } from "./hooks";
 import { StagingLoad } from "./RunExtras";
+import { StagingPathChooser, pathName, usePaths } from "./StagingPaths";
+import type { StagingPath } from "@/lib/api/v2/migration";
 
 const GAPS_SHOWN = 5;
 const ROWS_SHOWN = 100;
@@ -132,7 +134,7 @@ function undoRefusal(e: unknown): string {
  * browser, sees which file they approve: its name, the start of its sha256, its rows per table and its dry-run
  * findings. The approval names those bytes; the server refuses to load any other file with it.
  */
-export function WorkbookApproval({ id, records = false }: { id: string; records?: boolean }) {
+export function WorkbookApproval({ id, records = false, staging = false }: { id: string; records?: boolean; staging?: boolean }) {
   const fx = useFixture();
   const qc = useQueryClient();
   const toast = useToast();
@@ -159,11 +161,11 @@ export function WorkbookApproval({ id, records = false }: { id: string; records?
             <StatTile label={t("Approval of this file")} value={w.decision === "approved" ? (w.decided_by_label || t("Approved")) : w.decision === "rejected" ? t("Rejected") : t("Waiting")} note={when(w.decided_at)} />
           </dl>
           <DataTable<[string, number]>
-            label={records ? t("Records per entity set") : t("Rows per table in the workbook")}
+            label={records ? (staging ? t("Records per staging table") : t("Records per entity set")) : t("Rows per table in the workbook")}
             rows={Object.entries(w.tables)}
             rowKey={([tb]) => tb}
             columns={[
-              { key: "t", label: records ? t("Entity set") : t("Table"), render: ([tb]) => <FieldChip code={tb} /> },
+              { key: "t", label: records ? (staging ? t("Staging table") : t("Entity set")) : t("Table"), render: ([tb]) => <FieldChip code={tb} /> },
               { key: "r", label: t("Rows"), align: "end", sort: ([, n]) => n, render: ([, n]) => formatInt(n) },
             ]}
           />
@@ -201,6 +203,11 @@ export function CockpitLoad({ id }: { id: string }) {
   const [rules, setRules] = useState<StagingRulesOut | null>(null);
   const [loaded, setLoaded] = useState(false);
   const [undo, setUndo] = useState("");
+  const [picked, setPicked] = useState<StagingPath | null>(null);
+  const paths = usePaths(id);
+  // the server's default (the Cockpit's own file) until the user picks another path
+  const path: StagingPath = picked ?? paths.data?.default ?? "cockpit_file";
+  const handoff = path === "cockpit_file";
   const mo = object.trim() || undefined;
   const packs = useQuery({ queryKey: ["ui", "load", fx, "mapping-packs"], queryFn: getMappingPacks, staleTime: 60000 });
   const chosen = (packs.data?.packs ?? []).find((p) => p.pack === pack) ?? null;
@@ -232,16 +239,17 @@ export function CockpitLoad({ id }: { id: string }) {
   const r: StagingReconcile | null = recon.data?.result ?? null;
   // Each step is done from its own data only; the current step is the first required one not done yet.
   const done = [!!rules, tpl.isSuccess, !!filled, loaded, !!r];
-  const required = [true, false, false, true, true];
+  // the hand-off reads nothing from SAP: the target rules and the read-back stay optional there, the workbook is required
+  const required = [!handoff, false, handoff, true, !handoff];
   const at = done.findIndex((d, i) => !d && required[i]);
   const current = at < 0 ? done.length - 1 : at;
   const stateAt = (i: number) => (done[i] ? "done" as const : i === current ? "current" as const : "todo" as const);
   const steps = [
-    { id: "rules", label: t("Target rules"), state: stateAt(0) },
+    { id: "rules", label: t("Target rules"), optional: !required[0], state: stateAt(0) },
     { id: "template", label: t("Collection template"), optional: true, state: stateAt(1) },
-    { id: "filled", label: t("Filled workbook"), optional: true, state: stateAt(2) },
-    { id: "load", label: t("Check and load"), state: stateAt(3) },
-    { id: "recon", label: t("Reconcile"), state: stateAt(4) },
+    { id: "filled", label: t("Filled workbook"), optional: !required[2], state: stateAt(2) },
+    { id: "load", label: handoff ? t("Check and hand off") : t("Check and load"), state: stateAt(3) },
+    { id: "recon", label: t("Reconcile"), optional: !required[4], state: stateAt(4) },
   ];
   const gaps = rules?.gaps ?? [];
   const objName = (key: string) => { const o = objects.find((x) => x.key === key); return o && chosen?.target ? objectName(mt, `${chosen.target}:${o.key}`, o.name) : o?.name ?? key; };
@@ -283,6 +291,10 @@ export function CockpitLoad({ id }: { id: string }) {
           </ul>
         </Card>
       ) : null}
+
+      <Card title={t("Staging path")} sub={t("How the records reach the Migration Cockpit's staging tables. Every path needs a second user's approval of exactly what goes to SAP.")}>
+        <StagingPathChooser id={id} path={path} onPath={(p) => { setPicked(p); setLoaded(false); }} />
+      </Card>
 
       <Card id="ck-rules" title={t("Target rules")} sub={t("Generated from the target's own dictionary and the object's staging tables; they judge every record before the load")}>
         <FileDrop accept=".xml,.xlsx,.xls" label={t("The project's Cockpit template (optional)")}
@@ -328,12 +340,22 @@ export function CockpitLoad({ id }: { id: string }) {
         ) : null}
       </Card>
 
-      <Card title={t("Workbook approval")} sub={t("A second user approves the exact file checked last; a changed file needs a new approval")}>
-        <WorkbookApproval id={id} />
-      </Card>
+      {filled || handoff ? (
+        <Card title={t("Workbook approval")} sub={t("A second user approves the exact file checked last; a changed file needs a new approval")}>
+          <WorkbookApproval id={id} />
+        </Card>
+      ) : (
+        <Card title={t("Records approval")} sub={t("A second user approves the exact records checked last; changed records need a new approval")}>
+          <WorkbookApproval id={id} records staging />
+        </Card>
+      )}
 
-      <Card id="ck-load" title={t("Check and load")} sub={filled ? t("Checks and loads the filled workbook") : t("Checks and loads the run's cleaned tables")}>
-        <StagingLoad id={id} filled={filled} migrationObject={mo} move={move} onLoaded={() => setLoaded(true)} staged={r} />
+      <Card id="ck-load" title={handoff ? t("Check and hand off") : t("Check and load")}
+        sub={handoff ? t("Checks the filled workbook against the Cockpit template, then builds the Cockpit's own file from it")
+          : filled ? t("{p}: checks and loads the filled workbook", { p: pathName(path) }) : t("{p}: checks and loads the run's cleaned tables", { p: pathName(path) })}>
+        <StagingLoad key={path} id={id} filled={filled} migrationObject={mo} move={move} path={path} template={template}
+          onLoaded={() => setLoaded(true)} staged={r} />
+        {handoff ? null : <p className="mx-muted">{t("The Cockpit file stays available: choose it above to hand the approved workbook off instead.")}</p>}
       </Card>
 
       <Card id="ck-recon" title={t("Reconcile")} sub={isMove ? t("Reads the staging tables back, and the target's own tables after the Cockpit's Execute. Reads only.") : t("Reads the staging tables back by their keys and compares each record with what was sent. Reads only.")}>

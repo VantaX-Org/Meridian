@@ -24,9 +24,9 @@ POST /api/v1/migration/runs/{run_id}/s4-load/template/read
                                                         a filled template back as {set: [payload]}, the records the
                                                         dry run, the approval and the load take. No call.
 
-The Migration Cockpit of S/4HANA Cloud (Migrate Your Data, slice P2.4) has no route here: its staging tables live in
-the customer's own remote SAP HANA database, filled by the customer, and its file templates go through the
-Cockpit template routes (api/routes/staging_load.py, api/services/migration/cockpit_templates.py).
+The Migration Cockpit of S/4HANA Cloud (Migrate Your Data, slice P2.4) has no route here: its file templates and its
+remote SAP HANA Cloud staging schema (connected by SAP_COM_0678) go through the staging routes
+(api/routes/staging_load.py: paths cockpit_file and hana_sql; api/services/migration/staging_hana.py).
 """
 from __future__ import annotations
 

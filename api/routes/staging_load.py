@@ -1,25 +1,39 @@
 """Load a migration run's cleaned records into Migration Cockpit staging tables of its target system.
 
-GET  /api/v1/migration/runs/{run_id}/staging       dry run: staging tables read from the target, the suggested
-                                                   table for each load table, and the validation of each. No write.
-POST /api/v1/migration/runs/{run_id}/staging/load  explicit load. ``testrun`` (the default) sends IV_TESTRUN='X' only.
-                                                   Any call needs MERIDIAN_LIVE_WRITEBACK_ENABLED,
-                                                   MERIDIAN_STAGING_LOAD_FUNCTION, a non-sandbox tenant, a target that
+Three staging paths (staging_load's module docstring; ``PATHS``). ``cockpit_file``, the default, writes nothing to SAP:
+the approved filled workbook goes into the project's own Cockpit template, which the customer uploads in the Cockpit.
+``hana_sql`` inserts into the remote SAP HANA staging schema (S/4HANA on premise, and S/4HANA Cloud Public Edition
+through SAP_COM_0678). ``function_module`` is the legacy customer function module: off by default, not certifiable.
+
+GET  /api/v1/migration/runs/{run_id}/staging/paths the three paths for the run's target: which is available, why not,
+                                                   which is certifiable, and the default. Reads Meridian only.
+GET  /api/v1/migration/runs/{run_id}/staging       dry run: staging tables read from the target (the SAP HANA staging
+                                                   schema for ``hana_sql``, the DDIC otherwise), the suggested table
+                                                   for each load table, and the validation of each. No write to SAP.
+                                                   Keeps the rows' sha256 (staging_load.rows_sha256) and counts on the
+                                                   run (migration_runs.staging_filled): what a second user approves.
+POST /api/v1/migration/runs/{run_id}/staging/load  explicit load on ``path`` hana_sql (default) or function_module.
+                                                   ``testrun`` (the default) writes nothing: SQL inserts and rolls back,
+                                                   the function module gets IV_TESTRUN='X'. Any call needs
+                                                   MERIDIAN_LIVE_WRITEBACK_ENABLED, a non-sandbox tenant, a target that
                                                    is not PRD, differs from the source and is flagged as a migration
                                                    target (check_safety), and a target that answers a ping
-                                                   (auth_preflight). A real load also needs the run's four-eyes
-                                                   approval (check_live_approval: approved, and by a user other than
-                                                   the preparer and the one starting the load). It
-                                                   validates and, when the function supports it, test-runs every
-                                                   table first; any failure stops the load before the first write.
+                                                   (auth_preflight). A real load also needs a second user's approval of
+                                                   exactly these rows (the dry run's rows_sha256, checked again on the
+                                                   rows sent). It validates and test-runs every table first; any
+                                                   failure stops the load before the first write, and the SQL path
+                                                   commits all tables in one transaction or none.
 POST /api/v1/migration/runs/{run_id}/staging/template
                                                    slice P1.3: the data-collection workbook of a migration object, laid
                                                    out as the project's Cockpit template when one is sent, else as the
                                                    object's staging tables read from the target (read only, never a PRD
                                                    system); help, DDIC dropdowns and the run's rows prefilled.
 POST /api/v1/migration/runs/{run_id}/staging/template/cockpit-file
-                                                   the filled workbook written into the Cockpit template, in its own
-                                                   format: the file the customer uploads in the Migration Cockpit.
+                                                   path cockpit_file: the approved filled workbook written into the
+                                                   Cockpit template, in its own format: the file the customer uploads
+                                                   in the Migration Cockpit. Needs a second user's approval of the
+                                                   workbook's bytes on the run's target (live_write_gate.check_handoff);
+                                                   answers the file's sha256 (X-Meridian-File-Sha256) and audits it.
 POST /api/v1/migration/runs/{run_id}/staging/target-rules
                                                    the P1 join-up: the target's rules (POST /systems/{id}/target-rules)
                                                    generated with the object's staging tables read from the target and
@@ -29,6 +43,9 @@ POST /api/v1/migration/runs/{run_id}/staging/filled[/load]
                                                    through the same checks and guards as the run's cleaned tables.
                                                    The dry run keeps the workbook's sha256 on the run; a real load
                                                    needs an approval that names those bytes (check_workbook_approval).
+                                                   With the project's Cockpit ``template`` the dry run checks the
+                                                   workbook against the template's Field List and connects to nothing:
+                                                   the cockpit_file path of a target Meridian cannot reach.
 POST|GET /api/v1/migration/runs/{run_id}/staging/reconcile
                                                    slice P1.5's read-back of the staging tables after a load, kept on
                                                    the run (migration_runs.staging_reconcile).
@@ -42,7 +59,7 @@ from __future__ import annotations
 
 import hashlib
 import uuid
-from typing import Any, Optional
+from typing import Any, Literal, Optional
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Request, Response, UploadFile
 from pydantic import BaseModel, ConfigDict, Field
@@ -69,6 +86,33 @@ class StagingLoadIn(BaseModel):
     # load table -> staging table; omitted tables use the suggestion
     tables: dict[str, str] = Field(default_factory=dict)
     testrun: bool = True
+    # the live path; the legacy function module is never the default (PATHS)
+    path: Literal["hana_sql", "function_module"] = "hana_sql"
+
+
+StagingPath = Literal["cockpit_file", "hana_sql", "function_module"]
+PATHS: tuple[str, ...] = ("cockpit_file", "hana_sql", "function_module")
+DEFAULT_PATH = "cockpit_file"
+
+
+class StagingPathOut(BaseModel):
+    id: StagingPath
+    available: bool
+    reason: Optional[str] = Field(None, description="Why the path cannot be used now, in the user's words")
+    certifiable: bool = Field(description="An SAP-documented way to fill staging tables (KBA 3588725)")
+    writes: bool = Field(description="Meridian itself writes to SAP on this path")
+    source: str = Field(description="Where SAP documents the path, or why it is not SAP's")
+    interface: Optional[str] = Field(None, description="The sap/interfaces.yaml entry the path calls")
+    unverified: list[str] = Field(default_factory=list, description="What of the path is not verified")
+
+
+class StagingPathsOut(BaseModel):
+    """The staging paths for the run's target: what each needs, which is available, and the default."""
+    default: StagingPath
+    target: Optional[dict[str, Any]] = Field(None, description="id, name, system_type, environment of the target")
+    staging_db: Optional[dict[str, Any]] = Field(None, description="The target's staging schema, no password")
+    driver_installed: bool
+    paths: list[StagingPathOut]
 
 
 class MovePrerequisiteOut(BaseModel):
@@ -165,6 +209,9 @@ class StagingReportOut(BaseModel):
     target_rules: Optional[dict[str, Any]] = None
     source: Optional[str] = None
     move: Optional[MoveCheckOut] = None
+    path: Optional[str] = None
+    rows_sha256: Optional[str] = None
+    finish: Optional[dict[str, Any]] = None
 
 
 class MoveReconcileRowOut(BaseModel):
@@ -334,26 +381,62 @@ def _move_checks(s, tenant_id: str, run, pack_id: str, move_object: Optional[str
             "issues": move_issues.store(tenant_id, run, mp.model_of(pack), pack_id, cons)}
 
 
-def _checks(s: Any, tenant_id: str, run: Any, conn: Any, tables: dict, migration_object: Optional[str],
-            chosen: dict[str, str], filled: bool, pack_id: Optional[str], move_object: Optional[str]) -> tuple[dict, dict, dict]:
-    """(the dry run's answer, load table -> staging table, staging tables) on a connected target. Reads only."""
+def _found(conn: Any, migration_object: Optional[str]) -> dict:
+    """staging_load.discover's answer from wherever the staging tables are read: the SAP HANA staging schema
+    (staging_hana.HanaStaging) or the target's DDIC over RFC."""
+    from api.services.migration import staging_load as sl
+
+    if hasattr(conn, "staging_tables"):
+        return conn.staging_tables(migration_object)
+    if not hasattr(conn, "call"):
+        raise HTTPException(status_code=409, detail="Staging tables need an RFC connection to the target, or its SAP "
+                                                    "HANA staging schema (Systems, staging database). The Cockpit's "
+                                                    "own template file needs neither.")
+    return sl.discover(conn, migration_object)
+
+
+def _template_found(template: tuple[bytes, str]) -> dict:
+    """The filled workbook's sheets as the project's Cockpit template's Field List states them (type, length,
+    mandatory): the cockpit_file dry run that connects to nothing."""
+    from api.services.migration import cockpit_templates as ct
+    from api.services.migration import staging_load as sl
+    from api.services.migration.workbook_formats import WorkbookError
+
+    try:
+        sheets = ct.from_template(*template)
+    except WorkbookError as e:
+        raise HTTPException(status_code=422, detail=str(e))
+    kind = {"DATE": "DATS", "NUMBER": "DEC"}
+    return {"available": True, "mapping": [], "tables": {
+        sh.name: [sl.StagingField(c.id, c.mandatory, kind.get((c.type or "").upper(), "CHAR"), c.max_length)
+                  for c in sh.columns] for sh in sheets}}
+
+
+def _checks(s: Any, tenant_id: str, run: Any, found: dict, tables: dict, chosen: dict[str, str], filled: bool,
+            pack_id: Optional[str], move_object: Optional[str], transport: str = "tab512",
+            rules: bool = True) -> tuple[dict, dict, dict]:
+    """(the dry run's answer, load table -> staging table, staging tables) on the staging tables ``found``. Reads
+    only. ``transport``: how the rows travel (staging_load.validate). ``rows_sha256`` names the rows as sent."""
     from api.config import settings
     from api.services.migration import staging_load as sl
 
-    if not hasattr(conn, "call"):
-        raise HTTPException(status_code=409, detail="Staging tables need an RFC connection to the target.")
-    found = sl.discover(conn, migration_object)
     if not found["available"]:
         raise HTTPException(status_code=409, detail=f"{sl.MAPPING_TABLE} is not in the target system.")
     staging = found["tables"]
     pick = {**sl.suggest({t: list(df.columns) for t, df in tables.items()}, staging),
             **{k: v for k, v in chosen.items() if k in tables}}
+    if not rules:  # a template's sheets pair with the workbook's sets by name
+        pick = {t: t for t in tables if t in staging}
     unknown = [v for v in pick.values() if v not in staging]
     if unknown:
         raise HTTPException(status_code=422, detail=f"Not a staging table of this object: {unknown[0]}")
-    checks = [{"table": t, "staging_table": st, **sl.validate(tables[t], staging[st])} for t, st in pick.items()]
-    # the destination's own DDIC rules (slice P1.1) judge every record before any write, as SF's dry run does
-    tr = _target_rules(s, tenant_id, str(run.dest_system_id), pick, tables, staging)
+    checks = [{"table": t, "staging_table": st, **sl.validate(tables[t], staging[st], transport)}
+              for t, st in pick.items()]
+    tr: dict = {"rules": 0, "tables": {}, "not_run": 0,
+                "note": "Checked against the Cockpit template's Field List; the target's rules need its staging tables."}
+    if rules and run.dest_system_id:
+        # the destination's own DDIC rules (slice P1.1) judge every record before any write, as SF's dry run does
+        tr = _target_rules(s, tenant_id, str(run.dest_system_id), pick, tables, staging)
     for c in checks:
         f = tr["tables"].get(c["table"]) or {}
         c["target_errors"], c["target_warnings"] = f.get("errors", 0), f.get("warnings", 0)
@@ -364,7 +447,8 @@ def _checks(s: Any, tenant_id: str, run: Any, conn: Any, tables: dict, migration
            "ok": bool(checks) and all(c["ok"] for c in checks),
            "target_rules": {k: v for k, v in tr.items() if k != "tables"},
            "source": "filled" if filled else "run",
-           "function": settings.staging_load_function or None, "results": []}
+           "function": settings.staging_load_function or None, "results": [],
+           "rows_sha256": sl.rows_sha256([(st, tables[t], staging[st]) for t, st in pick.items()])}
     if pack_id:
         out["move"] = _move_checks(s, tenant_id, run, pack_id, move_object, filled)
         cons = out["move"]["consistency"]
@@ -372,30 +456,88 @@ def _checks(s: Any, tenant_id: str, run: Any, conn: Any, tables: dict, migration
     return out, pick, staging
 
 
+def _staging_db(s: Any, tenant_id: str, system_id: Any) -> tuple[dict, Any, str]:
+    """(the target's row, its staging schema, the decrypted password) for the hana_sql path; 409 without one."""
+    from api.services.credential_store import decrypt_password
+    from api.services.migration import staging_hana as sh
+
+    row = s.execute(text("SELECT id, system_type, interface_policy, staging_db FROM sap_systems "
+                         "WHERE id = :s AND tenant_id = :t"), {"s": str(system_id), "t": tenant_id}).mappings().first()
+    cfg = sh.StagingDatabase.of(dict(row["staging_db"] or {})) if row else None
+    if row is None or cfg is None:
+        raise HTTPException(status_code=409, detail="The target has no SAP HANA staging schema. Set it under "
+                                                    "Systems (staging database), or hand the Cockpit its own "
+                                                    "template file.")
+    return dict(row), cfg, decrypt_password(tenant_id, row["staging_db"].get("password_encrypted") or "")
+
+
+def _hana(s: Any, tenant_id: str, system_id: Any) -> Any:
+    """A connection to the target's SAP HANA staging schema, guarded by its interface policy (the register's
+    hana.staging_schema.sql), counted under the database user."""
+    from api.services.migration import staging_hana as sh
+    from sap.interface_register import InterfaceGuard
+
+    row, cfg, password = _staging_db(s, tenant_id, system_id)
+    guard = InterfaceGuard(row["system_type"] or "")
+    guard.bind(row.get("interface_policy") or "", cfg.user)
+    return sh.connect(cfg, password, guard)
+
+
+def _connect(s: Any, tenant_id: str, run: Any, path: Optional[str]) -> Any:
+    """What a dry run reads the staging tables from: the SAP HANA staging schema on hana_sql, the target's DDIC over
+    RFC on function_module; on cockpit_file (or none) the staging schema when the target has one and the driver is
+    installed, else RFC."""
+    from api.services.golden_writeback import connect_system
+    from api.services.migration import staging_hana as sh
+
+    if path == "hana_sql":
+        return _hana(s, tenant_id, run.dest_system_id)
+    if path != "function_module" and sh.driver_installed():
+        has = s.execute(text("SELECT staging_db IS NOT NULL FROM sap_systems WHERE id = :s AND tenant_id = :t"),
+                        {"s": str(run.dest_system_id), "t": tenant_id}).scalar()
+        if has:
+            return _hana(s, tenant_id, run.dest_system_id)
+    return connect_system(s, tenant_id, str(run.dest_system_id))
+
+
+def _transport(path: Optional[str]) -> str:
+    return {"hana_sql": "sql", "function_module": "tab512"}.get(path or "", "file")
+
+
 def _work(tenant_id: str, run_id: uuid.UUID, migration_object: Optional[str], chosen: dict[str, str],
           mode: str, filled: Optional[tuple[bytes, str]] = None, pack_id: Optional[str] = None,
-          move_object: Optional[str] = None, starter: Optional[str] = None) -> dict:
-    """mode: dry (validate only), test (IV_TESTRUN), load (validate, test-run, then write). ``filled``: a filled
-    collection workbook of this run (slice P1.3) loaded in place of the run's cleaned tables. ``pack_id``: a move
-    slice's pack (M1-M5): its consistency errors block the test run and the load as the target rules' do. A test
-    run or load reaches the target only through the live-write gate (api/services/live_write_gate.py)."""
+          move_object: Optional[str] = None, starter: Optional[str] = None, path: Optional[str] = "hana_sql",
+          template: Optional[tuple[bytes, str]] = None) -> dict:
+    """mode: dry (validate only), test (a test run: nothing kept), load (validate, test-run, then write). ``path``:
+    the staging path (PATHS); a dry run on cockpit_file reads the staging tables wherever it can, or, with the
+    project's Cockpit ``template``, connects to nothing. ``filled``: a filled collection workbook of this run (slice
+    P1.3) loaded in place of the run's cleaned tables. ``pack_id``: a move slice's pack (M1-M5): its consistency
+    errors block the test run and the load as the target rules' do. A test run or load reaches the target only
+    through the live-write gate (api/services/live_write_gate.py), and a load only with the approval of exactly the
+    rows it sends: the workbook's bytes, or the rows_sha256 the run's dry run kept, computed again here."""
     from api.config import settings
     from api.services import live_write_gate as gate
-    from api.services.golden_writeback import connect_system
+    from api.services.migration import staging_hana as sh
     from api.services.migration import staging_load as sl
     from api.services.migration.export import load_run_tables
     from sap.base import SAPConnectorError
+    from sap.interface_register import InterfacePolicyError
     from workers.db import get_sync_engine, tenant_session
 
     with tenant_session(get_sync_engine(), tenant_id) as s:
-        run = _run(s, tenant_id, run_id)
+        run = _run(s, tenant_id, run_id, need_target=not (mode == "dry" and template))
         tables = _filled_tables(run_id, filled) if filled else load_run_tables(s, run)[0]
         try:
             if mode == "dry":
-                conn = connect_system(s, tenant_id, str(run.dest_system_id))
+                if template:
+                    out = _checks(s, tenant_id, run, _template_found(template), tables, chosen, bool(filled), pack_id,
+                                  move_object, "file", rules=False)[0]
+                    return {**out, "path": "cockpit_file"}
+                conn = _connect(s, tenant_id, run, path)
                 try:
-                    return _checks(s, tenant_id, run, conn, tables, migration_object, chosen, bool(filled), pack_id,
-                                   move_object)[0]
+                    out = _checks(s, tenant_id, run, _found(conn, migration_object), tables, chosen, bool(filled),
+                                  pack_id, move_object, _transport(path))[0]
+                    return {**out, "path": path or DEFAULT_PATH}
                 finally:
                     if hasattr(conn, "close"):
                         conn.close()
@@ -403,16 +545,27 @@ def _work(tenant_id: str, run_id: uuid.UUID, migration_object: Optional[str], ch
             why = sl.target_refusal(source, _system(s, run.dest_system_id), write=True)
             if why:
                 raise gate.LiveWriteRefused(409, why, "target")
-            sha = hashlib.sha256(filled[0]).hexdigest() if filled else None
             kind = "staging_testrun" if mode == "test" else ("staging_workbook" if filled else "staging_load")
+            sha = None
+            if filled:
+                sha = hashlib.sha256(filled[0]).hexdigest()
+            elif mode == "load":  # the rows the approver saw: the run's last dry run, checked again below
+                sha = ((s.execute(text("SELECT staging_filled FROM migration_runs WHERE id = :r AND tenant_id = :t"),
+                                  {"r": run_id, "t": tenant_id}).scalar() or {}).get("sha256"))
             approval = None if mode == "test" else gate.load_approval(s, tenant_id, run_id, sha)
+            connect = (lambda: _hana(s, tenant_id, run.dest_system_id)) if path == "hana_sql" else None
             with gate.opened(s, kind, tenant_id, target_id=run.dest_system_id, subject=str(run_id), source=source,
-                             approval=approval, starter=starter, content_sha256=sha) as conn:
-                out, pick, staging = _checks(s, tenant_id, run, conn, tables, migration_object, chosen, bool(filled),
-                                             pack_id, move_object)
-                if not out["ok"]:
+                             approval=approval, starter=starter, content_sha256=sha, connect=connect) as conn:
+                out, pick, staging = _checks(s, tenant_id, run, _found(conn, migration_object), tables, chosen,
+                                             bool(filled), pack_id, move_object, _transport(path))
+                out["path"] = path
+                if not out["ok"]:  # the checks block it: their findings, and nothing is sent
                     return out
-                writer: sl.StagingWriter = sl.FunctionModuleWriter(conn, settings.staging_load_function)
+                if mode == "load" and not filled and out["rows_sha256"] != sha:
+                    raise gate.LiveWriteRefused(409, gate.CONTENT_CHANGED, "approval")
+                writer: sl.StagingWriter = (
+                    sh.HanaSqlWriter(conn, frozenset(staging)) if path == "hana_sql"
+                    else sl.FunctionModuleWriter(conn, settings.staging_load_function))
                 tests = [writer.write(st, tables[t], staging[st], testrun=True) for t, st in pick.items()]
                 out["results"] = tests
                 if mode == "test" or any(r["status"] not in ("checked", "skipped") for r in tests):
@@ -422,8 +575,15 @@ def _work(tenant_id: str, run_id: uuid.UUID, migration_object: Optional[str], ch
                     r = writer.write(st, tables[t], staging[st], testrun=False)
                     out["results"].append(r)
                     if r["status"] != "written":
-                        break  # ponytail: no rollback of tables already written; the staging data is re-loadable in the Cockpit
+                        break  # the SQL path rolls every table back in finish; the function module cannot
+                ok = all(r["status"] == "written" for r in out["results"])
+                out["finish"] = writer.finish(ok)
+                if out["finish"].get("rolled_back"):
+                    out["results"] = [{**r, "status": "rolled_back", "rows": 0} if r["status"] == "written" else r
+                                      for r in out["results"]]
                 return out
+        except InterfacePolicyError as e:  # refused before it was sent: the system's clean-core policy
+            raise HTTPException(status_code=409, detail=str(e)[:600])
         except SAPConnectorError as e:
             raise HTTPException(status_code=502, detail=f"Target system: {e}"[:300])
 
@@ -457,61 +617,117 @@ def _store_log(tenant_id: str, run_id: uuid.UUID, results: list[dict]) -> None:
         logging.getLogger("meridian.shadow_load").warning("staging load messages not stored", exc_info=True)
 
 
+def _rows_record(out: dict, by: Optional[str], prev: Optional[dict]) -> dict:
+    """What migration_runs.staging_filled keeps of the run's cleaned records' dry run, for its approver: the rows'
+    sha256 (staging_load.rows_sha256), who ran it and when, rows per table and the findings counts; never a value."""
+    from datetime import datetime, timezone
+
+    sha = out["rows_sha256"]
+    checks = out.get("checks") or []
+    name = "Cleaned records: " + ", ".join(f"{c['staging_table']} {int(c.get('rows') or 0)}" for c in checks)
+    return {"sha256": sha, "name": name[:200], "by": by, "source": "run",
+            "at": prev["at"] if prev and prev.get("sha256") == sha else datetime.now(timezone.utc).isoformat(),
+            "tables": {c["staging_table"]: int(c.get("rows") or 0) for c in checks}, "ok": bool(out.get("ok")),
+            "checks_failed": sum(1 for c in checks if not c.get("ok")),
+            "target_errors": sum(int(c.get("target_errors") or 0) for c in checks),
+            "target_warnings": sum(int(c.get("target_warnings") or 0) for c in checks)}
+
+
+async def _keep(db: AsyncSession, tenant: Tenant, request: Request, run_id: uuid.UUID, rec: dict, action: str) -> None:
+    """Keep a dry run's record on the run (what the approver sees and approves) and audit it."""
+    import json
+
+    await db.execute(text("UPDATE migration_runs SET staging_filled = CAST(:j AS jsonb) WHERE id = :r AND tenant_id = :t"),
+                     {"j": json.dumps(rec), "r": run_id, "t": str(tenant.id)})
+    await _audit(db, tenant, request, action, run_id, 200,
+                 {k: rec[k] for k in ("sha256", "name", "ok", "checks_failed", "target_errors")})
+
+
+async def _prev(db: AsyncSession, tenant: Tenant, run_id: uuid.UUID) -> Optional[dict]:
+    return (await db.execute(text("SELECT staging_filled FROM migration_runs WHERE id = :r AND tenant_id = :t"),
+                             {"r": run_id, "t": str(tenant.id)})).scalar()
+
+
 @router.get("/runs/{run_id}/staging", response_model=StagingReportOut, response_model_exclude_unset=True)
 async def staging_dry_run(
     run_id: uuid.UUID,
+    request: Request,
     migration_object: Optional[str] = Query(None, max_length=120),
     db: AsyncSession = Depends(get_db),
     tenant: Tenant = Depends(get_tenant),
     _role: str = Depends(require_permission("export", scope=scope_from_path)),
     pack: Optional[str] = Query(None, max_length=120),
     move_object: Optional[str] = Query(None, max_length=120),
+    path: Optional[StagingPath] = Query(None, description="The staging path the rows are checked for (PATHS)"),
 ):
-    """Dry run: reads the staging metadata from the target and validates the run's load tables. Writes nothing to
-    the target. With a move slice's ``pack``, its consistency checks run too (``move``) and their findings become
-    record issues of the run's source (``move.issues``); with ``move_object`` the prerequisites that object still
-    misses are listed."""
+    """Dry run: reads the staging metadata from the target (its SAP HANA staging schema on hana_sql) and validates
+    the run's load tables for the chosen path. Writes nothing to the target. Keeps the rows' sha256 and counts on the
+    run (``rows_sha256``): what a second user approves, and the only rows a load then sends. With a move slice's
+    ``pack``, its consistency checks run too (``move``) and their findings become record issues of the run's source
+    (``move.issues``); with ``move_object`` the prerequisites that object still misses are listed."""
     await _set_rls(db, tenant.id)
-    return await run_in_threadpool(_work, str(tenant.id), run_id, migration_object, {}, "dry", None, pack, move_object)
+    out = await run_in_threadpool(_work, str(tenant.id), run_id, migration_object, {}, "dry", None, pack, move_object,
+                                  None, path)
+    me = current_user_id(request)
+    await _keep(db, tenant, request, run_id, _rows_record(out, str(me) if me else None,
+                                                          await _prev(db, tenant, run_id)), "staging_rows_check")
+    await db.commit()
+    return out
+
+
+def _path_refusal(path: str, testrun: bool) -> Optional[str]:
+    """Why a live path cannot be used on this server, before anything is read; None when it can."""
+    from api.config import settings
+    from api.services.migration import staging_hana as sh
+
+    if path == "function_module" and not settings.staging_load_function:
+        return ("The legacy staging function module is off: no MERIDIAN_STAGING_LOAD_FUNCTION is configured. It is "
+                "not certifiable; hand the Cockpit its own template file, or load by SQL into the staging schema.")
+    if path == "hana_sql" and not sh.driver_installed():
+        return sh.DRIVER_MISSING
+    return None
 
 
 @refused_as_http
 async def _guarded(db: AsyncSession, tenant: Tenant, request: Request, run_id: uuid.UUID, testrun: bool,
                    migration_object: Optional[str], tables: dict[str, str],
                    filled: Optional[tuple[bytes, str]] = None, pack: Optional[str] = None,
-                   move_object: Optional[str] = None) -> dict:
-    """A test run or load behind every guard: the server flag, the load function, the sandbox and, for a real load,
-    the run's four-eyes approval; then the worker, which adds check_safety, the PRD refusal and auth_preflight."""
-    from api.config import settings
+                   move_object: Optional[str] = None, path: str = "hana_sql") -> dict:
+    """A test run or load behind every guard: the server flag, the path, the sandbox and, for a real load, the
+    four-eyes approval of exactly these rows or this workbook; then the worker, which adds check_safety, the PRD
+    refusal, auth_preflight and the rows' hash checked again on what it sends."""
     from api.services import live_write_gate as gate
 
     await _set_rls(db, tenant.id)
     gate.require_enabled("staging_testrun" if testrun else "staging_load")
-    if not settings.staging_load_function:
-        raise HTTPException(status_code=409, detail="No staging load function is configured for this server.")
+    if why := _path_refusal(path, testrun):
+        raise HTTPException(status_code=409, detail=why)
     if await gate.admit(db, tenant.id, "staging_testrun" if testrun else "staging_load", str(run_id)):
         await db.commit()
         return {"status": "skipped", "reason": "sandbox"}
     me = str(current_user_id(request) or "") or None
     if not testrun:
         a = await _load_approval(db, tenant, run_id)
+        wb = a.workbook.model_dump() if a.workbook else None
         if filled:  # the approval must name these bytes; the run's approval never covers a workbook
-            refused = gate.check_workbook_approval(a.workbook.model_dump() if a.workbook else None,
-                                                   hashlib.sha256(filled[0]).hexdigest(), me)
-        else:
-            refused = gate.check_live_approval({"decision": a.decision, "decided_by": a.decided_by}
-                                               if a.decision else None, me)
+            refused = gate.check_workbook_approval(wb, hashlib.sha256(filled[0]).hexdigest(), me)
+        elif not wb or (await _prev(db, tenant, run_id) or {}).get("source") != "run":
+            refused = (409, "No dry run of the run's cleaned records is waiting for a load: run the dry run, and have "
+                            "a second user approve those exact records.")
+        else:  # the worker checks these are the rows it sends
+            refused = gate.check_workbook_approval(wb, wb["sha256"], me)
         if refused:
             raise gate.LiveWriteRefused(refused[0], refused[1], "approval")
     out = await run_in_threadpool(_work, str(tenant.id), run_id, migration_object, tables,
-                                  "test" if testrun else "load", filled, pack, move_object, me)
+                                  "test" if testrun else "load", filled, pack, move_object, me, path)
     await run_in_threadpool(_store_log, str(tenant.id), run_id, out["results"])
     move = out.get("move") or {}
     await _audit(db, tenant, request, "staging_testrun" if testrun else "staging_load", run_id, 200,
                  {"by": str(current_user_id(request)), "migration_object": migration_object, "source": out["source"],
-                  "pack": pack, "move_object": move.get("object"),
+                  "path": path, "pack": pack, "move_object": move.get("object"),
                   "written": any(r.get("status") == "written" for r in out["results"]),
                   "workbook_sha256": hashlib.sha256(filled[0]).hexdigest() if filled else None,
+                  "rows_sha256": out.get("rows_sha256"), "finish": out.get("finish"),
                   "results": [{k: r.get(k) for k in ("table", "status", "rows", "reason")} for r in out["results"]]})
     await db.commit()
     return out
@@ -526,9 +742,100 @@ async def staging_load(
     tenant: Tenant = Depends(get_tenant),
     _role: str = Depends(require_permission("apply", scope=scope_from_path)),
 ):
-    """Explicit load into the staging tables (or a test run). Gated by the server flag, the sandbox and four eyes."""
+    """Explicit load into the staging tables (or a test run) on ``path``: SQL into the SAP HANA staging schema (the
+    default live path), or the legacy function module. Gated by the server flag, the sandbox and four eyes on these
+    exact rows."""
     return await _guarded(db, tenant, request, run_id, body.testrun, body.migration_object, body.tables, None,
-                          body.pack, body.move_object)
+                          body.pack, body.move_object, body.path)
+
+
+KBA_3588725 = "https://userapps.support.sap.com/sap/support/knowledge/en/3588725"
+
+
+def _paths(tenant_id: str, run_id: uuid.UUID) -> dict:
+    """The three staging paths for the run's target (StagingPathsOut). Reads Meridian only."""
+    from api.config import settings
+    from api.services.connectivity_manager import RFC_SYSTEM_TYPES
+    from api.services.migration import staging_hana as sh
+    from sap.interface_register import allowed, register, resolve_policy
+    from workers.db import get_sync_engine, tenant_session
+
+    with tenant_session(get_sync_engine(), tenant_id) as s:
+        run = s.execute(text("SELECT id, dest_system_id FROM migration_runs WHERE id = :r AND tenant_id = :t"),
+                        {"r": run_id, "t": tenant_id}).fetchone()
+        if run is None:
+            raise HTTPException(status_code=404, detail="Run not found.")
+        t = s.execute(text("SELECT id, name, system_type, environment, interface_policy, staging_db FROM sap_systems "
+                           "WHERE id = :s AND tenant_id = :t"),
+                      {"s": str(run.dest_system_id), "t": tenant_id}).mappings().first() if run.dest_system_id else None
+    target = dict(t) if t else None
+    stype = (target or {}).get("system_type") or ""
+    db = sh.StagingDatabase.of((target or {}).get("staging_db"))
+    driver = sh.driver_installed()
+    live = settings.live_writeback_enabled
+    try:
+        policy = resolve_policy((target or {}).get("interface_policy"))
+    except Exception:  # noqa: BLE001 - a bad deployment setting: the policy refuses, and says so on the load
+        policy = "released"
+    reg = register()
+    cloud = stype == "s4hana_cloud"
+
+    def first(*why: tuple[bool, str]) -> Optional[str]:
+        return next((w for bad, w in why if bad), None)
+
+    hana_why = first(
+        (target is None, "The run has no target system."),
+        (stype not in ("s4hana_onprem", "s4hana_cloud"),
+         "SAP documents SQL into a remote SAP HANA staging schema for S/4HANA targets only."),
+        (db is None, "The target has no SAP HANA staging schema yet: set it under Systems (staging database)" +
+         (", the SAP HANA Cloud schema the Cockpit reaches through SAP_COM_0678." if cloud else ".")),
+        (not driver, sh.DRIVER_MISSING),
+        (not live, "Live writes are off on this server (MERIDIAN_LIVE_WRITEBACK_ENABLED)."),
+        (not allowed(reg.by_id.get(sh.INTERFACE), policy), f"The target's interface policy '{policy}' refuses it."))
+    fm = reg.by_id.get("customer.staging_load_function")
+    fm_why = first(
+        (not settings.staging_load_function, "Off: no MERIDIAN_STAGING_LOAD_FUNCTION is configured (legacy, not "
+                                             "certifiable)."),
+        (target is None or stype not in RFC_SYSTEM_TYPES, "Needs an RFC target (ECC or S/4HANA on premise)."),
+        (not live, "Live writes are off on this server (MERIDIAN_LIVE_WRITEBACK_ENABLED)."),
+        (not allowed(fm, policy), f"The target's interface policy '{policy}' refuses customer function modules."))
+    unverified_hana = ["hdbcli's connection properties encrypt and sslValidateCertificate and Connection.setautocommit "
+                       "are taken from SAP's HANA client reference, not run against SAP HANA here",
+                       "SYS.TABLE_COLUMNS and SYS.CONSTRAINTS column names are as the SAP HANA SQL reference gives them"]
+    if cloud:
+        unverified_hana.insert(0, "SAP_COM_0678 (Migration Cockpit Integration) is cited from KBA 3588725 by the "
+                                  "certification research; its setup steps were not verified")
+    paths = [
+        {"id": "cockpit_file", "available": True, "reason": None, "certifiable": True, "writes": False,
+         "source": f"KBA 3588725: XML or CSV template files fill the staging tables ({KBA_3588725})",
+         "interface": None,
+         "unverified": [] if not cloud else ["The Migrate Your Data template layout was verified on a synthetic "
+                                             "template only (api/services/migration/cockpit_templates.py)"]},
+        {"id": "hana_sql", "available": hana_why is None, "reason": hana_why, "certifiable": True, "writes": True,
+         "source": f"KBA 3588725: SQL into a remote SAP HANA staging schema ({KBA_3588725})",
+         "interface": sh.INTERFACE, "unverified": unverified_hana},
+        {"id": "function_module", "available": fm_why is None, "reason": fm_why, "certifiable": False, "writes": True,
+         "source": "A function module the customer writes: not an SAP-documented way to fill staging tables",
+         "interface": "customer.staging_load_function", "unverified": []},
+    ]
+    return {"default": DEFAULT_PATH, "driver_installed": driver, "paths": paths,
+            "staging_db": db.public() if db else None,
+            "target": {k: (str(target[k]) if target[k] is not None else None)
+                       for k in ("id", "name", "system_type", "environment")} if target else None}
+
+
+@router.get("/runs/{run_id}/staging/paths", response_model=StagingPathsOut)
+async def staging_paths(
+    run_id: uuid.UUID,
+    db: AsyncSession = Depends(get_db),
+    tenant: Tenant = Depends(get_tenant),
+    _role: str = Depends(require_permission("view", scope=scope_from_path)),
+):
+    """The staging paths for the run's target: the Cockpit's own template file (the default; Meridian writes nothing
+    to SAP), SQL into the remote SAP HANA staging schema, and the legacy customer function module (not certifiable).
+    Each says whether it is available, why not, whether it is certifiable and where SAP documents it."""
+    await _set_rls(db, tenant.id)
+    return await run_in_threadpool(_paths, str(tenant.id), run_id)
 
 
 async def _filled_upload(filled: UploadFile) -> tuple[bytes, str]:
@@ -543,7 +850,7 @@ def _workbook_record(data: bytes, name: str, by: Optional[str], out: dict, prev:
 
     sha = hashlib.sha256(data).hexdigest()
     checks = out.get("checks") or []
-    return {"sha256": sha, "name": name[:200], "by": by,
+    return {"sha256": sha, "name": name[:200], "by": by, "source": "filled",
             "at": prev["at"] if prev and prev.get("sha256") == sha else datetime.now(timezone.utc).isoformat(),
             "tables": {c["table"]: int(c.get("rows") or 0) for c in checks}, "ok": bool(out.get("ok")),
             "checks_failed": sum(1 for c in checks if not c.get("ok")),
@@ -562,23 +869,22 @@ async def staging_filled_dry_run(
     _role: str = Depends(require_permission("export", scope=scope_from_path)),
     pack: Optional[str] = Form(None, max_length=120),
     move_object: Optional[str] = Form(None, max_length=120),
+    path: Optional[StagingPath] = Form(None),
+    template: Optional[UploadFile] = File(None),
 ):
     """Dry run of a filled collection workbook of this run: the staging checks and the target rules on its rows,
-    in place of the run's cleaned tables. Writes nothing to the target. Keeps the workbook's sha256 and counts on the
-    run (``workbook``): the file a second user approves, and the only one that load approval lets through."""
-    import json
-
+    in place of the run's cleaned tables, for the chosen ``path``. With the project's Cockpit ``template`` the rows
+    are checked against its Field List and nothing is connected to (the cockpit_file path, for a target Meridian
+    cannot reach). Writes nothing to the target. Keeps the workbook's sha256 and counts on the run (``workbook``):
+    the file a second user approves, and the only one that load approval or the Cockpit file lets through."""
     f = await _filled_upload(filled)
+    tpl = (await _read_workbook(template), template.filename or "template.xml") if template else None
     await _set_rls(db, tenant.id)
-    out = await run_in_threadpool(_work, str(tenant.id), run_id, migration_object, {}, "dry", f, pack, move_object)
-    prev = (await db.execute(text("SELECT staging_filled FROM migration_runs WHERE id = :r AND tenant_id = :t"),
-                             {"r": run_id, "t": str(tenant.id)})).scalar()
+    out = await run_in_threadpool(_work, str(tenant.id), run_id, migration_object, {}, "dry", f, pack, move_object,
+                                  None, path, tpl)
     me = current_user_id(request)
-    rec = _workbook_record(f[0], f[1], str(me) if me else None, out, prev)
-    await db.execute(text("UPDATE migration_runs SET staging_filled = CAST(:j AS jsonb) WHERE id = :r AND tenant_id = :t"),
-                     {"j": json.dumps(rec), "r": run_id, "t": str(tenant.id)})
-    await _audit(db, tenant, request, "staging_filled_check", run_id, 200,
-                 {k: rec[k] for k in ("sha256", "name", "ok", "checks_failed", "target_errors")})
+    rec = _workbook_record(f[0], f[1], str(me) if me else None, out, await _prev(db, tenant, run_id))
+    await _keep(db, tenant, request, run_id, rec, "staging_filled_check")
     await db.commit()
     return {**out, "workbook": rec}
 
@@ -595,12 +901,13 @@ async def staging_filled_load(
     _role: str = Depends(require_permission("apply", scope=scope_from_path)),
     pack: Optional[str] = Form(None, max_length=120),
     move_object: Optional[str] = Form(None, max_length=120),
+    path: Literal["hana_sql", "function_module"] = Form("hana_sql"),
 ):
-    """A filled collection workbook of this run into the staging tables (or a test run), behind the same guards as
-    the load of its cleaned tables. A real load needs a second user's approval of this workbook's bytes (its sha256,
-    kept by the dry run); the run's own approval does not cover it."""
+    """A filled collection workbook of this run into the staging tables (or a test run) on ``path``, behind the same
+    guards as the load of its cleaned tables. A real load needs a second user's approval of this workbook's bytes (its
+    sha256, kept by the dry run); the run's own approval does not cover it."""
     f = await _filled_upload(filled)
-    return await _guarded(db, tenant, request, run_id, testrun, migration_object, {}, f, pack, move_object)
+    return await _guarded(db, tenant, request, run_id, testrun, migration_object, {}, f, pack, move_object, path)
 
 
 XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
@@ -780,31 +1087,58 @@ async def staging_target_rules(
 @router.post("/runs/{run_id}/staging/template/cockpit-file", response_class=Response)
 async def staging_cockpit_file(
     run_id: uuid.UUID,
+    request: Request,
     filled: UploadFile = File(...),
     template: UploadFile = File(...),
     db: AsyncSession = Depends(get_db),
     tenant: Tenant = Depends(get_tenant),
     _role: str = Depends(require_permission("export", scope=scope_from_path)),
 ):
-    """The filled collection workbook written into the project's Cockpit template, in the template's own format:
-    the file to upload in the Migration Cockpit. A formula or Excel error is refused with its cell."""
+    """Path cockpit_file, the default hand-off: the approved filled collection workbook written into the project's
+    Cockpit template, in the template's own format: the file to upload in the Migration Cockpit. The workbook must
+    be the one the run last dry-ran, approved by a user other than the one downloading, on the run's target as it is
+    now (live_write_gate.check_handoff). Answers the file's sha256 (X-Meridian-File-Sha256) and audits it with the
+    workbook's, so the file uploaded in the Cockpit can be traced to the approval. A formula or Excel error is
+    refused with its cell."""
     import re
 
+    from api.services import live_write_gate as gate
     from api.services import sf_roundtrip as rt
     from api.services.migration import cockpit_templates as ct
     from api.services.migration.workbook_formats import WorkbookError, media_type
+    from workers.db import get_sync_engine, tenant_session
 
     data, tpl = await _read_workbook(filled), await _read_workbook(template)
     name = template.filename or "template.xml"
+    sha = hashlib.sha256(data).hexdigest()
+    me = str(current_user_id(request) or "") or None
+    await _set_rls(db, tenant.id)
+
+    def handoff() -> None:
+        with tenant_session(get_sync_engine(), str(tenant.id)) as s:
+            run = _run(s, str(tenant.id), run_id, need_target=False)
+            _filled_tables(run_id, (data, filled.filename or "filled.xlsx"))  # made for this run, readable
+            gate.check_handoff(s, str(tenant.id), run_id=run_id, target_id=run.dest_system_id, content_sha256=sha,
+                               starter=me)
+
+    try:
+        await run_in_threadpool(handoff)
+    except gate.LiveWriteRefused as e:
+        raise HTTPException(status_code=e.status, detail=e.detail)
     try:
         out, ext = await run_in_threadpool(ct.to_cockpit, data, tpl, name, filled.filename or "filled.xlsx")
     except rt.InvalidValues as e:
         raise HTTPException(status_code=422, detail={"message": str(e), "cells": e.rows[:200]})
     except (rt.RoundTripError, WorkbookError) as e:
         raise HTTPException(status_code=422, detail=str(e))
+    file_sha = hashlib.sha256(out).hexdigest()
+    await _audit(db, tenant, request, "staging_cockpit_file", run_id, 200,
+                 {"by": me, "workbook_sha256": sha, "file_sha256": file_sha, "template": name[:200], "format": ext})
+    await db.commit()
     stem = re.sub(r"[^A-Za-z0-9._-]", "_", name.rsplit(".", 1)[0]) or "cockpit"
     return Response(out, media_type=media_type(ext),
-                    headers={"Content-Disposition": f"attachment; filename={stem}_filled.{ext}"})
+                    headers={"Content-Disposition": f"attachment; filename={stem}_filled.{ext}",
+                             "X-Meridian-File-Sha256": file_sha, "X-Meridian-Workbook-Sha256": sha})
 
 
 def _move_reconcile(s, tenant_id: str, run, pack_id: str) -> tuple[Optional[dict], Optional[str]]:

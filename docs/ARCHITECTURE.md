@@ -38,7 +38,7 @@ security (RLS). RLS is the enforcement, not a backstop.**
 - **RLS is enabled and forced.** Every table with `tenant_id` has `ENABLE ROW LEVEL SECURITY` with a policy of the
   form `tenant_id = current_setting('app.tenant_id', true)::uuid`, created in the migration that creates the table
   (for example `db/migrations/versions/254_s4_odata_load.py`), and `FORCE ROW LEVEL SECURITY` so the table owner is
-  held too. Measured on 2027-01-02 at head 260 (`python3 scripts/diligence_counts.py --rls`): 285 of 285 tenant
+  held too. Measured on 2027-01-02 at head 263 (`python3 scripts/diligence_counts.py --rls`): 285 of 285 tenant
   tables enabled, 284 forced. The one exception is `audit_chain_head`
   (`db/migrations/versions/175_audit_hash_chain.py`): the audit hash-chain trigger runs as the owner to move the
   head, and the app role holds SELECT on it only. The list is in `docs/diligence/generated/counts.json`.

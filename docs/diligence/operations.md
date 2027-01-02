@@ -46,7 +46,7 @@ updater sidecar (POST /update with X-Updater-Secret)  or  sudo bash scripts/upda
 sudo bash scripts/update.sh --rollback      manual rollback to the previous release (MERIDIAN_PREVIOUS_VERSION)
 ```
 
-- Migrations are forward-only Alembic revisions in `db/migrations/versions/` (226 files, head `260`, one linear chain; 2027-01-02). A
+- Migrations are forward-only Alembic revisions in `db/migrations/versions/` (227 files, head `263`, one linear chain; 2027-01-02). A
   rollback restores the previous images but does not downgrade the schema; the pre-update dump (step 0)
   is what undoes a migration. Every migration since 030 is additive by convention (new
   tables, columns, indexes), which is why the previous images run against the newer schema in practice;

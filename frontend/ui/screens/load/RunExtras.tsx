@@ -6,8 +6,8 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { t } from "@/lib/v2/i18n";
 import { useFixture, withFixture } from "@/lib/api/v2/fixture";
 import {
-  checkFilledStaging, checkTargetWorkbook, exportTargetWorkbook, getReconciliationRecords, getStagingDryRun, loadFilledStaging, startStagingLoad, getValueCandidates, getValueMap, saveValueMap,
-  type MoveCheck, type MoveChoice, type StagingReconcile, type MoveFinding, type MovePrerequisite, type ReconKind, type ReconRecord, type StagingCheck, type StagingReport, type StagingResult, type ReconTable, type WorkbookFormat, type WorkbookHeldRow, type WorkbookReport,
+  checkFilledStaging, checkTargetWorkbook, downloadCockpitFile, exportTargetWorkbook, getReconciliationRecords, getStagingDryRun, loadFilledStaging, startStagingLoad, getValueCandidates, getValueMap, saveValueMap,
+  type MoveCheck, type MoveChoice, type StagingReconcile, type MoveFinding, type MovePrerequisite, type ReconKind, type ReconRecord, type LiveStagingPath, type StagingCheck, type StagingPath, type StagingReport, type StagingResult, type ReconTable, type WorkbookFormat, type WorkbookHeldRow, type WorkbookReport,
 } from "@/lib/api/v2/migration";
 import { errorSentence } from "@/lib/api/v2/client";
 import { Badge, Button, CitedText, Confirm, DataTable, EmptyState, ExportMenu, Field, FieldChip, FileDrop, FindingCard, Input, Select, Stepper, StatTile, Toggle, useToast } from "@/ui/kit";
@@ -207,6 +207,13 @@ const issues = (c: StagingCheck): string[] => [
   ...Object.entries(c.too_long).map(([k, n]) => t("{n} values are too long for {k}", { n, k })),
   ...(c.tab_or_newline_values ? [t("{n} values hold a tab or a line break", { n: c.tab_or_newline_values })] : []),
   ...(c.rows_over_512 ? [t("{n} rows are wider than 512 characters", { n: c.rows_over_512 })] : []),
+  ...Object.entries(c.numc_not_digits ?? {}).map(([k, n]) => t("{n} values of numeric text field {k} are not digits", { n, k })),
+  ...Object.entries(c.not_null_blank ?? {}).map(([k, n]) => t("{n} rows leave {k} blank, and the column takes no blank and has no default", { n, k })),
+];
+/** What a direct SQL write fills in by itself (KBA 3588725): blanks as the column default or initial value, numeric text padded. */
+const filledIn = (c: StagingCheck): string[] => [
+  ...Object.entries(c.defaults ?? {}).map(([k, n]) => t("{n} blanks in {k} are written as its default", { n, k })),
+  ...Object.entries(c.numc_padded ?? {}).map(([k, n]) => t("{n} values of {k} get leading zeros", { n, k })),
 ];
 
 /** What the target's own rules found on a table: errors block its load, warnings do not. */
@@ -219,9 +226,17 @@ const targetCell = (c: StagingCheck): string =>
 /** Staging load into the target's Migration Cockpit tables: dry-run checks (the staging tables and the target's own
  * rules), test run, confirmed load, row counts. ``filled``: a filled collection workbook loaded in place of the run's
  * cleaned tables, through the same checks and the same approval. */
-export function StagingLoad({ id, filled = null, migrationObject, move, onLoaded, staged = null }: { id: string; filled?: File | null; migrationObject?: string; move?: MoveChoice; onLoaded?: () => void;
+/**
+ * The dry run, test run and load of one staging path. ``cockpit_file`` checks the filled workbook against the project's
+ * Cockpit template only (nothing is read from or written to SAP) and hands it off as the Cockpit's own file; the live
+ * paths (``hana_sql``, ``function_module``) check against the target's staging tables and load after a second user's
+ * approval of exactly these rows or this workbook.
+ */
+export function StagingLoad({ id, filled = null, migrationObject, move, onLoaded, path = "hana_sql", template = null, staged = null }: {
+  id: string; filled?: File | null; migrationObject?: string; move?: MoveChoice; onLoaded?: () => void; path?: StagingPath; template?: File | null;
   /** The screen's own read-back of the staging tables (Reconcile below), so this card and that one tell the same story. */
-  staged?: StagingReconcile | null }) {
+  staged?: StagingReconcile | null;
+}) {
   const fx = useFixture();
   const qc = useQueryClient();
   const toast = useToast();
@@ -229,15 +244,26 @@ export function StagingLoad({ id, filled = null, migrationObject, move, onLoaded
   const [ask, setAsk] = useState(false);
   const [last, setLast] = useState<StagingReport | null>(null);
   const fileKey = filled ? `${filled.name}|${filled.size}|${filled.lastModified}` : "";
+  const tplKey = template ? `${template.name}|${template.size}|${template.lastModified}` : "";
+  const handoff = path === "cockpit_file";
+  const live: LiveStagingPath | undefined = handoff ? undefined : path;
+  const canExport = useCan()("export");
   const dry = useQuery({
-    queryKey: ["load", fx, "staging", id, migrationObject ?? "", fileKey, move?.pack ?? "", move?.object ?? ""],
-    // a filled workbook's dry run keeps its sha256 on the run: the approval panel reads it again
-    queryFn: () => (filled ? checkFilledStaging(id, filled, migrationObject, move).then((r) => { void invalidateLoad(qc); return r; }) : getStagingDryRun(id, migrationObject, move)), retry: false,
+    queryKey: ["load", fx, "staging", id, migrationObject ?? "", fileKey, move?.pack ?? "", move?.object ?? "", path, handoff ? tplKey : ""],
+    // every dry run keeps its sha256 on the run (the workbook's bytes, or the rows): the approval panel reads it again
+    queryFn: () => (filled ? checkFilledStaging(id, filled, migrationObject, move, path, handoff ? template : undefined)
+      : getStagingDryRun(id, migrationObject, move, live)).then((r) => { void invalidateLoad(qc); return r; }),
+    retry: false, enabled: !handoff || (!!filled && !!template),
+  });
+  const hand = useMutation({
+    mutationFn: () => downloadCockpitFile(id, filled as File, template as File),
+    onSuccess: (name) => { toast(t("Saved {name}. Upload it in the Migration Cockpit.", { name }), "good"); onLoaded?.(); },
+    onError: (e) => toast(errorSentence(e, t("The Cockpit file could not be built")), "bad"),
   });
   const bad = (e: unknown) => toast(errorSentence(e, t("The staging load failed")), "bad");
   const go = useMutation({
-    mutationFn: (testrun: boolean) => (filled ? loadFilledStaging(id, filled, testrun, migrationObject, move)
-      : startStagingLoad(id, { testrun, migration_object: migrationObject, ...(move?.pack ? { pack: move.pack, move_object: move.object || undefined } : {}) })),
+    mutationFn: (testrun: boolean) => (filled ? loadFilledStaging(id, filled, testrun, migrationObject, move, live)
+      : startStagingLoad(id, { testrun, migration_object: migrationObject, path: live, ...(move?.pack ? { pack: move.pack, move_object: move.object || undefined } : {}) })),
     onSuccess: (r, testrun) => {
       setLast(r); setAsk(false); toast(testrun ? t("Test run finished") : t("Staging load finished"), "info");
       if (!testrun && r.results?.some((x) => x.status === "written")) onLoaded?.();
@@ -250,16 +276,29 @@ export function StagingLoad({ id, filled = null, migrationObject, move, onLoaded
   const why = can ? undefined : t("Your role cannot load into the staging tables.");
   const blocked = !rep?.ok;
   const written = results.filter((x) => x.status === "written").reduce((n, x) => n + (x.rows ?? 0), 0);
+  if (handoff && !(filled && template)) {
+    return <EmptyState heading={t("Drop the filled workbook and the Cockpit template")} body={t("The Cockpit file is the project's own template with the approved workbook's rows written in. Both files are needed; nothing is read from SAP.")} />;
+  }
+  const handWhy = !canExport ? t("Your role cannot export files.") : blocked ? t("Fix the checks below first.") : hand.isPending ? t("Working…") : t("Needs a second user's approval of this workbook for this target.");
   return (
     <>
+      {handoff ? (
+        <div className="mx-links">
+          <span title={handWhy}>
+            <Button variant="primary" onClick={() => hand.mutate()} disabled={!canExport || blocked || hand.isPending}>{hand.isPending ? t("Working…") : t("Download the Cockpit file")}</Button>
+          </span>
+          <span className="mx-muted">{t("Upload it in the Migration Cockpit, then run Validate, Simulate and Execute there.")}</span>
+        </div>
+      ) : (
       <div className="mx-links">
         <span title={why ?? (blocked ? t("Fix the checks below first.") : undefined)}>
           <Button onClick={() => go.mutate(true)} disabled={!can || blocked || go.isPending}>{t("Test run")}</Button>
         </span>
-        <span title={why ?? (blocked ? t("Fix the checks below first.") : filled ? t("Needs a second user's approval of this workbook.") : t("Needs the run's load approval."))}>
+        <span title={why ?? (blocked ? t("Fix the checks below first.") : filled ? t("Needs a second user's approval of this workbook.") : t("Needs a second user's approval of these records."))}>
           <Button variant="primary" onClick={() => setAsk(true)} disabled={!can || blocked || go.isPending}>{t("Load into staging")}</Button>
         </span>
       </div>
+      )}
       <Gate loading={dry.isLoading} error={dry.isError} retry={() => void dry.refetch()} what={t("the staging checks")}>
         {rep ? (
           <>
@@ -300,6 +339,14 @@ export function StagingLoad({ id, filled = null, migrationObject, move, onLoaded
               />
               </>
             ) : null}
+            {rep.checks.some((c) => filledIn(c).length) ? (
+              <details>
+                <summary>{t("What the direct write fills in (KBA 3588725)")}</summary>
+                <ul className="mx-muted">{rep.checks.flatMap((c) => filledIn(c).map((x) => <li key={`${c.table}|${x}`}><FieldChip code={c.staging_table} /> {x}</li>))}</ul>
+              </details>
+            ) : null}
+            {rep.rows_sha256 ? <p className="mx-muted">{t("Records fingerprint")}: <code className="mx-code" title={rep.rows_sha256}>{rep.rows_sha256.slice(0, 12)}</code></p> : null}
+            {rep.finish?.rolled_back ? <p role="alert" className="mx-muted">{t("A table failed, so every table of this load was rolled back. Nothing stays in staging.")}</p> : null}
             {rep.move ? <MoveFindings move={rep.move} /> : null}
             {results.length ? (
               <>
@@ -323,7 +370,8 @@ export function StagingLoad({ id, filled = null, migrationObject, move, onLoaded
       </Gate>
       <Confirm open={ask} title={t("Load into staging?")}
         confirmLabel={t("Load into staging")} cancelLabel={t("Cancel")} onConfirm={() => go.mutate(false)} onCancel={() => setAsk(false)}>
-        {filled ? t("Writes every checked table of the workbook into the target's staging tables after a test run. It needs the approval of this exact file.") : t("Writes every checked table into the target's staging tables after a test run. It needs the load approval.")}
+        {filled ? t("Writes every checked table of the workbook into the target's staging tables after a test run. It needs the approval of this exact file.") : t("Writes every checked table into the target's staging tables after a test run. It needs a second user's approval of these exact records.")}
+        {path === "hana_sql" ? ` ${t("All tables go in one transaction: if one fails, none stays.")}` : ` ${t("Legacy path: tables already written stay written if a later one fails.")}`}
       </Confirm>
     </>
   );

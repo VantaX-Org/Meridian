@@ -1,0 +1,13 @@
+/* The Migration Cockpit staging paths and the staging database form (slice C8). Tokens only. */
+.mx-root .stg-paths { display: grid; gap: var(--mx-s2); border: 0; margin: 0; padding: 0; }
+.mx-root .stg-path { display: flex; align-items: flex-start; gap: var(--mx-s3); padding: var(--mx-s3); border: 1px solid var(--mx-line); border-radius: var(--mx-r-control); cursor: pointer; }
+.mx-root .stg-path[data-chosen="true"] { border-color: var(--mx-accent); }
+.mx-root .stg-path[data-off="true"] { cursor: default; color: var(--mx-ink-2); }
+.mx-root .stg-path input { margin-block-start: var(--mx-s1); }
+.mx-root .stg-path-body, .mx-root .stg-path-text { display: grid; gap: var(--mx-s1); min-inline-size: 0; }
+.mx-root .stg-path-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--mx-s2); }
+.mx-root .stg-path-text { overflow-wrap: anywhere; }
+.mx-root .stg-unverified summary, .mx-root .stg-db summary { cursor: pointer; }
+.mx-root .stg-unverified ul { margin: var(--mx-s1) 0 0; padding-inline-start: var(--mx-s4); }
+.mx-root .stg-db { display: grid; gap: var(--mx-s2); margin-block-start: var(--mx-s3); padding: var(--mx-s3); border: 1px solid var(--mx-line); border-radius: var(--mx-r-control); }
+.mx-root .stg-db-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: var(--mx-s3); border: 0; margin: 0; padding: 0; align-items: end; }
