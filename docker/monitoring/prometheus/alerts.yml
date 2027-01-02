@@ -192,11 +192,11 @@ groups:
       # ── Licence validation failures ──────────────────────────────────
       # The licence middleware increments a counter/log when Cloudflare
       # responds non-200 or the JWT fails. We use the generic HTTP
-      # counter with /api/v1/licence path since that's the public
-      # endpoint customers probe.
+      # counter on /api/v1/licence/status, the public status endpoint
+      # (/api/v1/licence needs a session, so signed-out 401s are normal there).
       - alert: LicenceValidationFailing
         expr: |
-          sum(rate(meridian_http_requests_total{route="/api/v1/licence", status!~"2.."}[10m])) > 0.1
+          sum(rate(meridian_http_requests_total{route="/api/v1/licence/status", status!~"2.."}[10m])) > 0.1
         for: 15m
         labels:
           severity: critical

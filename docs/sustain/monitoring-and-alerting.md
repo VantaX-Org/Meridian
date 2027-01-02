@@ -61,7 +61,7 @@ Severity mapping to the support model is proposed, to agree (see [support-model.
 | DatabaseErrors | 503 responses over 0.1 per second for 5 minutes | critical | S1 | Check `db` health and logs, check disk space, restart `db` only if it is not recovering |
 | AuditBacklog | `meridian_audit_pending > 100` for 5 minutes | warning | S3 | Check db health and api logs; escalate to L3 if it keeps growing |
 | LlmUnreachable | Language model error rate over 50% for 10 minutes | warning | S3 | Check `/health/llm`, the ollama container if used, or the external provider settings in [docs/llm-configuration.md](../llm-configuration.md) |
-| LicenceValidationFailing | Non-2xx on `/api/v1/licence` over 0.1 per second for 15 minutes | critical | S2, S1 if cut off | [Runbook 6](runbooks.md#6-check-or-renew-the-meridian-licence) |
+| LicenceValidationFailing | Non-2xx on `/api/v1/licence/status` over 0.1 per second for 15 minutes | critical | S2, S1 if cut off | [Runbook 6](runbooks.md#6-check-or-renew-the-meridian-licence) |
 | WorkerDown | `up{job="meridian-worker"} == 0` for 5 minutes | critical | S2 | Check worker logs and whether it was OOM-killed (`docker inspect --format '{{.State.OOMKilled}}'` on the worker); raise `MERIDIAN_WORKER_MEM_LIMIT` if so, then `docker compose up -d worker` |
 | BeatDown | The 5-minute health sample has not run for 20 minutes while the worker is up | critical | S3 | Check beat logs; `docker compose up -d beat`. Scheduled syncs and health checks are not running until it is back |
 | CeleryQueueBacklog | `meridian_celery_queue_depth` over 100 on a queue for 15 minutes | warning | S3 | Check what the worker is running on Runs, Jobs and its logs; a long extraction holds the queue |

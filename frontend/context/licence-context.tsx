@@ -7,6 +7,7 @@ import {
 } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { getLicenceManifest, DEFAULT_MANIFEST, type LicenceManifest } from "@/lib/api/licence";
+import { useAuth } from "@/context/auth-context";
 
 interface LicenceContextValue {
   manifest: LicenceManifest;
@@ -25,12 +26,16 @@ const LicenceContext = createContext<LicenceContextValue>({
 });
 
 export function LicenceProvider({ children }: { children: ReactNode }) {
+  // The manifest needs a session (GET /api/v1/licence): ask only once sign-in has resolved, so a signed-out
+  // page or a session still being restored never sends it without the cookie.
+  const { user } = useAuth();
   const { data: manifest = DEFAULT_MANIFEST, isLoading } = useQuery({
     queryKey: ["licence-manifest"],
     queryFn: getLicenceManifest,
     staleTime: 5 * 60 * 1000,       // consider stale after 5 min
     refetchInterval: 6 * 60 * 60 * 1000, // refresh every 6 hours
     retry: false,
+    enabled: !!user,
   });
 
   const isModuleEnabled = (module: string) => {

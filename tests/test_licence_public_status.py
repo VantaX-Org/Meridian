@@ -10,7 +10,7 @@ def test_status_is_public_and_minimal(monkeypatch):
     monkeypatch.setattr(routes, "get_cached_manifest", lambda: manifest)
     import asyncio
     out = asyncio.run(routes.get_licence_status())
-    assert set(out) == set(routes.PUBLIC_STATUS_FIELDS)
+    assert set(out) == {"valid", "status", "expiry_date", "days_remaining", "tenant_id", "offline_grace"}
     assert out["valid"] is True and out["tenant_id"] == "t-1"
     assert local_auth.is_public_path("/api/v1/licence/status")
     assert not local_auth.is_public_path("/api/v1/licence")
