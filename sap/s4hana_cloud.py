@@ -221,6 +221,8 @@ class S4HanaCloudConnector(CloudSAPConnector):
     server returns a full page without a next link.
     """
 
+    INTERFACE_SYSTEM = "s4hana_cloud"  # register entries are matched for this system type
+
     _LABEL = "S/4HANA Cloud"
     MODULE_ENTITIES: dict[str, list[dict[str, Any]]] = S4HC_MODULE_ENTITIES
     _PING_PATH = "/sap/opu/odata4/sap/"

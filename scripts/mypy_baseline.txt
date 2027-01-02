@@ -273,7 +273,6 @@ sap/field_status_config.py:error: Argument "key" to "max" has incompatible type 
 sap/field_status_config.py:error: Need type annotation for "max_pos" (hint: "max_pos: dict[<type>, <type>] = ...")  [var-annotated]
 sap/rfc.py:error: Argument 1 to "_read_call" of "RFCConnector" has incompatible type "_Conn | None"; expected "_Conn"  [arg-type]
 sap/rfc.py:error: Incompatible types in assignment (expression has type "None", variable has type "list[Any]")  [assignment]
-sap/rfc.py:error: Item "None" of "_Conn | None" has no attribute "call"  [union-attr]
 sap/rfc.py:error: List item 0 has incompatible type "_Conn | None"; expected "_Conn"  [list-item]
 sap/rfc.py:error: Need type annotation for "pages" (hint: "pages: list[<type>] = ...")  [var-annotated]
 sap/successfactors.py:error: Incompatible types in assignment (expression has type "None", variable has type "dict[str, str]")  [assignment]

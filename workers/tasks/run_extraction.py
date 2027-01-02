@@ -471,6 +471,35 @@ def run_extraction(self, tenant_id, system_id, modules, include_config=True, syn
 
 def _extract(self, tenant_id, system_id, modules, include_config, sync_type, scope, analyse, label, version_id, delta,
              purpose, extract_target=None, history=None):
+    """The extraction, with every SAP call it makes counted per interface (sap/interface_register.py) and stored
+    against the run when it ends, however it ends: refusals and failures are evidence too."""
+    from sap.interface_register import recording
+
+    version_id = version_id or str(uuid.uuid4())
+    with recording() as ledger:
+        try:
+            return _extract_run(self, tenant_id, system_id, modules, include_config, sync_type, scope, analyse, label,
+                                version_id, delta, purpose, extract_target, history)
+        finally:
+            store_interface_calls(tenant_id, system_id, "extraction", version_id, ledger.rows())
+
+
+def store_interface_calls(tenant_id: str, system_id, run_kind: str, run_id: str, rows: list[dict]) -> None:
+    """Write a run's SAP interface calls (api/services/interface_ledger.py). Never fails the run it describes."""
+    if not rows:
+        return
+    from api.services import interface_ledger
+
+    try:
+        with tenant_session(get_sync_engine(), tenant_id) as s:
+            interface_ledger.store(s, tenant_id, str(system_id) if system_id else None, run_kind, run_id, rows)
+            s.commit()
+    except Exception as e:  # noqa: BLE001 - the ledger is evidence; losing it must not lose the extraction
+        logger.warning("could not store the SAP interface calls of %s %s: %s", run_kind, run_id, e)
+
+
+def _extract_run(self, tenant_id, system_id, modules, include_config, sync_type, scope, analyse, label, version_id,
+                 delta, purpose, extract_target=None, history=None):
     """The extraction proper, run while the system lock is held."""
     from api.services.task_progress import publish_progress
 

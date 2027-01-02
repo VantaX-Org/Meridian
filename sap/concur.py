@@ -92,6 +92,8 @@ class ConcurConnector(CloudSAPConnector):
     travel requests, and user profiles through the Concur v3 REST APIs.
     """
 
+    INTERFACE_SYSTEM = "concur"  # register entries are matched for this system type
+
     def __init__(self) -> None:
         self._client: httpx.Client | None = None
         self._params: CloudConnectionParams | None = None

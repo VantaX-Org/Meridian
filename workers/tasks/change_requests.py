@@ -36,7 +36,7 @@ class _Retry(Exception):
 def _params(session, tid: str, system_id: Optional[str]):
     row = session.execute(text(
         "SELECT s.host, s.client, s.sysnr, c.encrypted_password, s.saprouter, s.snc_mode, s.snc_partnername, "
-        "s.snc_qop, s.snc_myname, s.username FROM sap_systems s JOIN system_credentials c "
+        "s.snc_qop, s.snc_myname, s.username, s.interface_policy FROM sap_systems s JOIN system_credentials c "
         "ON c.system_id = s.id WHERE s.tenant_id = CAST(:t AS uuid) AND s.id = CAST(:s AS uuid) "
         "AND s.system_type IN ('ecc', 's4hana_onprem', 'ewm') LIMIT 1"), {"t": tid, "s": system_id}).fetchone()
     if row is None:

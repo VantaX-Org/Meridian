@@ -56,6 +56,8 @@ AUTH_TYPES = ("basic", "oauth2_client_credentials")
 class S4OnPremODataConnector(S4HanaCloudConnector):
     """SAP Gateway OData V2 on an on-premise S/4HANA system (basic auth or OAuth 2.0 client credentials)."""
 
+    INTERFACE_SYSTEM = "s4hana_onprem"  # register entries are matched for this system type
+
     _LABEL = "S/4HANA on premise OData"
     MODULE_ENTITIES = ONPREM_MODULE_ENTITIES
     _PING_PATH = f"{BP_SERVICE}/"

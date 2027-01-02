@@ -212,6 +212,8 @@ class SuccessFactorsConnector(CloudSAPConnector):
     Handles server-driven pagination (__next) and X-RateLimit-Remaining headers.
     """
 
+    INTERFACE_SYSTEM = "successfactors"  # register entries are matched for this system type
+
     # ponytail: one lock for every connector in the process; per-instance if many tenants read at once
     _token_lock = threading.Lock()
 

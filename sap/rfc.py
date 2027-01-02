@@ -27,6 +27,7 @@ from typing import TYPE_CHECKING, Callable, Optional, Protocol, Iterator
 import pandas as pd
 
 from .base import BAPICall, SAPConnectionParams, SAPConnector, SAPConnectorError, rfc_logon_kwargs
+from .interface_register import InterfacePolicyError
 
 if TYPE_CHECKING:
     from .odp import ODPReader
@@ -277,7 +278,7 @@ class RFCConnector(SAPConnector):
         self._read_function = READ_TABLE
         for fm in AUTO_ORDER:
             try:
-                found = self._conn.call("RFC_FUNCTION_SEARCH", FUNCNAME=fm).get("FUNCTIONS") or []
+                found = self._rfc(self._conn, "RFC_FUNCTION_SEARCH", FUNCNAME=fm).get("FUNCTIONS") or []
             except Exception as e:  # not authorised for the search, or no such function: try the next
                 logger.info("RFC_FUNCTION_SEARCH for %s failed (%s)", fm, type(e).__name__)
                 continue
@@ -290,22 +291,35 @@ class RFCConnector(SAPConnector):
         """A one-row read of T000 through ``fm``: a reader that exists but the user may not call (S_RFC) is skipped."""
         try:
             assert self._conn is not None
-            self._conn.call(fm, QUERY_TABLE="T000", DELIMITER="|", ROWCOUNT=1, FIELDS=[{"FIELDNAME": "MANDT"}])
+            self._rfc(self._conn, fm, QUERY_TABLE="T000", DELIMITER="|", ROWCOUNT=1, FIELDS=[{"FIELDNAME": "MANDT"}])
             return True
         except Exception as e:  # noqa: BLE001 - not authorised, or the reader rejects the probe: try the next
             logger.info("table reader %s refused a probe read (%s)", fm, type(e).__name__)
             return False
 
+    def _rfc(self, conn: Optional[_Conn], function: str, *, bounded: bool = False, **params) -> dict:
+        """The one path every RFC call of this connector takes (a test asserts no other ``.call(`` in this file).
+
+        The interface guard (sap/interface_register.py) refuses a function the system's interface policy does not
+        allow before anything is sent, and counts every call and failure per function for the run's ledger.
+        ``bounded``: bound the call to self._timeout seconds, so a hung call can be treated as a dropped connection
+        instead of blocking the worker forever."""
+        if conn is None:
+            raise SAPConnectorError(f"RFC call {function}: not connected")
+        with self.interface_guard.rfc(function, str(params.get("QUERY_TABLE") or "")):
+            if not bounded:
+                return conn.call(function, **params)
+            pool = ThreadPoolExecutor(max_workers=1)
+            try:
+                return pool.submit(conn.call, function, **params).result(timeout=self._timeout)
+            except FutureTimeoutError as e:
+                raise SAPConnectorError(f"RFC call {function} timed out after {self._timeout}s") from e
+            finally:
+                pool.shutdown(wait=False)
+
     def _call_with_timeout(self, conn: _Conn, function: str, **params) -> dict:
-        """conn.call(), bound to self._timeout seconds, so a hung RFC call can be treated as a
-        dropped connection instead of blocking the worker forever."""
-        pool = ThreadPoolExecutor(max_workers=1)
-        try:
-            return pool.submit(conn.call, function, **params).result(timeout=self._timeout)
-        except FutureTimeoutError as e:
-            raise SAPConnectorError(f"RFC call {function} timed out after {self._timeout}s") from e
-        finally:
-            pool.shutdown(wait=False)
+        """conn.call() through the guard, bound to self._timeout seconds."""
+        return self._rfc(conn, function, bounded=True, **params)
 
     def _read_call(self, conn: _Conn, **params) -> dict:
         """One read through the chosen reader, normalised to RFC_READ_TABLE's {FIELDS, DATA}."""
@@ -434,6 +448,8 @@ class RFCConnector(SAPConnector):
                 OPTIONS=where_options(where),
                 ROWCOUNT=max_rows,
             )
+        except InterfacePolicyError:
+            raise
         except Exception as e:
             safe = self._mask_password(str(e), self._password)
             raise SAPConnectorError(safe) from e
@@ -444,7 +460,9 @@ class RFCConnector(SAPConnector):
         if self._conn is None:
             raise SAPConnectorError(f"{function} called before connect()")
         try:
-            return self._conn.call(function, **params)
+            return self._rfc(self._conn, function, **params)
+        except InterfacePolicyError:
+            raise
         except Exception as e:
             raise SAPConnectorError(self._mask_password(str(e), self._password)) from e
 
@@ -667,7 +685,8 @@ class RFCConnector(SAPConnector):
                 if r is not None:
                     window.append(pool.submit(_child_read, table, fields, keys, where, r, size))
                 while window and (r is None or len(window) >= 2 * procs or window[0].done()):
-                    part = window.popleft().result()
+                    part, calls = window.popleft().result()
+                    self.interface_guard.ledger.merge(calls)  # the read process's SAP calls join this run's
                     rows += len(part)
                     report(0, 1, rows)
                     yield part
@@ -707,6 +726,8 @@ class RFCConnector(SAPConnector):
         try:
             meta = self._read_call(self._conn, QUERY_TABLE=table, NO_DATA="X",
                                    FIELDS=[{"FIELDNAME": f} for f in keys + rest]).get("FIELDS") or []
+        except InterfacePolicyError:
+            raise
         except Exception as e:
             if "DATA_BUFFER_EXCEEDED" not in str(e) or len(rest) == 1:
                 if len(rest) == 1:
@@ -890,8 +911,10 @@ class RFCConnector(SAPConnector):
         if self._conn is None or not tables:
             return {}
         try:
-            r = self._conn.call("EM_GET_NUMBER_OF_ENTRIES", IT_TABLES=[{"TABNAME": t} for t in tables])
+            r = self._rfc(self._conn, "EM_GET_NUMBER_OF_ENTRIES", IT_TABLES=[{"TABNAME": t} for t in tables])
             return {str(x.get("TABNAME", "")).strip(): int(x.get("TABROWS") or 0) for x in r.get("IT_TABLES", [])}
+        except InterfacePolicyError:
+            return {}  # the policy refuses the count: no reconciliation, and no second refusal per table
         except Exception:
             if len(tables) == 1:
                 return {}
@@ -917,7 +940,9 @@ class RFCConnector(SAPConnector):
         if self._conn is None:
             raise SAPConnectorError("execute_bapi called before connect()")
         try:
-            return self._conn.call(call.bapi_name, **call.params)
+            return self._rfc(self._conn, call.bapi_name, **call.params)
+        except InterfacePolicyError:
+            raise  # already names the interface and carries no secret
         except Exception as e:
             safe = self._mask_password(str(e), self._password)
             raise SAPConnectorError(safe) from e
@@ -926,7 +951,7 @@ class RFCConnector(SAPConnector):
         if self._conn is None:
             return False
         try:
-            self._conn.call("RFC_PING")
+            self._rfc(self._conn, "RFC_PING")
             return True
         except Exception as e:
             # Kept for the connection test: a logged-on user without S_RFC for RFC_PING
@@ -960,8 +985,9 @@ def _child_ping() -> bool:
 
 
 def _child_read(table: str, fields: list[list[str]], keys: list[str], where: Optional[str], r: tuple,
-                size: int) -> pd.DataFrame:
-    """Every field group of key range ``r``, read in this process and joined on the key."""
+                size: int) -> tuple[pd.DataFrame, list[dict]]:
+    """Every field group of key range ``r``, read in this process and joined on the key; with the SAP calls this
+    process made for it (its interface ledger, drained), which the parent adds to the run's."""
     conn: RFCConnector = _CHILD["conn"]
     parts = []
     for f in fields:
@@ -976,7 +1002,7 @@ def _child_read(table: str, fields: list[list[str]], keys: list[str], where: Opt
     part = parts[0].sort_values(keys, ignore_index=True, kind="stable")
     for p in parts[1:]:
         part = _join_group(part, p, keys)
-    return part
+    return part, conn.interface_guard.ledger.drain()
 
 
 def _dropped(e: Exception) -> bool:

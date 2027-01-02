@@ -66,6 +66,7 @@ from api.routes.me import router as me_router
 from api.routes.preferences import router as preferences_router
 from api.routes.me_notifications import router as me_notifications_router
 from api.routes.systems import router as systems_router
+from api.routes.sap_interfaces import router as sap_interfaces_router
 from api.routes.master_records import router as master_records_router
 from api.routes.merge_explain import router as merge_explain_router
 from api.routes.match_depth import router as match_depth_router
@@ -572,6 +573,7 @@ app.include_router(me_router)
 app.include_router(preferences_router)
 app.include_router(me_notifications_router)
 app.include_router(systems_router)
+app.include_router(sap_interfaces_router)
 from api.routes.sf_preflight import router as sf_preflight_router
 app.include_router(sf_preflight_router)
 from api.routes.system_overrides import router as system_overrides_router

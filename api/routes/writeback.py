@@ -744,7 +744,7 @@ async def _system_params(db: AsyncSession, tenant_id: str, system_id: str):
     """Connection parameters of a registered ABAP system with stored credentials, or None."""
     row = (await db.execute(text("""
         SELECT s.host, s.client, s.sysnr, c.encrypted_password, s.saprouter, s.snc_mode, s.snc_partnername,
-               s.snc_qop, s.snc_myname, s.username
+               s.snc_qop, s.snc_myname, s.username, s.interface_policy
           FROM sap_systems s JOIN system_credentials c ON c.system_id = s.id
          WHERE s.tenant_id = :tid AND CAST(s.id AS text) = :sid
            AND s.system_type IN ('ecc', 's4hana_onprem', 'ewm')

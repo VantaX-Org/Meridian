@@ -9,9 +9,24 @@ from __future__ import annotations
 import re
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
-from typing import Any, Optional
+from typing import TYPE_CHECKING, Any, Optional
 
 import pandas as pd
+
+if TYPE_CHECKING:
+    from .interface_register import InterfaceGuard
+
+
+def _guard_of(connector: Any) -> "InterfaceGuard":
+    """The connector's guard, made on first use (in the thread that builds or connects the connector, so it joins
+    that thread's open recording)."""
+    guard = connector.__dict__.get("_interface_guard")
+    if guard is None:
+        from .interface_register import InterfaceGuard
+
+        guard = InterfaceGuard(type(connector).INTERFACE_SYSTEM)
+        object.__setattr__(connector, "_interface_guard", guard)
+    return guard
 
 
 @dataclass
@@ -35,16 +50,20 @@ class SAPConnectionParams:
     snc_partnername: str = ""   # the application server's SNC name, e.g. p:CN=P01, O=Example, C=ZA
     snc_qop: str = ""           # 1 authentication, 2 integrity, 3 privacy, 8 the server default, 9 maximum
     snc_myname: str = ""        # empty: the SNC library's default own name
+    # clean-core interface policy: released | classic | any; empty = MERIDIAN_INTERFACE_POLICY, else any
+    # (sap/interface_register.py)
+    interface_policy: str = ""
 
 
 
 
 def rfc_route_params(row: Any) -> dict:
-    """The router string and SNC settings of a sap_systems row, dict or object with those attributes (missing: off)."""
+    """The router string, SNC settings and interface policy of a sap_systems row, dict or object with those
+    attributes (missing: off, or the deployment's policy)."""
     get = row.get if isinstance(row, dict) else (lambda k: getattr(row, k, None))
     return {"saprouter": get("saprouter") or "", "snc_mode": bool(get("snc_mode")),
             "snc_partnername": get("snc_partnername") or "", "snc_qop": get("snc_qop") or "",
-            "snc_myname": get("snc_myname") or ""}
+            "snc_myname": get("snc_myname") or "", "interface_policy": get("interface_policy") or ""}
 
 
 def rfc_user(row: Any) -> str:
@@ -112,6 +131,19 @@ class SAPConnector(ABC):
         except SAPConnectorError as e:
             ...  # already password-safe
     """
+
+    # The RFC system types share one connector class; the guard does not need to tell them apart.
+    INTERFACE_SYSTEM = "rfc"
+
+    @property
+    def interface_guard(self) -> "InterfaceGuard":
+        """The connector's clean-core guard and call counter (sap/interface_register.py)."""
+        return _guard_of(self)
+
+    def __setattr__(self, name: str, value: Any) -> None:
+        if name == "_params" and value is not None:  # the connection names the policy and the technical user
+            self.interface_guard.bind(getattr(value, "interface_policy", ""), getattr(value, "user", ""))
+        super().__setattr__(name, value)
 
     @abstractmethod
     def connect(self, params: SAPConnectionParams) -> None:
@@ -190,13 +222,32 @@ class CloudConnectionParams:
     api_key: str = ""
     scope: str = ""
     private_key: str = ""  # SF SAML bearer: PEM private key of the OAuth client's X.509 certificate
+    interface_policy: str = ""  # released | classic | any; empty = MERIDIAN_INTERFACE_POLICY (sap/interface_register.py)
 
 
 class CloudSAPConnector(ABC):
     """Extended connector for cloud SAP systems (OData/REST).
 
     Adds cloud-specific methods on top of the same context-manager pattern.
+
+    Every HTTP client a connector holds in ``_client`` carries the interface guard's hooks
+    (sap/interface_register.py), however it was made: connect(), a subclass or a test. A request the system's
+    interface policy does not allow is refused before it is sent, and every request is counted per interface.
     """
+
+    INTERFACE_SYSTEM = ""  # the sap_systems.system_type the register's HTTP entries are matched for
+
+    @property
+    def interface_guard(self) -> "InterfaceGuard":
+        return _guard_of(self)
+
+    def __setattr__(self, name: str, value: Any) -> None:
+        if value is not None:
+            if name == "_client":
+                self.interface_guard.attach(value)
+            elif name == "_params":
+                self.interface_guard.bind(getattr(value, "interface_policy", ""), getattr(value, "username", ""))
+        super().__setattr__(name, value)
 
     @abstractmethod
     def connect(self, params: CloudConnectionParams) -> None:
