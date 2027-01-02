@@ -1,4 +1,4 @@
-"""SAP Concur as a load destination (slice P4, gaps.md [R13]): users through the User Provisioning Service v4 (SCIM
+"""SAP Concur as a load destination (slice P4, docs/load/gaps.md [R13]): users through the User Provisioning Service v4 (SCIM
 bulk), list items through List Item (Bulk) v4, and the 305/350 employee import file; their target rules, Meridian's
 dry run, the loaders, per-record status and a read-back.
 
@@ -26,12 +26,12 @@ Sources (every endpoint, attribute, column, length and value below is cited to o
   not supported and should not be used in item names or item codes"; the read-back ``GET
   /list/v4/lists/{listId}/children`` and ``GET /list/v4/items/{itemId}/children`` with the ``shortCode`` filter,
   answering ``content`` items with ``id``, ``code``, ``shortCode``, ``value``, ``isDeleted``.
-* [EMP] Shared: Employee Import Specification, last revised 2021-09-21 (the community-hosted copy gaps.md R13
+* [EMP] Shared: Employee Import Specification, last revised 2021-09-21 (the community-hosted copy docs/load/gaps.md R13
   cites, https://community.concur.com/marav43842/attachments/marav43842/Support/157/1/Employee_Import.pdf): file
   format p.3 (CSV, UTF-8 with BOM, comma, CRLF), file name p.4, "all fields must be represented" p.4, record 100
   p.5-7, record 305 p.20-33, record 350 p.39-45, "The 350-level record is used with either the 305-level ... or the
   user must already exist" p.39.
-* UPS and the flat file for the same users: SAP states they must not be mixed (gaps.md R13, the migration blog
+* UPS and the flat file for the same users: SAP states they must not be mixed (docs/load/gaps.md R13, the migration blog
   https://blogs.sap.com/t5/enterprise-resource-planning-blogs-by-sap/migrating-to-user-provisioning-service-v4-api-
   from-user-v1-and-bulk-v3x/ba-p/13580971; a Concur community answer says "clients should do one or the other").
   Meridian enforces it: a user, by employee ID or login, belongs to one route per destination

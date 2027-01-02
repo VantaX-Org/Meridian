@@ -1,11 +1,14 @@
 # Technical diligence package
 
 The technical description of Meridian for an acquirer's engineering, security and legal reviewers.
-Every number in these documents was measured in this repository at commit `5cf7161c` (branch
-`m2-complete`, equal to `origin/main` at release v0.0.536; the describe command in this clone prints
-`v0.0.511-25` because the later tags were not fetched) on 2026-10-30, and every one can be
-reproduced with a command named next to it or below. Where a promise in older documents is not backed by
-code, these documents say so.
+The package was first measured at commit `5cf7161c` (branch `m2-complete`, release v0.0.536) on
+2026-10-30. The structural figures (rules, modules, check classes, API shape, migrations, row-level
+security, beat schedule, test files) were re-measured on 2027-01-02 at commit `d33a7b0bb` (branch
+`feat/sap-load-complete`), and `tests/checks/test_claim_hygiene.py` now recomputes them from the tree on
+every run and fails when a document here, `CLAUDE.md`, `README.md` or `docs/ARCHITECTURE.md` states another
+value. Figures marked (2026-10-30) in the table below (coverage, audits, translations, end-to-end
+test counts) were not re-run. Every number can be reproduced with a command named next to it or below.
+Where a promise in older documents is not backed by code, these documents say so.
 
 ## Documents
 
@@ -46,19 +49,19 @@ bash scripts/diligence_audit.sh --full
 
 | Figure | Value | Source |
 |---|---|---|
-| Rules | 8,380 (5,623 hand-written and enabled, 2,757 DDIC-generated and shipped disabled), 47 modules, 21 check classes | `scripts/diligence_counts.py` |
-| API | 693 operations on 594 paths; 125 route modules; 120 routers registered | `--openapi`, `api/main.py` |
-| Migrations | 114 files, head `116` | `db/migrations/versions/` |
-| Row-level security | 153 of 153 tenant tables enabled, 152 forced; 156 tables with RLS in total | `--rls` |
-| Roles and permissions | 14 roles, 26 actions | `api/services/rbac.py` |
-| Beat schedule | 31 entries | `workers/scheduler.py` |
-| Python tests | 505 files, 18,292 collected (4 opt-in performance tests deselected by default), 89 Postgres files | `--collect` |
-| Frontend unit tests | 121 Vitest files, 1,264 tests; coverage 83.67% lines, 82.03% statements, 78.03% functions, 74.5% branches | `vitest --coverage` |
-| End-to-end | 17 Playwright spec files in the chromium project, 398 tests (370 run in CI) | `playwright test --list` |
-| Translations | 4,074 keys used, 4,231 in the catalogue, 0 untranslated, 0 missing, 0 gaps | `node frontend/scripts/i18n-extract.mjs` |
-| Python advisories | 0 in 134 locked packages | `pip-audit -r requirements.lock` |
-| npm advisories, runtime | 0 frontend; 1 moderate in `cloudflare/portal` | `npm audit --omit=dev` |
-| Licences | 0 strong copyleft inside our images; 4 weak-copyleft Python packages, 14 LGPL optional sharp binaries, 1 CC-BY data package; Garage (AGPL) as a separate container | `scripts/diligence_licences.py` |
+| Rules | 19,486 (17,956 enabled, 1,530 DDIC-derived and shipped disabled), 46 modules, 28 check classes | `scripts/diligence_counts.py` |
+| API | 1,258 operations on 1,100 paths; 187 route modules; 175 routers registered | `--openapi`, `api/main.py` |
+| Migrations | 226 files, head `260`, one linear chain | `db/migrations/versions/` |
+| Row-level security | 285 of 285 tenant tables enabled, 284 forced (`audit_chain_head` is written only by an owner-run trigger); 288 tables with RLS in total | `--rls` |
+| Roles and permissions | 16 roles, 30 actions | `api/services/rbac.py` |
+| Beat schedule | 47 entries | `workers/scheduler.py` |
+| Python tests | 1,105 files, 38,982 collected (26 opt-in performance tests deselected by default), 230 Postgres files | `--collect` |
+| Frontend unit tests | 578 Vitest files (2027-01-02); 1,264 tests and coverage (2026-10-30): 83.67% lines, 82.03% statements, 78.03% functions, 74.5% branches | `vitest --coverage` |
+| End-to-end | 41 Playwright spec files (2027-01-02); 398 tests in the chromium project, 370 run in CI (2026-10-30) | `playwright test --list` |
+| Translations (2026-10-30) | 4,074 keys used, 4,231 in the catalogue, 0 untranslated, 0 missing, 0 gaps | `node frontend/scripts/i18n-extract.mjs` |
+| Python advisories (2026-10-30) | 0 in 134 locked packages | `pip-audit -r requirements.lock` |
+| npm advisories, runtime (2026-10-30) | 0 frontend; 1 moderate in `cloudflare/portal` | `npm audit --omit=dev` |
+| Licences (2026-10-30) | 0 strong copyleft inside our images; 4 weak-copyleft Python packages, 14 LGPL optional sharp binaries, 1 CC-BY data package; Garage (AGPL) as a separate container | `scripts/diligence_licences.py` |
 
 ## The things a reviewer should read first
 

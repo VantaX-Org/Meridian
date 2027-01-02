@@ -1,4 +1,4 @@
-"""Load a migration run's records into its SAP Ariba or SAP Concur target (slice P4, gaps.md R12 and R13; the
+"""Load a migration run's records into its SAP Ariba or SAP Concur target (slice P4, docs/load/gaps.md R12 and R13; the
 layouts, endpoints and their SAP sources are in sap/ariba_load.py and sap/concur_load.py). The run's target
 system type picks the destination.
 

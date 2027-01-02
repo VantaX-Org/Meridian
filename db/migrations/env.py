@@ -4,10 +4,13 @@ from logging.config import fileConfig
 from alembic import context
 from sqlalchemy import engine_from_config, pool, text
 
+from api.secret_files import load_secret_files
 from db.migration_lock import migration_lock
 from db.schema import Base
 
 config = context.config
+
+load_secret_files()  # DATABASE_URL_MIGRATE_FILE and the other NAME_FILE secrets
 
 # Override sqlalchemy.url from environment if available.
 # Precedence: DATABASE_URL_MIGRATE > DATABASE_URL_SYNC > DATABASE_URL.

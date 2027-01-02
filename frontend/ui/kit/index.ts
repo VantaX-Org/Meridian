@@ -14,6 +14,7 @@ export { DataTable, PAGE_SIZES, type BulkAction, type Column, type TablePaging, 
 export { Field, Input, Select, Textarea, Toggle } from "./Field";
 export { Search } from "./Search";
 export { SeverityPill } from "./SeverityPill";
+export { FindingCard, type FindingCardProps } from "./FindingCard";
 export { SheetHost, useSheet, type SheetDef } from "./SheetHost";
 export { Split } from "./Split";
 export { Stepper, type Step } from "./Stepper";
@@ -69,7 +70,8 @@ export { CodeView, DiffView } from "./CodeView";
 export { CodeView as YamlView } from "./CodeView";
 export { CommentsPanel, type CommentItem } from "./CommentsPanel";
 export { CycleStepper, CYCLE_STEPS, type CycleStepId } from "./CycleStepper";
-export { FileDrop } from "./FileDrop";
+export { FileDrop, fileSize } from "./FileDrop";
+export { Cite, CitedText } from "./Cite";
 export { Graph, type GraphEdge, type GraphNode } from "./Graph";
 export { Hairline, type HairlineItem } from "./Hairline";
 export { Timeline } from "./Timeline";

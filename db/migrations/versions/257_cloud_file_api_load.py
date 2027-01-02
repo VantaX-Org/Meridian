@@ -10,7 +10,7 @@ sap/concur_load.py): the object (a documented import or API layout), the record'
 under and, for a Concur user, the provision request id to poll. No field value.
 
 concur_user_routes keeps which route provisions each user of a Concur destination, the User Provisioning Service v4
-or the 305/350 employee file: SAP states the two must not be mixed for the same users (gaps.md R13). A user is
+or the 305/350 employee file: SAP states the two must not be mixed for the same users (docs/load/gaps.md R13). A user is
 ``emp:<employee ID>`` or ``login:<login>``; the first route that sends or writes a file for a user claims it and the
 other is refused for that user.
 """

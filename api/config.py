@@ -3,6 +3,11 @@ from pydantic import AliasChoices, Field, field_validator
 from pydantic_settings import BaseSettings
 from typing import Optional
 
+from api.secret_files import load_secret_files
+
+# NAME_FILE secrets (Docker and Kubernetes secrets) into the environment before any default below reads it.
+load_secret_files()
+
 
 class Settings(BaseSettings):
     # LLM

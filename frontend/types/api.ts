@@ -1041,6 +1041,9 @@ export type SystemType = "ecc" | "s4hana_onprem" | "s4hana_cloud" | "successfact
 export type AuthType = "rfc" | "basic" | "oauth2_client_credentials" | "oauth2_saml" | "api_key";
 export type HealthStatus = "healthy" | "degraded" | "unreachable" | "auth_failed" | "unknown";
 
+/** Which SAP interfaces Meridian may call on a system (sap/interfaces.yaml): released, classic or any. */
+export type InterfacePolicy = "released" | "classic" | "any";
+
 export interface SAPSystemExtended {
   id: string;
   name: string;
@@ -1086,6 +1089,8 @@ export interface SAPSystemExtended {
   snc_partnername?: string | null;
   snc_qop?: SncQop | null;
   snc_myname?: string | null;
+  /** Clean-core interface policy; null: the deployment default (MERIDIAN_INTERFACE_POLICY, else any). */
+  interface_policy?: InterfacePolicy | null;
 }
 
 /** SNC quality of protection: 1 authentication, 2 integrity, 3 privacy, 8 SAP default, 9 maximum; "" none set. */

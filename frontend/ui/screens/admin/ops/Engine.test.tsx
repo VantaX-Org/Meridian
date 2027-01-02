@@ -26,6 +26,22 @@ describe("Engine", () => {
     expect(screen.getAllByText("Connected").length).toBeGreaterThan(0);
   });
 
+  it("lists the features a newer engine would light up", async () => {
+    mount();
+    expect(await screen.findByText("The engine runs 1.8.0. The features marked below light up once a newer engine is installed.")).toBeTruthy();
+    expect(screen.getAllByText("Needs a newer engine").length).toBe(7);
+    expect(screen.getByText("Confidence backed by the engine's track record")).toBeTruthy();
+  });
+
+  it("says every feature is offered on the newer engine", async () => {
+    const features = { standing: true, foresight: true, to_learn: true, teach: true, record: true, calibration: true, model_proposals: true };
+    over.useEngineStatus = { isLoading: false, isError: false, refetch: vi.fn(),
+      data: { configured: true, live: true, token_set: true, tenant: "meridian", version: "1.8.1", build: "c5e8b0c", contract: "next", features, licence: null, usage: null } };
+    mount();
+    expect(await screen.findByText("The engine offers every feature Meridian uses.")).toBeTruthy();
+    expect(screen.getAllByText("Offered").length).toBe(7);
+  });
+
   it("shows not set up when the engine reports nothing", async () => {
     over.useEngineStatus = { isLoading: false, isError: false, data: {}, refetch: vi.fn() };
     mount();

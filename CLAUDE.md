@@ -6,7 +6,7 @@ You are building **Meridian**, a customer-deployed SAP Data Quality and Master D
 
 ## What you are building
 
-Meridian analyses SAP data quality across **45 modules** and **19,486 YAML validation rules** (17,956 hand-authored, 1,530 DDIC-derived; counts held by `tests/checks/test_claim_hygiene.py`) on data from **7 SAP system types** (ECC, S/4HANA Cloud, SuccessFactors, Concur, Ariba, eWMS, BTP). It ships as a customer-hosted Docker Compose stack — SAP data, findings, and reports never leave the customer's own environment.
+Meridian analyses SAP data quality across **46 modules** and **19,486 YAML validation rules** (17,956 hand-authored, 1,530 DDIC-derived) on data from **9 SAP system types** (ECC, S/4HANA on-premise, EWM, S/4HANA Cloud, SuccessFactors, Concur, Ariba, BTP, Fieldglass), and cleans and loads data into SAP destinations (see Migration and load below). Every count in this file is recomputed from the tree by `tests/checks/test_claim_hygiene.py`; a change that moves a count fails that test until this file says the new number. It ships as a customer-hosted Docker Compose stack — SAP data, findings, and reports never leave the customer's own environment.
 
 The product includes:
 - **Data Quality Engine** — deterministic checks with DAMA DMBOK scoring (6 dimensions, record-level pass rates)
@@ -15,6 +15,7 @@ The product includes:
 - **Config Impact Model** — maps DQ findings to downstream feature-level impact (blocked/degraded SAP features, opportunity cost)
 - **L1-L5 Business Process Writer** — generates field-level process readiness documents enriched with DQ status
 - **Multi-system Connectivity** — cloud SAP connectors (SF OData V2, Concur REST, Ariba REST, S/4HC OData V4), unified extraction, SPRO config reader with baseline fallback
+- **Migration and load** — mapping packs to canonical models, target rules from each destination's own catalogue, dry run, four-eyes approval, load, reconcile and undo for SuccessFactors, ECC and S/4HANA on-premise (Migration Cockpit staging tables, BAPI), S/4HANA Cloud (OData), Ariba, Concur, Fieldglass and EWM (file). Live writes are off by default (`MERIDIAN_LIVE_WRITEBACK_ENABLED`). Contract and code map: `docs/load/architecture.md`; source register: `docs/load/gaps.md`
 - **Analytics & NLP** — predictive DQS forecasting, natural language query interface, data contracts
 - **Cloudflare Control Plane (Meridian HQ)** — licencing, billing, admin (never touches SAP data)
 
@@ -65,12 +66,12 @@ meridian/
 ├── .github/workflows/               ← CI/CD (build, test, release, deploy)
 │
 ├── api/                             ← FastAPI application
-│   ├── main.py                      ← 150 registered routers + GzipMiddleware
+│   ├── main.py                      ← 175 registered routers + GzipMiddleware
 │   ├── middleware/
 │   │   ├── tenant.py                ← JWT → tenant_id → Postgres RLS
 │   │   ├── licence.py               ← module entitlement enforcement
 │   │   └── cache.py                 ← Redis response caching decorator
-│   ├── routes/                      ← all API endpoints (172 route modules)
+│   ├── routes/                      ← all API endpoints (187 route modules)
 │   │   ├── connectivity.py          ← module-aware extraction, config sync, health
 │   │   ├── spro_config.py           ← SPRO configuration reader
 │   │   ├── config_impact.py         ← feature-level impact analysis
@@ -118,10 +119,12 @@ meridian/
 │   ├── ariba.py                     ← Ariba REST
 │   ├── s4hana_cloud.py              ← S/4HANA Cloud OData V4
 │   ├── btp.py                       ← SAP BTP OData (XSUAA OAuth, Business Partner)
-│   ├── data_dictionary.py           ← field metadata for 33 SAP tables
-│   ├── baseline_config.py           ← baseline SPRO config (5 system types)
+│   ├── s4_load.py, ariba_load.py, concur_load.py, fieldglass.py  ← load destinations (dry run, load, reconcile)
+│   ├── bapi_writeback.py, bapi_create.py  ← ABAP write-back and create through BAPIs (simulate, then commit)
+│   ├── data_dictionary.py           ← hand-curated field metadata for 31 SAP tables (the full DDIC bundle lives in sap/dictionaries)
+│   ├── baseline_config.py           ← baseline SPRO config (7 system types)
 │   ├── extraction_registry.py       ← module-to-table mapping for all systems
-│   ├── spro_tables.py               ← SPRO/FO registry (18 modules, all connectors)
+│   ├── spro_tables.py               ← SPRO/FO registry (18 configuration areas, all connectors)
 │   └── process_definitions.py       ← L1-L5 process hierarchy (PTP, OTC)
 │
 ├── workers/                         ← Celery tasks (all have soft_time_limit + time_limit)
@@ -134,16 +137,16 @@ meridian/
 │   │   ├── run_health_check.py      ← connection health + check_all_systems
 │   │   ├── snapshots.py, ledger.py, decision_guard.py, replay.py  ← Phase 2 wave 1 (sealed snapshots, decision ledger, source guard, replay)
 │   │   └── ...                      ← cleaning, sync, PDF, notifications, etc.
-│   └── scheduler.py                 ← 44 beat tasks inc. health check every 30min
+│   └── scheduler.py                 ← 47 beat tasks inc. health check every 30min
 │
-├── db/                              ← SQLAlchemy schema + Alembic migrations (head 232)
+├── db/                              ← SQLAlchemy schema + Alembic migrations (head 260)
 │   ├── schema.py                    ← all models inc. ConfigImpactResult, ConfigSnapshot, SystemModuleMap
-│   ├── migrations/versions/         ← 200 migration files (head 232; 221 is W3 integration, 222-225 are W4, 226-230 are W5, 231-232 are W6 close-out: report rebuild, source guard field detail)
+│   ├── migrations/versions/         ← 226 migration files, one linear chain (head 260; 221 is W3 integration, 222-225 are W4, 226-230 are W5, 231-232 are W6 close-out, 245-250 are the move policies, sources and undo, 251-257 are staging reconcile and the S/4HANA Cloud, Fieldglass, Ariba and Concur load destinations, 258 the SAP interface register, 259 the live-write gate, 260 the sealed JWT secret). Every new tenant table gets ENABLE and FORCE ROW LEVEL SECURITY in its own migration
 │   └── seeds/config_impact_rules.yaml ← 53 feature impact rules
 │
 ├── llm/provider.py                  ← swappable LLM with request_timeout=120
 │
-├── frontend/                        ← Next.js 16 dashboard (16.4.1)
+├── frontend/                        ← Next.js 16 dashboard (16.4.6)
 │   ├── app/(app)/                   ← the one interface at the root: home /, /o, /work (Clean), /load, /monitor, /runs, /o/{system}/{module}, /rules, /mdm, /insights, /people, /admin, /status
 │   ├── app/(auth)/                  ← sign-in, invite, password and licence pages on the same tokens
 │   ├── ui/                          ← kit (ui/kit), screens (ui/screens), sheets registry, tokens.css
@@ -153,7 +156,7 @@ meridian/
 ├── cloudflare/                      ← Meridian HQ + licence worker
 ├── scripts/                         ← deploy, update, backup, package, export
 ├── helm/                            ← Kubernetes Helm chart
-└── tests/                           ← 905 pytest files (Playwright specs live in frontend/e2e, 19 files)
+└── tests/                           ← 1,124 pytest files (Playwright specs live in frontend/e2e, 41 spec files); tests/conftest.py refuses every network connect except local Postgres, Redis and in-process servers
 ```
 
 ---
@@ -162,7 +165,7 @@ meridian/
 
 1. **Deterministic before probabilistic.** Every number comes from a Python check function, not an LLM. The LLM receives only aggregated findings.
 2. **The LLM never sees raw SAP data.** Agents receive structured finding summaries only.
-3. **Tenant isolation is non-negotiable.** Every query includes `tenant_id`. Postgres RLS enforced. Always `SET app.tenant_id` before sessions.
+3. **Tenant isolation is non-negotiable.** Every query includes `tenant_id`. Postgres RLS is enabled on every tenant table and forced on all but `audit_chain_head` (written only by an owner-run trigger), and the app connects as a role without BYPASSRLS; it is the enforcement, not a backstop. Always `SET app.tenant_id` before sessions.
 4. **Check logic lives in YAML + Python.** New rules go into YAML files and check classes — not prompts.
 5. **AI is always the fallback, never the primary.** Deterministic rules run first.
 6. **IP protection.** Production images compile `.pyc`, strip source. Next.js standalone. Multi-stage Docker builds.
@@ -198,6 +201,7 @@ df = conn.read_entity_set("EmpEmployment", select=["userId", "startDate"])
 | Concur | `sap/concur.py` | REST v4 | OAuth 2.0 |
 | Ariba | `sap/ariba.py` | REST | OAuth 2.0 + API Key |
 | Fieldglass (load target) | `sap/fieldglass.py` | REST connector upload/download (CSV) | OAuth 2.0 client credentials + application key |
+| EWM | `sap/rfc.py` | RFC | User/Password |
 
 Connector is chosen by `sap_systems.system_type` (ABAP systems always use RFC via the SAP NW RFC SDK).
 
@@ -286,8 +290,9 @@ disagree, follow DESIGN.md.
   dark (light is the default). `npm run lint:tokens` rejects raw hex,
   gradients, blur, ad hoc shadows and motion literals outside the token files.
   `frontend/scripts/lint-tokens.allow.txt` is empty. Never add a line to it.
-- **Type**: Geist for UI and numerals (tabular figures), Geist Mono for SAP
-  identifiers only. Sentence case. Words of the trade. Never a middle
+- **Type**: IBM Plex Sans for UI and numerals (tabular figures), IBM Plex Mono
+  for SAP identifiers only, self-hosted from `frontend/app/_fonts` through
+  `frontend/app/fonts.ts`. Sentence case. Words of the trade. Never a middle
   dot (U+00B7) anywhere under `frontend/`; a test fails on it.
 - **Localisation**: every user-visible string goes through `lib/v2/i18n`
   (`t`, `tn`, `lc`) with English, German and Japanese entries in the typed
@@ -299,13 +304,17 @@ disagree, follow DESIGN.md.
   `frontend/docs/help-videos/guide2-*`, index built by `npm run help:index`;
   every route under `app/(app)` must map to a chapter (`lib/v2/help.test.ts`).
 
-## SAP module coverage — 29 modules
+## SAP module coverage — 46 modules
 
-| Category | Modules | Rules |
-|----------|---------|-------|
-| ECC (14) | business_partner, material_master, fi_gl, accounts_payable, accounts_receivable, asset_accounting, controlling, hcm, mm_purchasing, plant_maintenance, production_planning, project_system, quality_management, sd_customer_master, sd_sales_orders | ~80 |
-| SuccessFactors (9) | employee_central, compensation, benefits, payroll_integration, performance_goals, succession_planning, recruiting_onboarding, learning_management, time_attendance | ~50 |
-| Warehouse (9) | ewms_stock, ewms_transfer_orders, batch_management, mdg_master_data, grc_compliance, fleet_management, transport_management, wm_interface, cross_system_integration | ~55 |
+Rule packs under `checks/rules/<family>/<module>.yaml` with their `<module>.generated.yaml` DDIC sidecars; rule counts include both (derived rules ship disabled). `checks/rules/ztables/common.yaml` holds 1 cross-module rule and is not a module.
+
+| Family | Modules | Rules |
+|--------|---------|-------|
+| ECC and S/4HANA (21) | accounts_payable, accounts_receivable, asset_accounting, banking_tax, business_partner, controlling, deliveries_billing, fi_gl, hcm, interface_health, internal_orders, material_master, mm_purchasing, plant_maintenance, production_planning, project_system, quality_management, s4_readiness, s4hc_master_data, sd_customer_master, sd_sales_orders | 14,941 |
+| SuccessFactors (9) | benefits, compensation, employee_central, learning_management, payroll_integration, performance_goals, recruiting_onboarding, succession_planning, time_attendance | 2,888 |
+| Warehouse (9) | batch_management, cross_system_integration, ewms_stock, ewms_transfer_orders, fleet_management, grc_compliance, mdg_master_data, transport_management, wm_interface | 1,402 |
+| Ariba (4) | ariba_contracts, ariba_procurement, ariba_spend, ariba_supplier | 146 |
+| Concur (3) | concur_expense, concur_travel, concur_users | 108 |
 
 ---
 

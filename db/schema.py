@@ -753,6 +753,9 @@ class SAPSystem(Base):
     snc_partnername = Column(Text, nullable=True)
     snc_qop = Column(Text, nullable=True)
     snc_myname = Column(Text, nullable=True)
+    # Clean-core interface policy (migration 258, sap/interface_register.py): released | classic | any;
+    # NULL = MERIDIAN_INTERFACE_POLICY, else any
+    interface_policy = Column(Text, nullable=True)
 
     credentials = relationship("SystemCredential", back_populates="system", cascade="all, delete-orphan")
     sync_profiles = relationship("SyncProfile", back_populates="system", cascade="all, delete-orphan")
@@ -2820,8 +2823,39 @@ class CloudLoadRecord(Base):
                       Index("ix_cloud_load_records_run", "tenant_id", "run_id", "status"))
 
 
+class SapInterfaceCall(Base):
+    """Per run, how often each SAP interface was called, refused by the system's interface policy or failed
+    (sap/interface_register.py, api/services/interface_ledger.py, migration 258). No parameter, key or value."""
+
+    __tablename__ = "sap_interface_calls"
+
+    id = Column(BigInteger, primary_key=True, autoincrement=True)
+    tenant_id = Column(UUID(as_uuid=True), ForeignKey("tenants.id"), nullable=False)
+    system_id = Column(UUID(as_uuid=True), ForeignKey("sap_systems.id", ondelete="CASCADE"))
+    run_kind = Column(Text, nullable=False)
+    run_id = Column(Text, nullable=False)
+    interface = Column(Text, nullable=False)
+    kind = Column(Text, nullable=False)
+    method = Column(Text, nullable=False)
+    state = Column(Text, nullable=False)
+    policy = Column(Text, nullable=False)
+    system_type = Column(Text, nullable=False, server_default="")
+    technical_user = Column(Text, nullable=False, server_default="")
+    calls = Column(Integer, nullable=False, server_default="0")
+    refused = Column(Integer, nullable=False, server_default="0")
+    errors = Column(Integer, nullable=False, server_default="0")
+    first_at = Column(DateTime(timezone=True))
+    last_at = Column(DateTime(timezone=True))
+    recorded_at = Column(DateTime(timezone=True), nullable=False, server_default=text("now()"))
+
+    __table_args__ = (CheckConstraint("kind IN ('rfc', 'http')", name="sap_interface_calls_kind_check"),
+                      UniqueConstraint("tenant_id", "run_kind", "run_id", "interface", "method", "system_type",
+                                       "technical_user", "policy", name="sap_interface_calls_run_key"),
+                      Index("ix_sap_interface_calls_system", "tenant_id", "system_id", "recorded_at"))
+
+
 class ConcurUserRoute(Base):
-    """Which route provisions a user of a Concur destination, UPS v4 or the 305/350 file: never both (gaps.md R13,
+    """Which route provisions a user of a Concur destination, UPS v4 or the 305/350 file: never both (docs/load/gaps.md R13,
     migration 257)."""
 
     __tablename__ = "concur_user_routes"

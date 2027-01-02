@@ -50,6 +50,8 @@ BTP_MODULE_ENTITIES: dict[str, list[dict[str, Any]]] = {
 class BTPConnector(S4HanaCloudConnector):
     """OData services behind SAP BTP (XSUAA OAuth 2.0 client credentials)."""
 
+    INTERFACE_SYSTEM = "btp"  # register entries are matched for this system type
+
     _LABEL = "SAP BTP"
     MODULE_ENTITIES = BTP_MODULE_ENTITIES
     _PING_PATH = f"{BP_SERVICE}/"  # service document, JSON

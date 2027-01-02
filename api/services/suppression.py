@@ -29,6 +29,8 @@ from typing import Any, Optional
 
 from sqlalchemy import text
 
+from api.services.crypto import tenant_jwt_secret_sync
+
 logger = logging.getLogger("meridian.suppression")
 
 CACHE_SECONDS = 30
@@ -60,8 +62,7 @@ def _load(tenant_id: str) -> Optional[dict]:
         rows = session.execute(text(
             "SELECT key_hmac, key_fields FROM subject_suppressions WHERE tenant_id = :t AND lifted_at IS NULL"),
             {"t": tenant_id}).fetchall()
-        secret = session.execute(text("SELECT jwt_secret FROM tenants WHERE id = :t"), {"t": tenant_id}).scalar() \
-            if rows else None
+        secret = tenant_jwt_secret_sync(session, tenant_id) if rows else None
     finally:
         session.close()
     entry = None

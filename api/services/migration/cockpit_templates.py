@@ -37,7 +37,7 @@ So the layout comes from the target, never from here:
 
 Nothing here connects to a system: the caller passes what was read.
 
-**S/4HANA Cloud Public Edition (slice P2.4, gaps.md [R10]).** Its Migration Cockpit (the Migrate Your Data app) offers
+**S/4HANA Cloud Public Edition (slice P2.4, docs/load/gaps.md [R10]).** Its Migration Cockpit (the Migrate Your Data app) offers
 the same file route: download the migration object's template as XML or CSV, fill it in Excel, upload it (at most
 100 MB a file or zip) [SAP Learning, "Migrating Data to SAP S/4HANA Cloud Public Edition with Local Templates":
 https://learning.sap.com/courses/exploring-core-sap-cloud-implementation-tasks/migrating-data-to-sap-s-4hana-cloud-public-edition-with-local-templates_c7293128-e0de-4970-9fab-66628efbcdc7].

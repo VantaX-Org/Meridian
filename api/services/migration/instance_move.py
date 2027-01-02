@@ -545,7 +545,7 @@ def raw_records(step: dict, frames, id_map: Optional[dict] = None, cat: Optional
 
     With the destination catalogue ``cat``, a property the destination marks ``sap:upsertable="false"`` (audit
     stamps, ``lastModifiedDateTime``, SF-computed fields) is left out, with its file markers: SF refuses it per
-    record (gaps.md 14). The step's ``dropped_read_only`` names each dropped property and its count."""
+    record (docs/load/gaps.md 14). The step's ``dropped_read_only`` names each dropped property and its count."""
     df = frames.frames.get(step["table"]) if frames is not None else None
     if df is None or len(df) == 0:
         return []
@@ -1958,6 +1958,8 @@ def load(plan_steps: list[dict], connector, store: Store, dry_run: bool = True, 
         why = auth_preflight(connector)
         if why:
             return {**report, "status": "failed", "reason": why}
+    if isinstance(usage := getattr(connector, "rate_usage", None), dict):
+        report["rate_budget"] = usage  # SF calls per API budget, seconds waited and 429s; filled as the run sends
     from api.services.migration import sf_module_api
     from api.services.migration.sf_files import FileLoad
     files = FileLoad(plan_steps, connector, fetch)  # attachments and photos (slice L12); used on live sends only

@@ -252,10 +252,12 @@ def clean_subject(subject: str) -> str:
 
 
 def _secret(session: Any, tenant_id: str) -> bytes:
-    row = session.execute(text("SELECT jwt_secret FROM tenants WHERE id = :t"), {"t": str(tenant_id)}).fetchone()
-    if not row or not row[0]:
+    from api.services.crypto import tenant_jwt_secret_sync
+
+    secret = tenant_jwt_secret_sync(session, tenant_id)
+    if not secret:
         raise SubjectError("no_tenant_secret", "The tenant has no secret to key the request hashes with.", 503)
-    return str(row[0]).encode()
+    return secret.encode()
 
 
 def _hmac(session: Any, tenant_id: str, label: str, value: str) -> str:

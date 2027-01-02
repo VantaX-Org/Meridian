@@ -1,5 +1,5 @@
 """A move project's policy: the decisions one project takes, stored per tenant and project (move_policies,
-migration 248), never in code. A plan copies the resolved policy when it is made (move_plans.policy), so a later
+migration 245), never in code. A plan copies the resolved policy when it is made (move_plans.policy), so a later
 edit never changes a plan already approved, and one project's policy never reaches another project's plan.
 
 The code keeps SAP standard behaviour only (``DEFAULTS``): every country loads, no target value is replaced, no

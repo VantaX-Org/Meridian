@@ -21,9 +21,14 @@ spec:
         {{- include "meridian.selectorLabels" . | nindent 8 }}
         app.kubernetes.io/component: storage
     spec:
+      securityContext:
+        seccompProfile:
+          type: RuntimeDefault
       containers:
         - name: storage
           image: {{ .Values.storage.image }}
+          securityContext:
+            {{- include "meridian.containerSecurityContext" (dict ) | nindent 12 }}
           ports:
             - containerPort: 9000
               name: s3
@@ -40,11 +45,16 @@ spec:
           volumeMounts:
             - name: data
               mountPath: /var/lib/garage
+            - name: tmp
+              mountPath: /tmp
           readinessProbe:
             exec:
               command: ["sh", "-c", "test -f /tmp/storage-ready && curl -fsS http://127.0.0.1:3903/health >/dev/null"]
             initialDelaySeconds: 10
             periodSeconds: 15
+      volumes:
+        - name: tmp
+          emptyDir: {}
   volumeClaimTemplates:
     - metadata:
         name: data

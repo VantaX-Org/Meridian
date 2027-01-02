@@ -19,9 +19,15 @@ spec:
         {{- include "meridian.selectorLabels" . | nindent 8 }}
         app.kubernetes.io/component: postgres
     spec:
+      securityContext:
+        seccompProfile:
+          type: RuntimeDefault
       containers:
         - name: postgres
           image: {{ .Values.postgres.image }}
+          # Starts as root to fix the data directory's owner, then drops to postgres (measured minimum set).
+          securityContext:
+            {{- include "meridian.containerSecurityContext" (dict "add" (list "CHOWN" "DAC_READ_SEARCH" "FOWNER" "SETGID" "SETUID")) | nindent 12 }}
           ports:
             - containerPort: 5432
           env:
@@ -37,11 +43,20 @@ spec:
           volumeMounts:
             - name: data
               mountPath: /var/lib/postgresql/data
+            - name: run
+              mountPath: /var/run/postgresql
+            - name: tmp
+              mountPath: /tmp
           readinessProbe:
             exec:
               command: ["pg_isready", "-U", {{ .Values.postgres.user | quote }}]
             initialDelaySeconds: 5
             periodSeconds: 10
+      volumes:
+        - name: run
+          emptyDir: {}
+        - name: tmp
+          emptyDir: {}
   volumeClaimTemplates:
     - metadata:
         name: data

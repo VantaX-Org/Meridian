@@ -6,9 +6,9 @@ targets/<target>.yaml) and what is not a mapping in their own modules (material_
 operations_move; the business partner's rules are the canonical model's, mapping_packs.consistency). This module
 only routes to them:
 
-- ``OBJECTS``: {target map: {object key: {name, entities, category?}}}. The names are the Cockpit object names the
-  target maps' headers cite (targets/sap_master_data.yaml, sap_material.yaml, sap_finance.yaml and sap_operations.yaml
-  with [MO]: SAP, "Migration Objects for SAP S/4HANA", on-premise 1909; documents_move.OBJECTS for the documents).
+- ``OBJECTS``: {target map: {object key: {name, entities, category?}}}, read from each target map's ``objects``
+  (targets/sap_master_data.yaml, sap_material.yaml, sap_finance.yaml, sap_documents.yaml, sap_operations.yaml; each
+  object cites [MO]: SAP, "Migration Objects for SAP S/4HANA", on-premise 1909, where its page was read).
   The entities are the target map's entities the object's staging tables pair with. Which entities belong to an
   object is read from those headers; the object ids and staging structures are the destination's
   (staging_load.discover), never named here. A ``category`` keeps only the rows of that document or task list type
@@ -17,7 +17,8 @@ only routes to them:
   the Supplier object, as the Cockpit's objects carry them.
 - ``restrict``: the prefill rows of one object only, so the template's pairing never puts one object's table on
   another object's staging table.
-- ``findings``: the pack's consistency checks on its canonical model, in one shape next to the DDIC target rules.
+- ``findings``: the pack's consistency checks (the canonical model's ``hooks.consistency``) in the one finding
+  contract of sap/dictionaries/migration/move_checks.yaml, next to the DDIC target rules.
 - ``object_order``: the slice's load order (its ``load_order``, with the other slices' prerequisites) lifted from
   entities to objects, and the prerequisites an object is missing given the objects already loaded.
 - ``reconcile``: the slice's read-back after the Cockpit's Execute (totals for finance and documents, per-record
@@ -31,102 +32,26 @@ from typing import Any, Callable, Optional
 
 from api.services.migration import mapping_packs as mp
 
-MO = "[MO] SAP, Migration Objects for SAP S/4HANA (on-premise 1909)"
-_BP = ["BUT000", "BUT100", "BUT020", "ADRC", "BUT021_FS", "ADR2", "ADR3", "ADR6", "BUT0ID", "DFKKBPTAXNUM", "BUT0BK"]
-_TASK_LIST = ["PLKO", "PLAS", "PLPO", "MAPL", "PLMK"]
-_OPS = "sap_operations:"
+TARGETS = ("sap_master_data", "sap_material", "sap_finance", "sap_documents", "sap_operations")
 
 
-def _cat(field: str, value: str, header: str, key: str) -> dict:
-    return {"field": field, "value": value, "header": header, "key": key}
+def _registry() -> tuple[dict[str, dict[str, dict]], dict[str, str], dict[str, tuple[str, str]]]:
+    """(OBJECTS, SLICE, EXTERNAL) from the target maps' ``slice`` and ``objects`` (targets/<target>.yaml)."""
+    objs: dict[str, dict[str, dict]] = {}
+    slices: dict[str, str] = {}
+    external: dict[str, tuple[str, str]] = {}
+    for t in TARGETS:
+        tmap = mp._target_file(t)
+        slices[t] = str(tmap["slice"])
+        objs[t] = {k: {f: v for f, v in o.items() if f not in ("carries", "source")} for k, o in tmap["objects"].items()}
+        for k, o in tmap["objects"].items():
+            external.update({node: (t, k) for node in o.get("carries") or []})
+    return objs, slices, external
 
 
-def _documents() -> dict[str, dict]:
-    from api.services.migration.documents_move import OBJECTS as DOCS
-
-    head = {"K": ("BSTYP", "EKKO", "EBELN"), "L": ("BSTYP", "EKKO", "EBELN"), "F": ("BSTYP", "EKKO", "EBELN"),
-            "C": ("VBTYP", "VBAK", "VBELN"), "G": ("VBTYP", "VBAK", "VBELN")}
-    out = {}
-    for k, o in DOCS.items():
-        spec: dict[str, Any] = {"name": o["name"], "entities": list(o["entities"])}
-        if o.get("category"):
-            f, h, key = head[o["category"]]
-            spec["category"] = _cat(f, o["category"], h, key)
-        out[k] = spec
-    return out
-
-
-OBJECTS: dict[str, dict[str, dict]] = {
-    # targets/sap_master_data.yaml's header: Customer, Supplier, their extend variants, Contact person
-    "sap_master_data": {
-        "customer": {"name": "Customer", "entities": [*_BP, "KNA1", "KNB1", "KNVV", "KNVP"]},
-        "supplier": {"name": "Supplier", "entities": [*_BP, "LFA1", "LFB1", "LFM1", "WYT3"]},
-        "customer_extend": {"name": "Customer - extend existing record by new org levels",
-                            "entities": ["KNB1", "KNVV", "KNVP"]},
-        "supplier_extend": {"name": "Supplier - extend existing record by new org levels",
-                            "entities": ["LFB1", "LFM1", "WYT3"]},
-        "contact_person": {"name": "Contact person", "entities": ["KNVK"]},
-    },
-    # targets/sap_material.yaml's header: the Product object; classification travels with it
-    "sap_material": {
-        "product": {"name": "Product", "entities": ["MARA", "MAKT", "MARM", "MEAN", "MARC", "MARD", "MVKE", "MBEW",
-                                                    "MLAN", "MLGN", "KSSK", "AUSP"]},
-    },
-    # targets/sap_finance.yaml's header, [MO] pages there; T012/T012K have no file or staging object (GAPS)
-    "sap_finance": {
-        "gl_account": {"name": "G/L account", "entities": ["SKA1", "SKAT", "SKB1", "CSKB"]},
-        "cost_center": {"name": "Cost center", "entities": ["CSKS", "CSKT"]},
-        "profit_center": {"name": "Profit center", "entities": ["CEPC"]},
-        "fixed_asset": {"name": "Fixed asset (incl. balances and transactions)",
-                        "entities": ["ANLA", "ANLZ", "ANLB", "ANLC"]},
-        "bank": {"name": "Bank", "entities": ["BNKA"]},
-        "gl_open_item": {"name": "FI - G/L account balance and open/line item", "entities": ["BSIS"]},
-        "ar_open_item": {"name": "FI - Accounts receivable open item", "entities": ["BSID"]},
-        "ap_open_item": {"name": "FI - Accounts payable open item", "entities": ["BSIK"]},
-    },
-    "sap_documents": _documents(),
-    # targets/sap_operations.yaml's header, [MO] pages there; QINF has no file or staging object (GAPS)
-    "sap_operations": {
-        "functional_location": {"name": "PM - Functional location", "entities": ["IFLOT", "IFLOTX", "ILOA"]},
-        "equipment": {"name": "PM - Equipment", "entities": ["EQUI", "EQKT", "EQUZ"]},
-        "measuring_point": {"name": "PM - Measuring point", "entities": ["IMPTT"]},
-        "material_bom": {"name": "Material BOM", "entities": ["MAST", "STKO", "STPO", "STAS"],
-                         "category": _cat("STLTY", "M", "STKO", "STLNR")},
-        "equipment_bom": {"name": "PM - Equipment BOM", "entities": ["EQST", "STKO", "STPO"],
-                          "category": _cat("STLTY", "E", "STKO", "STLNR")},
-        "work_center": {"name": "Work center/Resource", "entities": ["CRHD", "CRTX", "CRCO"]},
-        # the task list types share their tables: ``needs`` keeps the prerequisites [MO] names for each type
-        "routing": {"name": "Routing", "entities": _TASK_LIST, "category": _cat("PLNTY", "N", "PLKO", "PLNNR"),
-                    "needs": [_OPS + "work_center", _OPS + "material_bom", "sap_material:product"]},  # p.206
-        "inspection_plan": {"name": "QM - Inspection plan", "entities": _TASK_LIST,
-                            "category": _cat("PLNTY", "Q", "PLKO", "PLNNR"),  # p.120-121
-                            "needs": [_OPS + "inspection_method", _OPS + "master_inspection_characteristic",
-                                      "sap_material:product"]},
-        "equipment_task_list": {"name": "PM - Equipment task list", "entities": _TASK_LIST,
-                                "category": _cat("PLNTY", "E", "PLKO", "PLNNR"),  # p.88
-                                "needs": [_OPS + "work_center", _OPS + "equipment"]},
-        "functional_location_task_list": {"name": "PM - Functional location task list", "entities": _TASK_LIST,
-                                          "category": _cat("PLNTY", "T", "PLKO", "PLNNR"),  # p.99
-                                          "needs": [_OPS + "work_center", _OPS + "functional_location"]},
-        "general_task_list": {"name": "PM - General maintenance task list", "entities": _TASK_LIST,
-                              "category": _cat("PLNTY", "A", "PLKO", "PLNNR"),  # p.105
-                              "needs": [_OPS + "work_center"]},
-        "production_version": {"name": "Production version", "entities": ["MKAL"]},
-        "maintenance_plan": {"name": "PM - Maintenance plan", "entities": ["MPLA", "MMPT", "MPOS"]},
-        "maintenance_item": {"name": "PM - Maintenance item", "entities": ["MPOS"]},
-        "inspection_method": {"name": "QM - Inspection method", "entities": ["QMTB"]},
-        "master_inspection_characteristic": {"name": "QM - Master inspection characteristic",
-                                             "entities": ["QPMK", "QPMT"]},
-        "project": {"name": "PS - Project", "entities": ["PROJ"]},
-        "wbs_element": {"name": "PS - WBS element", "entities": ["PRPS", "PRHI"]},
-    },
-}
-SLICE = {"sap_master_data": "M1", "sap_material": "M2", "sap_finance": "M3", "sap_documents": "M4",
-         "sap_operations": "M5"}
-# the other slices' nodes the slice load orders name ({slice}:{node}): the object that carries each
-EXTERNAL = {"bp:customer": ("sap_master_data", "customer"), "bp:supplier": ("sap_master_data", "supplier"),
-            "material:MARC": ("sap_material", "product"), "finance:CSKS": ("sap_finance", "cost_center"),
-            "finance:CEPC": ("sap_finance", "profit_center")}
+OBJECTS, SLICE, EXTERNAL = _registry()
+# OBJECTS: {target map: {object key: {name, entities, category?, needs?}}}
+# SLICE: {target map: its move slice}; EXTERNAL: {another slice's load order node: (target, object key) carrying it}
 
 GAPS_BP = {
     "api_business_partner": "S/4HANA Cloud and BTP (API_BUSINESS_PARTNER): no $metadata of the service is stored with "
@@ -179,48 +104,26 @@ def restrict(rows: dict[str, list[dict]], target: str, key: str) -> dict[str, li
 
 
 def _consistency(model: str) -> Optional[Callable[[mp.Canonical, dict, dict], list[dict]]]:
-    from api.services.migration import documents_move, finance_move, material_move, operations_move
-
-    return {
-        "business_partner": lambda c, params, config: mp.consistency(c, config),
-        "material": lambda c, params, config: material_move.consistency(c, params),
-        "finance": lambda c, params, config: finance_move.consistency(c, params, config),
-        "documents": lambda c, params, config: documents_move.consistency(c, None, config, params),
-        "operations": lambda c, params, config: operations_move.consistency(c, params, config),
-    }.get(model)
+    """The model's consistency hook (canonical_<model>.yaml ``hooks.consistency``): (canonical, params, config)."""
+    try:
+        ref = (mp.canonical(model).get("hooks") or {}).get("consistency")
+    except OSError:  # a tenant pack naming a model Meridian does not ship
+        return None
+    return mp.hook(ref) if ref else None
 
 
 def findings(pack: dict, c: mp.Canonical, config: Optional[dict[str, list[dict]]] = None) -> Optional[dict]:
-    """The pack's consistency checks on its canonical model, one shape for every slice: {checks (rules run, for the
-    rule-shaped slices; null for the per-key ones), errors, warnings, not_run, findings: [{id, table, level, message,
-    failed, keys}]}, keys only. None for a model with none."""
-    run = _consistency(mp.model_of(pack))
+    """The pack's consistency checks on its canonical model in the one finding contract (move_checks.shape): every
+    finding with its severity, DAMA dimension, why it matters, fix, rule authority, source, all its failing keys and
+    its pass rate over the rows checked. None for a model with no consistency hook."""
+    from api.services.migration import move_checks
+
+    model = mp.model_of(pack)
+    run = _consistency(model)
     if run is None:
         return None
-    got = run(c, dict(pack.get("parameters") or {}), config or {})
-    rows: dict[tuple, dict] = {}
-    not_run: list[dict] = []
-    checks = 0
-    for f in got:
-        if "check" in f:  # material, finance, operations: one finding per key
-            k = (f["check"], f["table"], f["level"])
-            r = rows.setdefault(k, {"id": f["check"], "table": f["table"], "level": f["level"],
-                                    "message": f["message"], "failed": 0, "keys": []})
-            r["failed"] += 1
-            if len(r["keys"]) < 20:
-                r["keys"].append("|".join(map(str, f["key"])))
-            continue
-        checks += 1  # business partner and documents: one result per rule
-        if f.get("not_run"):
-            not_run.append({"id": f["id"], "table": f["table"], "reason": f["not_run"]})
-        elif f["failed"]:
-            rows[(f["id"], f["table"], "error")] = {"id": f["id"], "table": f["table"], "level": "error",
-                                                    "message": f["message"], "failed": f["failed"],
-                                                    "keys": list(f["keys"])[:20]}
-    out = list(rows.values())
-    return {"checks": checks or None, "errors": sum(r["failed"] for r in out if r["level"] == "error"),
-            "warnings": sum(r["failed"] for r in out if r["level"] != "error"), "not_run": not_run,
-            "findings": sorted(out, key=lambda r: (r["level"] != "error", r["table"], r["id"]))}
+    params = dict(pack.get("parameters") or {})
+    return move_checks.shape(model, c, run(c, params, config or {}), params, config or {})
 
 
 # ── load order ──────────────────────────────────────────────────────────────
@@ -251,9 +154,15 @@ def _owners() -> dict[str, list[tuple[str, str]]]:
     return out
 
 
+def via_id(pack: dict, edge: dict) -> str:
+    """The stable id the interface translates a load order edge's ``via`` by (frontend/lib/v2/i18n/move):
+    ``via.<target map>.<after>.<before>``."""
+    return f"via.{target_of(pack)}.{edge['after']}.{edge['before']}"
+
+
 def object_order(pack: dict, loaded: Optional[set[str]] = None) -> Optional[dict]:
     """The pack's load order lifted to objects: {objects: [{target, key, name, slice, wave, prerequisites: [{objects:
-    [target:key], entity, via}], missing}], entities: the entity order}. An object's wave is its earliest entity's;
+    [target:key], entity, via, via_id}], missing}], entities: the entity order}. An object's wave is its earliest entity's;
     a prerequisite is met when any object carrying its entity is in ``loaded`` ("target:key"). None when the pack's
     target map has no registry."""
     got = _entity_order(pack)
@@ -288,7 +197,7 @@ def object_order(pack: dict, loaded: Optional[set[str]] = None) -> Optional[dict
             group = sorted(before)
             if all(p["objects"] != group for p in pre):
                 pre.append({"objects": group, "names": [OBJECTS[g.split(":")[0]][g.split(":")[1]]["name"] for g in group],
-                            "entity": e["before"], "via": e.get("via", "")})
+                            "entity": e["before"], "via": e.get("via", ""), "via_id": via_id(pack, e)})
     objs = sorted(seen.values(), key=lambda o: (o["wave"], o["slice"], o["key"]))
     for o in objs:
         o["missing"] = [p for p in o["prerequisites"] if not set(p["objects"]) & loaded]

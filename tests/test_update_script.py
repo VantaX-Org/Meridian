@@ -96,12 +96,13 @@ def test_update_order_backup_before_migrate_and_beat_recreated(tmp_path):
     pulled = _index(calls, "docker pull ghcr.io/vantax-org/meridian-api:v2.4.1")
     synced = _index(calls, "docker cp cid123:/deploy/.")
     dump = _index(calls, "pg_dump")
-    up = _index(calls, "up -d --force-recreate api worker beat frontend nginx")
+    up = _index(calls, "up -d --no-deps --force-recreate api worker beat frontend nginx")
     migrate = _index(calls, "alembic upgrade head")
     stopped = _index(calls, "stop worker beat")
     assert _index(calls, "revalidate") < pulled < synced < dump < stopped < migrate < up
-    assert "run --rm --no-deps -T api" in calls[migrate]  # one-off container on the new image
+    assert "run --rm --no-deps -T migrate" in calls[migrate]  # the one-shot migrate job on the new image
     assert _index(calls, "cancel_consumer") < dump  # queues paused before the final busy check
+    assert migrate < _index(calls, "run --rm --no-deps -T volume-init") < up  # volumes handed to uid 10001 first
     assert not (host / "backups/update-state").exists()
     assert "docker create ghcr.io/vantax-org/meridian-api:v2.4.1" in calls  # the deployment files of that release
     assert not any("docker pull" in c and c.endswith(":latest") for c in calls)
@@ -129,7 +130,7 @@ def test_minio_install_copies_objects_to_garage_before_switching(tmp_path):
     garage = _index(calls, "up -d --wait storage")
     copy = _index(calls, "-m api.services.storage_migration --source-endpoint meridian-minio-migrate:9000")
     removed = _index(calls, "docker rm -f oldminio")
-    up = _index(calls, "up -d --force-recreate api worker beat frontend nginx")
+    up = _index(calls, "up -d --no-deps --force-recreate api worker beat frontend nginx")
     assert _index(calls, "pg_dump") < stop < alias < garage < copy < removed < up
     assert not any("volume rm" in c for c in calls)  # old data kept for rollback
     assert (host / ".storage-migrated").exists()
@@ -194,7 +195,7 @@ def test_update_pins_hq_latest_release_and_keeps_the_previous_one(tmp_path):
     # the running release is what rollback keeps, the pinned one is what the stack is recreated on
     assert _index(calls, "docker tag ghcr.io/vantax-org/meridian-api:v2.3.0 ghcr.io/vantax-org/meridian-api:rollback") \
         < _index(calls, "docker pull ghcr.io/vantax-org/meridian-api:v2.4.1") \
-        < _index(calls, "up -d --force-recreate api worker beat frontend nginx")
+        < _index(calls, "up -d --no-deps --force-recreate api worker beat frontend nginx")
 
 
 def test_version_argument_wins_over_hq(tmp_path):
@@ -224,7 +225,7 @@ def test_rollback_restores_the_previous_release(tmp_path):
     calls = _run(host, env, args=("--rollback",))[before:]
     assert _env(host) == {"MERIDIAN_VERSION": "v2.3.0", "MERIDIAN_PREVIOUS_VERSION": "v2.4.1"}
     assert _index(calls, "docker tag ghcr.io/vantax-org/meridian-api:rollback ghcr.io/vantax-org/meridian-api:v2.3.0") \
-        < _index(calls, "up -d --force-recreate api worker beat frontend nginx")
+        < _index(calls, "up -d --no-deps --force-recreate api worker beat frontend nginx")
     assert not any("docker pull" in c for c in calls)
 
 
@@ -275,7 +276,7 @@ def test_engine_sidecar_pulled_and_started_after_the_stack(tmp_path):
     host, env = _setup(tmp_path, new_update_sh=False)
     calls = _run(host, env)
     assert _index(calls, "pull --ignore-pull-failures aletheia") < _index(calls, "pg_dump")
-    assert _index(calls, "up -d --force-recreate api worker beat frontend nginx") < _index(calls, "up -d aletheia")
+    assert _index(calls, "up -d --no-deps --force-recreate api worker beat frontend nginx") < _index(calls, "up -d aletheia")
     assert not any("--force-recreate" in c and "aletheia" in c for c in calls)
 
 
@@ -347,8 +348,8 @@ def test_rollback_with_db_downgrades_before_the_images_are_swapped(tmp_path):
     assert r.returncode == 0, r.stdout + r.stderr
     calls = Path(env["CALLS"]).read_text().splitlines()
     down = _index(calls, "alembic downgrade 233")
-    assert "run --rm --no-deps -T api" in calls[down]  # a one-off container of the current image (ships 234)
-    assert down < _index(calls, "docker tag ghcr.io/vantax-org/meridian-api:rollback") < _index(calls, "up -d --force-recreate")
+    assert "run --rm --no-deps -T migrate" in calls[down]  # the migrate job of the current image (ships 234)
+    assert down < _index(calls, "docker tag ghcr.io/vantax-org/meridian-api:rollback") < _index(calls, "up -d --no-deps --force-recreate")
     assert _env(host)["MERIDIAN_VERSION"] == "v2.3.0"
     assert "pg_restore" in r.stdout + r.stderr
 
@@ -402,7 +403,7 @@ def test_with_db_restarts_worker_and_beat_when_the_downgrade_fails(tmp_path):
     r = _out(host, {**env, "FAIL_DOWNGRADE": "1"}, "--rollback", "--with-db")
     calls = Path(env["CALLS"]).read_text().splitlines()
     assert r.returncode != 0 and "NOT swapped" in r.stdout + r.stderr
-    assert "run --rm --no-deps -T api" in calls[_index(calls, "alembic downgrade 233")]
+    assert "run --rm --no-deps -T migrate" in calls[_index(calls, "alembic downgrade 233")]
     assert any(c.endswith("start worker beat") for c in calls[_index(calls, "alembic downgrade 233"):])
 
 

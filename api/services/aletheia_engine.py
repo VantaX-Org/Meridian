@@ -119,6 +119,47 @@ def _ensure_tenant(tenant_id: object) -> None:
     _call("/api/tenants", body)
 
 
+# ── what the engine offers: the v1.8.0 contract or the main line after it ─────────────────────────────────────
+# /health answers the same on both and its version (1.8.1 on main since 10 Nov 2026) was bumped before most of these
+# routes landed, so the contract is read from the engine itself: GET /api/{tenant}/open-questions, a read-only route
+# that main added with the fact-graph ledger (vantax-aletheia cortex0/server.py, move 148), answers 200 on main and
+# 404 "unknown action" on v1.8.0. Features Meridian uses that only the main line has, with the surface each lights up:
+NEXT_FEATURES = {
+    "standing": "Standing answers, re-checked on each new extract (GET /standing)",
+    "foresight": "Answers likely to change, from how often their facts moved (GET /foresight)",
+    "to_learn": "Terms people asked about that the engine could not ground (GET /learn)",
+    "teach": "Teaching the engine what a term means (POST /teach)",
+    "record": "The engine's hash-chained record of what it said and took back (GET /record)",
+    "calibration": "Backtested confidence on every fact-graph answer: right N of M times, refused below the floor",
+    "model_proposals": "World-model surprises checked against the sent series and kept as derived facts",
+}
+# An engine without a route answers 404 with one of these (v1.8.0 and main alike); a lapsed licence stops every data
+# route with 503 "licence invalid" on both (cortex0/server.py _licence_blocks_request).
+_MISSING = ("unknown action", "not found")
+_LICENCE_STOP = "licence invalid"
+
+
+def _contract(et: str) -> Optional[str]:
+    """"next" when the engine has the main-line routes, "1.8.0" when it answers without them, None when unknown."""
+    res = _call(f"/api/{et}/open-questions", error_body=True)
+    if not isinstance(res, dict):
+        return None
+    if "open_questions" in res:
+        return "next"
+    return "1.8.0" if res.get("error") in _MISSING else None
+
+
+def _off(res: object) -> Optional[str]:
+    """The gate reason an engine error body stands for, or None when ``res`` is an answer."""
+    if res is None:
+        return "engine_error"
+    if not isinstance(res, dict) or "error" not in res or "ok" in res:
+        return None  # teach answers a refusal as {ok: False, error, known}: that is an answer
+    if res["error"] in _MISSING:
+        return "engine_upgrade_needed"
+    return "licence_invalid" if res["error"] == _LICENCE_STOP else "engine_error"
+
+
 def _date(epoch) -> Optional[str]:
     try:
         return datetime.fromtimestamp(int(epoch), timezone.utc).date().isoformat()
@@ -134,13 +175,18 @@ def status(tenant_id: object) -> dict:
     if hit and time.monotonic() - hit[0] < _TTL:
         return hit[1]  # type: ignore[return-value]
     out: dict = {"configured": bool(_url()), "live": False, "token_set": bool(os.environ.get("ALETHEIA_TOKEN")),
-                 "tenant": et, "version": None, "licence": None, "usage": None}
+                 "tenant": et, "version": None, "build": None, "licence": None, "usage": None,
+                 "contract": None, "features": {k: None for k in NEXT_FEATURES}}
     health = _call("/health") if out["configured"] else None
     if health is not None:
         out["live"] = True
         out["version"] = health.get("version")
+        out["build"] = health.get("build")
         if out["token_set"]:
             _ensure_tenant(tenant_id)
+            out["contract"] = _contract(et)
+            if out["contract"]:
+                out["features"] = {k: out["contract"] == "next" for k in NEXT_FEATURES}
         lic = _call(f"/api/{et}/license") or {}
         verdict = lic.get("license") or {}
         payload = verdict.get("payload") or {}
@@ -233,7 +279,10 @@ def surprises(tenant_id: object, runs: list[dict]) -> dict:
     hit = _cache.get(key)
     if hit and time.monotonic() - hit[0] < _SURPRISE_TTL:
         return hit[1]  # type: ignore[return-value]
-    res = _call(f"/api/{et}/model-insights", {"series": series, "epochs": 30, "context": {}},
+    # index names each point by its run: the main-line engine then checks every surprise against the series it was
+    # sent and keeps the ones that hold as derived facts naming the run (v1.8.0 ignores the key)
+    index = [str(r.get("version_id") or r.get("label") or i) for i, r in enumerate(runs)]
+    res = _call(f"/api/{et}/model-insights", {"series": series, "epochs": 30, "context": {}, "index": index},
                 timeout=_SURPRISE_TIMEOUT)
     if res is None:
         return {"available": False, "reason": "engine_error"}
@@ -249,19 +298,33 @@ def surprises(tenant_id: object, runs: list[dict]) -> dict:
                           "z": d.get("z"), "severity": "high" if f.get("severity") == "neg" else "medium"})
     found.sort(key=lambda s: -(s["z"] or 0))
     learned = res.get("learned") or {}
+    promo = learned.get("promotion") if isinstance(learned.get("promotion"), dict) else None
+    props = res.get("proposals") if isinstance(res.get("proposals"), dict) else None
     out = {"available": True, "runs": len(runs), "metrics": sorted(series), "surprises": found,
            "methodology": [m for m in res.get("methodology") or [] if isinstance(m, str)],
-           "recon_loss": learned.get("recon_loss"), "jepa_loss": learned.get("jepa_loss")}
+           "recon_loss": learned.get("recon_loss"), "jepa_loss": learned.get("jepa_loss"),
+           # main line only (None on v1.8.0): the promotion gate's verdict on the retrained model (cortex0/learning.py:
+           # bootstrap, adapt with promoted true or false on held-out error, revert; model_insights.py: reuse, restart),
+           # and how many surprises were checked against the series and kept as facts or refused
+           "promotion": {"action": promo.get("action"), "promoted": promo.get("promoted"),
+                         "reason": promo.get("reason"), "version": promo.get("version")} if promo else None,
+           "proposals": {"kept": len(props.get("proposed") or []), "refused": len(props.get("rejected") or []),
+                         "refusals": [str(x.get("reason")) for x in (props.get("rejected") or [])
+                                      if isinstance(x, dict)][:5]} if props else None}
     _cache[key] = (time.monotonic(), out)
     return out
 
 
 def reason(tenant_id: object, runs: list[dict], aggregates: dict) -> dict:
-    """Anomalies and causal risks from the engine (POST /api/{tenant}/reason). Same gate as surprises(): too_few_runs,
-    not_configured, unreachable, no_token, licence_invalid. Meridian holds no request or response contract for the
-    route, so past the gate it is not called and answers not_configured. Once the contract is known: post
-    `aggregates` with a 30s timeout, cache 600s by body, engine_error when _call returns None, drop money figures."""
-    return _gate(tenant_id, len(runs), REASON_MIN_RUNS) or {"available": False, "reason": "not_configured"}
+    """The engine's reasoning layer (POST /api/{tenant}/reason). Same gate as surprises(): too_few_runs,
+    not_configured, unreachable, no_token, licence_invalid. Past the gate it answers not_applicable and is not called.
+
+    The contract is known and the same on v1.8.0 and main (cortex0/dynamic_rules.dynamic_reason): the body is
+    {function: {kpi: value}} over the engine's business-function ontology (115 KPIs in 25 functions, such as stockout_rate or
+    gross_margin, each with a typical range by business size) and its 50 cross-function causal edges. No data-quality
+    measure is in that ontology, so Meridian's run aggregates would match nothing, and mapping them onto business
+    KPIs would invent a reading. Meridian's deterministic reasoning (aletheia_reason.py) answers instead."""
+    return _gate(tenant_id, len(runs), REASON_MIN_RUNS) or {"available": False, "reason": "not_applicable"}
 
 
 # ── the fact graph: standing answers, foresight, chat, search, what to learn, teach ──
@@ -271,13 +334,16 @@ def reason(tenant_id: object, runs: list[dict], aggregates: dict) -> dict:
 _FACT_TIMEOUT = 15
 
 
-def _fact(tenant_id: object, path: str, body: Optional[dict] = None, error_body: bool = False) -> dict:
+def _fact(tenant_id: object, path: str, body: Optional[dict] = None) -> dict:
+    """One fact-graph call. A route the engine does not have (v1.8.0 has none of standing, foresight, GET learn,
+    teach or record) answers reason engine_upgrade_needed, never engine_error."""
     off = _gate(tenant_id, 1, 0)
     if off:
         return off
-    res = _call(f"/api/{_tenant(tenant_id)}{path}", body, timeout=_FACT_TIMEOUT, error_body=error_body)
-    if res is None:
-        return {"available": False, "reason": "engine_error"}
+    res = _call(f"/api/{_tenant(tenant_id)}{path}", body, timeout=_FACT_TIMEOUT, error_body=True)
+    why = _off(res)
+    if why:
+        return {"available": False, "reason": why}
     return {"available": True, "result": res}
 
 
@@ -297,6 +363,16 @@ def to_learn(tenant_id: object) -> dict:
     return _fact(tenant_id, "/learn")
 
 
+def record(tenant_id: object, days: int = 7) -> dict:
+    """The engine's own record: every answer it stands behind with how often it was revised, the latest twelve it
+    took back and which facts moved, how many times it looked again, and its hash-chained ledger (entries, head hash)
+    (GET .../record, engine main line). The engine's nested foresight is dropped: foresight() serves it, filtered."""
+    res = _fact(tenant_id, f"/record?days={max(1, min(int(days), 90))}")
+    if res.get("available") and isinstance(res.get("result"), dict):
+        res["result"] = {k: v for k, v in res["result"].items() if k != "foresight"}
+    return res
+
+
 def chat(tenant_id: object, q: str) -> dict:
     """A grounded fact-graph answer with its proof: facts retrieved, coverage, confidence (GET .../chat?q=)."""
     return _fact(tenant_id, "/chat?q=" + urllib.parse.quote(q[:500]))
@@ -310,4 +386,4 @@ def memory_search(tenant_id: object, q: str) -> dict:
 def teach(tenant_id: object, term: str, attribute: str, forget: bool = False) -> dict:
     """Teach the engine a word for an attribute it knows, or forget one (POST .../teach, write role). An answer the
     engine refused comes back as result {ok: False, error, known}."""
-    return _fact(tenant_id, "/teach", {"term": term[:80], "attribute": attribute[:120], "forget": bool(forget)}, error_body=True)
+    return _fact(tenant_id, "/teach", {"term": term[:80], "attribute": attribute[:120], "forget": bool(forget)})

@@ -34,7 +34,7 @@ def _block(alias: str = "") -> str:
 
 
 _BLOCK_SQL = _block()
-_FORMULA = re.compile(r"^\s*(?:[=@]|[+\-](?!\d[\d.,]*$))")  # mirrors api/routes/upload.py: a signed number is data
+_FORMULA = re.compile(r"^(?:[\t\r]|\s*(?:[=@]|[+\-](?!\d[\d.,]*$)))")  # mirrors api/routes/upload.py: a signed number is data
 MESSAGE_FIELDS = ("msg_type", "msg_class", "msg_no", "msg_text", "target_table", "time")
 BLAST_OBJECTS = ("vendor", "customer", "material")
 SEVERITY_RANK = {"critical": 0, "high": 1, "medium": 2, "low": 3}

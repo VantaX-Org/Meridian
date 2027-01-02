@@ -5,7 +5,7 @@ Revises: 251
 Create Date: 2027-01-01
 
 An S/4HANA Cloud Public Edition system exposes one service per communication scenario (API_BUSINESS_PARTNER under
-SAP_COM_0008, gaps.md [R10]). Each service's $metadata is kept here with the scenario it belongs to and the path it
+SAP_COM_0008, docs/load/gaps.md [R10]). Each service's $metadata is kept here with the scenario it belongs to and the path it
 was read from; sap/s4_catalogue.merge joins them into the destination's load catalogue and sap/s4_target_rules turns
 that into target rules (stored in sf_target_rules, migration 243). Schema only, never data.
 

@@ -106,7 +106,10 @@ async def test_reconciliation_workbook(owner, monkeypatch):
         items = {row[0]: row[1] for row in wb["MM014"].iter_rows(values_only=True)}
         assert items["Failing (Meridian)"] == "3,640" and items["Transaction"] == "SE16N"
         keys = [row[1] for row in wb["MM014"].iter_rows(values_only=True) if row[0] == "Sample failing key"]
-        assert keys[0] == "'@SUM(1+1)  (stored as @SUM(1+1))" and len(keys) == 5
+        # the formula-shaped key is neutralised for Excel and the stored key is still readable (wording is free)
+        formula = [k for k in keys if "@SUM(1+1)" in k]
+        assert len(keys) == 5 and len(formula) == 1
+        assert not formula[0].lstrip(" \t\r\n").startswith(("=", "+", "-", "@"))
         audit = owner.connect().execute(text(
             "SELECT action, entity_id FROM audit_log WHERE tenant_id = :t AND action = 'export.reconciliation'"),
             {"t": s["tid"]}).fetchall()

@@ -30,6 +30,7 @@ from api.services.local_auth import (
     verify_password,
 )
 from api.middleware.local_auth import AUTH_COOKIE, CSRF_COOKIE, forget_token_version
+from api.services.crypto import store_jwt_secret_sync, tenant_jwt_secret_sync
 from api.services.rate_limiter import failure_gate, rate_limit, record_failure
 
 # Login endpoint is unauthenticated, so rate-limit by IP: 10 attempts per
@@ -272,18 +273,12 @@ def login(body: LoginRequest, request: Request, response: Response):
         must_change = bool(row[6])
 
         # Ensure tenant has a jwt_secret
-        secret_row = conn.execute(
-            text("SELECT jwt_secret FROM tenants WHERE id = :tid"),
-            {"tid": DEV_TENANT_ID},
-        ).fetchone()
+        secret_row = (tenant_jwt_secret_sync(conn, DEV_TENANT_ID),)
 
         jwt_secret = secret_row[0] if secret_row and secret_row[0] else None
         if not jwt_secret:
             jwt_secret = generate_jwt_secret()
-            conn.execute(
-                text("UPDATE tenants SET jwt_secret = :secret WHERE id = :tid"),
-                {"secret": jwt_secret, "tid": DEV_TENANT_ID},
-            )
+            store_jwt_secret_sync(conn, DEV_TENANT_ID, jwt_secret)
             conn.commit()
 
         user_id = str(row[0])
@@ -338,10 +333,7 @@ def me(request: Request, response: Response):
         _ensure_local_auth_schema(conn)
         supports_must_change = _column_exists(conn, "users", "must_change_password")
         # Get jwt_secret
-        secret_row = conn.execute(
-            text("SELECT jwt_secret FROM tenants WHERE id = :tid"),
-            {"tid": DEV_TENANT_ID},
-        ).fetchone()
+        secret_row = (tenant_jwt_secret_sync(conn, DEV_TENANT_ID),)
 
         if not secret_row or not secret_row[0]:
             raise HTTPException(status_code=401, detail="Not authenticated")
@@ -391,8 +383,7 @@ def refresh(request: Request, response: Response) -> None:
         raise HTTPException(status_code=400, detail="Only a browser session can be refreshed")
     engine = get_sync_engine_or_create()
     with engine.connect() as conn:
-        secret = conn.execute(text("SELECT jwt_secret FROM tenants WHERE id = :tid"),
-                              {"tid": DEV_TENANT_ID}).scalar()
+        secret = tenant_jwt_secret_sync(conn, DEV_TENANT_ID)
         payload = decode_access_token(token, secret) if secret else None
         if not payload or payload.get("purpose"):
             raise HTTPException(status_code=401, detail="Invalid or expired token")
@@ -453,10 +444,7 @@ def change_password(body: ChangePasswordRequest, request: Request, response: Res
     engine = get_sync_engine_or_create()
     with engine.connect() as conn:
         _ensure_local_auth_schema(conn)
-        secret_row = conn.execute(
-            text("SELECT jwt_secret FROM tenants WHERE id = :tid"),
-            {"tid": DEV_TENANT_ID},
-        ).fetchone()
+        secret_row = (tenant_jwt_secret_sync(conn, DEV_TENANT_ID),)
         if not secret_row or not secret_row[0]:
             raise HTTPException(status_code=401, detail="Not authenticated")
 
@@ -559,10 +547,7 @@ def accept_invite(body: AcceptInviteRequest):
     engine = get_sync_engine_or_create()
     with engine.connect() as conn:
         _ensure_local_auth_schema(conn)
-        secret_row = conn.execute(
-            text("SELECT jwt_secret FROM tenants WHERE id = :tid"),
-            {"tid": DEV_TENANT_ID},
-        ).fetchone()
+        secret_row = (tenant_jwt_secret_sync(conn, DEV_TENANT_ID),)
         if not secret_row or not secret_row[0]:
             raise HTTPException(status_code=503, detail="Auth not configured")
 
@@ -627,9 +612,7 @@ def invite_preview(body: InvitePreviewRequest):
     engine = get_sync_engine_or_create()
     with engine.connect() as conn:
         _ensure_local_auth_schema(conn)
-        secret_row = conn.execute(
-            text("SELECT jwt_secret FROM tenants WHERE id = :tid"), {"tid": DEV_TENANT_ID},
-        ).fetchone()
+        secret_row = (tenant_jwt_secret_sync(conn, DEV_TENANT_ID),)
         if not secret_row or not secret_row[0]:
             raise not_found
         payload = decode_access_token(body.token, secret_row[0])
@@ -680,10 +663,7 @@ def forgot_password(body: ForgotPasswordRequest):
     engine = get_sync_engine_or_create()
     with engine.connect() as conn:
         _ensure_local_auth_schema(conn)
-        secret_row = conn.execute(
-            text("SELECT jwt_secret FROM tenants WHERE id = :tid"),
-            {"tid": DEV_TENANT_ID},
-        ).fetchone()
+        secret_row = (tenant_jwt_secret_sync(conn, DEV_TENANT_ID),)
         if not secret_row or not secret_row[0]:
             return {"ok": True}
 
@@ -764,10 +744,7 @@ def reset_password(body: ResetPasswordRequest):
     engine = get_sync_engine_or_create()
     with engine.connect() as conn:
         _ensure_local_auth_schema(conn)
-        secret_row = conn.execute(
-            text("SELECT jwt_secret FROM tenants WHERE id = :tid"),
-            {"tid": DEV_TENANT_ID},
-        ).fetchone()
+        secret_row = (tenant_jwt_secret_sync(conn, DEV_TENANT_ID),)
         if not secret_row or not secret_row[0]:
             raise HTTPException(status_code=503, detail="Auth not configured")
 

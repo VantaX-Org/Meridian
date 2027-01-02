@@ -4,8 +4,8 @@ import { ReadingTextCard } from "@/ui/screens/object-tabs/AttributesCard";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import {
-  askFactGraph, getEngineDrivers, getFactForesight, getRecordSends, getStanding, getToLearn, searchFacts, teachTerm,
-  type EngineOffReason, type FactGraph, type StandingStatus,
+  askFactGraph, getEngineDrivers, getEngineRecord, getFactForesight, getRecordSends, getStanding, getToLearn, searchFacts, teachTerm,
+  type EngineFeature, type EngineOffReason, type EngineStatus, type FactGraph, type FactProof, type StandingStatus,
 } from "@/lib/api/v2/aletheia-engine";
 import { useFixture } from "@/lib/api/v2/fixture";
 import { formatInt } from "@/lib/format";
@@ -19,7 +19,45 @@ import { Row, Sec, day, when, useAct } from "./shared";
 const off = (r?: EngineOffReason) => ({
   too_few_runs: t("Too few runs to learn from yet."), not_configured: t("The engine is not set up."), unreachable: t("The engine cannot be reached."),
   no_token: t("The engine has no access token."), licence_invalid: t("The engine licence is not valid."), engine_error: t("The engine returned an error."),
+  engine_upgrade_needed: t("This needs a newer engine than the one installed."), not_applicable: t("The engine has no reading for this."),
 }[r ?? "engine_error"]);
+
+const FEATURE: Record<EngineFeature, () => string> = {
+  standing: () => t("Standing answers, checked again on each extract"),
+  foresight: () => t("Answers likely to change"),
+  to_learn: () => t("Terms to teach"),
+  teach: () => t("Teaching the engine a term"),
+  record: () => t("The engine's record of what it said"),
+  calibration: () => t("Confidence backed by the engine's track record"),
+  model_proposals: () => t("Surprises checked against the data and kept as facts"),
+};
+
+/** Which engine features this install can use: the ones added after engine 1.8.0 light up once a newer engine runs. */
+function Features({ s }: { s?: EngineStatus }) {
+  const rows = Object.entries(s?.features ?? {}) as [EngineFeature, boolean | null][];
+  if (!s?.live || rows.length === 0) return null;
+  const note = s.contract === "next" ? t("The engine offers every feature Meridian uses.")
+    : s.contract === "1.8.0" ? t("The engine runs 1.8.0. The features marked below light up once a newer engine is installed.")
+      : t("The engine did not say which features it offers.");
+  return (
+    <Card title={t("Engine features")} sub={note}>
+      <DataTable label={t("Engine features")} rows={rows} rowKey={([k]) => k} height={240}
+        columns={[
+          { key: "f", label: t("Feature"), render: ([k]) => FEATURE[k]?.() ?? k },
+          { key: "s", label: t("State"), render: ([, v]) => v === true ? t("Offered") : v === false ? t("Needs a newer engine") : t("Unknown") },
+        ]} />
+    </Card>
+  );
+}
+
+/** Confidence and coverage of one answer, and the engine's track record for answers of its kind when it has one. */
+export function proofLine(p: FactProof): string {
+  const parts = [t("Confidence {c}%, coverage {v}%", { c: Math.round((p.confidence ?? 0) * 100), v: Math.round((p.epistemic_coverage?.ratio ?? 0) * 100) })];
+  const tr = p.calibration?.track_record;
+  if (tr && tr.confirmed + tr.falsified > 0) parts.push(t("Answers of this kind were right {n} of {m} times", { n: tr.confirmed, m: tr.confirmed + tr.falsified }));
+  if (p.shelf_life?.expected_days != null) parts.push(t("Expected to hold about {d} days.", { d: p.shelf_life.expected_days }));
+  return parts.join(". ");
+}
 
 export function Engine() {
   const q = useEngineStatus();
@@ -65,6 +103,7 @@ export function Engine() {
             ]} />
         </Card>
       )}
+      <Features s={s} />
       <ReadingTextCard />
       <FactGraphCards />
     </Sec>
@@ -93,6 +132,7 @@ export function FactGraphCards() {
   const st = useQuery({ queryKey: ["v2", "fact-standing", fx], queryFn: getStanding, retry: false });
   const fs = useQuery({ queryKey: ["v2", "fact-foresight", fx], queryFn: () => getFactForesight(7), retry: false });
   const ln = useQuery({ queryKey: ["v2", "fact-learn", fx], queryFn: getToLearn, retry: false });
+  const rc = useQuery({ queryKey: ["v2", "fact-record", fx], queryFn: () => getEngineRecord(7), retry: false });
   const [q, setQ] = useState("");
   const [asked, setAsked] = useState("");
   const chat = useQuery({ queryKey: ["v2", "fact-chat", asked, fx], queryFn: () => askFactGraph(asked), enabled: asked !== "", retry: false });
@@ -160,11 +200,13 @@ export function FactGraphCards() {
         </form>
         <Note r={chat.data} />
         {proof?.withheld && <p className="mx-muted">{t("The answer is withheld: it rests on an object you are not assigned.")}</p>}
+        {proof && !proof.withheld && !proof.answer && proof.calibration?.refused && (
+          <p className="mx-muted">{t("The engine declined to answer: answers of this kind have been wrong too often.")}</p>
+        )}
         {proof?.answer && (
           <>
             <p>{proof.answer}</p>
-            <p className="mx-muted">{t("Confidence {c}%, coverage {v}%", { c: Math.round((proof.confidence ?? 0) * 100), v: Math.round((proof.epistemic_coverage ?? 0) * 100) })}
-              {proof.shelf_life?.expected_days != null ? `. ${t("Expected to hold about {d} days.", { d: proof.shelf_life.expected_days })}` : ""}</p>
+            <p className="mx-muted">{proofLine(proof)}</p>
           </>
         )}
         {proof && proof.facts_retrieved.length > 0 && (
@@ -183,6 +225,24 @@ export function FactGraphCards() {
               { key: "l", label: t("Matching facts"), render: (h) => h.label ?? h.id },
               { key: "k", label: t("Kind"), render: (h) => h.kind ?? "" },
             ]} />
+        )}
+      </Card>
+      <Card title={t("The engine's record")} sub={t("What the engine stands behind and what it took back when the facts moved. Every entry is in its hash-chained ledger.")}>
+        <Note r={rc.data} />
+        {rc.data?.result && (
+          <>
+            <p className="mx-muted">{t("{n} ledger entries, head {h}. Checked again {c} times.", { n: formatInt(rc.data.result.ledger.entries), h: rc.data.result.ledger.head, c: formatInt(rc.data.result.looks.count) })}</p>
+            {rc.data.result.retractions.length === 0 ? <p className="mx-muted">{t("Nothing taken back yet.")}</p> : (
+            <DataTable label={t("Taken back")} rows={rc.data.result.retractions} rowKey={(r) => String(r.seq)} height={200}
+              columns={[
+                { key: "q", label: t("Question"), render: (r) => r.query },
+                { key: "s", label: t("Status"), render: (r) => STATUS[r.status]?.() ?? r.status },
+                { key: "was", label: t("Was"), render: (r) => r.was ?? "" },
+                { key: "now", label: t("Now"), render: (r) => r.answer ?? "" },
+                { key: "why", label: t("Facts that moved"), render: (r) => r.moved.join(", ") },
+              ]} />
+            )}
+          </>
         )}
       </Card>
       <Card title={t("Terms to teach")} sub={t("Words people asked about that the engine could not answer, and how many questions teaching each would answer.")}>

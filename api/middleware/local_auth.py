@@ -19,6 +19,7 @@ from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.responses import JSONResponse
 
 from api.services.api_keys import KEY_SCHEME, KeyRejected, resolve_key_sync
+from api.services.crypto import JWT_SECRET_SELECT_PG, open_jwt_secret
 from api.services.local_auth import decode_access_token, token_version_claim
 from api.services.rate_limiter import rate_limit
 
@@ -104,12 +105,13 @@ def _load_jwt_secret_for(tenant_id: str) -> str | None:
         conn = psycopg2.connect(db_url)
         try:
             cur = conn.cursor()
-            cur.execute("SELECT jwt_secret FROM tenants WHERE id = %s", (tenant_id,))
+            cur.execute(JWT_SECRET_SELECT_PG, (tenant_id,))
             row = cur.fetchone()
-            if row and row[0]:
+            secret = open_jwt_secret(row[0] if row else None)
+            if secret:
                 with _jwt_secret_lock:
-                    _jwt_secret_cache[tenant_id] = row[0]
-                return row[0]
+                    _jwt_secret_cache[tenant_id] = secret
+                return secret
         finally:
             conn.close()
     except Exception as e:

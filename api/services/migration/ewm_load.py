@@ -1,7 +1,7 @@
 """SAP EWM as a load destination (phase P3): load objects and their order, the bin and sortation upload files, and
 the expected side of the bin and quant reconciliation.
 
-Sources, cited per fact below (gaps.md R11):
+Sources, cited per fact below (docs/load/gaps.md R11):
 
 * [MG] SAP, "Migrating from Business Suite EWM to Decentralized EWM on S/4HANA" (2021), chapter 6, p.15-16:
   https://help.sap.com/doc/e8a7d75960bf4c299eb2a5b2a4d697ee/2021/en-US/Migration%20Guide_EWM_to_EWM_on_S4HANA.pdf

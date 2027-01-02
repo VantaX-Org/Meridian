@@ -72,14 +72,19 @@ def _keys(df: Optional[pd.DataFrame], cols: list[str]) -> set[tuple]:
     return set(map(tuple, df[cols].astype(str).values.tolist()))
 
 
-def _finding(check: str, table: str, key: tuple, message: str, level: str = "error") -> dict:
-    return {"check": check, "level": level, "table": table, "key": list(key), "message": message}
+def _finding(check: str, table: str, key: tuple, message: str, level: str = "error",
+             vars: Optional[dict[str, str]] = None) -> dict:
+    """One failing key; ``vars`` are the values a message built from them holds (its placeholders in the catalogue)."""
+    return {"check": check, "level": level, "table": table, "key": list(key), "message": message,
+            **({"vars": vars} if vars else {})}
 
 
-def consistency(c: mp.Canonical, params: Optional[dict[str, Any]] = None) -> list[dict]:
+def consistency(c: mp.Canonical, params: Optional[dict[str, Any]] = None,
+                config: Optional[dict[str, list[dict]]] = None) -> list[dict]:
     """Cross-view findings over a canonical material model (see the module docstring). ``params``:
     ``valuation_level`` "plant" when the destination values at plant level (T001K: valuation area = plant), so a
-    valuation area must be a plant of the material; otherwise that check is left out."""
+    valuation area must be a plant of the material; otherwise that check is left out. ``config`` is not read: it
+    keeps the one hook signature (canonical, params, config) of every model's consistency."""
     params = params or {}
     d = c.data
     out: list[dict] = []
@@ -128,7 +133,8 @@ def consistency(c: mp.Canonical, params: Optional[dict[str, Any]] = None) -> lis
             k = (r["material"],)
             missing = [f for f in ("material_type", "industry_sector", "base_unit") if not r[f]]
             if missing:
-                out.append(_finding("header_incomplete", "material", k, f"needed to create: {', '.join(missing)}"))
+                out.append(_finding("header_incomplete", "material", k, f"needed to create: {', '.join(missing)}",
+                                   vars={"fields": ", ".join(missing)}))
             if k not in descr:
                 out.append(_finding("no_description", "material", k, "a material without a description"))
         base_units = {(m, u) for m, u in base}

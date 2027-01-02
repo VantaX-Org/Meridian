@@ -30,6 +30,7 @@ import httpx
 import pandas as pd
 
 from .base import CloudConnectionParams, CloudSAPConnector, SAPConnectorError
+from .egress import pinned_client, require_https, same_origin_link
 
 logger = logging.getLogger("meridian.sap.concur")
 
@@ -92,6 +93,8 @@ class ConcurConnector(CloudSAPConnector):
     travel requests, and user profiles through the Concur v3 REST APIs.
     """
 
+    INTERFACE_SYSTEM = "concur"  # register entries are matched for this system type
+
     def __init__(self) -> None:
         self._client: httpx.Client | None = None
         self._params: CloudConnectionParams | None = None
@@ -108,9 +111,13 @@ class ConcurConnector(CloudSAPConnector):
         """Authenticate to SAP Concur using OAuth 2.0 client credentials."""
         self._params = params
         base = params.base_url.rstrip("/")
+        require_https(params.base_url, "SAP Concur")
+        if params.token_url:
+            require_https(params.token_url, "SAP Concur", "token URL")
 
-        self._client = httpx.Client(
-            base_url=base,
+        self._client = pinned_client(
+            base,
+            "SAP Concur",
             timeout=120.0,
             headers={"Accept": "application/json"},
         )
@@ -367,6 +374,8 @@ class ConcurConnector(CloudSAPConnector):
                 break
 
             url = body.get("NextPage")
+            if url:  # followed only on the base URL's origin: the bearer token never goes to another host
+                url = same_origin_link(str(self._client.base_url), url, "SAP Concur")
             # NextPage carries its own query (page token); passing params would
             # make httpx replace it and re-read page 1 forever.
             params = None

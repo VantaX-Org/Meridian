@@ -13,13 +13,14 @@ import { ConnectionTab } from "./ConnectionTab";
 import { CustomTab } from "./CustomTab";
 import { DesignTab } from "./DesignTab";
 import { ExtractionsTab } from "./ExtractionsTab";
+import { InterfacesTab } from "./InterfacesTab";
 import { OverridesCard } from "./OverridesCard";
 import { PilotTab } from "./PilotTab";
 import { ReferenceTab } from "./ReferenceTab";
 import { Health, envLabel, errMsg, typeLabel, when } from "./shared";
 import { ProductionWrites } from "./ProductionWrites";
 
-const TABS = ["extractions", "connection", "design", "config", "pilot", "reference", "custom"] as const;
+const TABS = ["extractions", "connection", "interfaces", "design", "config", "pilot", "reference", "custom"] as const;
 
 export function System({ id }: { id: string }) {
   const crumbs = useCrumbs();
@@ -55,7 +56,7 @@ export function System({ id }: { id: string }) {
     } catch (e) { toast(errMsg(e), "bad"); } finally { setBusy(false); }
   };
   const label: Record<(typeof TABS)[number], string> = {
-    extractions: t("Extractions"), connection: t("Connection"), design: t("Design"), config: t("Configuration"), pilot: t("Pilot"), reference: t("Reference files"), custom: t("Custom objects"),
+    extractions: t("Extractions"), connection: t("Connection"), interfaces: t("SAP interfaces"), design: t("Design"), config: t("Configuration"), pilot: t("Pilot"), reference: t("Reference files"), custom: t("Custom objects"),
   };
   return (
     <>
@@ -73,6 +74,7 @@ export function System({ id }: { id: string }) {
       <div role="tabpanel" id={`system-panel-${tab}`} aria-labelledby={`system-tab-${tab}`}>
         {tab === "extractions" ? <ExtractionsTab id={id} source={sys.role !== "target"} /> : null}
         {tab === "connection" ? <><ConnectionTab s={sys} />{sys.system_type === "successfactors" ? <OverridesCard id={id} /> : null}</> : null}
+        {tab === "interfaces" ? <InterfacesTab id={id} /> : null}
         {tab === "design" ? <DesignTab id={id} /> : null}
         {tab === "config" ? <ConfigTab id={id} sf={sys.system_type === "successfactors"} /> : null}
         {tab === "pilot" ? <PilotTab id={id} /> : null}

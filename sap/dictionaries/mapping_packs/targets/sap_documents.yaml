@@ -6,7 +6,7 @@
 # (sap/dictionaries/ecc6/tables); a test checks each, and each against the S/4HANA bundle. The rows are not written
 # to these tables: they go into the Migration Cockpit's staging tables of the object the project names (POST
 # /runs/{id}/staging/template with ``pack``, then the staging load). staging_load.discover reads the object's staging
-# tables and fields from the destination (/1LT/DS_MAPPING, DDIF_FIELDINFO_GET, gaps.md R9) and
+# tables and fields from the destination (/1LT/DS_MAPPING, DDIF_FIELDINFO_GET, docs/load/gaps.md R9) and
 # staging_load.suggest / cockpit_templates.pair put each entity on the staging table sharing the most field names.
 #
 # SAP's migration objects for this data, as SAP Help Portal "Migration Objects for SAP S/4HANA" (on-premise, the
@@ -181,3 +181,24 @@ entities:
   VBPA:
     from: sales_partner
     fields: {VBELN: document, POSNR: item, PARVW: partner_function, KUNNR: customer, LIFNR: supplier, PERNR: personnel, PARNR: contact}
+
+# The Migration Cockpit objects of this target map (api/services/migration/move_join reads them): object key ->
+#   name      the object's name as the header above cites it (the project names the object id; Meridian reads its
+#             staging structures from the destination, staging_load.discover)
+#   entities  the entities of this map the object's staging tables pair with
+#   category  rows of one document or task list type only: rows holding `field` by its value, rows of another
+#             entity of the object by the `header` row's `key`
+#   needs     the prerequisites a task list type has of its own (target:key), where the types share tables
+#   carries   the other slices' load order nodes ({slice}:{node}) this object carries
+#   source    where SAP names the object: [MO] and its page (the header above), or that it was not re-read
+slice: M4
+objects:
+  info_record: {source: "[MO] the list of the release in use; not re-read offline for this slice", name: Purchasing info record (with conditions), entities: [EINA, EINE, KONH, KONP, A017, A018]}
+  source_list: {source: "[MO] the list of the release in use; not re-read offline for this slice", name: Source list, entities: [EORD]}
+  purchase_contract: {source: "[MO] the list of the release in use; not re-read offline for this slice", name: Purchase contract, entities: [EKKO, EKPO, EKKN], category: {field: BSTYP, value: K, header: EKKO, key: EBELN}}
+  scheduling_agreement: {source: "[MO] the list of the release in use; not re-read offline for this slice", name: Scheduling agreement, entities: [EKKO, EKPO, EKET, EKKN], category: {field: BSTYP, value: L, header: EKKO, key: EBELN}}
+  purchase_order: {source: "[MO] the list of the release in use; not re-read offline for this slice", name: Purchase order (only open PO), entities: [EKKO, EKPO, EKET, EKKN], category: {field: BSTYP, value: F, header: EKKO, key: EBELN}}
+  pricing_condition: {source: "[MO] the list of the release in use; not re-read offline for this slice", name: Pricing condition (general), entities: [KONH, KONP, A004, A005, A016, A304, A305]}
+  customer_material: {source: "[MO] the list of the release in use; not re-read offline for this slice", name: Customer-material info record, entities: [KNMT]}
+  sales_order: {source: "[MO] the list of the release in use; not re-read offline for this slice", name: Sales order (only open SO), entities: [VBAK, VBKD, VBAP, VBEP, VBPA], category: {field: VBTYP, value: C, header: VBAK, key: VBELN}}
+  sales_contract: {source: "[MO] the list of the release in use; not re-read offline for this slice", name: Sales contract, entities: [VBAK, VBKD, VBAP, VBPA], category: {field: VBTYP, value: G, header: VBAK, key: VBELN}}

@@ -1,4 +1,4 @@
-"""SAP Fieldglass as a load destination (phase P4, gaps.md R14): its upload connectors' catalogue, target rules, upload
+"""SAP Fieldglass as a load destination (phase P4, docs/load/gaps.md R14): its upload connectors' catalogue, target rules, upload
 file writer, dry run, upload through the REST connector resource, and read-back through the download connectors.
 
 Fieldglass has no $metadata. What a load may send is what SAP documents per connector in the public SAP Fieldglass
@@ -62,7 +62,7 @@ DATE_FORMAT = "YYYY-MM-DD"  # one of the three Date Format header values [LIB] p
 CUSTOM = "[c]"  # custom field columns are prefixed "[c] " [LIB] p.153
 PREFIX, AUTHORITY = "FGT", "target_fieldglass"
 OK = ("received",)
-NO_TEST_RUN = ("SAP documents no test or validate mode for Fieldglass upload connectors (gaps.md R14). This dry run "
+NO_TEST_RUN = ("SAP documents no test or validate mode for Fieldglass upload connectors (docs/load/gaps.md R14). This dry run "
                "is Meridian's own: the connector layouts SAP documents, with the tenant's template, on the records. "
                "Nothing was sent.")
 GAPS = [
@@ -342,6 +342,8 @@ class FieldglassConnector(S4HanaCloudConnector):
     """SAP Fieldglass REST API ([REST]): OAuth 2.0 client credentials with Basic authentication (a Fieldglass user
     as client id, its licence key as secret), the optional X-ApplicationKey, and the connector resource
     /api/vc/connector/<name>. Transport, secret masking and ``send`` (never retried) are S4HanaCloudConnector's."""
+
+    INTERFACE_SYSTEM = "fieldglass"  # register entries are matched for this system type
 
     _LABEL = "SAP Fieldglass"
     MODULE_ENTITIES: dict[str, list[dict[str, Any]]] = {}
