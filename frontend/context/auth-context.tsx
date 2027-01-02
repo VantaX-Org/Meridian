@@ -5,6 +5,7 @@ import { isAxiosError } from "axios";
 import apiClient, { LEGACY_TOKEN_KEY, clearBrowserSession, hasSessionMarker, setSessionMarker } from "@/lib/api/client";
 import { changeOwnPassword, logoutSession } from "@/lib/api/auth";
 import { clearLocalPreferences } from "@/lib/preferences";
+import { getQueryClient } from "@/lib/query-client";
 
 export interface AuthUser {
   id: string;
@@ -118,6 +119,8 @@ export function LocalAuthProvider({ children }: { children: ReactNode }) {
     setSessionMarker(true);
     setUser(newUser);
     setMustChangePassword(Boolean(must_change_password));
+    // The licence manifest needs a session: the copy fetched while signed out is the default, so fetch it again.
+    void getQueryClient().invalidateQueries({ queryKey: ["licence-manifest"] });
     return newUser;
   }, []);
 

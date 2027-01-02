@@ -54,7 +54,7 @@ Defined in `docker/monitoring/prometheus/alerts.yml`:
 | DatabaseErrors | 503s > 0.1/s for 5m | critical |
 | AuditBacklog | `meridian_audit_pending > 100` for 5m | warning |
 | LlmUnreachable | LLM error rate > 50% for 10m | warning |
-| LicenceValidationFailing | Non-2xx on `/api/v1/licence` > 0.1/s for 15m | critical |
+| LicenceValidationFailing | Non-2xx on `/api/v1/licence/status` > 0.1/s for 15m | critical |
 
 ## Runbook shortcuts
 

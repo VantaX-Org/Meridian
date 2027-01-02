@@ -1,5 +1,6 @@
 """
-GET /api/v1/licence — Returns the current cached licence manifest for the frontend.
+GET /api/v1/licence — Returns the current cached licence manifest to a signed-in user.
+GET /api/v1/licence/status — Public: only what the licence-needed page shows before sign-in.
 
 Used by the customer frontend to:
 - Show the licence status page (/settings/licence)
@@ -22,6 +23,19 @@ from api.services.api_keys import NOT_SERVICE_USER_SQL
 from api.services.rbac import require_permission
 
 router = APIRouter(prefix="/api/v1", tags=["licence"])
+
+
+# The fields the signed-out licence-needed page shows. The full manifest (modules, menu items, features, LLM
+# configuration, seats, rules) is for signed-in users only.
+PUBLIC_STATUS_FIELDS = ("valid", "status", "expiry_date", "days_remaining", "tenant_id", "offline_grace")
+
+
+@router.get("/licence/status")
+async def get_licence_status() -> dict:
+    """Public before sign-in (LocalAuthMiddleware): whether the licence is valid, its status and expiry, and the
+    tenant id to quote to Meridian support. Nothing else from the manifest."""
+    manifest = get_cached_manifest()
+    return {k: manifest.get(k) for k in PUBLIC_STATUS_FIELDS}
 
 
 @router.get("/licence")

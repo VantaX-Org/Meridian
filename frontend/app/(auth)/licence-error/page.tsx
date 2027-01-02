@@ -3,7 +3,7 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { AuthFrame, AuthNote } from "@/ui/auth/AuthFrame";
 import { Button, Skeleton } from "@/ui/kit";
-import { getLicenceManifest, type LicenceManifest } from "@/lib/api/licence";
+import { getLicenceStatus, type LicenceStatus } from "@/lib/api/licence";
 import { formatDate } from "@/lib/format";
 import { t } from "@/lib/v2/i18n";
 import { labelText } from "@/lib/v2/labels";
@@ -20,15 +20,15 @@ const noSubscribe = () => () => {};
 
 /**
  * Retry reloads the app from the root, which re-checks the licence and returns here if still invalid.
- * The licence cache endpoint needs no sign-in, so the page says which licence it read and the id to quote.
+ * The licence status endpoint needs no sign-in, so the page says which licence it read and the id to quote.
  */
 export default function LicenceErrorPage() {
-  const [licence, setLicence] = useState<LicenceManifest | null>(null);
+  const [licence, setLicence] = useState<LicenceStatus | null>(null);
   // An unreachable HQ is not an invalid licence: the page says which of the two locked the app.
   const unreachable = UNREACHABLE.has(useSyncExternalStore(noSubscribe, readReason, () => ""));
   useEffect(() => {
     let live = true;
-    void getLicenceManifest().then((l) => { if (live) setLicence(l); });
+    void getLicenceStatus().then((l) => { if (live) setLicence(l ?? { valid: null, status: "checking" }); });
     return () => { live = false; };
   }, []);
 
