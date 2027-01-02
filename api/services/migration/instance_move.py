@@ -2005,6 +2005,8 @@ def load(plan_steps: list[dict], connector, store: Store, dry_run: bool = True, 
         why = auth_preflight(connector)
         if why:
             return {**report, "status": "failed", "reason": why}
+    if isinstance(usage := getattr(connector, "rate_usage", None), dict):
+        report["rate_budget"] = usage  # SF calls per API budget, seconds waited and 429s; filled as the run sends
     from api.services.migration import sf_module_api
     from api.services.migration.sf_files import FileLoad
     files = FileLoad(plan_steps, connector, fetch)  # attachments and photos (slice L12); used on live sends only
