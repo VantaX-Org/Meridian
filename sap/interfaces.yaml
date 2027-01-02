@@ -377,7 +377,7 @@ interfaces:
     systems: [s4hana_onprem]
     access: write
     methods: [POST]
-    paths: ['/sap/opu/odata/sap/(API_BUSINESS_PARTNER|API_PRODUCT_SRV)/\$batch$']
+    paths: ['/sap/opu/odata/sap/(API_BUSINESS_PARTNER|API_PRODUCT_SRV)(/\$batch)?$']
     called_by: [sap/bapi_create.py]
     purpose: Creates on an S/4HANA on-premise target through SAP's released APIs instead of the classic BAPIs (products numbered by the API, business partners with roles and addresses), one change set per record (sap/s4_load.py).
     state: released
