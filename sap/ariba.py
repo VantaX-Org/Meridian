@@ -31,6 +31,7 @@ import httpx
 import pandas as pd
 
 from .base import CloudConnectionParams, CloudSAPConnector, SAPConnectorError
+from .egress import pinned_client, require_https, same_origin_link
 
 logger = logging.getLogger("meridian.sap.ariba")
 
@@ -112,13 +113,17 @@ class AribaConnector(CloudSAPConnector):
         """Authenticate to SAP Ariba using OAuth 2.0 + API key."""
         self._params = params
         base = params.base_url.rstrip("/")
+        require_https(params.base_url, "SAP Ariba")
+        if params.token_url:
+            require_https(params.token_url, "SAP Ariba", "token URL")
 
         headers: dict[str, str] = {"Accept": "application/json"}
         if params.api_key:
             headers["apikey"] = params.api_key
 
-        self._client = httpx.Client(
-            base_url=base,
+        self._client = pinned_client(
+            base,
+            "SAP Ariba",
             timeout=120.0,
             headers=headers,
         )
@@ -385,6 +390,8 @@ class AribaConnector(CloudSAPConnector):
                 break
 
             url = body.get("NextPage")
+            if url:  # followed only on the base URL's origin: the bearer token never goes to another host
+                url = same_origin_link(str(self._client.base_url), url, "SAP Ariba")
             # NextPage carries its own query (page token); passing params would
             # make httpx replace it and re-read page 1 forever. Keep the realm.
             if url and self._params and self._params.company_id:

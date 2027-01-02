@@ -266,9 +266,8 @@ def get_llm() -> Any:
 def test_llm_connection() -> bool:
     """Verify the configured LLM is reachable. Returns True if healthy."""
     try:
-        llm = get_llm()
-        response = llm.invoke("Reply with only the word READY.")
-        return "READY" in response.content.upper()
+        answer = invoke_gated(get_llm(), "Reply with only the word READY.")
+        return "READY" in str(answer).upper()
     except Exception as e:
         logger.warning("LLM connection test failed: %s", e)
         return False
@@ -354,6 +353,28 @@ def _answer_text(response: object) -> str | list[str | dict[str, object]]:
     return _THINK_BLOCK.sub("", text, count=1) if "</think>" in text else text
 
 
+def _model_name(llm: Any) -> str:
+    """The model's name for the gate's log line: the model itself, or the one a .bind() Runnable wraps."""
+    for obj in (llm, getattr(llm, "bound", None)):
+        for attr in ("model", "model_name", "azure_deployment"):
+            v = getattr(obj, attr, None)
+            if isinstance(v, str) and v:
+                return v
+    return type(llm).__name__
+
+
+def invoke_gated(llm: Any, messages: Any, *, caller: str | None = None, records_on_premises: bool = False) -> Any:
+    """The only place a model is called: llm/gate.py checks and logs the prompt, then the model answers (its text,
+    with any leaked reasoning removed). Raises gate.RawValueRefused without calling the model when the prompt
+    carries a record value. ``caller`` defaults to the module that asked (the safe_invoke helpers pass it, since
+    they call from a worker thread)."""
+    from llm import gate
+
+    gate.check(messages, caller=caller or gate.caller_module(), model=_model_name(llm),
+               records_on_premises=records_on_premises)
+    return _answer_text(llm.invoke(messages))
+
+
 def safe_invoke(llm, messages, *, timeout_seconds: int = 90, max_tokens: int | None = None) -> str | None:
     """Invoke the LLM with a hard timeout. Returns content string or None.
 
@@ -374,9 +395,11 @@ def safe_invoke(llm, messages, *, timeout_seconds: int = 90, max_tokens: int | N
     if max_tokens is not None:
         llm = _bind_max_tokens(llm, max_tokens)
 
+    from llm.gate import RawValueRefused, caller_module
+    caller = caller_module()
+
     def _call():
-        response = llm.invoke(messages)
-        return _answer_text(response)
+        return invoke_gated(llm, messages, caller=caller)
 
     # Not a `with` block: ThreadPoolExecutor.__exit__ unconditionally calls
     # shutdown(wait=True), which blocks until every submitted task finishes —
@@ -397,6 +420,8 @@ def safe_invoke(llm, messages, *, timeout_seconds: int = 90, max_tokens: int | N
         logger.warning(f"LLM call timed out after {timeout_seconds}s")
         _record_llm_failure()
         return None
+    except RawValueRefused:
+        return None  # not sent: the model did not fail, so the circuit breaker is not touched
     except Exception as e:
         logger.warning(f"LLM call failed: {e}")
         _record_llm_failure()
@@ -434,15 +459,19 @@ def safe_invoke_batch(
         logger.debug("LLM circuit breaker is open; short-circuiting batch")
         return results
 
+    from llm.gate import RawValueRefused, caller_module
+    caller = caller_module()
+
     def _call_one(idx_prompt):
         idx, prompt = idx_prompt
         if _circuit_is_open():
             return idx, None
         try:
-            response = llm.invoke(prompt)
-            content = _answer_text(response)
+            content = invoke_gated(llm, prompt, caller=caller)
             _record_llm_success()
             return idx, content
+        except RawValueRefused:
+            return idx, None
         except Exception as e:
             logger.warning(f"LLM batch item {idx} failed: {type(e).__name__}: {e}")
             _record_llm_failure()
@@ -492,9 +521,11 @@ async def safe_ainvoke(llm, messages, *, timeout_seconds: int = 60) -> str | Non
         logger.debug("LLM circuit breaker is open; short-circuiting async call")
         return None
 
+    from llm.gate import RawValueRefused, caller_module
+    caller = caller_module()
+
     def _call() -> str:
-        response = llm.invoke(messages)
-        return _answer_text(response)
+        return invoke_gated(llm, messages, caller=caller)
 
     try:
         result = await asyncio.wait_for(
@@ -506,6 +537,8 @@ async def safe_ainvoke(llm, messages, *, timeout_seconds: int = 60) -> str | Non
     except asyncio.TimeoutError:
         logger.warning(f"LLM async call timed out after {timeout_seconds}s")
         _record_llm_failure()
+        return None
+    except RawValueRefused:
         return None
     except Exception as e:
         logger.warning(f"LLM async call failed: {type(e).__name__}: {e}")
