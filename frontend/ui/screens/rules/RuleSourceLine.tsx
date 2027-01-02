@@ -23,7 +23,7 @@ function Proof({ p }: { p: RuleSourceProof }) {
 }
 
 /** Where a rule comes from, in one line: the SAP dictionary object that proves it, the SAP document it cites, or
- * Meridian practice. SAP identifiers in Geist Mono. Nothing for a tenant's own rule. */
+ * Meridian practice. SAP identifiers in IBM Plex Mono. Nothing for a tenant's own rule. */
 export function RuleSourceLine({ source }: { source?: RuleSource | null }) {
   if (!source) return null;
   return (

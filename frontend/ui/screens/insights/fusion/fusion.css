@@ -13,7 +13,7 @@
 .mx-root .fx-row[data-cols="2"] { grid-template-columns: 1fr 1fr; }
 .mx-root .fx-row[data-cols="2w"] { grid-template-columns: 1.65fr 1fr; }
 .mx-root .fx-row[data-cols="2v"] { grid-template-columns: 1.2fr 1fr; }
-.mx-root .fx-card { display: flex; flex-direction: column; gap: var(--mx-s3); padding: var(--mx-s5); background: var(--mx-sheet); border: 1px solid var(--mx-line); border-radius: var(--mx-r-panel); min-width: 0; }
+.mx-root .fx-card { display: flex; flex-direction: column; gap: var(--mx-s3); padding: var(--mx-s5); background: var(--mx-sheet); border: 1px solid var(--mx-line); border-radius: var(--mx-r-card); min-width: 0; }
 .mx-root .fx-card > header { display: flex; align-items: center; justify-content: space-between; gap: var(--mx-s3); }
 .mx-root .fx-card h2 { margin: 0; font-size: var(--mx-fs-title); font-weight: 600; color: var(--mx-ink); }
 .mx-root .fx-card p.fx-sub-t { margin: 0; font-size: var(--mx-fs-body); color: var(--mx-ink-2); }
