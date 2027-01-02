@@ -21816,7 +21816,7 @@ export const en = {
   "Open purchasing and sales documents": "Open purchasing and sales documents",
   "Maintenance, production, quality and projects": "Maintenance, production, quality and projects",
   "Waiting on {o}": "Waiting on {o}",
-  "{o} is loaded before {n, plural, one {# prerequisite} other {# prerequisites}}: {list}.": "{o} is loaded before {n, plural, one {# prerequisite} other {# prerequisites}}: {list}.",
+  "{o} needs {n, plural, one {# object} other {# objects}} loaded first: {list}.": "{o} needs {n, plural, one {# object} other {# objects}} loaded first: {list}.",
   "Every prerequisite of the chosen object is loaded into this target.": "Every prerequisite of the chosen object is loaded into this target.",
   "Load order of the pack's objects": "Load order of the pack's objects",
   "Needs first": "Needs first",
@@ -21845,7 +21845,8 @@ export const en = {
   "Prefilled through {p}{o}.": "Prefilled through {p}{o}.",
   "Prefilled with the run's cleaned tables as they are.": "Prefilled with the run's cleaned tables as they are.",
   "Reads the staging tables back, and the target's own tables after the Cockpit's Execute. Reads only.": "Reads the staging tables back, and the target's own tables after the Cockpit's Execute. Reads only.",
-  "{n, plural, one {# prerequisite is} other {# prerequisites are}} not loaded into this target yet. Load them first, or the Cockpit's Execute fails on the missing records.": "{n, plural, one {# prerequisite is} other {# prerequisites are}} not loaded into this target yet. Load them first, or the Cockpit's Execute fails on the missing records.",
+  "{n, plural, one {# prerequisite is not loaded into this target yet. Load it first} other {# prerequisites are not loaded into this target yet. Load them first}}, or the Cockpit's Execute fails on the missing records.": "{n, plural, one {# prerequisite is not loaded into this target yet. Load it first} other {# prerequisites are not loaded into this target yet. Load them first}}, or the Cockpit's Execute fails on the missing records.",
+  "The pack's consistency checks block the load: {n, plural, one {# record fails} other {# records fail}}. Fix them in the source and run the checks again.": "The pack's consistency checks block the load: {n, plural, one {# record fails} other {# records fail}}. Fix them in the source and run the checks again.",
   "The pack's consistency checks run on the run's cleaned tables, not on a filled workbook.": "The pack's consistency checks run on the run's cleaned tables, not on a filled workbook.",
   "Consistency findings of the pack": "Consistency findings of the pack",
   "Canonical table": "Canonical table",
@@ -21893,6 +21894,13 @@ export const en = {
   "Under this policy": "Under this policy",
   "Which SAP interfaces Meridian may call on this system. A refused call is never sent, and the run says which interface, its SAP state and SAP's successor.": "Which SAP interfaces Meridian may call on this system. A refused call is never sent, and the run says which interface, its SAP state and SAP's successor.",
   "{kind} {run}, recorded {at}: {calls} calls, {refused} refused, {errors} errors.": "{kind} {run}, recorded {at}: {calls} calls, {refused} refused, {errors} errors.",
+  "{n, plural, one {# consistency check ran} other {# consistency checks ran}} on {rows} rows: {p}% pass.": "{n, plural, one {# consistency check ran} other {# consistency checks ran}} on {rows} rows: {p}% pass.",
+  "{a} of {b} rows fail ({p}% pass)": "{a} of {b} rows fail ({p}% pass)",
+  "Failing keys": "Failing keys",
+  "{n, plural, one {# failing record is} other {# failing records are}} kept as record issues of the source run, in the worklist and the readiness forecast.": "{n, plural, one {# failing record is} other {# failing records are}} kept as record issues of the source run, in the worklist and the readiness forecast.",
+  "Open the record issues": "Open the record issues",
+  "The run names no analysis run of its source, so these findings stay on this dry run and are not in the worklist.": "The run names no analysis run of its source, so these findings stay on this dry run and are not in the worklist.",
+  "The findings could not be kept as record issues. Run the dry run again.": "The findings could not be kept as record issues. Run the dry run again.",
 } as const satisfies Record<string, string>;
 
 export type MessageKey = keyof typeof en;

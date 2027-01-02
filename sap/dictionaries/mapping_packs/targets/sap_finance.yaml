@@ -197,3 +197,23 @@ entities:
     from: gl_balance
     entity: BSIS
     fields: {BUKRS: company_code, HKONT: gl_account, GJAHR: fiscal_year, MONAT: period, WAERS: currency, SHKZG: debit_credit, WRBTR: amount, DMBTR: amount_local, DMBE2: amount_local_2, KOSTL: cost_centre, PRCTR: profit_centre, SEGMENT: segment, GSBER: business_area, VBUND: trading_partner}
+
+# The Migration Cockpit objects of this target map (api/services/migration/move_join reads them): object key ->
+#   name      the object's name as the header above cites it (the project names the object id; Meridian reads its
+#             staging structures from the destination, staging_load.discover)
+#   entities  the entities of this map the object's staging tables pair with
+#   category  rows of one document or task list type only: rows holding `field` by its value, rows of another
+#             entity of the object by the `header` row's `key`
+#   needs     the prerequisites a task list type has of its own (target:key), where the types share tables
+#   carries   the other slices' load order nodes ({slice}:{node}) this object carries
+#   source    where SAP names the object: [MO] and its page (the header above), or that it was not re-read
+slice: M3
+objects:
+  gl_account: {source: "[MO] p.109", name: G/L account, entities: [SKA1, SKAT, SKB1, CSKB]}
+  cost_center: {source: "[MO] p.130", name: Cost center, entities: [CSKS, CSKT], carries: ['finance:CSKS']}
+  profit_center: {source: "[MO] p.185", name: Profit center, entities: [CEPC], carries: ['finance:CEPC']}
+  fixed_asset: {source: "[MO] p.93-98", name: Fixed asset (incl. balances and transactions), entities: [ANLA, ANLZ, ANLB, ANLC]}
+  bank: {source: "[MO] p.19", name: Bank, entities: [BNKA]}
+  gl_open_item: {source: "[MO] p.111-115", name: FI - G/L account balance and open/line item, entities: [BSIS]}
+  ar_open_item: {source: "[MO] p.181-184", name: FI - Accounts receivable open item, entities: [BSID]}
+  ap_open_item: {source: "[MO] p.177-180", name: FI - Accounts payable open item, entities: [BSIK]}

@@ -32,6 +32,7 @@ import threading
 import time
 import uuid
 import xml.etree.ElementTree as ET
+from collections import deque
 from datetime import datetime, timedelta, timezone
 from typing import Any, Callable, Iterator, Optional
 
@@ -53,6 +54,22 @@ _MAX_RETRIES = int(os.getenv("MERIDIAN_SF_MAX_RETRIES", "8"))
 _RETRY_BUDGET_S = float(os.getenv("MERIDIAN_SF_RETRY_BUDGET_S", "600"))
 _BACKOFF_CAP_S = 60.0
 _RETRY_STATUS = (429, 500, 502, 503, 504)
+
+# API call budget per tenant. SAP KBA 3792944 "API Rate Limits for SAP SuccessFactors FAQ": per-minute quotas that
+# every integration on a tenant shares (no per-integration quota; every page of a read counts), announced from
+# release 2608 in the RateLimit-Policy and RateLimit response headers, and enforced as hard limits (HTTP 429 with
+# Retry-After) for all APIs of tenants provisioned from 1 January 2027. The KBA also lists /sfapi/v1/soap at 75 per
+# minute; this connector sends no SOAP call.
+SF_QUOTA_WINDOW_S = 60
+SF_TENANT_QUOTA = 600  # every API call to the tenant
+SF_UPSERT_QUOTA = 25  # /odata/v2/upsert
+SF_METADATA_QUOTA = 25  # $metadata (the service's or one entity's)
+SF_BATCH_QUOTA = 25  # $batch
+# The share of each quota Meridian takes, leaving the rest to the tenant's other integrations (same KBA: they all
+# draw on one budget). A RateLimit-Policy the tenant sends can lower a quota, never raise it above SAP's published one.
+_BUDGET_SHARE = float(os.getenv("MERIDIAN_SF_RATE_SHARE", "0.7"))
+_PUBLISHED = {"tenant": SF_TENANT_QUOTA, "upsert": SF_UPSERT_QUOTA, "metadata": SF_METADATA_QUOTA,
+              "batch": SF_BATCH_QUOTA}
 # Rows per server page (SF's customPageSize, at most 1000). 0 sends neither paging=snapshot nor customPageSize.
 PAGE_SIZE = int(os.getenv("MERIDIAN_SF_PAGE_SIZE", "1000"))
 UPSERT_CHUNK = 200
@@ -74,6 +91,151 @@ _TOKEN_REFRESH_MARGIN_S = 120  # a token is renewed this long before SF says it 
 # The API host of a SuccessFactors data centre (SAP's list of API servers): api<n>[preview|sales].successfactors.com|eu
 # or api<n>.sapsf.com|eu|cn, plus the customer-specific hosts SAP gives under the same domains.
 _SF_HOST = re.compile(r"^(?:[a-z0-9-]+\.)+(?:successfactors|sapsf)\.(?:com|eu|cn)$")
+
+
+def rate_kinds(url: str) -> tuple[str, ...]:
+    """The budgets a request to ``url`` draws on: the tenant's, plus upsert, $metadata or $batch's own."""
+    path = url.split("?", 1)[0].rstrip("/")
+    if path.endswith("/upsert"):
+        return ("tenant", "upsert")
+    if path.endswith("/$metadata"):
+        return ("tenant", "metadata")
+    if path.endswith("/$batch"):
+        return ("tenant", "batch")
+    return ("tenant",)
+
+
+def parse_rate_header(value: str | None) -> list[dict[str, Any]]:
+    """The members of a ``RateLimit-Policy`` (q quota, w window seconds, m soft/hard) or ``RateLimit`` (r remaining,
+    t seconds to reset) header, KBA 3792944, as dicts: ``"name";q=600;w=60, ...`` with the name optional. Numbers
+    become ints; an unreadable member is skipped."""
+    out: list[dict[str, Any]] = []
+    for member in (value or "").split(","):
+        item: dict[str, Any] = {}
+        for i, part in enumerate(p.strip() for p in member.split(";")):
+            if "=" in part:
+                k, v = (s.strip().strip('"') for s in part.split("=", 1))
+                item[k.lower()] = int(v) if v.lstrip("-").isdigit() else v
+            elif i == 0 and part:
+                item["name"] = part.strip('"')
+        if any(k != "name" for k in item):
+            out.append(item)
+    return out
+
+
+class _Bucket:
+    """One budget: at most ``limit`` calls in any ``window`` seconds (the times of the last ``limit`` calls are
+    kept), no call before ``blocked_until`` (a 429's Retry-After), and none while the tenant's last RateLimit said
+    r=0 until its reset."""
+
+    def __init__(self, limit: int, window: float) -> None:
+        self.limit, self.window = limit, window
+        self.calls: deque[float] = deque(maxlen=limit)
+        self.blocked_until = 0.0
+        self.server_left: int | None = None  # RateLimit r, counted down per call until server_reset
+        self.server_reset = 0.0
+        self.mode: str | None = None  # RateLimit-Policy m: soft or hard
+
+    def wait(self, now: float) -> float:
+        w = self.blocked_until - now
+        if self.server_left is not None and self.server_left <= 0 and now < self.server_reset:
+            w = max(w, self.server_reset - now)
+        if len(self.calls) >= self.limit:
+            w = max(w, self.calls[0] + self.window - now)
+        return w
+
+    def take(self, now: float) -> None:
+        self.calls.append(now)
+        if self.server_left is not None and now < self.server_reset:
+            self.server_left -= 1
+
+
+class RateGuard:
+    """Every SuccessFactors call of one tenant, from every thread and every connector in the process, passes
+    ``acquire`` first: it waits until each budget the call draws on (``rate_kinds``) has room. ``observe`` feeds
+    back the tenant's RateLimit-Policy and RateLimit headers; ``block`` pauses a budget after a 429."""
+
+    def __init__(self, share: float = _BUDGET_SHARE, clock: Callable[[], float] = time.monotonic,
+                 sleep: Callable[[float], None] = time.sleep) -> None:
+        self.share, self.clock, self.sleep = share, clock, sleep
+        self._lock = threading.Lock()
+        self._buckets: dict[str, _Bucket] = {}
+
+    def _bucket(self, kind: str) -> _Bucket:
+        b = self._buckets.get(kind)
+        if b is None:
+            b = self._buckets[kind] = _Bucket(max(1, int(_PUBLISHED[kind] * self.share)), SF_QUOTA_WINDOW_S)
+        return b
+
+    def acquire(self, kinds: tuple[str, ...]) -> float:
+        """Wait for room in every budget of ``kinds``, then count the call in each. Returns the seconds waited."""
+        waited = 0.0
+        while True:
+            with self._lock:
+                now = self.clock()
+                buckets = [self._bucket(k) for k in kinds]
+                wait = max(b.wait(now) for b in buckets)
+                if wait <= 0:
+                    for b in buckets:
+                        b.take(now)
+                    return waited
+            self.sleep(wait)
+            waited += wait
+
+    def block(self, kinds: tuple[str, ...], seconds: float) -> None:
+        """No call on ``kinds`` for ``seconds`` (a 429's Retry-After), from any thread."""
+        with self._lock:
+            until = self.clock() + seconds
+            for k in kinds:
+                b = self._bucket(k)
+                b.blocked_until = max(b.blocked_until, until)
+
+    def observe(self, kinds: tuple[str, ...], headers: httpx.Headers) -> None:
+        """Apply the answer's rate headers to the most specific budget the call drew on. A policy lowers the quota
+        when it is stricter than SAP's published one; RateLimit r=0 (the KBA's "limit breach") pauses until t."""
+        policy = parse_rate_header(headers.get("RateLimit-Policy"))
+        state = [m for m in parse_rate_header(headers.get("RateLimit")) if isinstance(m.get("r"), int)]
+        if not policy and not state:
+            return
+        with self._lock:
+            kind = kinds[-1]
+            b, now = self._bucket(kind), self.clock()
+            rated = [m for m in policy if isinstance(m.get("q"), int) and isinstance(m.get("w"), int) and m["w"] > 0]
+            if rated:
+                p = min(rated, key=lambda m: m["q"] / m["w"])
+                b.mode = str(p["m"]) if "m" in p else b.mode
+                if p["q"] / p["w"] < _PUBLISHED[kind] / SF_QUOTA_WINDOW_S:
+                    limit = max(1, int(p["q"] * self.share))
+                    if (limit, p["w"]) != (b.limit, b.window):
+                        b.limit, b.window, b.calls = limit, float(p["w"]), deque(b.calls, maxlen=limit)
+            if state:
+                s = min(state, key=lambda m: m["r"])
+                t = s.get("t")
+                reset = t if isinstance(t, int) else SF_QUOTA_WINDOW_S
+                b.server_left, b.server_reset = s["r"], now + max(0, reset)
+
+    def usage(self) -> dict[str, dict[str, Any]]:
+        """Each budget's limit, window, calls in the current window and last policy mode seen."""
+        with self._lock:
+            now = self.clock()
+            return {k: {"limit": b.limit, "window_s": b.window, "in_window": sum(t > now - b.window for t in b.calls),
+                        "mode": b.mode} for k, b in self._buckets.items()}
+
+
+# ponytail: one guard per tenant per process; API and worker processes each keep their own, and the tenant's own
+# RateLimit/429 answers cover the gap. A shared store (Redis) if several processes call one tenant at full rate.
+_GUARDS: dict[tuple[str, str], RateGuard] = {}
+_GUARDS_LOCK = threading.Lock()
+
+
+def rate_guard(host: str, company_id: str) -> RateGuard:
+    """The process-wide guard of the tenant at ``host`` with ``company_id``."""
+    key = (host.lower(), company_id or "")
+    with _GUARDS_LOCK:
+        g = _GUARDS.get(key)
+        if g is None:
+            g = _GUARDS[key] = RateGuard()
+        return g
 
 
 def sf_host_error(host: str) -> str | None:
@@ -209,7 +371,8 @@ class SuccessFactorsConnector(CloudSAPConnector):
 
     Supports OAuth 2.0 SAML bearer (assertion signed locally or by SF's /oauth/idp), basic auth
     (username@companyId, being retired by SAP) and OAuth 2.0 client credentials.
-    Handles server-driven pagination (__next) and X-RateLimit-Remaining headers.
+    Handles server-driven pagination (__next, only on the connection's own host) and SAP's API rate limits (the
+    tenant's call budget, RateLimit-Policy and RateLimit headers, 429 Retry-After; KBA 3792944).
     """
 
     INTERFACE_SYSTEM = "successfactors"  # register entries are matched for this system type
@@ -226,6 +389,9 @@ class SuccessFactorsConnector(CloudSAPConnector):
         self._access_token: str | None = None
         self._auth_failed: str | None = None  # set on the first refused sign-in; no request is sent after it
         self._token_expires_at = 0.0  # time.monotonic() after which the OAuth token is renewed
+        # this connector's share of the tenant budget: calls per budget, seconds waited for room, 429s answered
+        self.rate_usage: dict[str, Any] = {"calls": {}, "waited_s": 0.0, "throttled": 0}
+        self._usage_lock = threading.Lock()
 
     # ------------------------------------------------------------------
     # Connection
@@ -539,11 +705,7 @@ class SuccessFactorsConnector(CloudSAPConnector):
             # Server-driven pagination via __next
             next_url = d.get("__next")
             if next_url and remaining > 0:
-                # __next is an absolute URL; make it relative
-                if next_url.startswith(("http://", "https://")):
-                    base = self._params.base_url.rstrip("/") if self._params else ""
-                    next_url = next_url.replace(base, "", 1)
-                url = next_url
+                url = self._next_path(next_url)
                 params = None  # pagination URL includes all params; {} would make httpx drop its query
             else:
                 url = None  # type: ignore[assignment]
@@ -796,6 +958,27 @@ class SuccessFactorsConnector(CloudSAPConnector):
                 "SuccessFactors: not connected. Call connect() first."
             )
 
+    def _next_path(self, next_url: str) -> str:
+        """The path and query of a server's next-page link. The bearer token goes with every request, so a link to
+        any other scheme or host than the connection's own https host is refused, not followed."""
+        from urllib.parse import urlsplit, urlunsplit
+
+        parts = urlsplit(next_url)
+        if not (parts.scheme or parts.netloc):
+            return next_url
+        assert self._client is not None
+        base = self._client.base_url
+        try:
+            port = parts.port or 443
+        except ValueError:  # an unreadable port
+            port = -1
+        if parts.scheme.lower() != "https" or base.scheme != "https" or (parts.hostname or "") != base.host \
+                or port != (base.port or 443) or parts.username or parts.password:
+            raise SAPConnectorError(
+                f"SuccessFactors sent a next-page link to {parts.scheme}://{parts.hostname or ''} instead of "
+                f"https://{base.host}; the read stops there so the sign-in is not sent to another host.")
+        return urlunsplit(("", "", parts.path, parts.query, ""))
+
     def _request_with_retry(
         self,
         method: str,
@@ -808,7 +991,9 @@ class SuccessFactorsConnector(CloudSAPConnector):
     ) -> httpx.Response:
         """Execute an HTTP request with rate-limit handling and retries.
 
-        Inspects X-RateLimit-Remaining header and backs off when near zero.
+        Every attempt first waits for room in the tenant's call budget (``RateGuard``, shared by every thread and
+        connector of this process); each answer's RateLimit-Policy and RateLimit headers tune it, and a 429 pauses
+        it for every caller for the Retry-After seconds.
 
         Raises:
             SAPConnectorError: after exhausting retries.
@@ -831,8 +1016,17 @@ class SuccessFactorsConnector(CloudSAPConnector):
         def may_wait(wait: float) -> bool:
             return attempt < retries and time.monotonic() + wait <= deadline
 
+        kinds = rate_kinds(url)
+        guard = rate_guard(self._client.base_url.host, self._params.company_id if self._params else "")
+
         while True:
             attempt += 1
+            waited = guard.acquire(kinds)
+            with self._usage_lock:
+                calls = self.rate_usage["calls"]
+                for k in kinds:
+                    calls[k] = calls.get(k, 0) + 1
+                self.rate_usage["waited_s"] += waited
             try:
                 resp = self._client.request(method, url, params=params, headers=headers, json=json_body)
             except httpx.HTTPError as exc:  # timeout, reset, DNS: no answer at all
@@ -845,12 +1039,7 @@ class SuccessFactorsConnector(CloudSAPConnector):
                 raise SAPConnectorError(f"SuccessFactors request failed after {attempt} attempts: "
                                         f"{self._mask(str(exc))}") from exc
 
-            # Check rate limit headers
-            remaining = resp.headers.get("X-RateLimit-Remaining")
-            if remaining is not None and remaining.strip().isdigit() and int(remaining) <= 1:
-                wait = backoff(attempt)
-                logger.warning("SuccessFactors: rate limit near zero (%s remaining), backing off %.1fs", remaining, wait)
-                time.sleep(wait)
+            guard.observe(kinds, resp.headers)
 
             # Bearer token expired mid-extraction: fetch a new one once and retry.
             if resp.status_code == 401 and oauth and not refreshed:
@@ -872,6 +1061,10 @@ class SuccessFactorsConnector(CloudSAPConnector):
 
             if resp.status_code in _RETRY_STATUS:
                 wait = retry_after(resp) or backoff(attempt)
+                if resp.status_code == 429:  # the tenant's budget is spent: every caller pauses, not just this one
+                    guard.block(kinds, wait)
+                    with self._usage_lock:
+                        self.rate_usage["throttled"] += 1
                 if may_wait(wait):
                     logger.warning("SuccessFactors: HTTP %d on %s, retry %d/%d after %.1fs",
                                    resp.status_code, url, attempt, retries, wait)

@@ -827,6 +827,9 @@ class ConnectivityManager:
                 _restore_signal_handlers(_prev_handlers)
             except Exception:
                 pass
+            # SF: the calls this extract drew on the tenant's API budget and the seconds it waited (KBA 3792944)
+            if isinstance(usage := getattr(connector, "rate_usage", None), dict):
+                self.sf_rate_usage = usage
             connector.close()
         coverage.extend(self._preview_coverage(system_type, modules))
         return frames, coverage

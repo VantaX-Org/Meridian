@@ -28,6 +28,7 @@ from urllib.parse import quote
 import httpx
 
 from .base import CloudConnectionParams, SAPConnectorError
+from .egress import pinned_client
 from .s4hana_cloud import S4HC_MODULE_ENTITIES, S4HanaCloudConnector
 
 logger = logging.getLogger(__name__)
@@ -61,6 +62,7 @@ class S4OnPremODataConnector(S4HanaCloudConnector):
     _LABEL = "S/4HANA on premise OData"
     MODULE_ENTITIES = ONPREM_MODULE_ENTITIES
     _PING_PATH = f"{BP_SERVICE}/"
+    _REQUIRE_HTTPS = False  # an internal Gateway may be http; the client is still pinned to its origin
 
     def __init__(self, sap_client: str = "", transport: Optional[httpx.BaseTransport] = None) -> None:
         """``sap_client``: the SAP client sent as ``sap-client`` (empty: the Gateway's default client).
@@ -89,7 +91,7 @@ class S4OnPremODataConnector(S4HanaCloudConnector):
                                       "auth": auth}
             if self._transport is not None:
                 kwargs["transport"] = self._transport
-            self._client = httpx.Client(**kwargs)
+            self._client = pinned_client(kwargs.pop("base_url"), self._LABEL, **kwargs)
             logger.info("%s: client for %s (sap-client %s, %s)", self._LABEL, params.base_url,
                         self._sap_client or "default", params.auth_type)
         except httpx.HTTPError as exc:

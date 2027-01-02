@@ -55,7 +55,7 @@ function MoveOrderPanel({ id, pack, object }: { id: string; pack: string; object
       {d ? (
         <>
           {d.object && d.missing.length ? (
-            <p role="alert" className="mx-muted">{t("{o} is loaded before {n, plural, one {# prerequisite} other {# prerequisites}}: {list}.", { o: d.objects.find((x) => x.ref === d.object)?.name ?? d.object, n: d.missing.length, list: d.missing.map((m) => m.names.join(", ")).join("; ") })}</p>
+            <p role="alert" className="mx-muted">{t("{o} needs {n, plural, one {# object} other {# objects}} loaded first: {list}.", { o: d.objects.find((x) => x.ref === d.object)?.name ?? d.object, n: d.missing.length, list: d.missing.map((m) => m.names.join(", ")).join("; ") })}</p>
           ) : d.object ? <p className="mx-muted">{t("Every prerequisite of the chosen object is loaded into this target.")}</p> : null}
           {d.objects.length ? (
             <DataTable<MoveOrderObject>
@@ -219,17 +219,22 @@ export function CockpitLoad({ id }: { id: string }) {
     onError: (e) => setUndo(undoRefusal(e)),
   });
   const r: StagingReconcile | null = recon.data?.result ?? null;
+  // Each step is done from its own data only; the current step is the first required one not done yet.
+  const done = [!!rules, tpl.isSuccess, !!filled, loaded, !!r];
+  const required = [true, false, false, true, true];
+  const at = done.findIndex((d, i) => !d && required[i]);
+  const current = at < 0 ? done.length - 1 : at;
+  const stateAt = (i: number) => (done[i] ? "done" as const : i === current ? "current" as const : "todo" as const);
   const steps = [
-    { id: "rules", label: t("Target rules"), state: rules ? "done" as const : undefined },
-    { id: "template", label: t("Collection template"), optional: true, state: tpl.isSuccess ? "done" as const : undefined },
-    { id: "filled", label: t("Filled workbook"), optional: true, state: filled ? "done" as const : undefined },
-    { id: "load", label: t("Check and load"), state: loaded ? "done" as const : undefined },
-    { id: "recon", label: t("Reconcile"), state: r ? "done" as const : undefined },
+    { id: "rules", label: t("Target rules"), state: stateAt(0) },
+    { id: "template", label: t("Collection template"), optional: true, state: stateAt(1) },
+    { id: "filled", label: t("Filled workbook"), optional: true, state: stateAt(2) },
+    { id: "load", label: t("Check and load"), state: stateAt(3) },
+    { id: "recon", label: t("Reconcile"), state: stateAt(4) },
   ];
-  const current = r ? 4 : loaded ? 4 : filled ? 3 : rules ? 1 : 0;
   const gaps = rules?.gaps ?? [];
   return (
-    <>
+    <div className="mx-col">
       <Stepper label={t("Load through the Migration Cockpit")} size="compact" current={current} steps={steps} />
       <Field label={t("Migration object")} hint={t("As the Migration Cockpit names it. Leave it blank for every object of the project.")}>
         <Input value={object} onChange={(e) => setObject(e.target.value)} placeholder={t("Every object")} />
@@ -354,6 +359,6 @@ export function CockpitLoad({ id }: { id: string }) {
           ) : <EmptyState heading={t("Not reconciled yet")} body={t("After a load into staging, reconcile it to see what the staging tables hold.")} />}
         </Gate>
       </Card>
-    </>
+    </div>
   );
 }

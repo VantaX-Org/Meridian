@@ -797,6 +797,9 @@ def _extract_run(self, tenant_id, system_id, modules, include_config, sync_type,
                     "coverage": coverage, "row_count": total_rows,
                     # SF: count and SF status of every entity set, read before the data (sap/sf_preflight.py)
                     **({"sf_preflight": manager.sf_preflight} if getattr(manager, "sf_preflight", None) else {}),
+                    # SF: calls per API budget, seconds waited for room and 429s of this run (sap/successfactors.py)
+                    **({"sf_rate_budget": manager.sf_rate_usage}
+                       if isinstance(getattr(manager, "sf_rate_usage", None), dict) else {}),
                     "delta": delta_meta,
                     # every data table read completely (row count reconciled, no truncation, no paging drift)
                     "extraction_complete": all(c.get("complete", True) for c in coverage if c["status"] == "live")

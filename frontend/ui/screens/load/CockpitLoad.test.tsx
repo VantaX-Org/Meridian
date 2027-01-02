@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, screen, waitFor } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { renderScreen } from "./test-utils";
 import { stubLayout } from "@/ui/testing/layout-stub";
 import { CockpitLoad } from "./CockpitLoad";
@@ -75,16 +75,31 @@ describe("CockpitLoad", () => {
     fireEvent.change(packSel, { target: { value: "sap_finance" } });
     fireEvent.change(screen.getByLabelText("Object of the pack"), { target: { value: "ar_open_item" } });
     // the load order warns: the open items come before the Customer object is in this target
-    expect(await screen.findByText(/FI - Accounts receivable open item is loaded before 1 prerequisite: Customer/)).toBeTruthy();
+    expect(await screen.findByText(/FI - Accounts receivable open item needs 1 object loaded first: Customer/)).toBeTruthy();
     expect(screen.getByRole("group", { name: "Load order of the pack's objects" })).toBeTruthy();
     expect(screen.getByText("What this pack does not move")).toBeTruthy();
     expect(screen.getByText("house_bank")).toBeTruthy();
     // the dry run carries the pack's consistency findings; an error blocks the load
     expect(await screen.findByText("not_balanced")).toBeTruthy();
+    // ... as the finding card every finding takes: severity, reach over the rows checked, why, fix, source, keys
+    const card = screen.getByRole("article", { name: /^not_balanced / });
+    expect(within(card).getByText("Critical")).toBeTruthy();
+    expect(within(card).getByText("Blocks the load")).toBeTruthy();
+    expect(within(card).getByText("1 of 2 rows fail (50% pass)")).toBeTruthy();
+    expect(within(card).getByText(/migration clearing accounts would not total zero after the load/)).toBeTruthy();
+    expect(within(card).getByText(/name the migration clearing accounts in the pack parameters/)).toBeTruthy();
+    expect(within(card).getByText(/MigrationObjects_OP_EN\.pdf, p\.180/)).toBeTruthy();
+    expect(within(card).getByText("1000|EUR")).toBeTruthy();
+    expect(within(screen.getByRole("article", { name: /^balance_from_items / })).getByText("Warning")).toBeTruthy();
+    expect(screen.getByText(/4 failing records are kept as record issues of the source run/)).toBeTruthy();
     expect(screen.getByText(/1 prerequisite is not loaded into this target yet/)).toBeTruthy();
     await waitFor(() => expect((screen.getByRole("button", { name: "Load into staging" }) as HTMLButtonElement).disabled).toBe(true));
+    // the reason the load is held is said on the screen, not only in a tooltip
+    expect(screen.getByText(/The pack's consistency checks block the load: 1 record fails/)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Reconcile the load" }));
     expect(await screen.findByText("The target's own tables differ from what the pack sent.")).toBeTruthy();
+    // a reconcile does not mark the load done: nothing was written to staging
+    expect(screen.getAllByText("Check and load")[0].closest("li")?.getAttribute("data-state")).not.toBe("done");
     expect(screen.getByText("BUKRS=1000|HKONT=0000140000|WAERS=EUR")).toBeTruthy();
   });
 

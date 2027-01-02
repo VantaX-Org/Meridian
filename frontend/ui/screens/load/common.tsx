@@ -27,7 +27,8 @@ export function Verdict({ v }: { v: string | null | undefined }) {
 
 export function Gate({ loading, error, retry, children, what }: { loading: boolean; error: boolean; retry?: () => void; children: ReactNode; what: string }) {
   if (loading) return <Skeleton lines={8} label={t("Loading {what}", { what })} />;
-  if (error) return <ErrorState heading={t("{what} could not be loaded", { what })} retryLabel={t("Try again")} onRetry={retry} page />;
+  const h = t("{what} could not be loaded", { what });
+  if (error) return <ErrorState heading={h.charAt(0).toLocaleUpperCase() + h.slice(1)} retryLabel={t("Try again")} onRetry={retry} page />;
   return <>{children}</>;
 }
 

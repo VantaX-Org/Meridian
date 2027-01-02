@@ -594,13 +594,33 @@ export interface StagingReport {
   /** A move slice's pack: its consistency checks (errors block the load) and what the chosen object still misses. */
   move?: MoveCheck;
 }
-export interface MoveFinding { id: string; table: string; level: "error" | "warning"; message: string; failed: number; keys: string[] }
-export interface MoveConsistency { checks: number | null; errors: number; warnings: number; not_run: { id: string; table: string; reason: string }[]; findings: MoveFinding[] }
+/** One move consistency finding in the contract every rule finding carries (sap/dictionaries/migration/move_checks.yaml). */
+export interface MoveFinding {
+  id: string; table: string; level: "error" | "warning"; message: string;
+  /** Failing keys (rows, for the rule-shaped slices) over the rows checked: the pass rate's numerator and denominator. */
+  failed: number; checked: number; pass_rate: number;
+  /** Every failing key, fields joined by |. */
+  keys: string[];
+  severity: "critical" | "high" | "medium" | "low"; dimension: "completeness" | "validity" | "consistency" | "accuracy" | "uniqueness" | "timeliness";
+  why_it_matters: string; fix: string; rule_authority: "s4hana_migration" | "sap_hard_constraint" | "best_practice"; source: string;
+  /** The Meridian object the finding counts against in the worklist and the readiness forecast. */
+  module: string;
+}
+export interface MoveConsistency {
+  checks: number | null; rows_checked: number; pass_rate: number; evaluated: { id: string; table: string; checked: number; failed: number }[];
+  errors: number; warnings: number; not_run: { id: string; table: string; reason: string }[]; findings: MoveFinding[];
+}
+/** What the dry run kept as record issues of the run's source analysis run. */
+export interface MoveIssues {
+  status: "written" | "skipped" | "failed"; reason?: "no_source_run" | "no_consistency" | "store_failed";
+  version_id?: string; scope?: string; checks?: number; failing_records?: number; created?: number; reopened?: number; resolved?: number;
+}
 export interface MovePrerequisite { objects: string[]; names: string[]; entity: string; via: string }
 export interface MoveCheck {
   pack: string; target: string; object: string | null;
   /** Null for a filled workbook: it holds target rows, not the source tables the pack reads. */
   consistency: MoveConsistency | null; consistency_source: "run" | "filled"; missing_prerequisites: MovePrerequisite[];
+  issues?: MoveIssues;
 }
 /** The pack and object of a move slice (M1-M5) a staging call runs with. */
 export interface MoveChoice { pack?: string; object?: string }

@@ -3,7 +3,7 @@
  * business partner data against S/4HANA, their gaps, the records that will not load, and an editable field map and
  * value map. Writes change the in-memory map until the page reloads.
  */
-import type { FieldMapping, LoadEvent, TargetTemplate, ValueEntry, WorkbookReport } from "../migration";
+import type { FieldMapping, LoadEvent, MoveFinding, TargetTemplate, ValueEntry, WorkbookReport } from "../migration";
 
 const refuse = (detail: string, code = 409): never => {
   throw Object.assign(new Error(detail), { status: code, response: { status: code, data: { detail } } });
@@ -276,16 +276,23 @@ function moveOrder(pack: string, object?: string) {
 }
 function moveCheck(pack: string, object?: string) {
   const blocking = pack === "sap_finance";
-  const findings = blocking
-    ? [{ id: "not_balanced", table: "gl_open_item", level: "error", message: "debit and credit differ per company code: the migration clearing accounts would not total zero ([MO] p.180)", failed: 1, keys: ["1000"] },
-       { id: "balance_from_items", table: "gl_balance", level: "warning", message: "a balance row of an account whose balance the open items build (warning: keep it out of the balance file)", failed: 3, keys: ["1000|0000140000", "1000|0000160000", "1000|0000191100"] }]
-    : [{ id: "batch_flag_differs", table: "material_plant", level: "warning", message: "batch management differs between client and plant level", failed: 2, keys: ["000000000000004711|P100", "000000000000004712|P100"] }];
+  const MO = "SAP, \"Migration Objects for SAP S/4HANA\" (on-premise 1909), https://help.sap.com/doc/69dd0f1ef0034261ab6e617e0b2beb21/1909.000/en-US/MigrationObjects_OP_EN.pdf";
+  // the registry's own entries (sap/dictionaries/migration/move_checks.yaml) on synthetic keys
+  const findings: MoveFinding[] = blocking
+    ? [{ id: "not_balanced", table: "company_code", level: "error", message: "debit and credit differ per company code: the migration clearing accounts would not total zero ([MO] p.180)", failed: 1, checked: 2, pass_rate: 50, keys: ["1000|EUR"],
+         severity: "critical", dimension: "accuracy", why_it_matters: "Debit and credit differ per company code, so the migration clearing accounts would not total zero after the load.", fix: "Find the missing lines per company code, or name the migration clearing accounts in the pack parameters.", rule_authority: "s4hana_migration", source: `${MO}, p.180`, module: "fi_gl" },
+       { id: "balance_from_items", table: "gl_balance", level: "warning", message: "a balance row of an account whose balance the open items build (warning: keep it out of the balance file; [MO] p.112 out of scope 5)", failed: 3, checked: 12, pass_rate: 75, keys: ["1000|0000140000", "1000|0000160000", "1000|0000191100"],
+         severity: "medium", dimension: "consistency", why_it_matters: "The open items build this account's balance; a balance row too would post the amount twice.", fix: "Keep the balance row out of the balance file and load the open items.", rule_authority: "s4hana_migration", source: `${MO}, p.112`, module: "fi_gl" }]
+    : [{ id: "batch_flag_differs", table: "material_plant", level: "warning", message: "batch management differs between client and plant level: the destination's batch level (TCUCH) decides which one holds", failed: 2, checked: 40, pass_rate: 95, keys: ["000000000000004711|P100", "000000000000004712|P100"],
+         severity: "medium", dimension: "consistency", why_it_matters: "The target's batch level decides whether client or plant batch management holds; a difference means one of the two flags is lost.", fix: "Align the plant flag with the client flag, or confirm the target's batch level (TCUCH) keeps the plant one.", rule_authority: "best_practice", source: "Meridian practice (canonical_material.yaml keys; MARA, MARC, MARD, MARM, MEAN, MBEW, MVKE in Meridian's ECC 6.0 DDIC bundle (sap/dictionaries/ecc6/tables))", module: "material_master" }];
   const errors = findings.filter((f) => f.level === "error").reduce((n, f) => n + f.failed, 0);
   const order = moveOrder(pack, object);
   return {
     ok: stagingChecks.every((c) => c.ok) && !errors,
     move: { pack, target: order.target, object: order.object, consistency_source: "run", missing_prerequisites: order.missing,
-      consistency: { checks: null, errors, warnings: findings.filter((f) => f.level !== "error").reduce((n, f) => n + f.failed, 0), not_run: [], findings } },
+      consistency: { checks: findings.length + 4, rows_checked: 180, pass_rate: blocking ? 97.78 : 98.89, evaluated: findings.map((f) => ({ id: f.id, table: f.table, checked: f.checked, failed: f.failed })),
+        errors, warnings: findings.filter((f) => f.level !== "error").reduce((n, f) => n + f.failed, 0), not_run: [], findings },
+      issues: { status: "written", version_id: "fx-run-1", scope: "fx-ecc", checks: findings.length + 4, failing_records: findings.reduce((n, f) => n + f.keys.length, 0), created: findings.length, reopened: 0, resolved: 0 } },
   };
 }
 

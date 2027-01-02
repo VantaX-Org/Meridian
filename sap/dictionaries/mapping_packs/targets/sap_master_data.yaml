@@ -270,3 +270,20 @@ entities:
   WYT3:
     from: supplier_partner_function
     fields: {LIFNR: supplier_id, EKORG: purchasing_org, LTSNR: sub_range, WERKS: plant, PARVW: partner_function, PARZA: counter, LIFN2: partner_supplier, PERNR: partner_personnel, PARNR: partner_contact, DEFPA: is_default}
+
+# The Migration Cockpit objects of this target map (api/services/migration/move_join reads them): object key ->
+#   name      the object's name as the header above cites it (the project names the object id; Meridian reads its
+#             staging structures from the destination, staging_load.discover)
+#   entities  the entities of this map the object's staging tables pair with
+#   category  rows of one document or task list type only: rows holding `field` by its value, rows of another
+#             entity of the object by the `header` row's `key`
+#   needs     the prerequisites a task list type has of its own (target:key), where the types share tables
+#   carries   the other slices' load order nodes ({slice}:{node}) this object carries
+#   source    where SAP names the object: [MO] and its page (the header above), or that it was not re-read
+slice: M1
+objects:
+  customer: {source: "[MO] the list of the release in use; not re-read offline for this slice", name: Customer, entities: [BUT000, BUT100, BUT020, ADRC, BUT021_FS, ADR2, ADR3, ADR6, BUT0ID, DFKKBPTAXNUM, BUT0BK, KNA1, KNB1, KNVV, KNVP], carries: ['bp:customer']}
+  supplier: {source: "[MO] the list of the release in use; not re-read offline for this slice", name: Supplier, entities: [BUT000, BUT100, BUT020, ADRC, BUT021_FS, ADR2, ADR3, ADR6, BUT0ID, DFKKBPTAXNUM, BUT0BK, LFA1, LFB1, LFM1, WYT3], carries: ['bp:supplier']}
+  customer_extend: {source: "[MO] the list of the release in use; not re-read offline for this slice", name: Customer - extend existing record by new org levels, entities: [KNB1, KNVV, KNVP]}
+  supplier_extend: {source: "[MO] the list of the release in use; not re-read offline for this slice", name: Supplier - extend existing record by new org levels, entities: [LFB1, LFM1, WYT3]}
+  contact_person: {source: "[MO] the list of the release in use; not re-read offline for this slice", name: Contact person, entities: [KNVK]}

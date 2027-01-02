@@ -4,13 +4,14 @@ import { formatInt } from "@/lib/format";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { t } from "@/lib/v2/i18n";
-import { useFixture } from "@/lib/api/v2/fixture";
+import { useFixture, withFixture } from "@/lib/api/v2/fixture";
 import {
   checkFilledStaging, checkTargetWorkbook, exportTargetWorkbook, getReconciliationRecords, getStagingDryRun, loadFilledStaging, startStagingLoad, getValueCandidates, getValueMap, saveValueMap,
   type MoveCheck, type MoveChoice, type MoveFinding, type ReconKind, type ReconRecord, type StagingCheck, type StagingReport, type StagingResult, type ReconTable, type WorkbookFormat, type WorkbookHeldRow, type WorkbookReport,
 } from "@/lib/api/v2/migration";
 import { errorSentence } from "@/lib/api/v2/client";
-import { Button, Confirm, DataTable, EmptyState, ExportMenu, Field, FieldChip, FileDrop, Input, Select, Stepper, StatTile, Toggle, useToast } from "@/ui/kit";
+import { Badge, Button, Confirm, DataTable, EmptyState, ExportMenu, Field, FieldChip, FileDrop, FindingCard, Input, Select, Stepper, StatTile, Toggle, useToast } from "@/ui/kit";
+import { sevLabel, sevOf } from "@/ui/screens/work/shared";
 import { useCan } from "@/ui/screens/admin/common";
 import { Gate, humanize } from "./common";
 import { invalidateLoad, useRecon } from "./hooks";
@@ -261,6 +262,7 @@ export function StagingLoad({ id, filled = null, migrationObject, move, onLoaded
       <Gate loading={dry.isLoading} error={dry.isError} retry={() => void dry.refetch()} what={t("the staging checks")}>
         {rep ? (
           <>
+            {blocked ? <p role="status" className="mx-muted">{rep.move?.consistency?.errors ? t("The pack's consistency checks block the load: {n, plural, one {# record fails} other {# records fail}}. Fix them in the source and run the checks again.", { n: rep.move.consistency.errors }) : t("Fix the checks below first.")}</p> : null}
             <dl className="mx-tiles">
               <StatTile label={t("Tables checked")} value={formatInt(rep.checks.length)} note={`${t("Ready")}: ${formatInt(rep.checks.filter((c) => c.ok).length)}`} />
               <StatTile label={t("Rows written")} value={formatInt(written)} note={results.length ? `${t("Tables")}: ${formatInt(results.length)}` : t("Nothing loaded yet")} />
@@ -320,34 +322,61 @@ export function StagingLoad({ id, filled = null, migrationObject, move, onLoaded
   );
 }
 
-/** A move slice's part of the dry run: the pack's consistency findings next to the target rules (errors block the
- * load the same way), and the prerequisites the chosen object still misses in this target's staging loads. */
+/** A move slice's part of the dry run: the pack's consistency findings as the finding card every finding takes
+ * (severity, check, reach over the rows checked, why it matters, fix, source, failing keys), errors blocking the load
+ * the same way the target rules do; what became record issues; and the prerequisites the chosen object still misses. */
+const KEYS_SHOWN = 5;
+const DIMENSION: Record<MoveFinding["dimension"], () => string> = {
+  completeness: () => t("Completeness"), validity: () => t("Validity"), consistency: () => t("Consistency"),
+  accuracy: () => t("Accuracy"), uniqueness: () => t("Uniqueness"), timeliness: () => t("Timeliness"),
+};
 function MoveFindings({ move }: { move: MoveCheck }) {
+  const fx = useFixture();
   const c = move.consistency;
+  const issues = move.issues;
   return (
     <>
       {move.missing_prerequisites.length ? (
         <div role="alert" className="mx-muted">
-          <p>{t("{n, plural, one {# prerequisite is} other {# prerequisites are}} not loaded into this target yet. Load them first, or the Cockpit's Execute fails on the missing records.", { n: move.missing_prerequisites.length })}</p>
+          <p>{t("{n, plural, one {# prerequisite is not loaded into this target yet. Load it first} other {# prerequisites are not loaded into this target yet. Load them first}}, or the Cockpit's Execute fails on the missing records.", { n: move.missing_prerequisites.length })}</p>
           <ul>{move.missing_prerequisites.map((p) => <li key={p.objects.join("|")}><strong>{p.names.join(", ")}</strong> {p.via}</li>)}</ul>
         </div>
       ) : null}
       {c === null ? <p className="mx-muted">{t("The pack's consistency checks run on the run's cleaned tables, not on a filled workbook.")}</p>
         : c.findings.length ? (
-          <DataTable<MoveFinding>
-            label={t("Consistency findings of the pack")}
-            rows={c.findings}
-            rowKey={(f) => `${f.table}|${f.id}|${f.level}`}
-            columns={[
-              { key: "t", label: t("Canonical table"), render: (f) => <FieldChip code={f.table} /> },
-              { key: "r", label: t("Check"), render: (f) => <FieldChip code={f.id} description={f.message} /> },
-              { key: "s", label: t("Blocks the load"), render: (f) => (f.level === "error" ? t("Yes") : t("No")) },
-              { key: "n", label: t("Records"), align: "end", sort: (f) => f.failed, render: (f) => formatInt(f.failed) },
-              { key: "k", label: t("First keys"), render: (f) => <code className="mx-code">{f.keys.slice(0, 3).join(", ")}</code> },
-            ]}
-          />
+          <>
+            <p className="mx-muted">{t("{n, plural, one {# consistency check ran} other {# consistency checks ran}} on {rows} rows: {p}% pass.", { n: c.checks ?? 0, rows: formatInt(c.rows_checked), p: c.pass_rate })}</p>
+            <ul className="mx-findings" aria-label={t("Consistency findings of the pack")}>
+              {c.findings.map((f) => (
+                <li key={`${f.table}|${f.id}|${f.level}`}>
+                  <FindingCard id={f.id} sev={sevOf(f.severity)} sevLabel={sevLabel(f.severity)} title={f.message}
+                    flag={f.level === "error" ? <Badge tone="stop">{t("Blocks the load")}</Badge> : <Badge tone="watch">{t("Warning")}</Badge>}
+                    reach={t("{a} of {b} rows fail ({p}% pass)", { a: formatInt(f.failed), b: formatInt(f.checked), p: f.pass_rate })}
+                    facts={[
+                      { label: t("Why it matters"), value: f.why_it_matters },
+                      { label: t("Fix"), value: f.fix },
+                      { label: t("Canonical table"), value: <FieldChip code={f.table} /> },
+                      { label: t("Dimension"), value: DIMENSION[f.dimension]?.() ?? f.dimension },
+                      { label: t("Source"), value: f.source },
+                    ]}
+                    keys={{ label: t("Failing keys"), shown: f.keys.slice(0, KEYS_SHOWN),
+                      more: f.keys.length > KEYS_SHOWN ? t("and {n} more", { n: formatInt(f.keys.length - KEYS_SHOWN) }) : undefined }} />
+                </li>
+              ))}
+            </ul>
+          </>
         ) : <p className="mx-muted">{t("The pack's consistency checks pass.")}</p>}
       {c?.not_run.length ? <p className="mx-muted">{t("{n, plural, one {# consistency check did not run} other {# consistency checks did not run}}: it needs keys the move or the target has not given yet.", { n: c.not_run.length })}</p> : null}
+      {issues?.status === "written" && issues.failing_records ? (
+        <p className="mx-muted">
+          {t("{n, plural, one {# failing record is} other {# failing records are}} kept as record issues of the source run, in the worklist and the readiness forecast.", { n: issues.failing_records })}{" "}
+          <Button variant="ghost" href={withFixture("/mdm/issues", fx)} title={t("Open the record issues")}>{t("Record issues")}</Button>
+        </p>
+      ) : issues?.status === "skipped" && issues.reason === "no_source_run" ? (
+        <p className="mx-muted">{t("The run names no analysis run of its source, so these findings stay on this dry run and are not in the worklist.")}</p>
+      ) : issues?.status === "failed" ? (
+        <p role="status" className="mx-muted">{t("The findings could not be kept as record issues. Run the dry run again.")}</p>
+      ) : null}
     </>
   );
 }
