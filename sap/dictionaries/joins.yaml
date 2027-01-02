@@ -310,6 +310,10 @@ edges:
   - {parent: EMPJOBHIST, child: FOJOBCODE, join: {EXTERNAL_CODE: JOB_CODE}, cardinality: one, prefer: {IS_CURRENT: "true"}}
   - {parent: EMPJOBHIST, child: POSITION, join: {CODE: POSITION}, cardinality: one, prefer: {IS_CURRENT: "true"}}
   - {parent: EMPEMPLOYMENT, child: EMPJOBRELATIONSHIPS, join: {USERID: USERID}, cardinality: many}
+  # Job Profile Builder: a job code mapping's job classification and role, a JPB position's Position
+  - {parent: JOBCODEMAPPINGENTITY, child: FOJOBCODE, join: {EXTERNAL_CODE: JOB_CODE}, cardinality: one, prefer: {IS_CURRENT: "true"}}
+  - {parent: JOBCODEMAPPINGENTITY, child: ROLEENTITY, join: {EXTERNAL_CODE: ROLE}, cardinality: one}
+  - {parent: POSITIONENTITY, child: POSITION, join: {CODE: POSITION}, cardinality: one, prefer: {IS_CURRENT: "true"}}
 
   # Concur Expense and SAP Ariba (canonical views, sap/dictionaries/canonical)
   - {parent: CONCUR_USER, child: CONCUR_REPORT, join: {OWNER_LOGIN_ID: LOGIN_ID}, cardinality: many}

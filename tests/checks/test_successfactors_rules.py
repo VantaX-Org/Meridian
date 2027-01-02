@@ -15,9 +15,9 @@ EXPECTED_COUNTS = {
     # Fix round 3: EC380/EC381/EC443 tombstoned (append-only id contract: see
     # tests/test_sf_ec_depth_rules2.py DELETED), dropping the live count by 3.
     # EC768 removed (679131b6b): PaymentInformationDetailV3 has one start date, nothing to compare.
-    "employee_central": 1205,  # EC728-EC781 field sweep (less EC768), EC900-EC906 contact and job history, full-coverage field sweep
+    "employee_central": 1230,  # EC728-EC781 field sweep (less EC768), EC900-EC906 contact and job history, full-coverage field sweep
     "compensation": 232,  # COMP137 deleted; tombstoned, see tests/test_sf_comp_depth_rules.py DELETED
-    "recruiting_onboarding": 96,
+    "recruiting_onboarding": 101,
     "learning_management": 95,  # batch 6: LMS092-LMS101
     "performance_goals": 105,  # batch 6: PERF091-PERF108
     "succession_planning": 109,  # batch 6: SUC092-SUC101, TrendData SUC102-SUC113
@@ -147,7 +147,7 @@ def test_total_sf_rule_count():
     for module_name in EXPECTED_COUNTS:
         rules = _load_rules(module_name)
         total += len(rules)
-    assert total == 2324, f"Expected 2324 total SF rules, got {total}"
+    assert total == 2354, f"Expected 2354 total SF rules, got {total}"
 
 
 # ---- Test 6: domain_value_check rules have valid_values_with_labels ----

@@ -1724,3 +1724,92 @@ rules:
   fix_map:
     __other__: Set the requisition currency to the local currency of its country, or correct the requisition country.
   record_fix_template: 'Requisition {JOBREQUISITION.JOB_REQ_ID}: country {JOBREQUISITION.COUNTRY} with currency {JOBREQUISITION.CURRENCY}.'
+- id: REC101
+  field: POSITION.DEPARTMENT
+  grain: POSITION
+  check_class: exists_check
+  target_table: FODEPARTMENT
+  target_fields:
+  - EXTERNAL_CODE
+  target_when:
+    STATUS:
+    - A
+  applies_when:
+    POSITION.EFFECTIVE_STATUS:
+    - A
+    POSITION.VACANT:
+    - 'true'
+    - 'True'
+  severity: high
+  dimension: consistency
+  message: Vacant position has an inactive or unknown department
+  why_it_matters: Create Job Requisition copies the position's department into the requisition's department field, which accepts
+    only valid departments. An invalid one stops the requisition being created.
+  rule_authority: sap_hard_constraint
+  sap_impact: Create Job Requisition fails with field criteria validation failed for department_obj.
+  fix_map:
+    __other__: Move the position to an active department that the requisition's department field accepts.
+  record_fix_template: 'Position {POSITION.CODE}: department {POSITION.DEPARTMENT} is not an active department.'
+- id: REC102
+  field: R2H_MAPPING.SOURCE_FIELD
+  grain: R2H_MAPPING
+  check_class: cross_field_check
+  fail_when: (`R2H_MAPPING.TARGET_FIELD` == 'position') & `R2H_MAPPING.SOURCE_FIELD`.notna() & ~`R2H_MAPPING.SOURCE_FIELD`.isin(['positionNumber',
+    'std_position_obj', 'std_position_objlist'])
+  severity: high
+  dimension: accuracy
+  message: Recruit-to-Hire maps the new hire's position from a field that is not a position
+  why_it_matters: The hire's position must come from the requisition's position. A role field (jobRole) or any other field
+    leaves the position empty or wrong.
+  rule_authority: best_practice
+  sap_impact: The hire does not move into the requisition's position; the position stays vacant and incumbent-based reporting
+    is wrong.
+  fix_map:
+    __other__: Map Job Information Position from the requisition's position field.
+  record_fix_template: 'Recruit-to-Hire mapping jobInfo.position: source field {R2H_MAPPING.SOURCE_FIELD}.'
+- id: REC103
+  field: R2H_MAPPING.SOURCE_FIELD
+  grain: R2H_MAPPING
+  check_class: cross_field_check
+  fail_when: (`R2H_MAPPING.TARGET_FIELD` == 'standardHours') & `R2H_MAPPING.SOURCE_FIELD`.notna() & ~`R2H_MAPPING.SOURCE_FIELD`.str.contains('hour',
+    case=False)
+  severity: high
+  dimension: accuracy
+  message: Recruit-to-Hire maps standard weekly hours from a field that does not hold hours
+  why_it_matters: Standard weekly hours drive FTE, pay and time. A count such as the number of openings is not hours.
+  rule_authority: best_practice
+  sap_impact: The hire arrives with hours such as 1 and an FTE near zero; pay and time are calculated on it.
+  fix_map:
+    __other__: Map Standard Weekly Hours from an hours field of the requisition or offer; add one to the template if there
+      is none.
+  record_fix_template: 'Recruit-to-Hire mapping jobInfo.standardHours: source field {R2H_MAPPING.SOURCE_FIELD}.'
+- id: REC104
+  field: R2H_MAPPING.SOURCE_FIELD
+  grain: R2H_MAPPING
+  check_class: cross_field_check
+  fail_when: (`R2H_MAPPING.TARGET_FIELD` == 'payGrade') & `R2H_MAPPING.SOURCE_FIELD`.notna() & ~`R2H_MAPPING.SOURCE_FIELD`.str.contains('grade',
+    case=False)
+  severity: high
+  dimension: accuracy
+  message: Recruit-to-Hire maps pay grade from a field that does not hold a grade
+  why_it_matters: Pay grade decides pay ranges and compa-ratio. A field such as employee class holds another code list.
+  rule_authority: best_practice
+  sap_impact: The hire gets no pay grade or a wrong one; pay range checks and compensation planning fail for them.
+  fix_map:
+    __other__: Map Pay Grade from the requisition or offer pay grade field.
+  record_fix_template: 'Recruit-to-Hire mapping jobInfo.payGrade: source field {R2H_MAPPING.SOURCE_FIELD}.'
+- id: REC105
+  field: R2H_MAPPING.SOURCE_FIELD
+  grain: R2H_MAPPING
+  check_class: cross_field_check
+  fail_when: (`R2H_MAPPING.TARGET_FIELD` == 'position') & (`R2H_MAPPING.SOURCE_FIELD` == 'std_position_objlist')
+  severity: medium
+  dimension: accuracy
+  message: Recruit-to-Hire maps position from the requisition position list; prove it with one internal hire
+  why_it_matters: The position list field is the right source, but in one tenant an internal hire mapped this way stalled
+    after Initiate Onboarding with no error and no job record.
+  rule_authority: best_practice
+  sap_impact: Internal hires may stop after Initiate Onboarding with no new job record and no error.
+  fix_map:
+    __other__: Run one internal hire end to end on this mapping before go-live; raise it with SAP if it stalls.
+  record_fix_template: 'Recruit-to-Hire mapping jobInfo.position: source field {R2H_MAPPING.SOURCE_FIELD}.'

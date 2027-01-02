@@ -1730,6 +1730,40 @@ rules:
     __other__: FOPAYRANGE.PAY_GRADE '{invalid_value}' is not defined in the check table FOPayGrade.externalCode. Correct it
       there or add the missing entry.
   record_fix_template: FOPAYRANGE.PAY_GRADE points at a check table FOPayGrade.externalCode entry that does not exist.
+- id: DXR7c3b19c3
+  enabled: false
+  field: JOBPROFILE.ROLE
+  check_class: referential_check
+  severity: high
+  dimension: consistency
+  message: Role of the profile must exist in the check table RoleEntity.externalCode
+  why_it_matters: ROLE (Role of the profile) is defined in the SAP Data Dictionary with check table RoleEntity.externalCode
+    on domain n/a. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
+    it depends on.
+  rule_authority: sap_hard_constraint
+  sap_impact: Processes that read ROLE resolve it through check table RoleEntity.externalCode; an unknown value leaves the
+    record unclassified and can block posting, pricing or reporting.
+  fix_map:
+    __other__: JOBPROFILE.ROLE '{invalid_value}' is not defined in the check table RoleEntity.externalCode. Correct it there
+      or add the missing entry.
+  record_fix_template: JOBPROFILE.ROLE points at a check table RoleEntity.externalCode entry that does not exist.
+- id: DXR20d9d14c
+  enabled: false
+  field: JOBPROFILE.TEMPLATE
+  check_class: referential_check
+  severity: high
+  dimension: consistency
+  message: Template of the profile must exist in the check table JobDescTemplate.externalCode
+  why_it_matters: TEMPLATE (Template of the profile) is defined in the SAP Data Dictionary with check table JobDescTemplate.externalCode
+    on domain n/a. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
+    it depends on.
+  rule_authority: sap_hard_constraint
+  sap_impact: Processes that read TEMPLATE resolve it through check table JobDescTemplate.externalCode; an unknown value leaves
+    the record unclassified and can block posting, pricing or reporting.
+  fix_map:
+    __other__: JOBPROFILE.TEMPLATE '{invalid_value}' is not defined in the check table JobDescTemplate.externalCode. Correct
+      it there or add the missing entry.
+  record_fix_template: JOBPROFILE.TEMPLATE points at a check table JobDescTemplate.externalCode entry that does not exist.
 - id: DXRffc7ee61
   enabled: false
   field: PERADDRESS.PROVINCE
@@ -2008,3 +2042,54 @@ rules:
     __other__: POSITION.PAY_GRADE '{invalid_value}' is not defined in the check table FOPayGrade.externalCode. Correct it
       there or add the missing entry.
   record_fix_template: POSITION.PAY_GRADE points at a check table FOPayGrade.externalCode entry that does not exist.
+- id: DXR3ac749e6
+  enabled: false
+  field: POSITIONENTITY.POSITION
+  check_class: referential_check
+  severity: high
+  dimension: consistency
+  message: Position code must exist in the check table Position.externalCode
+  why_it_matters: POSITION (Position code) is defined in the SAP Data Dictionary with check table Position.externalCode on
+    domain n/a. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
+    it depends on.
+  rule_authority: sap_hard_constraint
+  sap_impact: Processes that read POSITION resolve it through check table Position.externalCode; an unknown value leaves the
+    record unclassified and can block posting, pricing or reporting.
+  fix_map:
+    __other__: POSITIONENTITY.POSITION '{invalid_value}' is not defined in the check table Position.externalCode. Correct
+      it there or add the missing entry.
+  record_fix_template: POSITIONENTITY.POSITION points at a check table Position.externalCode entry that does not exist.
+- id: DXRdeb9e15f
+  enabled: false
+  field: POSITIONENTITY.JOB_CODE
+  check_class: referential_check
+  severity: high
+  dimension: consistency
+  message: Job classification of the position must exist in the check table FOJobCode.externalCode
+  why_it_matters: JOB_CODE (Job classification of the position) is defined in the SAP Data Dictionary with check table FOJobCode.externalCode
+    on domain n/a. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
+    it depends on.
+  rule_authority: sap_hard_constraint
+  sap_impact: Processes that read JOB_CODE resolve it through check table FOJobCode.externalCode; an unknown value leaves
+    the record unclassified and can block posting, pricing or reporting.
+  fix_map:
+    __other__: POSITIONENTITY.JOB_CODE '{invalid_value}' is not defined in the check table FOJobCode.externalCode. Correct
+      it there or add the missing entry.
+  record_fix_template: POSITIONENTITY.JOB_CODE points at a check table FOJobCode.externalCode entry that does not exist.
+- id: DXR22dfbb33
+  enabled: false
+  field: ROLEENTITY.FAMILY
+  check_class: referential_check
+  severity: high
+  dimension: consistency
+  message: Job family of the role must exist in the check table FamilyEntity.externalCode
+  why_it_matters: FAMILY (Job family of the role) is defined in the SAP Data Dictionary with check table FamilyEntity.externalCode
+    on domain n/a. A value outside that table is not a value SAP recognises, so the record is inconsistent with the configuration
+    it depends on.
+  rule_authority: sap_hard_constraint
+  sap_impact: Processes that read FAMILY resolve it through check table FamilyEntity.externalCode; an unknown value leaves
+    the record unclassified and can block posting, pricing or reporting.
+  fix_map:
+    __other__: ROLEENTITY.FAMILY '{invalid_value}' is not defined in the check table FamilyEntity.externalCode. Correct it
+      there or add the missing entry.
+  record_fix_template: ROLEENTITY.FAMILY points at a check table FamilyEntity.externalCode entry that does not exist.

@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 import xml.etree.ElementTree as ET
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
@@ -1106,6 +1107,69 @@ def metadata_issues(step: dict, records: list[tuple[str, dict]], meta: dict) -> 
         if missing and step.get("pass", 1) == 1:
             out.append({"entity": ent, "field": p, "records": missing[:SAMPLE_CAP], "severity": "error",
                         "reason": f"{len(missing)} record(s) have no value for the required field {p}"})
+    return out
+
+
+# Job Profile Builder objects with translatable labels, and the label property each is listed by.
+JPB_LABELS = {"FamilyEntity": "name", "RoleEntity": "name", "JobProfile": "name", "JobDescTemplate": "title"}
+_LOCALE_SUFFIX = re.compile(r"_[a-z]{2}_[A-Z]{2}$")
+
+
+def _active(r: dict) -> bool:
+    return str(r.get("status") or "A").strip() in ("A", "")
+
+
+def active_codes(records: list[tuple[str, dict]]) -> set[str]:
+    """Job codes whose latest FOJobCode record (records load oldest first per key) is active."""
+    last = {str(r.get("externalCode")): r for _, r in records if r.get("externalCode") is not None}
+    return {code for code, r in last.items() if _active(r)}
+
+
+def jpb_issues(step: dict, records: list[tuple[str, dict]], meta: dict,
+               job_codes: Optional[set[str]] = None) -> list[dict]:
+    """Errors that make a Job Profile Builder load fail or leave it unusable, found before the load:
+
+    * a label left empty in a locale the target switched on (its $metadata has ``<label>_<locale>``): the
+      object is hidden in that language and saving a job code mapping fails to sync;
+    * two active job profiles with one name in a locale (SuccessFactors needs a unique name per locale);
+    * a job code mapped to more than one role, or to a job code that is not active (``job_codes``, the
+      active FOJobCode codes this move holds; None skips that check)."""
+    ent, out = step["entity"], []
+    rows = [(k, r) for k, r in records if _active(r)]
+    label = JPB_LABELS.get(ent)
+    if label:
+        locales = sorted(p for p in (meta.get(ent) or {}).get("properties", {})
+                         if p.startswith(f"{label}_") and _LOCALE_SUFFIX.search(p))
+        for p in locales:
+            empty = [k for k, r in rows if not str(r.get(p) or "").strip()]
+            if empty:
+                out.append({"entity": ent, "field": p, "records": empty[:SAMPLE_CAP], "severity": "error",
+                            "reason": f"{len(empty)} active record(s) have no {p}: the target has this language "
+                                      "switched on, so every label needs a value in it"})
+            if ent == "JobProfile":
+                seen: dict[str, list[str]] = {}
+                for k, r in rows:
+                    if str(r.get(p) or "").strip():
+                        seen.setdefault(str(r[p]).strip().casefold(), []).append(k)
+                dup = [k for ks in seen.values() if len(ks) > 1 for k in ks]
+                if dup:
+                    out.append({"entity": ent, "field": p, "records": dup[:SAMPLE_CAP], "severity": "error",
+                                "reason": f"{len(dup)} active job profile(s) share a {p} with another; the name "
+                                          "must be unique per language, keep one profile per role"})
+    if ent == "JobCodeMappingEntity":
+        roles: dict[str, set[str]] = {}
+        for _, r in rows:
+            roles.setdefault(str(r.get("jobCode") or ""), set()).add(str(r.get("RoleEntity_externalCode") or ""))
+        many = [k for k, r in rows if len(roles[str(r.get("jobCode") or "")]) > 1]
+        if many:
+            out.append({"entity": ent, "field": "jobCode", "records": many[:SAMPLE_CAP], "severity": "error",
+                        "reason": f"{len(many)} mapping(s) give a job code more than one role; one role per job code"})
+        if job_codes is not None:
+            bad = [k for k, r in rows if str(r.get("jobCode") or "") not in job_codes]
+            if bad:
+                out.append({"entity": ent, "field": "jobCode", "records": bad[:SAMPLE_CAP], "severity": "error",
+                            "reason": f"{len(bad)} mapping(s) name a job code that is not an active job "
+                                      "classification (inactive, unknown, or a job title in place of the code)"})
     return out
 
 

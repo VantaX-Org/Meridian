@@ -653,6 +653,13 @@ def prove(rule: dict, dictionary) -> tuple[str, str]:
         rows = [{**base, rule["field"]: v} for v in ("V1", "V1", "V2")]
         rule = {**rule, "_live_value": {"P1", "A1"}}
         return _verify(rule, dictionary, rows, (3, 1), live)
+    if rule.get("check_class") == "similarity_check" and rule.get("compare_to"):
+        # one record whose two names share their words, one whose names share none (2 in scope, 1 failing)
+        scope = {c: cand[c][0] for c in cand if c in (rule.get("applies_when") or {})}
+        a, b = rule["field"], rule["compare_to"]
+        rows = [{**scope, a: "PRODUCT SUPPORT REP", b: "PRODUCT SUPPORT REPRESENTATIVE"},
+                {**scope, a: "HEAVY EQUIPMENT MECHANIC", b: "FIELD SERVICE"}]
+        return _verify(rule, dictionary, rows, (2, 1), live)
     if rule.get("check_class") == "similarity_check":
         # one block: a typo'd near-duplicate pair and an unrelated name (expected: 3 in scope, 2 failing)
         block = {c: "B1" for c in rule.get("block_by") or []}
