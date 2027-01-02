@@ -1,7 +1,7 @@
 # Quality
 
 What is tested, what CI enforces on every change, and what was measured for this package. Measured at
-commit `5cf7161c` on 2026-10-30; commands in [README.md](README.md) and below.
+commit `5cf7161c` on 2026-10-30, with the test inventory re-counted on 2027-01-02 at `d33a7b0bb`; commands in [README.md](README.md) and below.
 
 **Update, 30 October 2026.** A buyer's critique read this document as overstating test credibility; the
 points it raised are answered in place below. The fixes of the backend remediation line are merged into
@@ -9,8 +9,8 @@ this tree; each point below says what is true now.
 
 What the numbers do and do not show:
 
-- 10,109 of the 18,292 Python test items (55%) are generated per-rule proofs and 1,955 are rule-schema
-  checks. They show every rule discriminates on synthetic records; they do not show SAP semantic
+- 21,163 of the 38,982 Python test items run by default (54%, 2027-01-02) are generated per-rule proofs and
+  4,098 are rule-schema checks. They show every rule discriminates on synthetic records; they do not show SAP semantic
   correctness on real data.
 - Every Playwright spec runs in fixture mode with the API stubbed, so the end-to-end layer tests the
   screens, not the engine; no test checks the fixtures against the API (DR-1).
@@ -21,15 +21,15 @@ What the numbers do and do not show:
 
 | Layer | Files | Tests | Command |
 |---|---|---|---|
-| Python, all | 505 `test_*.py` | 18,292 collected (18,288 run by default; 4 performance tests are opt-in with `-m perf`) | `pytest tests/ --collect-only -q` |
-| ...rule proofs (`tests/checks/test_rule_proofs.py`) | 1 | 10,109: one proof per shipped rule, passing and failing fixtures | |
-| ...rule integrity (`tests/checks/test_rule_integrity.py`) | 1 | 1,955: schema, fields, dimensions and severities of every rule | |
-| ...other check-engine tests (`tests/checks/`) | | 882 | |
-| ...against a live Postgres (`*_pg.py`) | 89 | 445 items in the collected set run against Postgres with RLS; they skip without `MERIDIAN_TEST_DB_URL` | |
-| ...agents, services, SAP connectors, db, workers, golden, process discovery | | 42, 55, 65, 8, 10, 35, 132 | |
-| ...top-level API, route and service tests | | 4,995 | |
-| Frontend unit and component (Vitest, jsdom) | 121 | 1,264 | `cd frontend && npx vitest run` |
-| End-to-end (Playwright, Chromium) | 17 spec files in the `chromium` project | 398 | `npx playwright test --list` |
+| Python, all (2027-01-02) | 1,115 `test_*.py` | 39,008 collected (38,982 run by default; 26 performance tests are opt-in with `-m perf` or `-m perf_scale`) | `pytest tests/ --collect-only -q` |
+| ...rule proofs (`tests/checks/test_rule_proofs.py`) | 1 | 21,163: proofs per shipped rule, passing and failing fixtures | |
+| ...rule integrity (`tests/checks/test_rule_integrity.py`) | 1 | 4,098: schema, fields, dimensions and severities of every rule | |
+| ...other check-engine tests (`tests/checks/`) | | 2,169 | |
+| ...against a live Postgres (`*_pg.py`) | 230 | 1,172 items in the collected set run against Postgres with RLS; they skip without `MERIDIAN_TEST_DB_URL`, and the run then ends with one line saying how many were skipped and why (`tests/conftest.py`) | |
+| ...agents, services, SAP connectors, db, workers, golden, process discovery | | 42, 67, 113, 9, 10, 35, 132 | |
+| ...top-level API, route and service tests | | 11,140 | |
+| Frontend unit and component (Vitest, jsdom) | 578 (2027-01-02) | 1,264 (2026-10-30, not re-run) | `cd frontend && npx vitest run` |
+| End-to-end (Playwright, Chromium) | 41 spec files under `frontend/e2e` (2027-01-02) | 398 listed in the `chromium` project (2026-10-30, not re-listed) | `npx playwright test --list` |
 | Help recordings (Playwright, `recording` project) | 1 (`e2e/guided-tours-v2.spec.ts`) | the guided tours | `record-help-videos.yml`, manual |
 | Shell | 1 (`tests/test_update_script.sh`) | update script structure | |
 | Load test | `scripts/loadtest_v2.py` with `scripts/seed_loadtest.py` | 6 read endpoints, N users | manual |

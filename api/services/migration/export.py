@@ -293,7 +293,7 @@ def sf_import_files(cat: dict, steps: list[dict], *, rebase: Optional[dict[str, 
                     rebase_file: str = "", date_format: str = "%Y-%m-%d", rules: Optional[list[dict]] = None,
                     values: Optional[dict] = None) -> tuple[bytes, dict]:
     """(zip, summary) of SuccessFactors import CSVs, one per move step, for a customer who loads through Admin
-    Center instead of OData (gaps.md R3, R4).
+    Center instead of OData (docs/load/gaps.md R3, R4).
 
     ``steps`` are the move's steps in load order, each {entity, pass, purge_type, route, records: [(key, payload)]}
     with the payloads the OData route sends. Headers: a set of the tenant's own downloaded template

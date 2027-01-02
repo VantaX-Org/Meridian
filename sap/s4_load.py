@@ -44,7 +44,7 @@ What is sent, and where SAP or OASIS documents it:
   A $batch is never sent twice (``S4HanaCloudConnector.send``): a request with no answer leaves its records
   ``in_doubt``, to be read back (``reconcile``) before anything is resent.
 * **No test run.** SAP documents no test-run (simulate) mode for the released OData APIs of S/4HANA Cloud Public
-  Edition (gaps.md [R10]; the Migration Cockpit's "Prepare and Simulate" is a Cockpit step, P2.4). The dry run is
+  Edition (docs/load/gaps.md [R10]; the Migration Cockpit's "Prepare and Simulate" is a Cockpit step, P2.4). The dry run is
   Meridian's own: the destination's target rules, with its value lists, on the records, and nothing is sent.
 """
 from __future__ import annotations
@@ -63,7 +63,7 @@ MAX_CHANGESET = 100  # Meridian's bound; SAP states no change set limit for thes
 BATCH_RECORDS = 100  # records per $batch call (Meridian's bound, keeps one call short)
 MAX_VALUES = 100_000  # per value list; a value help over master data stays unread, its rules say not_run
 NO_TEST_RUN = ("SAP documents no test-run mode for the released OData APIs of S/4HANA Cloud Public Edition "
-               "(gaps.md R10). This dry run is Meridian's own: the destination's target rules and value lists on "
+               "(docs/load/gaps.md R10). This dry run is Meridian's own: the destination's target rules and value lists on "
                "the records. Nothing was sent.")
 OK = ("created", "updated")
 CRLF = "\r\n"

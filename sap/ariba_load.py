@@ -1,4 +1,4 @@
-"""SAP Ariba as a load destination (slice P4, gaps.md [R12]): the supplier data imports of SM Administration as CSV
+"""SAP Ariba as a load destination (slice P4, docs/load/gaps.md [R12]): the supplier data imports of SM Administration as CSV
 files in SAP's documented import order, their target rules, Meridian's dry run, and the one write SAP documents in
 the Supplier Data API with Pagination (qualification and preferred category status), with a read-back.
 

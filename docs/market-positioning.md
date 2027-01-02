@@ -10,7 +10,9 @@ scrutiny.
 |---|---|
 | **19,486 validation rules** | `checks/rules/**/*.yaml`, counted now (17,956 hand-authored + 1,530 DDIC-derived); machine-checked against the tree by `tests/checks/test_claim_hygiene.py` — these numbers cannot go stale silently |
 | 17,956 hand-authored + 1,530 DDIC-derived | `checks/rules/<cat>/<module>.yaml` + `<module>.generated.yaml` |
-| **45 modules** | the packs on disk |
+| **46 modules** | the rule packs on disk (`checks/rules/<family>/<module>.yaml`; ECC and S/4HANA 21, SuccessFactors 9, warehouse 9, Ariba 4, Concur 3) |
+| **9 SAP system types** | `api/services/connectivity_manager.py` (`RFC_SYSTEM_TYPES`, `CLOUD_SYSTEM_TYPES`) |
+| **load into 7 SAP destination families**, each reconciled by reading the target back | `docs/load/architecture.md` (SuccessFactors, ECC and S/4HANA on-premise, S/4HANA Cloud, Ariba, Concur, Fieldglass, EWM files) |
 | **28 check classes** | `checks/runner.py::REGISTRY` |
 | **6 DQS dimensions** (DAMA DMBOK) | `api/services/scoring.py::DEFAULT_WEIGHTS` |
 | every rule **proved** to fail ≥1 and pass ≥1 record | `tests/checks/test_rule_proofs.py` — 21,163 cases |

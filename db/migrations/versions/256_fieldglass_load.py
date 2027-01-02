@@ -1,4 +1,4 @@
-"""SAP Fieldglass as a load destination (phase P4, gaps.md R14): connector settings per system, uploads per run
+"""SAP Fieldglass as a load destination (phase P4, docs/load/gaps.md R14): connector settings per system, uploads per run
 
 Revision ID: 256
 Revises: 254

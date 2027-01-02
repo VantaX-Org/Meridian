@@ -1,4 +1,4 @@
-# SAP Fieldglass upload connectors Meridian loads (phase P4, gaps.md R14): the six company-structure master data
+# SAP Fieldglass upload connectors Meridian loads (phase P4, docs/load/gaps.md R14): the six company-structure master data
 # uploads, transcribed from SAP's public SAP Fieldglass Connector Library (Integration Guide, 2026-11-06,
 # https://help.sap.com/doc/e7d299ced5014db7bf04be1237c8efdc/cloud/en-US/SAPFieldglassConnectorLibrary.pdf).
 # Page numbers are the guide's own. Nothing here is a tenant value: a tenant's own connector names, its custom

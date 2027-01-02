@@ -2812,7 +2812,7 @@ class CloudLoadRecord(Base):
 
 
 class ConcurUserRoute(Base):
-    """Which route provisions a user of a Concur destination, UPS v4 or the 305/350 file: never both (gaps.md R13,
+    """Which route provisions a user of a Concur destination, UPS v4 or the 305/350 file: never both (docs/load/gaps.md R13,
     migration 257)."""
 
     __tablename__ = "concur_user_routes"

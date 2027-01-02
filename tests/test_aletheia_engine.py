@@ -68,6 +68,7 @@ RUNS = [{"composite": c, "failing_rules": f, "affected_records": 10, "critical":
         for i, (c, f) in enumerate([(70, 9), (75, 7), (79, 4), (90, 1)])]
 
 
+@pytest.mark.offline_probe
 def test_not_configured_and_unreachable_degrade(monkeypatch):
     engine._cache.clear()
     monkeypatch.delenv("ALETHEIA_URL", raising=False)

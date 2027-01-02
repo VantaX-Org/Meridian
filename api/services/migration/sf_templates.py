@@ -27,7 +27,7 @@ live values (sap.sf_target.target_values), so the same code serves any tenant an
   (sap.sf_target_rules.dry_run) on the rows. A cell that fails a hard (high) rule is refused, never merged; a key
   cell refused refuses its row. mapping_packs.merge_uploads merges what is kept into the move at the target level.
 
-[R4] gaps.md: SAP Learning "Importing employee data" and KBA 2529511 (two header rows); no help.sap.com
+[R4] docs/load/gaps.md: SAP Learning "Importing employee data" and KBA 2529511 (two header rows); no help.sap.com
 specification of the MDF import layout was found.
 """
 from __future__ import annotations

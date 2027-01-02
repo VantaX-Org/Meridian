@@ -24,7 +24,7 @@ How to read it:
 |---|---|
 | Deployment | customer-hosted Docker Compose or Helm; SAP data stays on the customer host; air-gapped mode (`docker/docker-compose.customer.yml`, `helm/meridian`, `docs/air-gapped-deployment.md`). One deployment serves one customer; the tenant is fixed today (DR-4 in the register) |
 | Unit of analysis | SAP business object per system: 47 rule modules across ECC, S/4HANA, SuccessFactors, Concur, Ariba, BTP, eWMS (`checks/rules/`, the landscape at `/`, the object canvas at `/o/{system}/{module}`) |
-| Shipped rule content | 8,380 SAP rules in YAML (5,623 hand-written and enabled, 2,757 derived from the SAP Data Dictionary and shipped disabled), 21 check classes (`checks/rules/`, `checks/types/`); each rule proved to fail one synthetic record and pass another (`tests/checks/test_rule_proofs.py`). The proofs show each rule discriminates; they do not prove SAP semantic correctness on a customer's data |
+| Shipped rule content | 19,486 SAP rules in YAML across 46 modules (17,956 enabled, 1,530 derived from the SAP Data Dictionary and shipped disabled; counted 2027-01-02 and held by `tests/checks/test_claim_hygiene.py`), 28 check classes (`checks/rules/`, `checks/runner.py::REGISTRY`); each rule proved to fail one synthetic record and pass another (`tests/checks/test_rule_proofs.py`). The proofs show each rule discriminates; they do not prove SAP semantic correctness on a customer's data |
 | SAP extraction | on-premise ECC, S/4HANA and eWMS over RFC with `RFC_READ_TABLE` (`sap/rfc.py`); OData V2 and V4 for SuccessFactors, S/4HANA Cloud and BTP; REST for Concur and Ariba (`sap/`, `api/services/connectivity_manager.py`). ODP over RFC (`RODPS_REPL_ODP_GET_DETAIL`, `OPEN`, `FETCH`, `CLOSE`; `sap/odp.py`) is in the code behind a per-system setting (`extraction_path` = `odp`, or `MERIDIAN_EXTRACTION_PATH`; default `table_reader`; `auto` never picks ODP because of SAP Note 3255746), tested on a fake connector only and not yet run on live SAP; no SLT or CDS-view path (PC-1 in the register) |
 | Score | deterministic DAMA score, six weighted dimensions, record-level pass rates, critical cap at 85 and 70, raw and capped shown with the rules that capped it (`api/services/scoring.py`, `GET /api/v1/objects/{module}/receipt`, the ruler and receipt on `/o/{system}/{module}`) |
 | Explaining a change | run against run by rule and object (`GET /api/v1/versions/compare`, the run canvas at `/run/{id}`; `GET /api/v1/explain/{metric}`) |
@@ -37,7 +37,7 @@ How to read it:
 | Data contracts | contracts with versions, breaches and freshness enforcement (`/api/v1/contracts`, `workers/scheduler.py` contract freshness entry) |
 | Configuration intelligence | SAP configuration inferred from transactional data, drift alerts (`api/services/config_intelligence/`, `GET /api/v1/config/drift/alerts`) |
 | Process readiness | L1 to L5 process documents with field-level status (`GET /api/v1/business-process/{version_id}/{module}`, `/o/{system}/{module}/processes`) |
-| Migration readiness | waves and readiness certificates with sign-off (`/api/v1/migration/waves/{id}/certificate`, `/o/{system}/{module}/readiness`). Meridian measures readiness; it does not move data into the target system |
+| Migration readiness and load | waves and readiness certificates with sign-off (`/api/v1/migration/waves/{id}/certificate`, `/o/{system}/{module}/readiness`); since the load slices (re-checked 2027-01-02) it also loads approved data into SuccessFactors, S/4HANA on-premise staging tables, S/4HANA Cloud, Ariba, Concur and Fieldglass and reconciles each load by reading the target back (`docs/load/architecture.md`). None of these load paths is recorded as run against a live SAP system |
 | Compliance packs | GDPR, SOX and GxP field classes evidenced by named rules (`/api/v1/policy-packs`, `sap/policy_packs.yaml`) |
 | Natural language | rules-first parser into ledger filters, a model only for leftover words (`GET /api/v1/command/nl`, `api/services/nl_query.py`) |
 | Role-shaped first screen | persona per role: lead, steward, owner, Basis, process analyst (`frontend/lib/v2/hooks.ts:useV2Session`, `/`). The Basis view is the landscape with a different next step, not a system-health home (PC-11) |
@@ -82,7 +82,7 @@ How to read it:
 These are the differences we believe hold. Each is tied to code above. None has been tested in a
 side-by-side demo, so each is a hypothesis for the buyer's competitive calls, not a finding.
 
-1. **An SAP-object rule library that ships.** 8,380 rules keyed to SAP tables and fields, each with a
+1. **An SAP-object rule library that ships.** 19,486 rules keyed to SAP tables and fields, each with a
    passing and a failing proof. The general platforms ship engines and build rules per customer. Syniti
    and SAP MDG ship SAP content of their own whose size we could not verify, so "largest SAP rule library"
    is **not** a claim we make.
@@ -144,15 +144,20 @@ Written for the buyer's benefit; every item here is a reason a customer could ch
   on-premise SAP through `RFC_READ_TABLE`, which SAP does not release for customer use and which many
   Basis teams refuse in production (PC-1).
 - **Writing to SAP.** Loading corrected and migrated data into SAP at volume is the core business of
-  Syniti, Winshuttle and SNP, and SAP MDG owns the create and change process itself. Meridian exports a
-  load file today; its BAPI write-back covers material, customer, business partner and (where it is a
-  business partner) vendor, and is not proven against a live system or at volume.
+  Syniti, Winshuttle and SNP, and SAP MDG owns the create and change process itself. Meridian exports
+  load files, writes back through BAPIs (material, customer, business partner and, where it is a business
+  partner, vendor) and, since the load slices, loads into seven destination families (see Migration
+  execution); none of this is proven against a live system or at volume.
 - **Migration execution.** Syniti and SNP move the data, convert systems and carve out companies.
-  Meridian measures readiness and certifies waves; it does not migrate. It now compares a migration
+  Meridian measures readiness, certifies waves and, since the load slices (re-checked 2027-01-02), executes
+  loads into SuccessFactors, S/4HANA on-premise (Migration Cockpit staging tables), S/4HANA Cloud, Ariba, Concur
+  and Fieldglass, each behind a live-write switch, a four-eyes approval and a dry run, and each reconciled by
+  reading the target back (`docs/load/architecture.md`, with its known limits). It does not convert systems or
+  carve out companies, and no load path is recorded as run against a live SAP system. It also compares a migration
   run's load files with the target system's next extraction (post-load reconciliation: records
   expected, found, missing and different per target table, and the source, projected and actual
-  target data quality score side by side; `/api/v1/migration/runs/{run_id}/reconcile`). It does not
-  execute the load, and the reconciliation has not been run against a live SAP system; it has been
+  target data quality score side by side; `/api/v1/migration/runs/{run_id}/reconcile`). That file-based
+  reconciliation has not been run against a live SAP system; it has been
   tested only on synthetic extractions. It compares only against a target extraction. It does not
   schedule one: a person starts it from the reconciliation (`POST /api/v1/migration/runs/{run_id}/extract-target`),
   now or not at all. It reads whole business objects of the run's objects, not only the tables the load files carry; it
