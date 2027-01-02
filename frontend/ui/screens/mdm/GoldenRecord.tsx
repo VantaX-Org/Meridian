@@ -14,6 +14,8 @@ import { useGoldenEvents, useGoldenExplain, useGoldenHistory, useGoldenRecord, u
 import { Blank, Button, Card, Confirm, DataTable, EmptyState, ErrorState, Field, FieldChip, Input, PageHeader, Skeleton, TabPanel, Tabs, useAletheiaScope } from "@/ui/kit";
 import { codeText, day, pct, show, statusLabel, useAct, useHref } from "./shared";
 import { WritebackCheck } from "./WritebackCheck";
+import { productionRefusal } from "@/lib/api/v2/sys";
+import { ProductionRefusal } from "@/ui/screens/systems/ProductionWrites";
 
 type Tab = "fields" | "sources" | "history" | "writeback" | "events";
 type Pending = null | { kind: "promote" | "undo" | "split" | "approve" | "reject" | "revert"; arg?: string };
@@ -217,6 +219,8 @@ export function GoldenRecord({ id }: { id: string }) {
             <WritebackCheck id={id} />
             <Card title={t("Write-back requests")} sub={t("A second person approves before anything is written.")}>
               <RoleNote may={may} action="approve" />
+              {(requests.data ?? []).slice(0, 1).flatMap((x) => [{ system_id: null as string | null, reason: x.error }, ...x.targets.map((tg) => ({ system_id: tg.system_id, reason: tg.reason }))])
+                .filter((x) => productionRefusal(x.reason)).map((x, i) => <ProductionRefusal key={`${x.system_id ?? "req"}-${i}`} text={x.reason} systemId={x.system_id} />)}
               {(requests.data ?? []).length === 0 ? <EmptyState heading={t("No write-back requests yet")} body={t("Request a write-back to send the golden value to a source system.")} /> : (
                 <DataTable
                   label={t("Write-back requests")}

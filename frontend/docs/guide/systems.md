@@ -90,6 +90,14 @@ Do not start an extraction while another one is running on the same system.
 - **Configuration** counts areas loaded out of those the connector knows, for example "11 of 12 areas".
 - The dry run counts rows from the last extraction of each table; a table never extracted is not counted and says so.
 
+## Production writes
+
+Meridian writes nothing to a production system until an administrator opens it. Every production system (environment PRD) shows a **Production writes** panel on its card at `/s` and at the top of its canvas (`/s/{id}#production-writes`): **Closed to writes** or **Open to writes**, and the last change as "Opened by admin@example.test on 30 Dec 2026, 09:42 SAST" (or "Never opened. Meridian writes nothing to this system."). The canvas adds the history of every opening and closing, from the audit log.
+
+A person who manages systems presses **Open to writes** (or **Close to writes**). A sheet says what opening allows: write-back of approved fixes (BAPI calls and batch write-back), golden record write-back, change requests saved in SAP, and the SuccessFactors move into this instance and its undo, each still after a second person approved it. Migration loads (staging tables, S/4HANA Cloud, Ariba, Concur and Fieldglass loads) never write to a production system, open or not. The live write-back switch of the server, sandbox mode, four eyes and one send at a time are still checked before every write. Opening or closing voids every approval given before for writes to that system, because the setting is part of what an approval names; tick "I understand that earlier approvals for this system become void." before the button works. The change is recorded in the audit log with your name and the time.
+
+When a write is refused because its target is a production system, the write-back, approval, change request or move shows the code `production_not_opened` ("Production system not open to writes") with **Open production writes on Systems** for a person who manages systems (it opens the sheet on the target system), and whom to ask for everyone else. `production_refused` means a migration load aimed at production: pick a quality or development system as the target.
+
 ## What you can do, by role
 
 - **SAP Basis** (manage systems, trigger sync): run the setup, connect, test, rotate credentials, extract, dry run, delta, schedule, load configuration, remove a system.

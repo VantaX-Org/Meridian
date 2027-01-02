@@ -18,6 +18,7 @@ import { OverridesCard } from "./OverridesCard";
 import { PilotTab } from "./PilotTab";
 import { ReferenceTab } from "./ReferenceTab";
 import { Health, envLabel, errMsg, typeLabel, when } from "./shared";
+import { ProductionWrites } from "./ProductionWrites";
 
 const TABS = ["extractions", "connection", "interfaces", "design", "config", "pilot", "reference", "custom"] as const;
 
@@ -68,6 +69,7 @@ export function System({ id }: { id: string }) {
           <Button variant="ghost" href={href("/s")}>{t("All systems")}</Button>
         </>}
       />
+      <ProductionWrites s={sys} full />
       <Tabs idBase="system" label={t("System sections")} items={TABS.map((x) => ({ id: x, label: label[x] }))} value={tab} onChange={(id) => setTab(id as typeof tab)} />
       <div role="tabpanel" id={`system-panel-${tab}`} aria-labelledby={`system-tab-${tab}`}>
         {tab === "extractions" ? <ExtractionsTab id={id} source={sys.role !== "target"} /> : null}
