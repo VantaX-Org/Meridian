@@ -116,9 +116,11 @@ async def _migration_head(db: AsyncSession) -> Optional[str]:
 async def _tenant_settings(db: AsyncSession, tenant: Tenant) -> dict[str, Any]:
     row = (await db.execute(text(
         "SELECT name, licensed_modules, dqs_weights, alert_thresholds, retention, default_role, "
-        "       sso_config IS NOT NULL, COALESCE((sso_config->>'enforce')::boolean, false), "
-        "       llm_config->>'provider', cost_model IS NOT NULL, created_at "
-        "  FROM tenants WHERE id = :t"), {"t": str(tenant.id)})).fetchone()
+        "       s.c IS NOT NULL, COALESCE((s.c->>'enforce')::boolean, false), "
+        "       l.c->>'provider', cost_model IS NOT NULL, created_at "
+        "  FROM tenants, tenant_sso_config(CAST(:t AS uuid)) s(c), tenant_llm_config(CAST(:t AS uuid)) l(c) "
+        "WHERE id = :t"),
+        {"t": str(tenant.id)})).fetchone()
     if not row:
         return {}
     weights = dict(row[2]) if isinstance(row[2], dict) else None

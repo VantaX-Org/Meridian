@@ -65,7 +65,7 @@ def seed(db_url: str, total: int) -> dict:
         c.execute(text("SELECT set_config('app.tenant_id', :t, true)"), {"t": TENANT})
         c.execute(text("INSERT INTO tenants (id, name, licensed_modules) VALUES (:t, 'Load test', ARRAY[]::text[]) "
                        "ON CONFLICT (id) DO NOTHING"), {"t": TENANT})
-        c.execute(text("UPDATE tenants SET jwt_secret = COALESCE(jwt_secret, md5(random()::text) || md5(random()::text)) "
+        c.execute(text("UPDATE tenants SET jwt_secret = COALESCE(tenant_jwt_secret(id), md5(random()::text) || md5(random()::text)) "
                        "WHERE id = :t"), {"t": TENANT})
         for table in ("work_records", "work_groups", "record_issues", "findings", "analysis_run_steps"):
             c.execute(text(f"DELETE FROM {table} WHERE tenant_id = :t"), {"t": TENANT})

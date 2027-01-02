@@ -79,10 +79,9 @@ def _load_db_config() -> Optional[dict]:
         try:
             with engine.connect() as conn:
                 tenant_id = os.getenv("MERIDIAN_TENANT_ID", "00000000-0000-0000-0000-000000000001")
-                result = conn.execute(
-                    sa_text("SELECT llm_config, jwt_secret FROM tenants WHERE id = :tid"),
-                    {"tid": tenant_id},
-                )
+                # this process's own tenant: its llm_config is readable only in its context (migration 238)
+                conn.execute(sa_text("SELECT set_config('app.tenant_id', :tid, true)"), {"tid": tenant_id})
+                result = conn.execute(sa_text("SELECT tenant_llm_config(CAST(:tid AS uuid))"), {"tid": tenant_id})
                 row = result.fetchone()
                 if row and row[0] and row[0].get("provider"):
                     config = dict(row[0])

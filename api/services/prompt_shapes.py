@@ -50,7 +50,7 @@ def aggregates_only(tenant_id: str | None = None) -> bool:
 
         with get_sync_engine().connect() as c:
             c.execute(sql("SELECT set_config('app.tenant_id', :t, true)"), {"t": str(tenant_id)})
-            cfg = c.execute(sql("SELECT llm_config FROM tenants WHERE id = CAST(:t AS uuid)"),
+            cfg = c.execute(sql("SELECT tenant_llm_config(CAST(:t AS uuid))"),
                             {"t": str(tenant_id)}).scalar()
         return bool(isinstance(cfg, dict) and cfg.get("aggregates_only"))
     except Exception:

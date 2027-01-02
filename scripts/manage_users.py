@@ -72,7 +72,7 @@ def ensure_jwt_secret(conn):
     from api.services.local_auth import generate_jwt_secret
 
     row = conn.execute(
-        text("SELECT jwt_secret FROM tenants WHERE id = :tid"),
+        text("SELECT tenant_jwt_secret(CAST(:tid AS uuid))"),
         {"tid": DEV_TENANT_ID},
     ).fetchone()
     if not row or not row[0]:

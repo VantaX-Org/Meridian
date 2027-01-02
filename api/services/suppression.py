@@ -60,7 +60,7 @@ def _load(tenant_id: str) -> Optional[dict]:
         rows = session.execute(text(
             "SELECT key_hmac, key_fields FROM subject_suppressions WHERE tenant_id = :t AND lifted_at IS NULL"),
             {"t": tenant_id}).fetchall()
-        secret = session.execute(text("SELECT jwt_secret FROM tenants WHERE id = :t"), {"t": tenant_id}).scalar() \
+        secret = session.execute(text("SELECT tenant_jwt_secret(CAST(:t AS uuid))"), {"t": tenant_id}).scalar() \
             if rows else None
     finally:
         session.close()

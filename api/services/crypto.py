@@ -102,17 +102,30 @@ def reseal_all(engine) -> int:  # type: ignore[no-untyped-def]
         return 0
     n = 0
     with engine.begin() as conn:
-        rows = conn.execute(text(
-            "SELECT id::text AS id, jwt_secret, llm_config, sso_config FROM tenants "
-            "WHERE llm_config->>'api_key_encrypted' IS NOT NULL OR sso_config->>'client_secret_encrypted' IS NOT NULL "
-            "FOR UPDATE"  # a concurrent settings write waits instead of being overwritten by the re-seal
-        )).mappings().all()
-        for r in rows:
+        # never hold API startup on a busy tenant row: past this the re-seal fails, the caller logs it, the next
+        # start retries, and decryption keeps falling back to the legacy key meanwhile
+        conn.execute(text("SET LOCAL lock_timeout = '5s'"))
+        ids = conn.execute(text("SELECT id::text FROM tenants ORDER BY id")).scalars().all()
+        for tid in ids:
+            # each tenant's sealed columns are readable only in its own context (migration 238)
+            conn.execute(text("SELECT set_config('app.tenant_id', :t, true)"), {"t": tid})
+            r = conn.execute(text(
+                "SELECT CAST(:t AS text) AS id, tenant_jwt_secret(CAST(:t AS uuid)) AS jwt_secret, "
+                "tenant_llm_config(CAST(:t AS uuid)) AS llm_config, tenant_sso_config(CAST(:t AS uuid)) AS sso_config"),
+                {"t": tid}).mappings().one()
             for col, key in SEALED:
                 cfg = r[col]
                 new = reseal(str(cfg.get(key) or ""), r["jwt_secret"] or "") if isinstance(cfg, dict) else None
                 if new:
-                    conn.execute(text(f"UPDATE tenants SET {col} = jsonb_set({col}, CAST(:p AS text[]), to_jsonb(CAST(:v AS text))) "
+                    # lock only the row being re-sealed: a concurrent settings write waits instead of being
+                    # overwritten, and startup never waits on every tenant row (worker inserts hold KEY SHARE on them)
+                    conn.execute(text("SELECT 1 FROM tenants WHERE id = CAST(:t AS uuid) FOR UPDATE"), {"t": r["id"]})
+                    # read again under the lock: a write since the first read is re-sealed as it now stands
+                    cfg = conn.execute(text(f"SELECT tenant_{col}(CAST(:t AS uuid))"), {"t": r["id"]}).scalar()
+                    new = reseal(str(cfg.get(key) or ""), r["jwt_secret"] or "") if isinstance(cfg, dict) else None
+                    if not new:
+                        continue
+                    conn.execute(text(f"UPDATE tenants SET {col} = jsonb_set(tenant_{col}(CAST(:t AS uuid)), CAST(:p AS text[]), to_jsonb(CAST(:v AS text))) "
                                       "WHERE id = CAST(:t AS uuid)"), {"p": "{" + key + "}", "v": new, "t": r["id"]})
                     n += 1
     if n:
