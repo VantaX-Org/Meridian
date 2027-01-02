@@ -249,7 +249,7 @@ write paths call each one.
 | Live write-back switch, off by default | `live_writeback_enabled`, env `MERIDIAN_LIVE_WRITEBACK_ENABLED` (`api/config.py:178`) | route and worker | route | route and worker | worker | route | route | route |
 | Sandbox hold | `held_back` / `held_back_sync` (`api/services/sandbox.py:61,69`) | route and worker | route | route and worker | worker | route | route | route |
 | Source differs from target; target flagged `migration_target` | `check_safety` (`api/services/migration/instance_move.py:1693`) | yes | yes | no | no | yes | yes | yes |
-| Target is not PRD (`sap_systems.environment`) | `target_refusal` (`api/services/migration/staging_load.py:186`), which also calls `check_safety` | no | yes | no | no | yes | yes | yes |
+| Target is not PRD (`sap_systems.environment`) | `target_refusal` (`api/services/live_write_gate.py:244`), which also calls `check_safety` | no | yes | no | no | yes | yes | yes |
 | Four-eyes on the plan or run | `check_live_approval` (`instance_move.py:1711`) | yes, bound to `plan_hash` | yes, real load only | batch approval, approver differs from sender, `items_sha256` equals `approved_sha256` (`_send_guards`, `api/routes/writeback.py:869`) | change-request workflow | via the next row | via the next row | via the next row |
 | Four-eyes on exact bytes | `check_workbook_approval` (`api/routes/migration.py:878`) on `records_sha256` or the workbook sha256 | no | filled workbook | no | no | yes | yes | yes |
 | Auth preflight, one ping, never retried | `auth_preflight` (`instance_move.py:1723`) | yes | yes | no | no | yes | yes | yes |

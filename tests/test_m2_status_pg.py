@@ -127,6 +127,7 @@ async def test_status_page_shape(owner, monkeypatch):
 
 
 @pytest.mark.anyio
+@pytest.mark.offline_probe
 async def test_status_page_live_probes_are_bounded(owner, monkeypatch):
     """Real probes with nothing listening: still an answer, with the dead components down."""
     from api.routes import status_page

@@ -92,8 +92,12 @@ async def test_sandbox(owner, monkeypatch):
                               "/test", headers=headers())
         assert r.status_code == 200 and r.json()["status"] == "skipped"
 
+        from api.config import settings
         from api.services import webhooks
         from workers.db import get_sync_engine, tenant_session
+        # the live-write gate reads the switch before the sandbox (api/services/live_write_gate.py); with it off the
+        # write-back would stop at the switch and never reach the sandbox hold this test is about
+        monkeypatch.setattr(settings, "live_writeback_enabled", True)
         from workers.tasks.run_golden_writeback import run as golden_run
         with tenant_session(get_sync_engine(), tid) as sess:
             assert webhooks.emit(sess, tid, "run.finished", {"run_id": run}) == []

@@ -19,6 +19,10 @@ def test_reseal_all_moves_legacy_values_and_survives_jwt_rotation(owner: Engine,
     tid = str(uuid.uuid4())
     llm = {"provider": "anthropic", "api_key_encrypted": crypto.encrypt_api_key("sk-llm", "jwt-a")}
     sso = {"issuer": "https://idp.example.com", "client_secret_encrypted": crypto.encrypt_api_key("cs-1", "jwt-a")}
+    # reseal_all seals every tenant in the database, not only this one: keep the others' values to put back, or a
+    # later migration downgrade (260) on this shared database finds secrets sealed with a key it was never given
+    with owner.begin() as c:
+        others = c.execute(text("SELECT id, jwt_secret, llm_config, sso_config FROM tenants")).all()
     with owner.begin() as c:
         c.execute(text("INSERT INTO tenants (id, name, jwt_secret, llm_config, sso_config) "
                        "VALUES (CAST(:t AS uuid), 'Reseal', 'jwt-a', CAST(:l AS jsonb), CAST(:s AS jsonb))"),
@@ -38,3 +42,8 @@ def test_reseal_all_moves_legacy_values_and_survives_jwt_rotation(owner: Engine,
     finally:
         with owner.begin() as c:
             c.execute(text("DELETE FROM tenants WHERE id = CAST(:t AS uuid)"), {"t": tid})
+            for oid, jwt, llm_cfg, sso_cfg in others:
+                c.execute(text("UPDATE tenants SET jwt_secret = :j, llm_config = CAST(:l AS jsonb), "
+                               "sso_config = CAST(:s AS jsonb) WHERE id = :i"),
+                          {"i": oid, "j": jwt, "l": json.dumps(llm_cfg) if llm_cfg is not None else None,
+                           "s": json.dumps(sso_cfg) if sso_cfg is not None else None})
