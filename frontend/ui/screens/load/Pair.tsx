@@ -60,7 +60,7 @@ export function Pair({ id }: { id: string }) {
 
   const crumbs = useCrumbs();
   return (
-    <Gate loading={q.isLoading} error={q.isError} retry={() => void q.refetch()} what={t("the pair")}>
+    <Gate loading={q.isLoading} error={q.isError} retry={() => void q.refetch()} what={t("the pair")} page>
       <PageHeader crumbs={crumbs("load", t("Pair"), { label: t("Paired systems"), href: href("/load/compare") })} back={back}
         title={name}
         context={pair ? <>{<FieldChip code={pair.module} description={humanize(pair.module)} />}{cmp ? `, ${t("compared {when}", { when: when(cmp.completed_at ?? cmp.created_at) })}` : ""}</> : null}

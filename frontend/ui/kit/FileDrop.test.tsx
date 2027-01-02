@@ -24,4 +24,20 @@ describe("FileDrop", () => {
     expect(on).toHaveBeenCalledWith(f);
     expect(zone.getAttribute("data-over")).toBe("false");
   });
+  it("hides the browser's own control behind a localised kit button that the input's focus shows", () => {
+    const { container } = render(<FileDrop accept=".xlsx" label="Pick" status="s" onFile={() => undefined} />);
+    const input = screen.getByLabelText("Pick");
+    expect(input.className).toBe("mx-drop-input");
+    const button = container.querySelector("label.mx-drop-btn") as HTMLLabelElement;
+    expect(button.textContent).toBe("Choose a file");
+    expect(button.htmlFor).toBe(input.id);
+    input.focus();
+    expect(document.activeElement).toBe(input);
+  });
+  it("reads a chosen file as its name and size", () => {
+    render(<FileDrop accept=".xlsx" label="Pick" status="Drop a workbook" file={new File(["x".repeat(2048)], "filled.xlsx")} onFile={() => undefined} />);
+    expect(screen.getByRole("status").textContent).toBe("filled.xlsx, 2 kB");
+    expect(screen.queryByText("Drop a workbook")).toBeNull();
+    expect(screen.getByText("Choose another file")).toBeTruthy();
+  });
 });

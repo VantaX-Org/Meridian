@@ -39,8 +39,14 @@ describe("Load error states", () => {
     expect(retry).toHaveBeenCalledTimes(1);
   });
 
-  it("Gate error gives the page a level-1 heading", () => {
-    renderScreen(<Gate loading={false} error what="Plan">x</Gate>);
+  it("a page-level Gate's error is the page's level-1 heading", () => {
+    renderScreen(<Gate loading={false} error what="Plan" page>x</Gate>);
     expect(screen.getByRole("heading", { level: 1, name: "Plan could not be loaded" })).toBeTruthy();
+  });
+
+  it("a Gate inside a card adds no second h1 under the page's title", () => {
+    renderScreen(<><h1>Run mig-0002</h1><section><Gate loading={false} error what="the load order">x</Gate></section></>);
+    expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
+    expect(screen.getByText("The load order could not be loaded")).toBeTruthy();
   });
 });

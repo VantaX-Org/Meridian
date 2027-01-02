@@ -28,9 +28,11 @@ const stateOf = (s: Step, i: number, current: number): StepState => s.state ?? (
  * A process stepper. Each state has its own marker and a visually hidden word, never colour alone.
  * Under 48rem it folds to one "Step n of m" line inside a native <details> that lists every step.
  */
-export function Stepper({ steps, current, label, size = "header", onStep, mobileLabel }: {
+export function Stepper({ steps, current, label, size = "header", onStep, mobileLabel, jump = false }: {
   steps: Step[]; current: number; label: string; size?: "header" | "compact";
   onStep?: (id: string) => void;
+  /** Every step is a link to its part of the page (onStep scrolls there), not only the steps done and the current one. */
+  jump?: boolean;
   mobileLabel?: (n: number, total: number, label: string) => string;
 }) {
   const states = steps.map((s, i) => stateOf(s, i, current));
@@ -39,7 +41,7 @@ export function Stepper({ steps, current, label, size = "header", onStep, mobile
   const line = (mobileLabel ?? ((n: number, total: number, l: string) => t("Step {n} of {total}: {name}", { n, total, name: l })))(at + 1, steps.length, cur?.label ?? "");
   const item = (s: Step, i: number, hints: boolean): ReactNode => {
     const st = states[i];
-    const live = (st === "done" || st === "current") && (s.href || onStep);
+    const live = (jump || st === "done" || st === "current") && (s.href || onStep);
     const text = <>{s.label}{s.optional ? <span className="mx-step-opt">{t("Optional")}</span> : null}</>;
     return (
       <li key={s.id} data-state={st} aria-current={st === "current" ? "step" : undefined}>

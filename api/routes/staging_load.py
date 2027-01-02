@@ -75,6 +75,7 @@ class MovePrerequisiteOut(BaseModel):
     names: list[str] = Field(description="Their Migration Cockpit object names")
     entity: str
     via: str
+    via_id: str = Field(description="Stable id of the via text in the interface's catalogue (move_join.via_id)")
 
 
 class MoveFindingOut(BaseModel):
@@ -82,8 +83,11 @@ class MoveFindingOut(BaseModel):
     (sap/dictionaries/migration/move_checks.yaml, api/services/migration/move_checks.py)."""
     id: str = Field(description="The check id of the slice")
     table: str = Field(description="The canonical table the failing keys are in")
+    table_text: str = Field("", description="The canonical table's description, in words")
     level: str = Field(description="error (blocks the load) or warning")
     message: str
+    message_id: str = Field(description="Stable id of the message, why it matters and fix in the interface's catalogue")
+    message_vars: dict[str, str] = Field(default_factory=dict, description="Values a message built from them holds")
     failed: int = Field(description="Failing keys (or rows, for the rule-shaped slices)")
     checked: int = Field(description="Rows checked: the pass rate's denominator")
     pass_rate: float = Field(description="Percent of rows passing, never 100 while one fails")
@@ -94,6 +98,7 @@ class MoveFindingOut(BaseModel):
     fix: str
     rule_authority: str
     source: str = Field(description="Where SAP, the DDIC or Meridian practice states the check")
+    cite: str = Field(description='The source as the registry writes it ("[MO] p.95"), citation not spelled out')
     module: str = Field(description="The Meridian object the finding counts against")
 
 

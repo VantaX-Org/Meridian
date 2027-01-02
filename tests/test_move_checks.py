@@ -160,6 +160,10 @@ def test_the_slices_fixtures_keep_their_findings_in_the_contract(model, monkeypa
         for f in out["findings"]:
             seen_failing += 1
             assert all(str(f[x]).strip() for x in (*mc.FIELDS, "module")), f
+            # the registry's message, filled from message_vars, is what the slice wrote: the interface's
+            # catalogue translates that text by message_id (scripts/export_move_text.py)
+            assert f["message"] == mc.message(model, f["id"], f["message_vars"]), f
+            assert f["message_id"] == f"check.{model}.{mc.registry_key(model, f['id'])}" and f["cite"], f
             assert 0 < f["failed"] <= f["checked"] and 0 <= f["pass_rate"] < 100
             if declared:
                 assert (f["id"], f["table"]) in declared, f"{model}: {f['id']} on {f['table']} is not declared"

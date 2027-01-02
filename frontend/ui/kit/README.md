@@ -6,7 +6,7 @@ Import everything from `@/ui/kit`. Builders use these instead of writing their o
 - `AppShell`: `{brand, sections, navLabel, user, userMenuLabel, menu, launcher?, aside?, children}`, the top bar, nav, user menu and Aletheia launcher.
 - `PageHeader` (alias `Page`): `{title, context?, actions?}`, the one page h1.
 - `Split`: `{left, right, leftLabel?, rightLabel?}`, two columns that stack on phone.
-- `Card`: `{title, sub?, action?, children, className?}`.
+- `Card`: `{title, sub?, action?, children, className?, id?}`; with `id` the card is a jump target and takes the focus.
 - `Tabs`: `{idBase, label, items: {id,label,badge?}[], value, onChange}`.
 - `DetailPanel`: `{idBase, label, header, tabsLabel, tabs, value, onChange, children}`, header plus tabs plus body.
 - `MasterList`: `{rows: MasterRow[], selectedId, onSelect, label}`, the rule list with severity and count.
@@ -35,7 +35,7 @@ Import everything from `@/ui/kit`. Builders use these instead of writing their o
 - `DqsPair` (alias `PairBars`): `{rows: {key,label,value,note?}[], naLabel, reasons?}`, source, projected and actual DQS.
 - `TrendArea` (alias `AreaSpark`): `{points: {axis,title,value}[], height?, label, emptyLabel}`.
 - `FieldChip` (alias `Code`): `{code, description?}`, a code always shows its text beside it.
-- `Stepper`: `{steps: {id,label}[], current, label}`.
+- `Stepper`: `{steps: {id,label}[], current, label, onStep?, jump?}`; with `jump` every step calls `onStep`, for a stepper that jumps to its cards on the page.
 - `EmptyState` (alias `Empty`): `{heading, body?, action?}`. `ErrorState`: `{heading, body?, retryLabel?, onRetry?}`. `Skeleton`: `{lines?, label}`.
 
 - `Badge`: `{children, tone?: "go"|"watch"|"stop"|"info"|"neutral"|"aletheia"}` (`good`/`bad` alias `go`/`stop`). Untoned it is a count beside a label (`Tabs` uses it); toned it is a status with its icon and word. `statusBadge(value)` in `lib/v2/status-vocab` gives the props for any backend status.
@@ -48,7 +48,8 @@ Import everything from `@/ui/kit`. Builders use these instead of writing their o
 - `UndoToast`: `{message, actionLabel, onAction}`.
 
 ## Inputs
-- `Textarea`: native textarea props plus `mono?`. `FileDrop`: `{accept, onFile, label, status}`.
+- `Textarea`: native textarea props plus `mono?`. `FileDrop`: `{accept, onFile, label, status?, file?}`; the browser's own control is hidden behind a localised "Choose a file" button that shows the focus, and `file` reads as its name and size.
+- `CitedText`: `{text}`, text whose citation tokens ("[MO] p.70", "[CVI]", "[DDIC]") read as the source they name ("SAP Migration Objects guide, p. 70"), the full reference as the tooltip and, for [MO], a link to the PDF. `Cite`: `{doc, pages?}`, one of them.
 - `Button`: `{variant?: "primary"|"secondary"|"ghost", tone?: "aletheia", href?, ...button props}`.
 - `Chip`: `{selected, onClick, children, count?}`, a toggle filter chip.
 - `Search`: `{value, onChange, label, clearLabel, placeholder?}`.

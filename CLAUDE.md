@@ -286,8 +286,9 @@ disagree, follow DESIGN.md.
   dark (light is the default). `npm run lint:tokens` rejects raw hex,
   gradients, blur, ad hoc shadows and motion literals outside the token files.
   `frontend/scripts/lint-tokens.allow.txt` is empty. Never add a line to it.
-- **Type**: Geist for UI and numerals (tabular figures), Geist Mono for SAP
-  identifiers only. Sentence case. Words of the trade. Never a middle
+- **Type**: IBM Plex Sans for UI and numerals (tabular figures), IBM Plex Mono
+  for SAP identifiers only, self-hosted from `frontend/app/_fonts` through
+  `frontend/app/fonts.ts`. Sentence case. Words of the trade. Never a middle
   dot (U+00B7) anywhere under `frontend/`; a test fails on it.
 - **Localisation**: every user-visible string goes through `lib/v2/i18n`
   (`t`, `tn`, `lc`) with English, German and Japanese entries in the typed
