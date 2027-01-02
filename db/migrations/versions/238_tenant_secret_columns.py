@@ -10,7 +10,7 @@ llm_config (sealed model API key) and ledger_hash_key were guarded only by query
 
 This migration adds the functions and the code moves to them; meridian_app keeps its table SELECT for now, so an
 image rollback to a build from before 238 can still sign in. The release after it revokes the secret columns
-(scripts/sql/tenant_secret_grants.sql): meridian_app then holds SELECT on every other column only, and keeps
+(db/sql/tenant_secret_grants.sql): meridian_app then holds SELECT on every other column only, and keeps
 table-level INSERT, UPDATE and DELETE (a write of a secret leaks nothing; an UPDATE that reads the column goes
 through the functions). The secrets are read through SECURITY DEFINER functions owned by the migration owner:
 

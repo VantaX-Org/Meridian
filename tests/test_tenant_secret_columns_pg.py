@@ -1,5 +1,5 @@
 """Migration 238's definer functions hand out one tenant's secret (the session tenant's only, except the sign-in
-jwt_secret lookup), and with the secret columns revoked (scripts/sql/tenant_secret_grants.sql, applied here the way
+jwt_secret lookup), and with the secret columns revoked (db/sql/tenant_secret_grants.sql, applied here the way
 the release after 238 applies it) sign-in, SSO and LLM settings still work with every query running under
 meridian_app's privileges. So the code no longer needs the table SELECT that 238 still leaves in place.
 
@@ -33,7 +33,7 @@ def _as_role(url: str) -> str:
     return urlunparse((u.scheme, f"{ROLE}:pw@{u.hostname}:{u.port or 5432}", u.path, u.params, u.query, u.fragment))
 
 
-GRANTS_SQL = Path(__file__).resolve().parents[1] / "scripts" / "sql" / "tenant_secret_grants.sql"
+GRANTS_SQL = Path(__file__).resolve().parents[1] / "db" / "sql" / "tenant_secret_grants.sql"
 
 
 @pytest.fixture(scope="module")
@@ -229,7 +229,7 @@ def test_sign_in_sso_and_llm_settings_work_as_the_app_role(client: Any) -> None:
     assert got["source"] == "database" and got["model"] == "m-238" and got["aggregates_only"] is True
 
 
-def test_migration_238_down_drops_the_functions_and_leaves_the_table_grant(owner: Engine) -> None:  # noqa: F811
+def test_migration_238_down_drops_the_functions(owner: Engine) -> None:  # noqa: F811
     from tests.test_rbac_escalation_pg import _alembic
 
     q = text("SELECT has_table_privilege('meridian_app', 'tenants', 'SELECT'), (SELECT count(*) FROM pg_proc "
@@ -240,8 +240,26 @@ def test_migration_238_down_drops_the_functions_and_leaves_the_table_grant(owner
     _alembic("downgrade", "237")
     try:
         with owner.connect() as c:
-            assert tuple(c.execute(q).one()) == (before[0], 0)
+            assert tuple(c.execute(q).one()) == (True, 0)  # 239's downgrade gives the table SELECT back
     finally:
         _alembic("upgrade", "head")
     with owner.connect() as c:
         assert tuple(c.execute(q).one()) == before
+
+
+def test_migration_239_revokes_the_secret_columns_and_downgrades_cleanly(owner: Engine) -> None:  # noqa: F811
+    from tests.test_rbac_escalation_pg import _alembic
+
+    q = text("SELECT has_table_privilege('meridian_app', 'tenants', 'SELECT'), "
+             "has_column_privilege('meridian_app', 'tenants', 'jwt_secret', 'SELECT'), "
+             "has_column_privilege('meridian_app', 'tenants', 'name', 'SELECT')")
+    with owner.connect() as c:
+        assert tuple(c.execute(q).one()) == (False, False, True)
+    _alembic("downgrade", "238")
+    try:
+        with owner.connect() as c:
+            assert tuple(c.execute(q).one()) == (True, True, True)
+    finally:
+        _alembic("upgrade", "head")
+    with owner.connect() as c:
+        assert tuple(c.execute(q).one()) == (False, False, True)

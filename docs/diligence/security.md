@@ -137,7 +137,7 @@ read only through SECURITY DEFINER functions that return one tenant's value (mig
 for sign-in and token verification (no tenant context needed, that column only), and `tenant_llm_config(id)`,
 `tenant_sso_config(id)`, `tenant_ledger_key(id)`, which raise unless `id` is the session's `app.tenant_id`. The ORM
 model defers those columns. 238 keeps `meridian_app`'s table SELECT so an image rollback to an older build can still
-sign in; the following release revokes the four columns (`scripts/sql/tenant_secret_grants.sql`, also reapplied by
+sign in; the following release revokes the four columns (`db/sql/tenant_secret_grants.sql`, also reapplied by
 `scripts/restore.sh`). From then a `SELECT *`, `to_jsonb(t)` or unfiltered query on `tenants` fails instead of
 returning every tenant's secrets. This stops accidental leaks, not a deliberate query: `tenant_jwt_secret(id)` is
 unscoped and the ids are readable, so code running as `meridian_app` can still fetch any tenant's signing key by

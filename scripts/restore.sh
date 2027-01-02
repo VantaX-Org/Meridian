@@ -152,6 +152,26 @@ DO \$\$ BEGIN
     GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO meridian_app;
   END IF;
 END \$\$;" >/dev/null
+# The blanket SELECT above includes tenants' secret columns; from migration 239 on, meridian_app may read them only
+# through the definer functions (db/sql/tenant_secret_grants.sql, read from the api image). --no-privileges also
+# reset those functions to EXECUTE for PUBLIC.
+$DC exec -T db psql -U meridian -d "$TARGET_DB" -v ON_ERROR_STOP=1 -c "
+DO \$\$ DECLARE f text; BEGIN
+  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'meridian_app') THEN
+    FOREACH f IN ARRAY ARRAY['tenant_jwt_secret', 'tenant_llm_config', 'tenant_sso_config', 'tenant_ledger_key'] LOOP
+      IF EXISTS (SELECT 1 FROM pg_proc WHERE proname = f) THEN
+        EXECUTE format('REVOKE ALL ON FUNCTION %I(uuid) FROM PUBLIC', f);
+        EXECUTE format('GRANT EXECUTE ON FUNCTION %I(uuid) TO meridian_app', f);
+      END IF;
+    END LOOP;
+  END IF;
+END \$\$;" >/dev/null
+RESTORED_REV=$($DC exec -T db psql -U meridian -d "$TARGET_DB" -tAc "SELECT version_num FROM alembic_version LIMIT 1" | tr -d '\r')
+if [[ "$RESTORED_REV" =~ ^[0-9]+$ ]] && (( RESTORED_REV >= 239 )); then
+    $DC run --rm --no-deps -T --entrypoint cat api /app/db/sql/tenant_secret_grants.sql \
+        | $DC exec -T db psql -U meridian -d "$TARGET_DB" -v ON_ERROR_STOP=1 -f - >/dev/null \
+        || fail "Could not re-apply the tenants secret-column grants (db/sql/tenant_secret_grants.sql)"
+fi
 info "App role grants re-applied"
 
 # ─── 3. Verify migration head ──────────────────────────────────────────────
