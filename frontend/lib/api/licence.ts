@@ -78,6 +78,18 @@ export async function getLicenceManifest(): Promise<LicenceManifest> {
   }
 }
 
+/** The public licence status (no sign-in): valid, status, expiry and the tenant id. The licence-needed page uses it. */
+export type LicenceStatus = Pick<LicenceManifest, "valid" | "status" | "expiry_date" | "days_remaining" | "tenant_id" | "offline_grace">;
+
+export async function getLicenceStatus(): Promise<LicenceStatus | null> {
+  try {
+    const resp = await apiClient.get<LicenceStatus>("/api/v1/licence/status");
+    return resp.data;
+  } catch {
+    return null;
+  }
+}
+
 /** Check the licence with Meridian HQ now (licence admins). Rejects with the server's message when HQ is unreachable. */
 export async function validateLicence(): Promise<LicenceManifest> {
   const { data } = await apiClient.post<LicenceManifest>("/api/v1/licence/validate");

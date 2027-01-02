@@ -45,7 +45,7 @@ _EXCLUDED_PATHS = {
     "/api/v1/auth/oidc/config",
     "/api/v1/auth/oidc/start",
     "/api/v1/auth/oidc/callback",
-    "/api/v1/licence",
+    "/api/v1/licence/status",  # the minimal status only; the full manifest (/api/v1/licence) needs a session
     "/health",
     # Public before sign-in: the sign-in page's theme and logo, and the status page (api/routes/theme.py,
     # api/routes/status_page.py). They resolve the deployment's tenant themselves and disclose no user or record.
