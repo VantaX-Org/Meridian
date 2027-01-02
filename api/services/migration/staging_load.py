@@ -9,8 +9,7 @@ Nothing here names a staging table or a staging field. Everything is read from t
 * ``fields_of``: each staging table's fields, keys, types and lengths (DDIF_FIELDINFO_GET).
 * ``validate``: the dry run. Columns the staging table lacks, key fields missing or blank, values longer than the
   field, values the transport cannot carry. Pure; nothing is written.
-* ``load``: inserts the rows through a function module the customer provides, after the same validation, in
-  batches of ``batch_size`` rows (each batch carries the field-name row).
+* ``load``: the legacy writer's send (see below), after the same validation.
 
 /1LT/DS_MAPPING (from 1809 FPS0, in the schema that holds the staging tables) records the migration object, the
 source structure and the staging table of every staging table [R9: https://community.sap.com/topics/s4hana-migration-cockpit/faq,
@@ -18,17 +17,29 @@ KBA 2733253]. SAP's synonym procedure reads it by SYS_ID and MT_ID and takes COB
 (https://blogs.sap.com/2020/04/15/sap-s-4hana-migration-cockpit-creating-and-using-synonyms-for-renaming-staging-tables/).
 ``discover`` uses those columns when the target's DDIC has them, and otherwise falls back to any column.
 
-How staging tables are filled, as SAP documents it [R9]: the Cockpit's own XML or CSV template upload (from 2020,
+How staging tables are filled, as SAP documents it [R9, KBA 3588725 "FAQ staging tables",
+https://userapps.support.sap.com/sap/support/knowledge/en/3588725]: the Cockpit's own XML or CSV template upload (from 2020,
 https://blogs.sap.com/2023/02/06/sap-s-4hana-migration-cockpit-transferring-data-from-csv-template-files-to-staging-tables/),
-or SQL into the staging schema from an ETL tool (SAP Data Services, HANA Studio:
+or, for staging tables in a remote SAP HANA schema, SQL into that schema from an ETL tool or "directly on the SAP HANA
+database" (SAP Data Services, HANA Studio:
 https://www.sap.com/documents/2019/09/a6b88549-687d-0010-87a3-c30de2ffd8ff.html,
 https://blogs.sap.com/2019/12/02/sap-s-4-hana-migration-cockpit-migrating-data-using-staging-tables-and-methods-for-populating-the-staging-tables/).
-SE16 and SE16N are not supported for staging data. **Gap:** SAP documents no generic RFC-enabled function module or
-API that inserts into a staging table. Meridian therefore writes through ``StagingWriter``; its one implementation,
-``FunctionModuleWriter``, calls a function module the customer provides, named by MERIDIAN_STAGING_LOAD_FUNCTION.
-Without one, the dry run still works and the rows go to the Cockpit as its template file (slice P1.3). A direct SQL
-writer into the staging schema would be the second implementation; it needs a database connection Meridian does not
-hold today. The function module's interface, checked with RFC_GET_FUNCTION_INTERFACE before any call:
+With a local schema only the XML template files fill them. SE16 and SE16N are not supported for staging data. SAP
+documents no generic RFC-enabled function module or API that inserts into a staging table. Meridian therefore fills
+staging tables three ways, chosen per load (api/routes/staging_load.py, ``PATHS``):
+
+* ``cockpit_file`` (the default): the approved filled collection workbook written into the project's own Cockpit
+  template file (cockpit_templates.to_cockpit), which the customer uploads in the Migration Cockpit. Meridian writes
+  nothing to SAP.
+* ``hana_sql``: parameterised INSERTs into the staging tables of the remote SAP HANA staging schema, through SAP's
+  HANA client (api/services/migration/staging_hana.py, ``HanaSqlWriter``), only into tables /1LT/DS_MAPPING names,
+  with the defaults KBA 3588725 asks of a direct write (``sql_rows``). For S/4HANA Cloud Public Edition this is the
+  SAP HANA Cloud schema the Cockpit reaches through communication scenario SAP_COM_0678.
+* ``function_module`` (legacy, off unless MERIDIAN_STAGING_LOAD_FUNCTION names one, not certifiable): a function
+  module the customer writes (``FunctionModuleWriter``); sap/interfaces.yaml registers it with state ``customer``, so
+  the clean-core policies ``released`` and ``classic`` refuse it before it is called.
+
+The legacy function module's interface, checked with RFC_GET_FUNCTION_INTERFACE before any call:
 
 * importing ``IV_TABNAME`` (the staging table) and, optionally, ``IV_TESTRUN`` ('X' = check only, write nothing);
 * tables ``IT_DATA`` of type TAB512: the first row is the staging field names, then one row per record, values
@@ -38,7 +49,8 @@ hold today. The function module's interface, checked with RFC_GET_FUNCTION_INTER
 The module splits each row at the tab, moves the values into the staging structure by field name and inserts.
 Writing is gated by the routes (api/routes/staging_load.py): the server flag, the tenant sandbox, ``target_refusal``
 (check_safety's migration-target flag, source differs from target, never a PRD system), auth_preflight and a four-eyes
-approval by someone other than the user starting the load. Meridian fills the staging tables only: the Cockpit's
+approval by someone other than the user starting the load, of exactly the rows sent (``rows_sha256``) or the workbook's
+bytes. Meridian fills the staging tables only: the Cockpit's
 Validate, Map Values, Simulate and Execute stay the customer's steps, and nothing here starts them.
 """
 from __future__ import annotations
@@ -64,9 +76,29 @@ BATCH_SIZE = 5000
 class StagingField:
     name: str
     key: bool
-    type: str
+    type: str        # the DDIC data type (DDIF_FIELDINFO_GET), or the SAP HANA column type (staging_hana)
     length: int
     decimals: int = 0
+    nullable: bool = False           # SAP HANA: the column accepts NULL
+    default: Optional[str] = None    # SAP HANA: the column's DEFAULT value
+
+
+# KBA 3588725: a direct database write sets what the Cockpit's own upload would: a NOT NULL field its default, NUMC
+# with leading zeros, DATS 00000000, TIMS 000000. The DDIC initial value of each type, for fields read from the DDIC.
+_INITIAL = {"NUMC": None, "DATS": "00000000", "TIMS": "000000", "DEC": "0", "QUAN": "0", "CURR": "0", "INT1": "0",
+            "INT2": "0", "INT4": "0", "INT8": "0", "FLTP": "0"} | {t: "" for t in CHAR_TYPES - {"NUMC", "DATS", "TIMS"}}
+# SAP HANA character column types: a value longer than the column is refused
+SQL_CHAR_TYPES = {"NVARCHAR", "VARCHAR", "NCHAR", "CHAR", "ALPHANUM", "SHORTTEXT"}
+
+
+def blank_value(f: StagingField) -> Optional[str]:
+    """What a blank value is written as (KBA 3588725): the column's DEFAULT, else the DDIC type's initial value (NUMC
+    zeros over its length); None when neither is known."""
+    if f.default is not None:
+        return f.default
+    if f.type == "NUMC":
+        return "0" * max(f.length, 1)
+    return _INITIAL.get(f.type)
 
 
 def fields_of(conn: Any, table: str) -> list[StagingField]:
@@ -131,17 +163,30 @@ _ISO_TIME = re.compile(r"(\d{2}):(\d{2}):(\d{2})")
 
 
 def _cell(v: Any, f: Optional[StagingField]) -> str:
-    """The value as the staging field holds it: DATS YYYYMMDD and TIMS HHMMSS from the canonical ISO forms."""
+    """The value as the staging field holds it: DATS YYYYMMDD and TIMS HHMMSS from the canonical ISO forms. A SAP
+    HANA character column of 8 (6) characters takes an ISO date (time) in the same form: it is how ABAP stores DATS
+    (TIMS) in the database, and no other reading lets the ISO value fit the column."""
     t = _text(v)
-    if f is not None and f.type in ("DATS", "TIMS"):
-        m = (_ISO_DATE if f.type == "DATS" else _ISO_TIME).fullmatch(t)
+    if f is None:
+        return t
+    kind = f.type if f.type in ("DATS", "TIMS") else (
+        {8: "DATS", 6: "TIMS"}.get(f.length, "") if f.type in SQL_CHAR_TYPES else "")
+    if kind:
+        m = (_ISO_DATE if kind == "DATS" else _ISO_TIME).fullmatch(t)
         if m:
             return "".join(m.groups())
     return t
 
 
-def validate(df: pd.DataFrame, fields: list[StagingField]) -> dict:
-    """Dry run of one table: what the staging table would refuse. ``ok`` is False on any error."""
+def validate(df: pd.DataFrame, fields: list[StagingField], transport: str = "tab512") -> dict:
+    """Dry run of one table: what the staging table would refuse. ``ok`` is False on any error.
+
+    ``transport``: ``tab512`` (the legacy function module's IT_DATA rows: no tab or line break, 512 characters a row),
+    ``file`` (the Cockpit's own template file: keys and lengths only) or ``sql`` (parameterised INSERTs into the remote SAP HANA schema, ``sql_rows``). For ``sql`` it also says what
+    KBA 3588725 asks of a direct write: ``defaults`` counts the blank values written as the field's default or DDIC
+    initial value (NUMC zeros, DATS 00000000, TIMS 000000), ``numc_padded`` the NUMC values given leading zeros,
+    ``numc_not_digits`` the NUMC values that are not digits (an error) and ``not_null_blank`` the blanks in a NOT NULL
+    column whose default Meridian cannot read (an error: fill the value)."""
     by_name = {f.name: f for f in fields}
     cols = [c for c in df.columns if c in by_name]
     unknown = [c for c in df.columns if c not in by_name]
@@ -152,17 +197,77 @@ def validate(df: pd.DataFrame, fields: list[StagingField]) -> dict:
     too_long: dict[str, int] = {}
     for c in cols:
         f = by_name[c]
-        if f.type in CHAR_TYPES and f.length:
+        if (f.type in CHAR_TYPES or f.type in SQL_CHAR_TYPES) and f.length:
             n = int(sum(len(_cell(v, f)) > f.length for v in df[c]))
             if n:
                 too_long[c] = n
-    bad_chars = int(sum(SEP in _text(v) or "\n" in _text(v) for c in cols for v in df[c]))
-    wide = int(sum(len(r) > ROW_WIDTH for r in rows_of(df, cols, fields)[1:]))
     blank_keys = {k: n for k, n in blank_keys.items() if n}
-    errors = bool(missing_keys or blank_keys or too_long or bad_chars or wide or len(SEP.join(cols)) > ROW_WIDTH)
-    return {"rows": len(df), "columns": cols, "unknown_columns": unknown, "missing_keys": missing_keys,
-            "blank_keys": blank_keys, "too_long": too_long, "tab_or_newline_values": bad_chars,
-            "rows_over_512": wide, "ok": not errors and bool(cols) and len(df) > 0}
+    out: dict[str, Any] = {"rows": len(df), "columns": cols, "unknown_columns": unknown, "missing_keys": missing_keys,
+                           "blank_keys": blank_keys, "too_long": too_long}
+    if transport == "sql":
+        kba = _kba(df, [by_name[c] for c in cols])
+        out.update(kba, transport="sql")
+        errors = bool(missing_keys or blank_keys or too_long or kba["numc_not_digits"] or kba["not_null_blank"])
+    elif transport == "file":  # the Cockpit's own template upload: the Cockpit reads the file, no transport limits
+        out["transport"] = "file"
+        errors = bool(missing_keys or blank_keys or too_long)
+    else:
+        bad_chars = int(sum(SEP in _text(v) or "\n" in _text(v) for c in cols for v in df[c]))
+        wide = int(sum(len(r) > ROW_WIDTH for r in rows_of(df, cols, fields)[1:]))
+        out.update(tab_or_newline_values=bad_chars, rows_over_512=wide)
+        errors = bool(missing_keys or blank_keys or too_long or bad_chars or wide or len(SEP.join(cols)) > ROW_WIDTH)
+    out["ok"] = not errors and bool(cols) and len(df) > 0
+    return out
+
+
+def _kba(df: pd.DataFrame, fields: list[StagingField]) -> dict[str, dict[str, int]]:
+    """Per field, the counts ``validate`` reports for a direct SQL write (KBA 3588725)."""
+    out: dict[str, dict[str, int]] = {"defaults": {}, "numc_padded": {}, "numc_not_digits": {}, "not_null_blank": {}}
+    for f in fields:
+        vals = [_cell(v, f) for v in df[f.name]]
+        blank = sum(v == "" for v in vals)
+        if blank and blank_value(f) is not None:
+            out["defaults"][f.name] = blank
+        elif blank and not f.nullable:
+            out["not_null_blank"][f.name] = blank
+        if f.type == "NUMC":
+            if bad := sum(v != "" and not v.isdigit() for v in vals):
+                out["numc_not_digits"][f.name] = bad
+            if short := sum(v.isdigit() and len(v) < f.length for v in vals):
+                out["numc_padded"][f.name] = short
+    return out
+
+
+def sql_rows(df: pd.DataFrame, cols: list[str], fields: list[StagingField]) -> list[tuple[Optional[str], ...]]:
+    """The rows as the SQL writer binds them: DDIC form (``_cell``), NUMC with leading zeros, a blank as the field's
+    default or initial value (KBA 3588725), else NULL. ``validate(transport="sql")`` refuses what this cannot bind."""
+    by_name = {f.name: f for f in fields}
+    fs = [by_name[c] for c in cols]
+
+    def one(v: Any, f: StagingField) -> Optional[str]:
+        t = _cell(v, f)
+        if t == "":
+            return blank_value(f)
+        if f.type == "NUMC" and t.isdigit():
+            return t.zfill(f.length)
+        return t
+    return [tuple(one(v, f) for v, f in zip(r, fs)) for r in df[cols].itertuples(index=False)]
+
+
+def rows_sha256(tables: list[tuple[str, pd.DataFrame, list[StagingField]]]) -> str:
+    """sha256 of what a load sends: per staging table (sorted), its name, the columns and every row in the form the
+    writer takes (``_cell``). A second user approves this; the gate refuses a load whose rows hash differently. The
+    path (SQL or function module) does not change it: both send these rows, each in its own transport."""
+    import hashlib
+    import json
+
+    doc = []
+    for table, df, fields in sorted(tables, key=lambda x: x[0]):
+        by_name = {f.name: f for f in fields}
+        cols = [c for c in df.columns if c in by_name]
+        doc.append([table, cols, [[_cell(v, by_name[c]) for v, c in zip(r, cols)]
+                                  for r in df[cols].itertuples(index=False)]])
+    return hashlib.sha256(json.dumps(doc, ensure_ascii=False, separators=(",", ":")).encode()).hexdigest()
 
 
 def rows_of(df: pd.DataFrame, cols: list[str], fields: Optional[list[StagingField]] = None) -> list[str]:
@@ -274,18 +379,28 @@ def target_findings(rules: list[dict], values: Optional[dict], pick: dict[str, s
 
 
 class StagingWriter(Protocol):
-    """Writes one staging table. ``testrun`` writes nothing."""
+    """Writes one staging table; ``testrun`` writes nothing. ``finish`` ends the load: it commits what was written
+    when ``ok`` and the writer holds a transaction, else takes it back (a no-op where nothing can be taken back)."""
 
     def write(self, table: str, df: pd.DataFrame, fields: list[StagingField], testrun: bool) -> dict: ...
+
+    def finish(self, ok: bool) -> dict: ...
 
 
 @dataclass(frozen=True)
 class FunctionModuleWriter:
-    """The customer function module path (see the module docstring); the only StagingWriter today."""
+    """The legacy path (see the module docstring): a function module the customer writes. Not certifiable: it is a
+    customer object, not an SAP-documented way to fill staging tables; off unless MERIDIAN_STAGING_LOAD_FUNCTION
+    names one and the load asks for path ``function_module``."""
 
     conn: Any
     function: str
     batch_size: int = BATCH_SIZE
+    transport: str = "tab512"
 
     def write(self, table: str, df: pd.DataFrame, fields: list[StagingField], testrun: bool) -> dict:
         return load(self.conn, self.function, table, df, fields, testrun, self.batch_size)
+
+    def finish(self, ok: bool) -> dict:
+        # ponytail: each call of the function commits its own batch; nothing to take back (the Cockpit re-loads)
+        return {"committed": ok, "rolled_back": False}

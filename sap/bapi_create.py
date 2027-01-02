@@ -4,7 +4,7 @@ One record at a time, through the connector's ``execute_bapi`` (sap/rfc.py), nev
 
   1. plan       which proposed fields a create BAPI carries (``plan_create``); every other field is listed with the
                 reason and goes out with the export load file instead. Required fields missing stop the plan.
-  2. available  every function the path needs is on the connected system (RFC_FUNCTION_SEARCH). When one is not,
+  2. available  every function the path needs is on the connected system (RFC_GET_FUNCTION_INTERFACE). When one is not,
                 nothing is sent: the request ends approved with an export load file and the reason (``unavailable``).
   3. verify     each call's parameters and structure fields against the system's interface (RFC_GET_FUNCTION_INTERFACE,
                 DDIF_FIELDINFO_GET), as bapi_writeback.verify_params does; whether TESTRUN exists is read here too.
@@ -25,14 +25,26 @@ Objects:
                     gap in the number range, never a material.
   business_partner  BAPI_BUPA_CREATE_FROM_DATA: PARTNERCATEGORY, PARTNERGROUP, BUSINESSPARTNEREXTERN, CENTRALDATA,
                     CENTRALDATAPERSON / ORGANIZATION / GROUP, ADDRESSDATA (exporting BUSINESSPARTNER); roles named in
-                    BUT100.RLTYP by BAPI_BUPA_ROLE_ADD_2 (BUSINESSPARTNER, BUSINESSPARTNERROLE), or BAPI_BUPA_ROLE_ADD
-                    on releases without it; the address by BAPI_BUPA_ADDRESS_ADD where the create BAPI has no
+                    BUT100.RLTYP by BAPI_BUPA_ROLE_ADD_2 (BUSINESSPARTNER, BUSINESSPARTNERROLE); a release without it
+                    exports (the older role BAPI is noAPI in SAP's classification and is not called); the address by BAPI_BUPA_ADDRESS_ADD where the create BAPI has no
                     ADDRESSDATA on this release.
   customer, vendor  the business partner path under customer/vendor integration (CVI): a partner with the role FLCU00
                     (customer) or FLVN00 (vendor), whose general data CVI synchronises to KNA1 / LFA1 in the same LUW;
                     after the commit the customer or vendor number is read from CVI_CUST_LINK / CVI_VEND_LINK. Sales
                     area, company code and purchasing data (KNVV, KNB1, LFB1, LFM1, bank details) are maintained by
                     the CVI classes, which are not remote-enabled: those fields go with the export.
+
+S/4HANA targets (clean-core slice C13). SAP marks BAPI_MATERIAL_SAVEDATA notToBeReleased in its private-cloud file
+(successor the RAP business object I_PRODUCTTP_2) and BAPI_MATERIAL_GETINTNUMBER noAPI, and names released APIs for
+business partners. On an S/4HANA on-premise target whose Gateway is configured, ``create`` therefore goes through
+SAP's released OData APIs instead (``create_released``): API_PRODUCT_SRV, which numbers the product itself (no
+GETINTNUMBER; the description goes with the export, as no description entity is mapped), and API_BUSINESS_PARTNER for partners, roles and addresses (customer and vendor through CVI as on the
+BAPI path). Every entity set and property is checked against the target's own $metadata first (sap/s4_catalogue.py):
+a property the target does not list, or that is not creatable, is not sent and goes with the export, with the reason.
+The records go through sap/s4_load.load ($batch, CSRF, one change set per record). SAP documents no test run for
+these APIs (s4_load.NO_TEST_RUN), so the simulate step is Meridian's: the $metadata check and the required properties;
+nothing is sent when either fails. Under the interface policies ``released`` and ``classic`` an S/4HANA target without
+a Gateway is refused with the reason (export); under ``any`` it keeps the BAPIs. ECC keeps its classic BAPIs.
 
 The function, parameter, structure and field names follow SAP's interface documentation. None is taken on trust: steps
 2 and 3 check each against the connected system before anything is sent. Logs carry the BAPI, the object and message
@@ -57,7 +69,6 @@ GETINTNUMBER = "BAPI_MATERIAL_GETINTNUMBER"
 SAVEDATA = "BAPI_MATERIAL_SAVEDATA"
 BP_CREATE = "BAPI_BUPA_CREATE_FROM_DATA"
 ROLE_ADD_2 = "BAPI_BUPA_ROLE_ADD_2"
-ROLE_ADD = "BAPI_BUPA_ROLE_ADD"
 ADDRESS_ADD = "BAPI_BUPA_ADDRESS_ADD"
 
 OBJECTS = ("material", "business_partner", "customer", "vendor")
@@ -335,9 +346,11 @@ Phase = Callable[[str], None]
 
 
 def create(conn: Any, obj: str, payload: dict[str, Any], *, on_phase: Optional[Phase] = None,
-           cache: Optional[dict] = None) -> CreateResult:
+           cache: Optional[dict] = None, system_type: str = "", odata: Any = None) -> CreateResult:
     """Simulate, then create one record. ``on_phase`` is told "committing" just before the commit is sent and
-    "committed" after (the caller persists it, so a retry never creates twice). See the module docstring."""
+    "committed" after (the caller persists it, so a retry never creates twice). ``system_type``: the target's type;
+    ``odata``: its Gateway (S4OnPremODataConnector), which an S/4HANA target creates through (``create_released``).
+    See the module docstring."""
     cache = {} if cache is None else cache
     plan = plan_create(obj, payload)
     res = CreateResult(object=obj, export=list(plan.export))
@@ -345,6 +358,13 @@ def create(conn: Any, obj: str, payload: dict[str, Any], *, on_phase: Optional[P
         res.error = "; ".join(plan.problems)
         return res
     phase = on_phase or (lambda _p: None)
+    if system_type == "s4hana_onprem":
+        if odata is not None:
+            return create_released(odata, obj, plan, res, phase)
+        policy = getattr(getattr(conn, "interface_guard", None), "policy", "any")
+        if policy != "any":
+            res.unavailable = NO_GATEWAY.format(policy=policy)
+            return res
     try:
         if obj == "material":
             return _create_material(conn, plan, res, phase, cache)
@@ -425,10 +445,7 @@ def _create_material(conn: Any, plan: CreatePlan, res: CreateResult, phase: Phas
 
 
 def _role_bapi(conn: Any, cache: dict) -> Optional[str]:
-    for name in (ROLE_ADD_2, ROLE_ADD):
-        if function_exists(conn, name, cache):
-            return name
-    return None
+    return ROLE_ADD_2 if function_exists(conn, ROLE_ADD_2, cache) else None
 
 
 def _cvi_number(conn: Any, obj: str, partner: str) -> Optional[str]:
@@ -453,8 +470,8 @@ def _create_partner(conn: Any, obj: str, plan: CreatePlan, res: CreateResult, ph
         return res
     role_bapi = _role_bapi(conn, cache) if plan.roles else None
     if plan.roles and role_bapi is None:
-        res.unavailable = (f"Neither {ROLE_ADD_2} nor {ROLE_ADD} is available on this system, so the role "
-                           f"{', '.join(plan.roles)} cannot be given; Meridian exports a load file")
+        res.unavailable = (f"{ROLE_ADD_2} is not available on this system, so the role {', '.join(plan.roles)} "
+                           "cannot be given; Meridian exports a load file")
         return res
     iface = read_interface(conn, BP_CREATE, cache)
     has_address = "ADDRESSDATA" in iface.params
@@ -466,8 +483,7 @@ def _create_partner(conn: Any, obj: str, plan: CreatePlan, res: CreateResult, ph
         address = {}
     calls = [(BP_CREATE, params)]
     calls += [(ADDRESS_ADD, {"BUSINESSPARTNER": "0", "ADDRESSDATA": address})] if address else []
-    role_param = {ROLE_ADD_2: "BUSINESSPARTNERROLE", ROLE_ADD: "BUSINESSPARTNERROLE"}
-    calls += [(role_bapi, {"BUSINESSPARTNER": "0", role_param[role_bapi]: r}) for r in plan.roles] if role_bapi else []
+    calls += [(role_bapi, {"BUSINESSPARTNER": "0", "BUSINESSPARTNERROLE": r}) for r in plan.roles] if role_bapi else []
     problems = _verify(conn, calls, cache)
     if problems:
         res.error = "; ".join(problems)
@@ -501,3 +517,132 @@ def _create_partner(conn: Any, obj: str, plan: CreatePlan, res: CreateResult, ph
                 res.note = (f"Business partner {partner} was created with the role {CVI_ROLE[obj]}; Meridian could "
                             f"not read the {obj} number from {CVI_LINK[obj][0]} (the RFC user needs read access)")
     return res
+
+
+# ── S/4HANA: SAP's released APIs instead of the classic BAPIs (slice C13) ──────────────────────────────────────
+
+# The released OData V2 APIs on the target's Gateway (register entry s4op.odata_v2.released_create).
+PRODUCT_API = ("API_PRODUCT_SRV", "/sap/opu/odata/sap/API_PRODUCT_SRV")
+BP_API = ("API_BUSINESS_PARTNER", "/sap/opu/odata/sap/API_BUSINESS_PARTNER")
+NO_GATEWAY = ("On S/4HANA the create goes through SAP's released APIs (API_PRODUCT_SRV, API_BUSINESS_PARTNER; SAP "
+              "marks BAPI_MATERIAL_SAVEDATA notToBeReleased with successor I_PRODUCTTP_2 and "
+              "BAPI_MATERIAL_GETINTNUMBER noAPI), and the interface policy '{policy}' keeps the classic BAPIs off; "
+              "this system has no Gateway URL, so Meridian exports a load file")
+
+# proposal field -> property of the released API's entity: the names Meridian already reads the same entities by
+# (sap/s4hana_cloud.S4HC_TABLE_MAP), none new. None is sent before the target's $metadata lists it as creatable.
+def _props(table: str, skip: tuple[str, ...] = ()) -> dict[str, str]:
+    from .s4hana_cloud import S4HC_TABLE_MAP
+    return {f"{table}.{f}": p for f, p in S4HC_TABLE_MAP[table][1].items() if f not in skip}
+
+
+_PRODUCT_PROPS = _props("MARA", ("ERSDA", "LVORM"))
+_BP_PROPS = _props("BUT000", ("CRDAT", "XBLCK", "XDELE", "PARTNER_GUID", "NATPERS"))
+_ADDRESS_PROPS = _props("ADRC", ("ADDRNUMBER",))
+_CVI_PROP = {"customer": ("Customer", "KUNNR"), "vendor": ("Supplier", "LIFNR")}
+
+
+def _released_catalogue(odata: Any, api: tuple[str, str]) -> dict:
+    from .s4_catalogue import merge
+    return merge([{"service": api[0], "edmx": odata.service_metadata(api[1])}])
+
+
+def _record(cat: dict, s: str, fields: dict[str, Any], props: dict[str, str], res: CreateResult,
+            api: str) -> dict[str, Any]:
+    """The properties of ``fields`` the target takes on insert into ``s``; every other field goes with the export."""
+    from .s4_catalogue import loadability
+    load = loadability(cat, s) if s in cat["sets"] else {}
+    out: dict[str, Any] = {}
+    for f, v in fields.items():
+        p = props.get(f)
+        if p and load.get(p, {}).get("creatable"):
+            out[p] = str(v).replace("-", "")[:8] if f == "BUT000.BIRTHDT" else v
+        elif p:
+            res.export.append({"field": f, "reason": f"{api} on this system does not list {s}.{p} as creatable in its "
+                                                     "$metadata; it goes with the load file"})
+    return out
+
+
+def _send(odata: Any, cat: dict, api: tuple[str, str], s: str, record: dict[str, Any]) -> dict:
+    from .s4_load import load
+    rows = load(odata, cat, {api[0]: api[1]}, {s: [record]})["records"]
+    return rows[0] if rows else {"status": "failed", "message": "no answer", "target_key": None}
+
+
+def _missing_required(cat: dict, s: str, record: dict[str, Any]) -> list[str]:
+    from .s4_catalogue import loadability
+    return sorted(p for p, m in loadability(cat, s).items() if m["required"] and p not in record
+                  and not cat["sets"][s]["keys"] == [p])
+
+
+def create_released(odata: Any, obj: str, plan: CreatePlan, res: CreateResult, phase: Phase) -> CreateResult:
+    """One record into an S/4HANA target through SAP's released OData APIs (module docstring, S/4HANA targets)."""
+    api = PRODUCT_API if obj == "material" else BP_API
+    main = "A_Product" if obj == "material" else "A_BusinessPartner"
+    try:
+        cat = _released_catalogue(odata, api)
+    except SAPConnectorError as e:
+        res.unavailable = f"The $metadata of {api[0]} could not be read on this system ({str(e)[:200]}); Meridian exports a load file"
+        return res
+    meta = cat["sets"].get(main)
+    if meta is None or not meta.get("creatable"):
+        res.unavailable = f"{api[0]} on this system does not offer {main} for insert; Meridian exports a load file"
+        return res
+    fields = dict(plan.fields)
+    record = _record(cat, main, fields, _PRODUCT_PROPS if obj == "material" else _BP_PROPS, res, api[0])
+    for f in fields:
+        if f not in (_PRODUCT_PROPS if obj == "material" else {**_BP_PROPS, **_ADDRESS_PROPS}):
+            res.export.append({"field": f, "reason": f"No {api[0]} property is mapped for {f}; it goes with the load file"})
+    missing = _missing_required(cat, main, record)
+    res.bapis = [api[0]]
+    res.simulated = True  # Meridian's check: the target's $metadata and its required properties (no SAP test run)
+    if missing:
+        res.error = f"{api[0]} {main} needs {', '.join(missing)} on this system, which this record does not provide"
+        return res
+    phase("committing")
+    row = _send(odata, cat, api, main, record)
+    res.applied = True
+    res.messages.append({"type": "S" if row["status"] == "created" else "E", "id": api[0], "number": "",
+                         "message": row.get("message") or row["status"]})
+    key = row.get("target_key") or ""
+    if row["status"] != "created" or not key:
+        res.error = f"{api[0]} did not create the record: {row.get('message') or row['status']}"
+        return res
+    res.committed = True
+    phase("committed")
+    value = key.split("=", 1)[-1]
+    res.key = f"MATNR={value}" if obj == "material" else f"PARTNER={value}"
+    follow: list[tuple[str, dict[str, Any]]] = []
+    if obj != "material":  # descriptions (MAKT) go with the export: no product-description property is mapped
+        address = _record(cat, "A_BusinessPartnerAddress", fields, _ADDRESS_PROPS, res, api[0])
+        if address:
+            follow.append(("A_BusinessPartnerAddress", {"BusinessPartner": value, **address}))
+        follow += [("A_BusinessPartnerRole", {"BusinessPartner": value, "BusinessPartnerRole": r}) for r in plan.roles]
+    failed_steps = []
+    for s, rec in follow:
+        if s not in cat["sets"]:
+            failed_steps.append(f"{s} is not in {api[0]} on this system")
+            continue
+        r = _send(odata, cat, api, s, rec)
+        if r["status"] != "created":
+            failed_steps.append(f"{s}: {r.get('message') or r['status']}")
+    if obj in _CVI_PROP:
+        number = _cvi_number_released(odata, cat, api, value, _CVI_PROP[obj][0])
+        if number:
+            res.key += f"|{_CVI_PROP[obj][1]}={number}"
+    if failed_steps:
+        res.note = (f"The record was created in SAP ({res.key}); these follow-up steps failed and need a person: "
+                    + "; ".join(failed_steps))[:1000]
+    return res
+
+
+def _cvi_number_released(odata: Any, cat: dict, api: tuple[str, str], partner: str, prop: str) -> Optional[str]:
+    """The customer or supplier number CVI gave the partner, read back through the API (a GET)."""
+    from .s4_load import key_path, key_read
+    if prop not in ((cat["types"].get(cat["sets"]["A_BusinessPartner"]["type"]) or {}).get("properties") or {}):
+        return None
+    version = cat["services"].get(api[0], {}).get("version") or "2.0"
+    status, _, body = key_read(odata, api[1], key_path(cat, "A_BusinessPartner", {"BusinessPartner": partner},
+                                                       version), [prop])
+    row = (body or {}).get("d") if isinstance(body, dict) and isinstance(body.get("d"), dict) else body
+    return str(row.get(prop) or "").strip() or None if status == 200 and isinstance(row, dict) else None

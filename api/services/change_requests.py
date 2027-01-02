@@ -491,6 +491,33 @@ def on_decided(session, tid: str, cr: dict, res: dict, actor_id: Optional[str], 
 # ── in SAP (the worker) ───────────────────────────────────────────────────────
 
 
+def target_gateway(session, tid: str, system_id: Optional[str]) -> tuple[str, Any]:
+    """(the target's system type, its SAP Gateway connector or None). An S/4HANA on-premise target with a Gateway URL
+    creates through SAP's released APIs (sap/bapi_create.create_released); every other target, and one whose Gateway
+    cannot be set up, keeps the RFC connection alone. No request is sent here."""
+    from api.services.connectivity_manager import ConnectivityManager, connect_onprem_odata
+    from sap.base import SAPConnectorError
+
+    if not system_id:
+        return "", None
+    mgr = ConnectivityManager(session, tid)
+    try:
+        row = mgr._load_system(str(system_id))
+    except SAPConnectorError:
+        return "", None
+    if row.system_type != "s4hana_onprem" or not getattr(row, "base_url", None):
+        return row.system_type, None
+    params = mgr._build_connection_params(row)
+    try:
+        return row.system_type, connect_onprem_odata(params)
+    except SAPConnectorError as e:
+        logger.warning("change request: the Gateway of the S/4HANA target could not be set up (%s)", type(e).__name__)
+        return row.system_type, None
+    finally:
+        for key in ("password", "client_secret"):
+            params.pop(key, None)
+
+
 def run_in_sap(session, tid: str, cr: dict, conn: Any, persist_phase) -> dict:
     """Create or change the record on ``conn`` (connected). Returns {status, sap_key, sap_result, reason, export?}
     for the caller to store; never raises a connector error for a refused record (it is in the result)."""
@@ -498,7 +525,13 @@ def run_in_sap(session, tid: str, cr: dict, conn: Any, persist_phase) -> dict:
     if cr["kind"] == "create":
         from sap.bapi_create import create
 
-        r = create(conn, cr["object"], payload, on_phase=persist_phase).as_dict()
+        system_type, gateway = target_gateway(session, tid, cr.get("target_system_id"))
+        try:
+            r = create(conn, cr["object"], payload, on_phase=persist_phase, system_type=system_type,
+                       odata=gateway).as_dict()
+        finally:
+            if gateway is not None:
+                gateway.close()
         if r["unavailable"]:
             return {"status": "approved", "sap_result": r, "reason": r["unavailable"], "delivery": "export",
                     "export": export_file(cr, r["unavailable"])}

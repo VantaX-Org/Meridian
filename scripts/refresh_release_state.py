@@ -50,6 +50,9 @@ def wanted() -> set[tuple[str, str]]:
     reg = yaml.safe_load((ROOT / "sap/interfaces.yaml").read_text())["interfaces"]
     out = {("FUNC", e["id"]) for e in reg if e["kind"] == "rfc" and "name_from_env" not in e}
     out |= {("CDS_STOB", v) for e in reg for v in e.get("backed_by") or []}
+    # the released read path (sap/released_reads.yaml): every successor view a table mapping names
+    mapping = yaml.safe_load((ROOT / "sap/released_reads.yaml").read_text()).get("tables") or {}
+    out |= {("CDS_STOB", str(t["view"]).upper()) for t in mapping.values()}
     for system in ("ecc", "ewm"):
         for targets in SYSTEM_EXTRACTIONS[system].values():
             out |= {("TABL", t.source) for t in targets if t.source[:1].isupper() or t.source.startswith("/SCWM/")}
@@ -69,6 +72,11 @@ def head_commit() -> tuple[str, str]:
 
 def derive(raw: dict[str, bytes], commit: str, committed_at: str) -> dict:
     want = wanted()
+    # every released-successor view SAP names for a table Meridian reads, so "has a released successor" is a fact
+    # of the extract, whether or not sap/released_reads.yaml maps it yet
+    pce = json.loads(raw["pce"])[FILES["pce"][1]]
+    want |= {("CDS_STOB", s["objectKey"]) for o in pce if (o["objectType"], o["objectKey"]) in want
+             and o["objectType"] == "TABL" for s in o.get("successors") or [] if s["objectType"] == "CDS_STOB"}
     objects: dict[str, dict] = {}
     files = {}
     for key, (path, list_key) in FILES.items():

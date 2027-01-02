@@ -105,6 +105,14 @@ Before using ODP over RFC in production, check SAP Note 3255746 with your SAP
 account team; it restricts third-party use of the RODPS_REPL RFC modules. The
 OData path is the alternative SAP documents for that case.
 
+The system's interface policy decides before the extraction path. Under
+`released` or `classic`, a table SAP names a released CDS successor for is read
+through that view on the customer's Gateway service, ODP is read through OData
+services only, and ODP over RFC is refused (SAP Note 3255746). Under `released`
+a table with no released path is not read, and the coverage says why. The
+coverage entry of every table also names the interface used and its SAP release
+state. Details and settings: `docs/sap/released-reads.md`.
+
 Authorisations for every path: `docs/sap/authorisation-role-template.md`.
 
 ## 3. Register and discover

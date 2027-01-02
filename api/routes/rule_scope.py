@@ -32,6 +32,7 @@ from api.services.contract_compliance import declared_modules
 from api.services.rbac import require_permission
 from api.services.receipt_math import rule_names
 from api.services.version_status import finished_sql
+from checks import rule_sources
 
 router = APIRouter(prefix="/api/v1", tags=["rules"])
 
@@ -66,10 +67,33 @@ class DefinitionOut(BaseModel):
     params: dict[str, Any] = {}
 
 
+class RuleSourceProofOut(BaseModel):
+    """The SAP dictionary object that proves a rule (scripts/derive_rule_sources.py)."""
+    evidence: str                           # check_table, picklist, foreign_key, domain_fixed_values, key_field, ...
+    object: str                             # TABLE.FIELD
+    target: Optional[str] = None            # the check table, picklist, domain, table or type
+    domain: Optional[str] = None
+    odata: Optional[str] = None             # SuccessFactors: the OData Entity.property
+    provenance: Optional[str] = None
+    unconfirmed: Optional[bool] = None      # OData property not yet confirmed against a live $metadata
+
+
+class RuleSourceOut(BaseModel):
+    """Where a shipped rule comes from (checks/rule_sources.py)."""
+    kind: str                               # sap_citation, dictionary or meridian_practice
+    text: str                               # the one line a card and an export show
+    citation: Optional[str] = None
+    numbers: Optional[list[str]] = None     # SAP Note or KBA numbers in the citation
+    dictionary: Optional[RuleSourceProofOut] = None
+    basis: Optional[str] = None             # meridian_practice: the rule's why_it_matters
+    needs_citation: Optional[bool] = None
+
+
 class AuthorityOut(BaseModel):
     rule_authority: Optional[str] = None
     why_it_matters: Optional[str] = None
     sap_impact: Optional[str] = None
+    source: Optional[RuleSourceOut] = None  # None for a tenant's own rule
 
 
 class ScopeObjectOut(BaseModel):
@@ -279,7 +303,9 @@ async def rule_scope(check_id: str, module: Optional[str] = Query(None, max_leng
         "tenant_rule": {"id": trow["id"], "enabled": bool(trow["enabled"])} if trow else None,
         "authority": {"rule_authority": y.get("rule_authority") if y else ("customer_configured" if trow else None),
                       "why_it_matters": y.get("why_it_matters") if y else None,
-                      "sap_impact": y.get("sap_impact") if y else None},
+                      "sap_impact": y.get("sap_impact") if y else None,
+                      # where the rule comes from (checks.rule_sources): SAP citation, dictionary proof or practice
+                      "source": rule_sources.payload(check_id, y.get("why_it_matters") if y else None)},
         "objects": objects, "systems": list(systems.values()),
         "failing_records": sum(o["failing"] for o in objects),
         "failing_by_object": [{"module": m, "label": _label(m), "failing": n} for m, n in sorted(by_object.items())],

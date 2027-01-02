@@ -25,6 +25,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.deps import Tenant, get_db, get_tenant
 from api.services.rbac import current_user_label, require_any_permission, require_permission
+from api.services.step_up import require_step_up
 from api.server_error import refused_as_http
 
 router = APIRouter(prefix="/api/v1", tags=["writeback"])
@@ -415,7 +416,7 @@ class ApproveWritebackBody(BaseModel):
 @router.post(
     "/writeback/approve/{approval_id}",
     response_model=ApprovalResponse,
-    dependencies=[Depends(require_permission("approve"))],
+    dependencies=[Depends(require_permission("approve")), Depends(require_step_up)],
 )
 @refused_as_http
 async def approve_writeback(
@@ -955,7 +956,7 @@ def _enqueue(run_id: str, tenant_id: str) -> None:
 @router.post(
     "/writeback/batches/{batch_id}/send",
     response_model=RunOut,
-    dependencies=[Depends(require_permission("approve"))],
+    dependencies=[Depends(require_permission("approve")), Depends(require_step_up)],
 )
 async def send_batch_writeback(
     request: Request,
@@ -1088,7 +1089,7 @@ async def get_batch_run_records(
 @router.post(
     "/writeback/batches/{batch_id}/run/resume",
     response_model=RunOut,
-    dependencies=[Depends(require_permission("approve"))],
+    dependencies=[Depends(require_permission("approve")), Depends(require_step_up)],
 )
 async def resume_batch_run(request: Request, batch_id: uuid.UUID, db: AsyncSession = Depends(get_db),
                            tenant: Tenant = Depends(get_tenant)):
@@ -1146,7 +1147,7 @@ async def cancel_batch_run(batch_id: uuid.UUID, db: AsyncSession = Depends(get_d
 @router.post(
     "/writeback/batches/{batch_id}/run/retry-failed",
     response_model=RunOut,
-    dependencies=[Depends(require_permission("approve"))],
+    dependencies=[Depends(require_permission("approve")), Depends(require_step_up)],
 )
 async def retry_failed_batch_run(
     request: Request,

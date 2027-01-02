@@ -13,6 +13,7 @@ import { useRuleReads } from "./queries";
 import { formatDate } from "@/lib/format";
 import { exportRuleHistory } from "@/lib/api/v2/setup-d";
 import { RuleLayersCard, RuleTestsCard } from "./RuleW5Cards";
+import { RuleSourceLine } from "./RuleSourceLine";
 
 const fieldCode = (f: string | null | undefined) => (f ? <FieldChip code={f} description={describeField(f) ?? ""} /> : <span className="mx-muted">{t("n/a")}</span>);
 
@@ -51,6 +52,7 @@ export function WhyTab({ id, scope }: { id: string; scope: RuleScope }) {
     <div className="mx-rules-form">
       {a.why_it_matters ? <p>{a.why_it_matters}</p> : null}
       {a.sap_impact ? <p className="mx-muted">{a.sap_impact}</p> : null}
+      <RuleSourceLine source={a.source} />
       <RulePrecisionCard checkId={id} />
       <h3 className="mx-card-t">{t("What the rule reads")}</h3>
       {reads.isLoading ? <Skeleton lines={3} label={t("Loading the lineage")} /> : reads.data ? (

@@ -16,7 +16,7 @@ from dataclasses import dataclass, field
 from datetime import date, timedelta
 from functools import lru_cache
 from pathlib import Path
-from typing import Callable, Iterable, Optional
+from typing import Any, Callable, Iterable, Optional
 
 import yaml
 
@@ -1052,25 +1052,45 @@ def read_order(plans: dict[str, TablePlan]) -> list[str]:
 
 # How an ABAP system's tables are read (sap_systems.extraction_path; SAPConnectionParams.extraction_path):
 #   table_reader  the RFC table reader (read_function: RFC_READ_TABLE, /BODS/RFC_READ_TABLE2, BBP_RFC_READ_TABLE)
-#   odp           ODP (sap/odp.py) for every table a provider in sap/odp_mappings.yaml maps, even when the provider
-#                 lacks some fields the rules need (those are reported and their rules are not evaluable); the
-#                 table reader for the rest
-#   odata         S/4HANA on premise only: released CDS views over SAP Gateway OData (sap/s4hana_onprem.py)
-#   auto          ODP where the RODPS_REPL_ODP functions exist and a provider maps every field a table needs;
-#                 the table reader otherwise
+#   odp           ODP for every table a provider in sap/odp_mappings.yaml maps, even when the provider lacks some
+#                 fields the rules need (those are reported and their rules are not evaluable); the table reader for
+#                 the rest. Through OData (sap/odp_odata.py) where the provider's service is configured; over RFC
+#                 (sap/odp.py) only under the interface policy "any" (SAP Note 3255746)
+#   odata         S/4HANA on premise only: released OData APIs over SAP Gateway (sap/s4hana_onprem.py)
+#   auto          ODP through OData where configured and a provider maps every field a table needs; never ODP over
+#                 RFC; the table reader otherwise
+# The system's interface policy comes first (sap/interface_register.py):
+#   released      each table through SAP's released CDS successor (sap/released_reads.py) or ODP through OData;
+#                 otherwise not read, with the reason (the table readers are not released)
+#   classic       the released successor wherever it is available on the system, else ODP through OData (path odp
+#                 or auto) or the table reader, with the reason the successor was not used
+#   any           the extraction path alone decides, as before
 EXTRACTION_PATHS = ("table_reader", "odp", "odata", "auto")
+GATEWAY_PATHS = ("released_odata", "odp_odata")
+TABLE_READERS_NOT_RELEASED = ("the generic table readers are not released interfaces (RFC_READ_TABLE is noAPI in "
+                              "SAP's classification, SAP Note 382318), so the interface policy 'released' does not "
+                              "read the table through them")
+ODP_RFC_REFUSED = ("ODP over RFC is refused under the interface policy '{policy}': SAP Note 3255746 \"Unpermitted "
+                   "usage of ODP Data Replication APIs\" prohibits the RODPS_REPL modules for third-party use; "
+                   "configure the provider's ODP OData service (MERIDIAN_ODP_ODATA_SERVICES) instead")
 
 
 @dataclass
 class ReadPath:
-    """How one planned table is read, and why. ``unavailable``: needed fields the chosen or best ODP provider does
-    not map. ``reason``: why the table reader was used although ODP was asked for (None when it was not)."""
+    """How one planned table is read, and why. ``unavailable``: needed fields the chosen path does not deliver.
+    ``reason``: why the preferred path was not used (None when it was). ``released``: the successor view's
+    resolution (sap/released_reads.Resolution) when the path is released_odata; ``successor_unavailable``: why the
+    released successor was not used under the classic policy. ``filter_not_applied``: a Gateway path reads the table
+    in full although the plan filters it (OData cannot take the ABAP WHERE clause)."""
     table: str
-    path: str = "table_reader"            # table_reader | odp
+    path: str = "table_reader"            # table_reader | odp | odp_odata | released_odata | not_read
     odp: Optional[str] = None
     context: Optional[str] = None
     unavailable: list[str] = field(default_factory=list)
     reason: Optional[str] = None
+    released: Any = None
+    successor_unavailable: Optional[str] = None
+    filter_not_applied: bool = False
 
 
 def resolve_extraction_path(setting: Optional[str]) -> str:
@@ -1088,34 +1108,67 @@ AUTO_KEEPS_TABLE_READER = ("auto reads through the table reader: ODP over RFC is
 
 
 def choose_read_paths(plans: dict[str, TablePlan], setting: str, system_type: str,
-                      odp_available: bool) -> dict[str, ReadPath]:
-    """Per planned table: ODP or the table reader, with the fields ODP cannot deliver and the reason for a fallback.
+                      odp_available: bool, *, policy: str = "any", views: Any = None,
+                      odp_services: Optional[dict[str, Any]] = None) -> dict[str, ReadPath]:
+    """Per planned table: the released successor, ODP (through OData, or over RFC under ``any`` only) or the table
+    reader, with the fields the path cannot deliver and the reason for each fallback.
 
-    ODP reads a provider in full, so a filtered plan (window, scope, deletion filter or parent keys) always uses
-    the table reader. ``auto`` never chooses ODP over RFC (SAP Note 3255746); an explicit ``odp`` setting is honoured and a
-    missing function then fails the table's read with a clear sentence instead of quietly using a reader the
-    Basis team may have refused.
+    ``views``: the system's released-view service (sap/released_reads.ReleasedViews) or None. ``odp_services``: the
+    ODP providers with a configured OData service (sap/odp_odata.configured). ODP reads a provider in full, so a
+    filtered plan uses the table reader, except under ``released`` where there is no table reader to fall back to
+    (it is then read in full and ``filter_not_applied`` is set). ``auto`` never chooses ODP over RFC (SAP Note
+    3255746); an explicit ``odp`` under ``any`` is honoured and a missing function then fails the table's read with a
+    clear sentence instead of quietly using a reader the Basis team may have refused.
     """
     from sap.odp_mapping import best_mapping
+    from sap.released_reads import decide
 
+    odp_services = odp_services or {}
     out: dict[str, ReadPath] = {}
     for t, p in plans.items():
         rp = out[t] = ReadPath(table=t)
-        if setting not in ("odp", "auto") or system_type not in ABAP_SYSTEM_TYPES:
+        if system_type not in ABAP_SYSTEM_TYPES:
             continue
         needed = p.columns()
+        filtered = bool(p.where or p.via or p.also_via or p.slices)
+        res = decide(t, needed, policy, system_type, views)
+        if res is not None and res.available:
+            rp.path, rp.released, rp.unavailable, rp.filter_not_applied = "released_odata", res, res.not_carried, filtered
+            continue
         m = best_mapping(t, system_type, needed)
+        wants_odp = policy != "any" or setting in ("odp", "auto")
+        if m is not None and m.odp in odp_services and wants_odp and (policy == "released" or not filtered):
+            if setting == "auto" and policy == "any" and m.covers(needed):
+                rp.reason = "auto reads through ODP only where a provider maps every field the table needs"
+            else:
+                rp.path, rp.odp, rp.context, rp.unavailable = "odp_odata", m.odp, m.context, m.covers(needed)
+                rp.filter_not_applied = filtered
+                rp.successor_unavailable = res.reason if res is not None else None
+                continue
+        if policy == "released":
+            rp.path = "not_read"
+            why = res.reason if res is not None else "no released path"
+            rp.reason = f"{why}; {TABLE_READERS_NOT_RELEASED}"
+            continue
+        if res is not None:
+            rp.successor_unavailable = res.reason
+        if setting not in ("odp", "auto"):
+            continue
         if m is None:
             rp.reason = "no ODP provider is mapped for this table"
             continue
         rp.unavailable = m.covers(needed)
+        if policy != "any":
+            rp.reason = ODP_RFC_REFUSED.format(policy=policy)
+            rp.unavailable = []
+            continue
         if setting == "auto":
             # SAP Note 3255746 restricts customer and third-party use of the RODPS_REPL RFC modules, so Meridian
             # never chooses ODP over RFC by itself: it is read only when the system's path is set to "odp"
             # explicitly, after the customer has confirmed with SAP that their licence allows it.
             rp.reason = AUTO_KEEPS_TABLE_READER
             continue
-        if p.where or p.via or p.also_via or p.slices:
+        if filtered:
             rp.reason = "the read is filtered (window, scope or parent keys) and ODP reads a provider in full"
             continue
         rp.path, rp.odp, rp.context = "odp", m.odp, m.context

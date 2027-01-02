@@ -3,8 +3,11 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/context/auth-context";
+import { watchActivity } from "@/lib/api/client";
 import { t } from "@/lib/v2/i18n";
 import { ErrorState } from "@/ui/kit";
+import { MfaEnrol } from "@/ui/kit/mfa/MfaEnrol";
+import { Standalone } from "@/ui/kit/Standalone";
 import { AuthFrame, AuthNote, PasswordField } from "./AuthFrame";
 import { MIN_PASSWORD_LENGTH } from "./SetPassword";
 
@@ -40,17 +43,22 @@ function SessionLoading({ onRetry }: { onRetry: () => void }) {
  * with Retry and never signs out.
  */
 export function AuthGuard({ children }: { children: React.ReactNode }) {
-  const { user, isLoading, mustChangePassword, error, retry } = useAuth();
+  const { user, isLoading, mustChangePassword, mfaEnrolmentRequired, error, retry } = useAuth();
   const router = useRouter();
 
   useEffect(() => {
     if (!isLoading && !user && !error) router.push("/sign-in");
   }, [isLoading, user, error, router]);
 
+  // The idle limit counts from the last renewal: the person's own activity renews the session (lib/api/client.ts).
+  useEffect(() => (user ? watchActivity() : undefined), [user]);
+
   // Each retry remounts the loading screen, so its timeout starts again.
   const [tries, setTries] = useState(0);
 
-  if (user && mustChangePassword) return <ForcePasswordChange />;
+  // Outside the shell, so these carry their own root (tokens, language, tenant accent).
+  if (user && mustChangePassword) return <Standalone><ForcePasswordChange /></Standalone>;
+  if (user && mfaEnrolmentRequired) return <Standalone><ForceMfaEnrol /></Standalone>;
   if (isLoading) return <SessionLoading key={tries} onRetry={() => { setTries((n) => n + 1); retry(); }} />;
   if (!user && error) {
     return (
@@ -111,6 +119,20 @@ export function ForcePasswordChange() {
           </button>
         </div>
       </form>
+    </AuthFrame>
+  );
+}
+
+/**
+ * Shown instead of everything else while the account must set up two-step sign-in and has not (an administrator, or
+ * the organisation requires it for everyone). The server refuses every other call with 403 until it is done
+ * (api/middleware/local_auth.py); Sign out is there for someone who cannot finish now.
+ */
+export function ForceMfaEnrol() {
+  const { completeMfaEnrolment, logout, user } = useAuth();
+  return (
+    <AuthFrame title={t("Set up two-step sign-in to continue")} lead={t("You are signed in as {email}. Your role or your organisation requires a code from an authenticator app as well as your password.", { email: user?.email ?? "" })}>
+      <MfaEnrol onDone={completeMfaEnrolment} onCancel={logout} />
     </AuthFrame>
   );
 }

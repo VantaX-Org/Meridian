@@ -28,6 +28,104 @@
   "note": "An extract of SAP's files holding only the objects Meridian uses; values are SAP's, unchanged."
  },
  "objects": {
+  "CDS_STOB:I_ACCOUNTINGDOCUMENTTYPE": {
+   "pce": {
+    "state": "released",
+    "softwareComponent": "S4CORE",
+    "applicationComponent": "FI-GL-IS",
+    "group": "I_ACCOUNTINGDOCUMENTTYPE"
+   },
+   "pub": {
+    "state": "released",
+    "softwareComponent": "SAPSCORE",
+    "applicationComponent": "FI-GL-IS-2CL",
+    "group": "I_ACCOUNTINGDOCUMENTTYPE"
+   }
+  },
+  "CDS_STOB:I_BANK_2": {
+   "pce": {
+    "state": "released",
+    "softwareComponent": "SAP_ABA",
+    "applicationComponent": "CA-BK-BNK",
+    "group": "I_BANK_2"
+   },
+   "pub": {
+    "state": "released",
+    "softwareComponent": "SAP_BASIS",
+    "applicationComponent": "CA-BK-BNK",
+    "group": "I_BANK_2"
+   }
+  },
+  "CDS_STOB:I_BATCH": {
+   "pce": {
+    "state": "released",
+    "softwareComponent": "S4CORE",
+    "applicationComponent": "LO-BM-MD",
+    "group": "I_BATCH"
+   },
+   "pub": {
+    "state": "released",
+    "softwareComponent": "SAPSCORE",
+    "applicationComponent": "LO-BM-MD-2CL",
+    "group": "I_BATCH"
+   }
+  },
+  "CDS_STOB:I_BILLINGDOCUMENTBASIC": {
+   "pce": {
+    "state": "released",
+    "softwareComponent": "S4CORE",
+    "applicationComponent": "SD-BIL",
+    "group": "I_BILLINGDOCUMENTBASIC"
+   },
+   "pub": {
+    "state": "released",
+    "softwareComponent": "SAPSCORE",
+    "applicationComponent": "SD-BIL-2CL",
+    "group": "I_BILLINGDOCUMENTBASIC"
+   }
+  },
+  "CDS_STOB:I_BILLINGDOCUMENTITEMBASIC": {
+   "pce": {
+    "state": "released",
+    "softwareComponent": "S4CORE",
+    "applicationComponent": "SD-BIL",
+    "group": "I_BILLINGDOCUMENTITEMBASIC"
+   },
+   "pub": {
+    "state": "released",
+    "softwareComponent": "SAPSCORE",
+    "applicationComponent": "SD-BIL-2CL",
+    "group": "I_BILLINGDOCUMENTITEMBASIC"
+   }
+  },
+  "CDS_STOB:I_BILLINGDOCUMENTTYPE": {
+   "pce": {
+    "state": "released",
+    "softwareComponent": "S4CORE",
+    "applicationComponent": "SD-BIL-GF",
+    "group": "I_BILLINGDOCUMENTTYPE"
+   },
+   "pub": {
+    "state": "released",
+    "softwareComponent": "SAPSCORE",
+    "applicationComponent": "SD-BIL-GF-2CL",
+    "group": "I_BILLINGDOCUMENTTYPE"
+   }
+  },
+  "CDS_STOB:I_BILLOFOPERATIONSGROUP": {
+   "pce": {
+    "state": "released",
+    "softwareComponent": "S4CORE",
+    "applicationComponent": "PP-VDM-MD",
+    "group": "I_BILLOFOPERATIONSGROUP"
+   },
+   "pub": {
+    "state": "released",
+    "softwareComponent": "SAPSCORE",
+    "applicationComponent": "PP-VDM-MD-2CL",
+    "group": "I_BILLOFOPERATIONSGROUP"
+   }
+  },
   "CDS_STOB:I_BUSINESSPARTNER": {
    "pce": {
     "state": "released",
@@ -40,6 +138,202 @@
     "softwareComponent": "SAP_BASIS",
     "applicationComponent": "AP-MD-BP",
     "group": "I_BUSINESSPARTNER"
+   }
+  },
+  "CDS_STOB:I_CHARTOFACCOUNTS": {
+   "pce": {
+    "state": "released",
+    "softwareComponent": "S4CORE",
+    "applicationComponent": "FI-GL-GL-N",
+    "group": "I_CHARTOFACCOUNTS"
+   },
+   "pub": {
+    "state": "released",
+    "softwareComponent": "SAPSCORE",
+    "applicationComponent": "FI-GL-GL-N-2CL",
+    "group": "I_CHARTOFACCOUNTS"
+   }
+  },
+  "CDS_STOB:I_COMPANYCODE": {
+   "pce": {
+    "state": "released",
+    "softwareComponent": "S4CORE",
+    "applicationComponent": "FI-FIO-GL-IS",
+    "group": "I_COMPANYCODE"
+   },
+   "pub": {
+    "state": "released",
+    "softwareComponent": "SAPSCORE",
+    "applicationComponent": "FI-GL-GL-N-2CL",
+    "group": "I_COMPANYCODE"
+   }
+  },
+  "CDS_STOB:I_CONTACTPERSON": {
+   "pce": {
+    "state": "released",
+    "softwareComponent": "S4CORE",
+    "applicationComponent": "LO-MD-BP",
+    "group": "I_CONTACTPERSON"
+   },
+   "pub": {
+    "state": "released",
+    "softwareComponent": "SAPSCORE",
+    "applicationComponent": "LO-MD-BP-2CL",
+    "group": "I_CONTACTPERSON"
+   }
+  },
+  "CDS_STOB:I_CONTROLLINGAREA": {
+   "pce": {
+    "state": "released",
+    "softwareComponent": "S4CORE",
+    "applicationComponent": "FI-FIO-GL-IS",
+    "group": "I_CONTROLLINGAREA"
+   },
+   "pub": {
+    "state": "released",
+    "softwareComponent": "SAPSCORE",
+    "applicationComponent": "FI-GL-IS-2CL",
+    "group": "I_CONTROLLINGAREA"
+   }
+  },
+  "CDS_STOB:I_COSTCENTER": {
+   "pce": {
+    "state": "released",
+    "softwareComponent": "S4CORE",
+    "applicationComponent": "FI-FIO-GL-IS",
+    "group": "I_COSTCENTER"
+   },
+   "pub": {
+    "state": "released",
+    "softwareComponent": "SAPSCORE",
+    "applicationComponent": "CO-OM-2CL",
+    "group": "I_COSTCENTER"
+   }
+  },
+  "CDS_STOB:I_COUNTRY": {
+   "pce": {
+    "state": "released",
+    "softwareComponent": "SAP_BASIS",
+    "applicationComponent": "BC-SRV-ADR",
+    "group": "I_COUNTRY"
+   },
+   "pub": {
+    "state": "released",
+    "softwareComponent": "SAP_BASIS",
+    "applicationComponent": "BC-SRV-ADR",
+    "group": "I_COUNTRY"
+   }
+  },
+  "CDS_STOB:I_COUNTRYTEXT": {
+   "pce": {
+    "state": "released",
+    "softwareComponent": "SAP_BASIS",
+    "applicationComponent": "BC-SRV-ADR",
+    "group": "I_COUNTRYTEXT"
+   },
+   "pub": {
+    "state": "released",
+    "softwareComponent": "SAP_BASIS",
+    "applicationComponent": "BC-SRV-ADR",
+    "group": "I_COUNTRYTEXT"
+   }
+  },
+  "CDS_STOB:I_CURRENCY": {
+   "pce": {
+    "state": "released",
+    "softwareComponent": "SAP_BASIS",
+    "applicationComponent": "BC-SRV-BSF-CUR",
+    "group": "I_CURRENCY"
+   },
+   "pub": {
+    "state": "released",
+    "softwareComponent": "SAP_BASIS",
+    "applicationComponent": "BC-SRV-BSF-CUR-2CL",
+    "group": "I_CURRENCY"
+   }
+  },
+  "CDS_STOB:I_CUSTOMER": {
+   "pce": {
+    "state": "released",
+    "softwareComponent": "S4CORE",
+    "applicationComponent": "LO-MD-BP",
+    "group": "I_CUSTOMER"
+   },
+   "pub": {
+    "state": "released",
+    "softwareComponent": "SAPSCORE",
+    "applicationComponent": "LO-MD-BP-2CL",
+    "group": "I_CUSTOMER"
+   }
+  },
+  "CDS_STOB:I_CUSTOMERCOMPANY": {
+   "pce": {
+    "state": "released",
+    "softwareComponent": "S4CORE",
+    "applicationComponent": "LO-MD-BP",
+    "group": "I_CUSTOMERCOMPANY"
+   },
+   "pub": {
+    "state": "released",
+    "softwareComponent": "SAPSCORE",
+    "applicationComponent": "LO-MD-BP-2CL",
+    "group": "I_CUSTOMERCOMPANY"
+   }
+  },
+  "CDS_STOB:I_CUSTOMERSALESAREA": {
+   "pce": {
+    "state": "released",
+    "softwareComponent": "S4CORE",
+    "applicationComponent": "LO-MD-BP",
+    "group": "I_CUSTOMERSALESAREA"
+   },
+   "pub": {
+    "state": "released",
+    "softwareComponent": "SAPSCORE",
+    "applicationComponent": "LO-MD-BP-2CL",
+    "group": "I_CUSTOMERSALESAREA"
+   }
+  },
+  "CDS_STOB:I_DELIVERYDOCUMENT": {
+   "pce": {
+    "state": "released",
+    "softwareComponent": "S4CORE",
+    "applicationComponent": "LE-SHP-GF",
+    "group": "I_DELIVERYDOCUMENT"
+   },
+   "pub": {
+    "state": "released",
+    "softwareComponent": "SAPSCORE",
+    "applicationComponent": "LE-SHP-GF-2CL",
+    "group": "I_DELIVERYDOCUMENT"
+   }
+  },
+  "CDS_STOB:I_DELIVERYDOCUMENTITEM": {
+   "pce": {
+    "state": "released",
+    "softwareComponent": "S4CORE",
+    "applicationComponent": "LE-SHP-GF",
+    "group": "I_DELIVERYDOCUMENTITEM"
+   },
+   "pub": {
+    "state": "released",
+    "softwareComponent": "SAPSCORE",
+    "applicationComponent": "LE-SHP-GF-2CL",
+    "group": "I_DELIVERYDOCUMENTITEM"
+   }
+  },
+  "CDS_STOB:I_DELIVERYDOCUMENTTYPE": {
+   "pce": {
+    "state": "released",
+    "softwareComponent": "S4CORE",
+    "applicationComponent": "LE-SHP-GF",
+    "group": "I_DELIVERYDOCUMENTTYPE"
+   },
+   "pub": {
+    "state": "released",
+    "softwareComponent": "SAPSCORE",
+    "applicationComponent": "LE-SHP-GF-2CL",
+    "group": "I_DELIVERYDOCUMENTTYPE"
    }
   },
   "CDS_STOB:I_GLACCOUNTINCHARTOFACCOUNTS": {
@@ -56,6 +350,132 @@
     "group": "I_GLACCOUNTINCHARTOFACCOUNTS"
    }
   },
+  "CDS_STOB:I_GLACCOUNTINCOMPANYCODE": {
+   "pce": {
+    "state": "released",
+    "softwareComponent": "S4CORE",
+    "applicationComponent": "FI-GL-GL-N",
+    "group": "I_GLACCOUNTINCOMPANYCODE"
+   },
+   "pub": {
+    "state": "released",
+    "softwareComponent": "SAPSCORE",
+    "applicationComponent": "FI-GL-GL-N-2CL",
+    "group": "I_GLACCOUNTINCOMPANYCODE"
+   }
+  },
+  "CDS_STOB:I_GLACCOUNTTEXT": {
+   "pce": {
+    "state": "released",
+    "softwareComponent": "S4CORE",
+    "applicationComponent": "FI-GL-GL-N",
+    "group": "I_GLACCOUNTTEXT"
+   },
+   "pub": {
+    "state": "released",
+    "softwareComponent": "SAPSCORE",
+    "applicationComponent": "FI-GL-GL-N-2CL",
+    "group": "I_GLACCOUNTTEXT"
+   }
+  },
+  "CDS_STOB:I_GOODSMOVEMENTTYPE": {
+   "pce": {
+    "state": "released",
+    "softwareComponent": "S4CORE",
+    "applicationComponent": "MM-IM-VDM-SGM",
+    "group": "I_GOODSMOVEMENTTYPE"
+   },
+   "pub": {
+    "state": "released",
+    "softwareComponent": "SAPSCORE",
+    "applicationComponent": "MM-IM-VDM-SGM-2CL",
+    "group": "I_GOODSMOVEMENTTYPE"
+   }
+  },
+  "CDS_STOB:I_INSPECTIONLOT": {
+   "pce": {
+    "state": "released",
+    "softwareComponent": "S4CORE",
+    "applicationComponent": "QM-IM",
+    "group": "I_INSPECTIONLOT"
+   },
+   "pub": {
+    "state": "released",
+    "softwareComponent": "SAPSCORE",
+    "applicationComponent": "QM-IM-2CL",
+    "group": "I_INSPECTIONLOT"
+   }
+  },
+  "CDS_STOB:I_INSPSPECIFICATIONVERSION": {
+   "pce": {
+    "state": "released",
+    "softwareComponent": "S4CORE",
+    "applicationComponent": "QM-PT",
+    "group": "I_INSPSPECIFICATIONVERSION"
+   },
+   "pub": {
+    "state": "released",
+    "softwareComponent": "SAPSCORE",
+    "applicationComponent": "QM-PT-2CL",
+    "group": "I_INSPSPECIFICATIONVERSION"
+   }
+  },
+  "CDS_STOB:I_MANUFACTURINGORDER": {
+   "pce": {
+    "state": "released",
+    "softwareComponent": "S4CORE",
+    "applicationComponent": "PP-VDM",
+    "group": "I_MANUFACTURINGORDER"
+   },
+   "pub": {
+    "state": "released",
+    "softwareComponent": "SAPSCORE",
+    "applicationComponent": "PP-VDM-2CL",
+    "group": "I_MANUFACTURINGORDER"
+   }
+  },
+  "CDS_STOB:I_MATERIALDOCUMENTHEADER_2": {
+   "pce": {
+    "state": "released",
+    "softwareComponent": "S4CORE",
+    "applicationComponent": "MM-IM-VDM-SGM",
+    "group": "I_MATERIALDOCUMENTHEADER_2"
+   },
+   "pub": {
+    "state": "released",
+    "softwareComponent": "SAPSCORE",
+    "applicationComponent": "MM-IM-VDM-SGM-2CL",
+    "group": "I_MATERIALDOCUMENTHEADER_2"
+   }
+  },
+  "CDS_STOB:I_ORDER": {
+   "pce": {
+    "state": "released",
+    "softwareComponent": "S4CORE",
+    "applicationComponent": "PP-VDM",
+    "group": "I_ORDER"
+   },
+   "pub": {
+    "state": "released",
+    "softwareComponent": "SAPSCORE",
+    "applicationComponent": "PP-VDM-2CL",
+    "group": "I_ORDER"
+   }
+  },
+  "CDS_STOB:I_POSTINGKEY": {
+   "pce": {
+    "state": "released",
+    "softwareComponent": "S4CORE",
+    "applicationComponent": "FI-GL-GL-A",
+    "group": "I_POSTINGKEY"
+   },
+   "pub": {
+    "state": "released",
+    "softwareComponent": "SAPSCORE",
+    "applicationComponent": "FI-GL-GL-A-2CL",
+    "group": "I_POSTINGKEY"
+   }
+  },
   "CDS_STOB:I_PRODUCT": {
    "pce": {
     "state": "released",
@@ -68,6 +488,496 @@
     "softwareComponent": "SAPSCORE",
     "applicationComponent": "LO-MD-MM-2CL",
     "group": "I_PRODUCT"
+   }
+  },
+  "CDS_STOB:I_PRODUCTPLANTBASIC": {
+   "pce": {
+    "state": "released",
+    "softwareComponent": "S4CORE",
+    "applicationComponent": "LO-MD-MM",
+    "group": "I_PRODUCTPLANTBASIC"
+   },
+   "pub": {
+    "state": "released",
+    "softwareComponent": "SAPSCORE",
+    "applicationComponent": "LO-MD-MM-2CL",
+    "group": "I_PRODUCTPLANTBASIC"
+   }
+  },
+  "CDS_STOB:I_PRODUCTPLANTCOSTING": {
+   "pce": {
+    "state": "released",
+    "softwareComponent": "S4CORE",
+    "applicationComponent": "LO-MD-MM",
+    "group": "I_PRODUCTPLANTCOSTING"
+   },
+   "pub": {
+    "state": "released",
+    "softwareComponent": "SAPSCORE",
+    "applicationComponent": "LO-MD-MM-2CL",
+    "group": "I_PRODUCTPLANTCOSTING"
+   }
+  },
+  "CDS_STOB:I_PRODUCTPLANTFORECAST": {
+   "pce": {
+    "state": "released",
+    "softwareComponent": "S4CORE",
+    "applicationComponent": "LO-MD-MM",
+    "group": "I_PRODUCTPLANTFORECAST"
+   },
+   "pub": {
+    "state": "released",
+    "softwareComponent": "SAPSCORE",
+    "applicationComponent": "LO-MD-MM-2CL",
+    "group": "I_PRODUCTPLANTFORECAST"
+   }
+  },
+  "CDS_STOB:I_PRODUCTPLANTINTLTRD": {
+   "pce": {
+    "state": "released",
+    "softwareComponent": "S4CORE",
+    "applicationComponent": "LO-MD-MM",
+    "group": "I_PRODUCTPLANTINTLTRD"
+   },
+   "pub": {
+    "state": "released",
+    "softwareComponent": "SAPSCORE",
+    "applicationComponent": "LO-MD-MM-2CL",
+    "group": "I_PRODUCTPLANTINTLTRD"
+   }
+  },
+  "CDS_STOB:I_PRODUCTPLANTPROCUREMENT": {
+   "pce": {
+    "state": "released",
+    "softwareComponent": "S4CORE",
+    "applicationComponent": "LO-MD-MM",
+    "group": "I_PRODUCTPLANTPROCUREMENT"
+   },
+   "pub": {
+    "state": "released",
+    "softwareComponent": "SAPSCORE",
+    "applicationComponent": "LO-MD-MM-2CL",
+    "group": "I_PRODUCTPLANTPROCUREMENT"
+   }
+  },
+  "CDS_STOB:I_PRODUCTPLANTQTMANAGEMENT": {
+   "pce": {
+    "state": "released",
+    "softwareComponent": "S4CORE",
+    "applicationComponent": "LO-MD-MM",
+    "group": "I_PRODUCTPLANTQTMANAGEMENT"
+   },
+   "pub": {
+    "state": "released",
+    "softwareComponent": "SAPSCORE",
+    "applicationComponent": "LO-MD-MM-2CL",
+    "group": "I_PRODUCTPLANTQTMANAGEMENT"
+   }
+  },
+  "CDS_STOB:I_PRODUCTPLANTSALES": {
+   "pce": {
+    "state": "released",
+    "softwareComponent": "S4CORE",
+    "applicationComponent": "LO-MD-MM",
+    "group": "I_PRODUCTPLANTSALES"
+   },
+   "pub": {
+    "state": "released",
+    "softwareComponent": "SAPSCORE",
+    "applicationComponent": "LO-MD-MM-2CL",
+    "group": "I_PRODUCTPLANTSALES"
+   }
+  },
+  "CDS_STOB:I_PRODUCTPROCUREMENT": {
+   "pce": {
+    "state": "released",
+    "softwareComponent": "S4CORE",
+    "applicationComponent": "LO-MD-MM",
+    "group": "I_PRODUCTPROCUREMENT"
+   },
+   "pub": {
+    "state": "released",
+    "softwareComponent": "SAPSCORE",
+    "applicationComponent": "LO-MD-MM-2CL",
+    "group": "I_PRODUCTPROCUREMENT"
+   }
+  },
+  "CDS_STOB:I_PRODUCTQM": {
+   "pce": {
+    "state": "released",
+    "softwareComponent": "S4CORE",
+    "applicationComponent": "LO-MD-MM",
+    "group": "I_PRODUCTQM"
+   },
+   "pub": {
+    "state": "released",
+    "softwareComponent": "SAPSCORE",
+    "applicationComponent": "LO-MD-MM-2CL",
+    "group": "I_PRODUCTQM"
+   }
+  },
+  "CDS_STOB:I_PRODUCTSALES": {
+   "pce": {
+    "state": "released",
+    "softwareComponent": "S4CORE",
+    "applicationComponent": "LO-MD-MM",
+    "group": "I_PRODUCTSALES"
+   },
+   "pub": {
+    "state": "released",
+    "softwareComponent": "SAPSCORE",
+    "applicationComponent": "LO-MD-MM-2CL",
+    "group": "I_PRODUCTSALES"
+   }
+  },
+  "CDS_STOB:I_PRODUCTSTORAGELOCATIONBASIC": {
+   "pce": {
+    "state": "released",
+    "softwareComponent": "S4CORE",
+    "applicationComponent": "LO-MD-MM",
+    "group": "I_PRODUCTSTORAGELOCATIONBASIC"
+   },
+   "pub": {
+    "state": "released",
+    "softwareComponent": "SAPSCORE",
+    "applicationComponent": "LO-MD-MM-2CL",
+    "group": "I_PRODUCTSTORAGELOCATIONBASIC"
+   }
+  },
+  "CDS_STOB:I_PRODUCTSTORAGE_2": {
+   "pce": {
+    "state": "released",
+    "softwareComponent": "S4CORE",
+    "applicationComponent": "LO-MD-MM",
+    "group": "I_PRODUCTSTORAGE_2"
+   },
+   "pub": {
+    "state": "released",
+    "softwareComponent": "SAPSCORE",
+    "applicationComponent": "LO-MD-MM-2CL",
+    "group": "I_PRODUCTSTORAGE_2"
+   }
+  },
+  "CDS_STOB:I_PRODUCTSUPPLYPLANNING": {
+   "pce": {
+    "state": "released",
+    "softwareComponent": "S4CORE",
+    "applicationComponent": "LO-MD-MM",
+    "group": "I_PRODUCTSUPPLYPLANNING"
+   },
+   "pub": {
+    "state": "released",
+    "softwareComponent": "SAPSCORE",
+    "applicationComponent": "LO-MD-MM-2CL",
+    "group": "I_PRODUCTSUPPLYPLANNING"
+   }
+  },
+  "CDS_STOB:I_PRODUCTUNITSOFMEASURE": {
+   "pce": {
+    "state": "released",
+    "softwareComponent": "S4CORE",
+    "applicationComponent": "LO-MD-MM",
+    "group": "I_PRODUCTUNITSOFMEASURE"
+   },
+   "pub": {
+    "state": "released",
+    "softwareComponent": "SAPSCORE",
+    "applicationComponent": "LO-MD-MM-2CL",
+    "group": "I_PRODUCTUNITSOFMEASURE"
+   }
+  },
+  "CDS_STOB:I_PRODUCTWORKSCHEDULING": {
+   "pce": {
+    "state": "released",
+    "softwareComponent": "S4CORE",
+    "applicationComponent": "LO-MD-MM",
+    "group": "I_PRODUCTWORKSCHEDULING"
+   },
+   "pub": {
+    "state": "released",
+    "softwareComponent": "SAPSCORE",
+    "applicationComponent": "LO-MD-MM-2CL",
+    "group": "I_PRODUCTWORKSCHEDULING"
+   }
+  },
+  "CDS_STOB:I_PROFITCENTER": {
+   "pce": {
+    "state": "released",
+    "softwareComponent": "S4CORE",
+    "applicationComponent": "EC-PCA-MD",
+    "group": "I_PROFITCENTER"
+   },
+   "pub": {
+    "state": "released",
+    "softwareComponent": "SAPSCORE",
+    "applicationComponent": "EC-PCA-MD-2CL",
+    "group": "I_PROFITCENTER"
+   }
+  },
+  "CDS_STOB:I_PURCHASEORDERAPI01": {
+   "pce": {
+    "state": "released",
+    "softwareComponent": "S4CORE",
+    "applicationComponent": "MM-PUR-PO",
+    "group": "I_PURCHASEORDERAPI01"
+   },
+   "pub": {
+    "state": "released",
+    "softwareComponent": "SAPSCORE",
+    "applicationComponent": "MM-PUR-PO-2CL",
+    "group": "I_PURCHASEORDERAPI01"
+   }
+  },
+  "CDS_STOB:I_PURCHASEORDERHISTORYAPI01": {
+   "pce": {
+    "state": "released",
+    "softwareComponent": "S4CORE",
+    "applicationComponent": "MM-PUR-PO",
+    "group": "I_PURCHASEORDERHISTORYAPI01"
+   },
+   "pub": {
+    "state": "released",
+    "softwareComponent": "SAPSCORE",
+    "applicationComponent": "MM-PUR-PO-2CL",
+    "group": "I_PURCHASEORDERHISTORYAPI01"
+   }
+  },
+  "CDS_STOB:I_PURCHASEORDERITEMAPI01": {
+   "pce": {
+    "state": "released",
+    "softwareComponent": "S4CORE",
+    "applicationComponent": "MM-PUR-PO",
+    "group": "I_PURCHASEORDERITEMAPI01"
+   },
+   "pub": {
+    "state": "released",
+    "softwareComponent": "SAPSCORE",
+    "applicationComponent": "MM-PUR-PO-2CL",
+    "group": "I_PURCHASEORDERITEMAPI01"
+   }
+  },
+  "CDS_STOB:I_PURCHASEREQUISITIONITEMAPI01": {
+   "pce": {
+    "state": "released",
+    "softwareComponent": "S4CORE",
+    "applicationComponent": "MM-PUR-REQ",
+    "group": "I_PURCHASEREQUISITIONITEMAPI01"
+   },
+   "pub": {
+    "state": "released",
+    "softwareComponent": "SAPSCORE",
+    "applicationComponent": "MM-PUR-REQ-2CL",
+    "group": "I_PURCHASEREQUISITIONITEMAPI01"
+   }
+  },
+  "CDS_STOB:I_PURCHASINGDOCUMENTTYPE": {
+   "pce": {
+    "state": "released",
+    "softwareComponent": "S4CORE",
+    "applicationComponent": "MM",
+    "group": "I_PURCHASINGDOCUMENTTYPE"
+   },
+   "pub": {
+    "state": "released",
+    "softwareComponent": "SAPSCORE",
+    "applicationComponent": "MM",
+    "group": "I_PURCHASINGDOCUMENTTYPE"
+   }
+  },
+  "CDS_STOB:I_PURCHASINGINFORECORDAPI01": {
+   "pce": {
+    "state": "released",
+    "softwareComponent": "S4CORE",
+    "applicationComponent": "MM-PUR-SQ-QTA",
+    "group": "I_PURCHASINGINFORECORDAPI01"
+   },
+   "pub": {
+    "state": "released",
+    "softwareComponent": "SAPSCORE",
+    "applicationComponent": "MM-PUR-SQ",
+    "group": "I_PURCHASINGINFORECORDAPI01"
+   }
+  },
+  "CDS_STOB:I_PURORDSCHEDULELINEAPI01": {
+   "pce": {
+    "state": "released",
+    "softwareComponent": "S4CORE",
+    "applicationComponent": "MM-PUR-PO",
+    "group": "I_PURORDSCHEDULELINEAPI01"
+   },
+   "pub": {
+    "state": "released",
+    "softwareComponent": "SAPSCORE",
+    "applicationComponent": "MM-PUR-PO-2CL",
+    "group": "I_PURORDSCHEDULELINEAPI01"
+   }
+  },
+  "CDS_STOB:I_SALESDOCUMENT": {
+   "pce": {
+    "state": "released",
+    "softwareComponent": "S4CORE",
+    "applicationComponent": "SD-SLS",
+    "group": "I_SALESDOCUMENT"
+   },
+   "pub": {
+    "state": "released",
+    "softwareComponent": "SAPSCORE",
+    "applicationComponent": "SD-SLS-2CL",
+    "group": "I_SALESDOCUMENT"
+   }
+  },
+  "CDS_STOB:I_SALESDOCUMENTITEM": {
+   "pce": {
+    "state": "released",
+    "softwareComponent": "S4CORE",
+    "applicationComponent": "SD-SLS",
+    "group": "I_SALESDOCUMENTITEM"
+   },
+   "pub": {
+    "state": "released",
+    "softwareComponent": "SAPSCORE",
+    "applicationComponent": "SD-SLS-2CL",
+    "group": "I_SALESDOCUMENTITEM"
+   }
+  },
+  "CDS_STOB:I_SALESDOCUMENTITEMCATEGORY": {
+   "pce": {
+    "state": "released",
+    "softwareComponent": "S4CORE",
+    "applicationComponent": "SD-SLS-GF",
+    "group": "I_SALESDOCUMENTITEMCATEGORY"
+   },
+   "pub": {
+    "state": "released",
+    "softwareComponent": "SAPSCORE",
+    "applicationComponent": "SD-SLS-GF-2CL",
+    "group": "I_SALESDOCUMENTITEMCATEGORY"
+   }
+  },
+  "CDS_STOB:I_SALESDOCUMENTTYPE": {
+   "pce": {
+    "state": "released",
+    "softwareComponent": "S4CORE",
+    "applicationComponent": "SD-SLS-GF",
+    "group": "I_SALESDOCUMENTTYPE"
+   },
+   "pub": {
+    "state": "released",
+    "softwareComponent": "SAPSCORE",
+    "applicationComponent": "SD-SLS-GF-2CL",
+    "group": "I_SALESDOCUMENTTYPE"
+   }
+  },
+  "CDS_STOB:I_SLSPRCGCONDITIONRECORD": {
+   "pce": {
+    "state": "released",
+    "softwareComponent": "S4CORE",
+    "applicationComponent": "SD-MD-CM",
+    "group": "I_SLSPRCGCONDITIONRECORD"
+   },
+   "pub": {
+    "state": "released",
+    "softwareComponent": "SAPSCORE",
+    "applicationComponent": "SD-MD-CM-2CL",
+    "group": "I_SLSPRCGCONDITIONRECORD"
+   }
+  },
+  "CDS_STOB:I_SUPLRINVCITEMPURORDREFAPI01": {
+   "pce": {
+    "state": "released",
+    "softwareComponent": "S4CORE",
+    "applicationComponent": "MM-IV-LIV",
+    "group": "I_SUPLRINVCITEMPURORDREFAPI01"
+   },
+   "pub": {
+    "state": "released",
+    "softwareComponent": "SAPSCORE",
+    "applicationComponent": "MM-IV-LIV-2CL",
+    "group": "I_SUPLRINVCITEMPURORDREFAPI01"
+   }
+  },
+  "CDS_STOB:I_SUPPLIER": {
+   "pce": {
+    "state": "released",
+    "softwareComponent": "S4CORE",
+    "applicationComponent": "LO-MD-BP",
+    "group": "I_SUPPLIER"
+   },
+   "pub": {
+    "state": "released",
+    "softwareComponent": "SAPSCORE",
+    "applicationComponent": "LO-MD-BP-2CL",
+    "group": "I_SUPPLIER"
+   }
+  },
+  "CDS_STOB:I_SUPPLIERCOMPANY": {
+   "pce": {
+    "state": "released",
+    "softwareComponent": "S4CORE",
+    "applicationComponent": "LO-MD-BP",
+    "group": "I_SUPPLIERCOMPANY"
+   },
+   "pub": {
+    "state": "released",
+    "softwareComponent": "SAPSCORE",
+    "applicationComponent": "LO-MD-BP-2CL",
+    "group": "I_SUPPLIERCOMPANY"
+   }
+  },
+  "CDS_STOB:I_SUPPLIERINVOICEAPI01": {
+   "pce": {
+    "state": "released",
+    "softwareComponent": "S4CORE",
+    "applicationComponent": "MM-IV-LIV",
+    "group": "I_SUPPLIERINVOICEAPI01"
+   },
+   "pub": {
+    "state": "released",
+    "softwareComponent": "SAPSCORE",
+    "applicationComponent": "MM-IV-LIV-2CL",
+    "group": "I_SUPPLIERINVOICEAPI01"
+   }
+  },
+  "CDS_STOB:I_UNITOFMEASURE": {
+   "pce": {
+    "state": "released",
+    "softwareComponent": "SAP_BASIS",
+    "applicationComponent": "BC-SRV-ASF-UOM",
+    "group": "I_UNITOFMEASURE"
+   },
+   "pub": {
+    "state": "released",
+    "softwareComponent": "SAP_BASIS",
+    "applicationComponent": "BC-SRV-ASF-UOM",
+    "group": "I_UNITOFMEASURE"
+   }
+  },
+  "CDS_STOB:I_UNITOFMEASURETEXT": {
+   "pce": {
+    "state": "released",
+    "softwareComponent": "SAP_BASIS",
+    "applicationComponent": "BC-SRV-ASF-UOM",
+    "group": "I_UNITOFMEASURETEXT"
+   },
+   "pub": {
+    "state": "released",
+    "softwareComponent": "SAP_BASIS",
+    "applicationComponent": "BC-SRV-ASF-UOM",
+    "group": "I_UNITOFMEASURETEXT"
+   }
+  },
+  "CDS_STOB:I_WORKCENTER": {
+   "pce": {
+    "state": "released",
+    "softwareComponent": "S4CORE",
+    "applicationComponent": "PP-VDM-MD",
+    "group": "I_WORKCENTER"
+   },
+   "pub": {
+    "state": "released",
+    "softwareComponent": "SAPSCORE",
+    "applicationComponent": "PP-VDM-MD-2CL",
+    "group": "I_WORKCENTER"
    }
   },
   "FUNC:/BODS/RFC_READ_TABLE2": {},

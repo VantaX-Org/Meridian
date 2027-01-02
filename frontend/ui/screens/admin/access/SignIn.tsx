@@ -11,6 +11,7 @@ import { roleText } from "@/lib/v2/labels";
 import { t, tx } from "@/lib/v2/i18n";
 import { apiErrorMessage } from "@/lib/error";
 import { SigningKey } from "./SigningKey";
+import { SessionsCard } from "./Security";
 
 type Map = { group: string; role: string };
 
@@ -69,6 +70,8 @@ export function SignIn() {
           {test && <p role="status" className="mx-muted">{test}</p>}
         </form>
       </Card>
+
+      <SessionsCard />
 
       <Card title={t("SCIM provisioning")} sub={t("Lets your identity provider create and remove people.")}>
         {newToken && (

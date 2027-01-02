@@ -332,7 +332,8 @@ def connect_onprem_odata(params: dict):
         raise SAPConnectorError("The OData extraction path needs the Gateway's base URL on the system's connection "
                                 "settings, for example https://s4host:44300.")
     auth = params.get("odata_auth") or "basic"
-    connector = S4OnPremODataConnector(sap_client=params.get("client") or "")
+    connector = S4OnPremODataConnector(sap_client=params.get("client") or "",
+                                       system_type=params.get("system_type") or "s4hana_onprem")
     connector.connect(CloudConnectionParams(
             interface_policy=params.get("interface_policy") or "",
         base_url=params["base_url"], company_id="", auth_type=auth,
@@ -449,7 +450,7 @@ class ConnectivityManager:
             params["extraction_path"] = getattr(system_row, "extraction_path", None) or ""
             params["read_function"] = getattr(system_row, "read_function", None) or ""
             params.update(rfc_route_params(system_row))
-            if system_type == "s4hana_onprem":  # the Gateway, for the OData extraction path
+            if system_type in ("s4hana_onprem", "ecc"):  # the Gateway: OData extraction path, released views, ODP OData
                 auth = getattr(system_row, "auth_type", None)
                 params.update({"base_url": getattr(system_row, "base_url", None) or "",
                                "token_url": getattr(system_row, "token_url", None) or "",
@@ -559,10 +560,24 @@ class ConnectivityManager:
         dictionary = dictionary_for(self.session, system_id, system_type)
         frames: dict[str, pd.DataFrame] = {}
         coverage: list[dict] = []
-        # S/4HANA on premise through its Gateway's released OData APIs instead of RFC (sap/s4hana_onprem.py)
-        odata = path_setting == "odata" and system_type == "s4hana_onprem"
+        # the clean-core interface policy decides before the extraction path (sap/extraction_plan.choose_read_paths)
+        from sap.interface_register import resolve_policy
+        from sap.odp_odata import configured as odp_odata_services
+        policy = resolve_policy(params.get("interface_policy"))
+        odp_services = odp_odata_services() if system_type in ABAP_SYSTEM_TYPES else {}
+        # S/4HANA on premise through its Gateway's released OData APIs instead of RFC (sap/s4hana_onprem.py); under
+        # the policy "released" the per-table released path below is used instead
+        odata = path_setting == "odata" and system_type == "s4hana_onprem" and policy != "released"
+        gateway, gateway_error = None, ""
         try:
             connector = self._get_onprem_odata_connector(params) if odata else self._get_connector(system_type, params)
+            # the Gateway beside RFC: SAP's released successor views (S/4HANA, policy released or classic) and ODP
+            # through OData (configured providers); a failure leaves those paths unavailable, with the reason
+            if not odata and ((policy != "any" and system_type == "s4hana_onprem") or odp_services):
+                try:
+                    gateway = self._get_onprem_odata_connector(params)
+                except SAPConnectorError as e:
+                    gateway_error = str(e)[:200]
         finally:
             for key in ("password", "client_secret", "api_key", "private_key"):
                 params.pop(key, None)
@@ -614,7 +629,14 @@ class ConnectivityManager:
                 # ODP or the table reader, per table (sap/extraction_plan.py choose_read_paths)
                 odp_ok = path_setting == "auto" and hasattr(connector, "odp_reader") and \
                     connector.odp_reader().available()
-                paths = choose_read_paths(plans, path_setting, system_type, odp_ok)
+                from sap.odp_odata import ODPODataReader
+                from sap.released_reads import ReleasedViews
+                views = ReleasedViews(gateway) if system_type == "s4hana_onprem" and (gateway or gateway_error) else None
+                if views is not None and gateway is None:  # the Gateway could not be set up: every table says why
+                    views._sets, views.error = {}, f"the system's Gateway could not be reached: {gateway_error}"
+                odp_reader = ODPODataReader(gateway, odp_services) if gateway is not None else None
+                paths = choose_read_paths(plans, path_setting, system_type, odp_ok, policy=policy, views=views,
+                                          odp_services=odp_services if odp_reader is not None else {})
                 reader = getattr(connector, "read_function", None)
                 raw: dict[str, pd.DataFrame] = {}
                 # raw frames a later read filters by (via) or derives from (payroll); nothing else is kept
@@ -661,6 +683,10 @@ class ConnectivityManager:
                     report(table)
                     plan = plans[table]
                     max_rows = plan.max_rows or base_max_rows  # CDPOS carries its own cap (MERIDIAN_EVIDENCE_MAX_CDPOS_ROWS)
+                    if paths[table].path == "not_read":  # the policy allows no path for it (paths[table].reason)
+                        coverage.append({"table": table, "status": "not_read", "purpose": plan.purpose, "rows": 0,
+                                         "detail": paths[table].reason, **self._path_info(paths[table], reader)})
+                        continue
                     if table in refused:
                         coverage.append({"table": table, "status": "not_read", "purpose": plan.purpose, "rows": 0,
                                          "detail": refused[table], "evidence": {"status": "not_read", "reason": refused[table]}})
@@ -674,7 +700,11 @@ class ConnectivityManager:
                     cols = [c for c in plan.columns() if t is not None and c in t.fields]
                     def has_data(f: str, t: Any = t, table: str = table) -> bool:
                         return column_has_data(connector.read_table, table, t.fields[f])
-                    cols, trimmed = wide_columns(cols, plan.object_fields, t, counts.get(table), has_data=has_data)
+                    rp = paths[table]
+                    if rp.path == "table_reader":  # the column probe is an RFC read
+                        cols, trimmed = wide_columns(cols, plan.object_fields, t, counts.get(table), has_data=has_data)
+                    else:
+                        trimmed = 0
                     if t is None or not cols:
                         coverage.append({"table": table, "status": "not_in_system", "purpose": plan.purpose})
                         continue
@@ -690,14 +720,13 @@ class ConnectivityManager:
                     where = plan.where
                     delta_info: Optional[dict] = None
                     sliced: list[dict] = []
-                    rp = paths[table]
                     path_info = self._path_info(rp, reader)
                     # Too big to hold: hand the sink one key range at a time. Only plain reads whose
                     # rows nothing else in this run needs. A delta streams it too, in full, rather than merge it
                     # over the baseline in memory: the worker compares it with the baseline in DuckDB
                     # (delta_extraction.diff_columnar), so its delta path is not taken.
                     if (sink is not None and plan.purpose == "data" and table not in needed_raw
-                            and rp.path != "odp" and not (plan.via or plan.slices or plan.wide_where)
+                            and rp.path == "table_reader" and not (plan.via or plan.slices or plan.wide_where)
                             and (counts.get(table) or 0) > STREAM_ROWS and t.keys
                             and hasattr(connector, "read_table_chunks")):
                         entry = {"table": table, "status": "running", "rows": 0, "purpose": plan.purpose,
@@ -718,7 +747,15 @@ class ConnectivityManager:
                             logger.warning(f"extract {system_id}: {table} failed: {str(e)[:300]}")
                         continue
                     try:
-                        if rp.path == "odp":
+                        if rp.path == "released_odata":  # SAP's released successor view (sap/released_reads.py)
+                            assert views is not None
+                            df, where = views.read(rp.released, cols, max_rows), None
+                        elif rp.path == "odp_odata":  # ODP through OData (sap/odp_odata.py)
+                            assert odp_reader is not None
+                            df, odp_info = self._odp_odata_read(odp_reader, rp, cols, max_rows)
+                            path_info.update(odp_info)
+                            where = None
+                        elif rp.path == "odp":
                             df, odp_info = self._odp_read(connector, rp, cols, max_rows,
                                                           lambda rows: report(table, 0, 1, rows))
                             path_info.update(odp_info)
@@ -831,6 +868,8 @@ class ConnectivityManager:
             if isinstance(usage := getattr(connector, "rate_usage", None), dict):
                 self.sf_rate_usage = usage
             connector.close()
+            if gateway is not None:
+                gateway.close()
         coverage.extend(self._preview_coverage(system_type, modules))
         return frames, coverage
 
@@ -858,17 +897,47 @@ class ConnectivityManager:
 
     @staticmethod
     def _path_info(rp, reader: Optional[str]) -> dict:
-        """The coverage fields that say how a table was read: path, the reader or ODP provider, and what ODP lacked."""
+        """The coverage fields that say how a table was read: the path, the SAP interface it went through and that
+        interface's state in SAP's files, the table's own state and successor, and what the path could not deliver."""
+        from sap.interface_register import describe_read
+
         info: dict = {"path": rp.path}
         if rp.path == "odp":
             info.update(odp_provider=rp.odp, odp_context=rp.context)
-        elif isinstance(reader, str) and reader:
+        elif rp.path == "odp_odata":
+            info.update(odp_provider=rp.odp, odp_context=rp.context)
+        elif rp.path == "released_odata":
+            res = rp.released
+            info.update(view=res.view, entity_set=res.entity_set)
+            if res.unverified:
+                info["elements_not_confirmed"] = list(res.unverified)
+        elif rp.path == "table_reader" and isinstance(reader, str) and reader:
             info["reader"] = reader
+        info.update(describe_read(rp.path, rp.table, reader if isinstance(reader, str) else ""))
         if rp.unavailable:
-            info["odp_unavailable_fields"] = list(rp.unavailable)
-        if rp.reason:
+            info["fields_not_carried" if rp.path in ("released_odata", "odp_odata") else "odp_unavailable_fields"] = \
+                list(rp.unavailable)
+        if rp.reason and rp.path != "not_read":
             info["odp_fallback"] = rp.reason
+        if rp.successor_unavailable:
+            info["successor_unavailable"] = rp.successor_unavailable
+        if rp.filter_not_applied:
+            info["filter_not_applied"] = True
         return info
+
+    @staticmethod
+    def _odp_odata_read(reader, rp, cols: list[str], max_rows: int) -> tuple[pd.DataFrame, dict]:
+        """One table through its ODP provider's OData service (sap/odp_odata.py), as the table reader's frame."""
+        from sap.odp_mapping import mapping, to_table_frame
+
+        m = mapping(rp.odp, rp.context)
+        wanted = [m.fields[c] for c in cols if c in m.fields]
+        r = reader.read(m.odp, wanted, max_rows=max_rows)
+        df, missing = to_table_frame(r.frame, m, cols)
+        info: dict = {"odp_pages": r.pages, "odp_delta_link": bool(r.delta_link)}
+        if missing:
+            info["fields_not_carried"] = sorted(set(missing) | set(info.get("fields_not_carried", [])))
+        return df, info
 
     @staticmethod
     def _odp_read(connector, rp, cols: list[str], max_rows: int,
@@ -2255,8 +2324,24 @@ class ConnectivityManager:
             out = out.drop_duplicates()
             frames[table] = out
             coverage.append({"table": table, "status": "live", "rows": len(out), "entity": entity,
-                             "unavailable_fields": sorted(n for n, p in fields.items() if p not in df.columns)})
+                             "unavailable_fields": sorted(n for n, p in fields.items() if p not in df.columns),
+                             **self._api_info(connector, table, entity)})
         return frames, coverage
+
+    @staticmethod
+    def _api_info(connector, table: str, entity: str) -> dict:
+        """The coverage fields of a read through a released API: the register entry the request matched, its state,
+        and the table's own state in SAP's files."""
+        from sap.interface_register import describe_read, register
+
+        info = describe_read("", table)
+        resolve = getattr(connector, "_resolve_service_path", None)
+        path = resolve(entity).rstrip("/") if callable(resolve) else None
+        system = getattr(type(connector), "INTERFACE_SYSTEM", "")
+        iface = register().http(system, "GET", f"{path}/{entity}") if path and system else None
+        if iface is not None:
+            info.update(interface=iface.id, interface_state=iface.state)
+        return info
 
     def _extract_rest(self, connector, modules, dictionary, system_type):
         """Concur / Ariba canonical tables (sap/dictionaries/canonical/<system>.yaml): one REST path per

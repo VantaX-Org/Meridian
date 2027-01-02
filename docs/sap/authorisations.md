@@ -14,7 +14,7 @@ Each system type has up to three technical users, one per role, so a read user c
 
 Every line has a status. **cited**: a public SAP page documents it (the source column; the note says when only a search-engine extract of that page could be read). **meridian**: the line states what Meridian's own code does (the file is named), not an SAP fact. **unverified**: no public SAP source was found, or the object's field names come from non-SAP sources only; confirm it on your release (SU21, SU24 and SU53 for ABAP, the SAP documentation of the service for cloud systems) before you rely on it. An ABAP line is cited only when both the object's fields and the reason the interface needs it are. The column *released* says whether every interface the line serves is allowed under the clean-core interface policy `released` (see `docs/sap/interface-register.md`); a line marked *no* is not needed on a system that runs under that policy.
 
-Grants: 449 distinct lines, 145 cited to a public SAP source, 1 stating Meridian's own code, 303 unverified.
+Grants: 457 distinct lines, 147 cited to a public SAP source, 3 stating Meridian's own code, 307 unverified.
 
 ## Role files
 
@@ -22,15 +22,15 @@ Each role is also a table in `docs/sap/auth/<system type>_<role>.csv` with the s
 
 | System type | Role | File | Lines | Unverified |
 |---|---|---|---|---|
-| SAP ECC | `read` | `docs/sap/auth/ecc_read.csv` | 145 | 101 |
-| SAP ECC | `write` | `docs/sap/auth/ecc_write.csv` | 92 | 44 |
-| SAP S/4HANA (on premise, private cloud) | `read` | `docs/sap/auth/s4hana_onprem_read.csv` | 148 | 103 |
-| SAP S/4HANA (on premise, private cloud) | `write` | `docs/sap/auth/s4hana_onprem_write.csv` | 95 | 46 |
-| SAP S/4HANA (on premise, private cloud) | `load` | `docs/sap/auth/s4hana_onprem_load.csv` | 14 | 1 |
+| SAP ECC | `read` | `docs/sap/auth/ecc_read.csv` | 149 | 104 |
+| SAP ECC | `write` | `docs/sap/auth/ecc_write.csv` | 85 | 40 |
+| SAP S/4HANA (on premise, private cloud) | `read` | `docs/sap/auth/s4hana_onprem_read.csv` | 154 | 107 |
+| SAP S/4HANA (on premise, private cloud) | `write` | `docs/sap/auth/s4hana_onprem_write.csv` | 93 | 46 |
+| SAP S/4HANA (on premise, private cloud) | `load` | `docs/sap/auth/s4hana_onprem_load.csv` | 15 | 1 |
 | SAP EWM | `read` | `docs/sap/auth/ewm_read.csv` | 47 | 18 |
 | SAP S/4HANA Cloud Public Edition | `read` | `docs/sap/auth/s4hana_cloud_read.csv` | 4 | 3 |
 | SAP S/4HANA Cloud Public Edition | `write` | `docs/sap/auth/s4hana_cloud_write.csv` | 4 | 3 |
-| SAP S/4HANA Cloud Public Edition | `load` | `docs/sap/auth/s4hana_cloud_load.csv` | 4 | 3 |
+| SAP S/4HANA Cloud Public Edition | `load` | `docs/sap/auth/s4hana_cloud_load.csv` | 6 | 4 |
 | SAP SuccessFactors | `read` | `docs/sap/auth/successfactors_read.csv` | 23 | 10 |
 | SAP SuccessFactors | `write` | `docs/sap/auth/successfactors_write.csv` | 17 | 6 |
 | SAP SuccessFactors | `load` | `docs/sap/auth/successfactors_load.csv` | 18 | 6 |
@@ -197,6 +197,10 @@ Each role is also a table in `docs/sap/auth/<system type>_<role>.csv` with the s
 | object | `S_RFC` | RFC_TYPE | FUNC |  | Z_MERIDIAN_PAYROLL_TOTALS | optional | no | cited | https://help.sap.com/doc/700f9a7e52c7497cad37f7c46023b7ff/3.0.11.0/en-US/77c5aae20863434eb8283c4d362d0e85.html | the function group is not in SAP's release files; read it in SE37 if FUGR is needed |
 | object | `S_RFC` | RFC_NAME | Z_MERIDIAN_PAYROLL_TOTALS |  | Z_MERIDIAN_PAYROLL_TOTALS | optional | no | cited | https://help.sap.com/doc/700f9a7e52c7497cad37f7c46023b7ff/3.0.11.0/en-US/77c5aae20863434eb8283c4d362d0e85.html | the function group is not in SAP's release files; read it in SE37 if FUGR is needed |
 | object | `S_RFC` | ACTVT | 16 |  | Z_MERIDIAN_PAYROLL_TOTALS | optional | no | cited | https://help.sap.com/doc/700f9a7e52c7497cad37f7c46023b7ff/3.0.11.0/en-US/77c5aae20863434eb8283c4d362d0e85.html | the function group is not in SAP's release files; read it in SE37 if FUGR is needed |
+| setup | S_SERVICE for each SEGW service generated from an ODP provider (MERIDIAN_ODP_ODATA_SERVICES), added to the role menu as TADIR service (object type IWSG on the hub) |  |  |  | odp.odata | optional | yes | cited | https://help.sap.com/saphelp_gateway20sp12/helpdata/en/7d/8f270062454a3392931476957b2d10/content.htm | SAP: "the role needs to have the authorization object S_SERVICE assigned". The services are the customer's. |
+| object | `S_RO_OSOA` | OLTPSOURCE | 0MATERIAL_ATTR, 0MAT_PLANT_ATTR, 0CUSTOMER_ATTR, 0VENDOR_ATTR, 0GL_ACCOUNT_ATTR |  | odp.odata | optional | yes | **unverified** |  | The DataSources are those of sap/odp_mappings.yaml; that the OData service checks S_RO_OSOA as the RFC path does is not verified; confirm in SU24. |
+| object | `S_RO_OSOA` | OSOAPART | DATA, DEFINITION |  | odp.odata | optional | yes | **unverified** |  | The DataSources are those of sap/odp_mappings.yaml; that the OData service checks S_RO_OSOA as the RFC path does is not verified; confirm in SU24. |
+| object | `S_RO_OSOA` | ACTVT | 03 |  | odp.odata | optional | yes | **unverified** |  | The DataSources are those of sap/odp_mappings.yaml; that the OData service checks S_RO_OSOA as the RFC path does is not verified; confirm in SU24. |
 | object | `S_TABU_NAM` | ACTVT | 03 | data dictionary discovery | RFC_READ_TABLE | yes | no | **unverified** |  | read by sap/ddic_reader.py |
 | object | `S_TABU_NAM` | TABLE | DD02L, DD02T, DD03L, DD05S, DD07L, TADIR, CVERS | data dictionary discovery | RFC_READ_TABLE | yes | no | **unverified** |  | read by sap/ddic_reader.py |
 | object | `S_TABU_NAM` | ACTVT | 03 | destination rules from the dictionary (load target) | RFC_READ_TABLE | yes | no | **unverified** |  | read by sap/ddic_target_rules.py |
@@ -282,13 +286,6 @@ Each role is also a table in `docs/sap/auth/<system type>_<role>.csv` with the s
 | object | `B_BUPA_GRP` | BEGRU | the business partner authorisation groups in scope |  | BAPI_BUPA_ROLE_ADD_2 | yes | yes | **unverified** | https://help.sap.com/SAPhelp_nw73/helpdata/en/08/e44ae047ff4f518c84dcf768b9c141/content.htm |  |
 | object | `B_BUPA_RLT` | ACTVT | 01, 02 |  | BAPI_BUPA_ROLE_ADD_2 | yes | yes | **unverified** | https://help.sap.com/SAPhelp_nw73/helpdata/en/08/e44ae047ff4f518c84dcf768b9c141/content.htm |  |
 | object | `B_BUPA_RLT` | RLTYP | the business partner roles in scope |  | BAPI_BUPA_ROLE_ADD_2 | yes | yes | **unverified** | https://help.sap.com/SAPhelp_nw73/helpdata/en/08/e44ae047ff4f518c84dcf768b9c141/content.htm |  |
-| object | `S_RFC` | RFC_TYPE | FUNC |  | BAPI_BUPA_ROLE_ADD | optional | no | cited | https://help.sap.com/doc/700f9a7e52c7497cad37f7c46023b7ff/3.0.11.0/en-US/77c5aae20863434eb8283c4d362d0e85.html | or RFC_TYPE FUGR, RFC_NAME BUBA_3: the function group in SAP's release files (SAP/abap-atc-cr-cv-s4hc at f5ca759) |
-| object | `S_RFC` | RFC_NAME | BAPI_BUPA_ROLE_ADD |  | BAPI_BUPA_ROLE_ADD | optional | no | cited | https://help.sap.com/doc/700f9a7e52c7497cad37f7c46023b7ff/3.0.11.0/en-US/77c5aae20863434eb8283c4d362d0e85.html | or RFC_TYPE FUGR, RFC_NAME BUBA_3: the function group in SAP's release files (SAP/abap-atc-cr-cv-s4hc at f5ca759) |
-| object | `S_RFC` | ACTVT | 16 |  | BAPI_BUPA_ROLE_ADD | optional | no | cited | https://help.sap.com/doc/700f9a7e52c7497cad37f7c46023b7ff/3.0.11.0/en-US/77c5aae20863434eb8283c4d362d0e85.html | or RFC_TYPE FUGR, RFC_NAME BUBA_3: the function group in SAP's release files (SAP/abap-atc-cr-cv-s4hc at f5ca759) |
-| object | `B_BUPA_GRP` | ACTVT | 01, 02 |  | BAPI_BUPA_ROLE_ADD | optional | no | **unverified** | https://help.sap.com/SAPhelp_nw73/helpdata/en/08/e44ae047ff4f518c84dcf768b9c141/content.htm |  |
-| object | `B_BUPA_GRP` | BEGRU | the business partner authorisation groups in scope |  | BAPI_BUPA_ROLE_ADD | optional | no | **unverified** | https://help.sap.com/SAPhelp_nw73/helpdata/en/08/e44ae047ff4f518c84dcf768b9c141/content.htm |  |
-| object | `B_BUPA_RLT` | ACTVT | 01, 02 |  | BAPI_BUPA_ROLE_ADD | optional | no | **unverified** | https://help.sap.com/SAPhelp_nw73/helpdata/en/08/e44ae047ff4f518c84dcf768b9c141/content.htm |  |
-| object | `B_BUPA_RLT` | RLTYP | the business partner roles in scope |  | BAPI_BUPA_ROLE_ADD | optional | no | **unverified** | https://help.sap.com/SAPhelp_nw73/helpdata/en/08/e44ae047ff4f518c84dcf768b9c141/content.htm |  |
 | object | `S_RFC` | RFC_TYPE | FUNC |  | BAPI_CUSTOMER_CHANGEFROMDATA1 | yes | no | cited | https://help.sap.com/doc/700f9a7e52c7497cad37f7c46023b7ff/3.0.11.0/en-US/77c5aae20863434eb8283c4d362d0e85.html | the function group is not in SAP's release files; read it in SE37 if FUGR is needed |
 | object | `S_RFC` | RFC_NAME | BAPI_CUSTOMER_CHANGEFROMDATA1 |  | BAPI_CUSTOMER_CHANGEFROMDATA1 | yes | no | cited | https://help.sap.com/doc/700f9a7e52c7497cad37f7c46023b7ff/3.0.11.0/en-US/77c5aae20863434eb8283c4d362d0e85.html | the function group is not in SAP's release files; read it in SE37 if FUGR is needed |
 | object | `S_RFC` | ACTVT | 16 |  | BAPI_CUSTOMER_CHANGEFROMDATA1 | yes | no | cited | https://help.sap.com/doc/700f9a7e52c7497cad37f7c46023b7ff/3.0.11.0/en-US/77c5aae20863434eb8283c4d362d0e85.html | the function group is not in SAP's release files; read it in SE37 if FUGR is needed |
@@ -447,6 +444,12 @@ Each role is also a table in `docs/sap/auth/<system type>_<role>.csv` with the s
 | object | `B_BUPA_RLT` | RLTYP | * |  | s4op.odata_v2.released_apis | yes | yes | **unverified** | https://help.sap.com/SAPhelp_nw73/helpdata/en/08/e44ae047ff4f518c84dcf768b9c141/content.htm | Back-end display check of API_BUSINESS_PARTNER; confirm in SU24 for the service. |
 | object | `M_MATE_WRK` | ACTVT | 03 |  | s4op.odata_v2.released_apis | yes | yes | **unverified** | https://help.sap.com/saphelp_470/helpdata/EN/c9/223b13ca1811d185070000e82013e8/content.htm | Back-end display check of API_PRODUCT_SRV; confirm in SU24 for the service. |
 | object | `M_MATE_WRK` | WERKS | * |  | s4op.odata_v2.released_apis | yes | yes | **unverified** | https://help.sap.com/saphelp_470/helpdata/EN/c9/223b13ca1811d185070000e82013e8/content.htm | Back-end display check of API_PRODUCT_SRV; confirm in SU24 for the service. |
+| setup | S_SERVICE for the customer's own Gateway service that exposes SAP's released CDS views (MERIDIAN_RELEASED_VIEW_SERVICE), added to the role menu as TADIR service (object type IWSG on the hub) |  |  |  | s4op.odata.released_views | optional | yes | cited | https://help.sap.com/saphelp_gateway20sp12/helpdata/en/7d/8f270062454a3392931476957b2d10/content.htm | SAP: "the role needs to have the authorization object S_SERVICE assigned". The service is the customer's; Meridian names none. |
+| setup | The authorisation checks of each released CDS view the service exposes (its access control), as the view's documentation in the target system gives them |  |  |  | s4op.odata.released_views | optional | yes | **unverified** |  | The DCL of each view was not read from a public SAP page (api.sap.com was not reachable); read it in the target system. |
+| setup | S_SERVICE for each SEGW service generated from an ODP provider (MERIDIAN_ODP_ODATA_SERVICES), added to the role menu as TADIR service (object type IWSG on the hub) |  |  |  | odp.odata | optional | yes | cited | https://help.sap.com/saphelp_gateway20sp12/helpdata/en/7d/8f270062454a3392931476957b2d10/content.htm | SAP: "the role needs to have the authorization object S_SERVICE assigned". The services are the customer's. |
+| object | `S_RO_OSOA` | OLTPSOURCE | 0MATERIAL_ATTR, 0MAT_PLANT_ATTR, 0CUSTOMER_ATTR, 0VENDOR_ATTR, 0GL_ACCOUNT_ATTR |  | odp.odata | optional | yes | **unverified** |  | The DataSources are those of sap/odp_mappings.yaml; that the OData service checks S_RO_OSOA as the RFC path does is not verified; confirm in SU24. |
+| object | `S_RO_OSOA` | OSOAPART | DATA, DEFINITION |  | odp.odata | optional | yes | **unverified** |  | The DataSources are those of sap/odp_mappings.yaml; that the OData service checks S_RO_OSOA as the RFC path does is not verified; confirm in SU24. |
+| object | `S_RO_OSOA` | ACTVT | 03 |  | odp.odata | optional | yes | **unverified** |  | The DataSources are those of sap/odp_mappings.yaml; that the OData service checks S_RO_OSOA as the RFC path does is not verified; confirm in SU24. |
 | object | `S_TABU_NAM` | ACTVT | 03 | data dictionary discovery | RFC_READ_TABLE | yes | no | **unverified** |  | read by sap/ddic_reader.py |
 | object | `S_TABU_NAM` | TABLE | DD02L, DD02T, DD03L, DD05S, DD07L, TADIR, CVERS | data dictionary discovery | RFC_READ_TABLE | yes | no | **unverified** |  | read by sap/ddic_reader.py |
 | object | `S_TABU_NAM` | ACTVT | 03 | destination rules from the dictionary (load target) | RFC_READ_TABLE | yes | no | **unverified** |  | read by sap/ddic_target_rules.py |
@@ -532,13 +535,6 @@ Each role is also a table in `docs/sap/auth/<system type>_<role>.csv` with the s
 | object | `B_BUPA_GRP` | BEGRU | the business partner authorisation groups in scope |  | BAPI_BUPA_ROLE_ADD_2 | yes | yes | **unverified** | https://help.sap.com/SAPhelp_nw73/helpdata/en/08/e44ae047ff4f518c84dcf768b9c141/content.htm |  |
 | object | `B_BUPA_RLT` | ACTVT | 01, 02 |  | BAPI_BUPA_ROLE_ADD_2 | yes | yes | **unverified** | https://help.sap.com/SAPhelp_nw73/helpdata/en/08/e44ae047ff4f518c84dcf768b9c141/content.htm |  |
 | object | `B_BUPA_RLT` | RLTYP | the business partner roles in scope |  | BAPI_BUPA_ROLE_ADD_2 | yes | yes | **unverified** | https://help.sap.com/SAPhelp_nw73/helpdata/en/08/e44ae047ff4f518c84dcf768b9c141/content.htm |  |
-| object | `S_RFC` | RFC_TYPE | FUNC |  | BAPI_BUPA_ROLE_ADD | optional | no | cited | https://help.sap.com/doc/700f9a7e52c7497cad37f7c46023b7ff/3.0.11.0/en-US/77c5aae20863434eb8283c4d362d0e85.html | or RFC_TYPE FUGR, RFC_NAME BUBA_3: the function group in SAP's release files (SAP/abap-atc-cr-cv-s4hc at f5ca759) |
-| object | `S_RFC` | RFC_NAME | BAPI_BUPA_ROLE_ADD |  | BAPI_BUPA_ROLE_ADD | optional | no | cited | https://help.sap.com/doc/700f9a7e52c7497cad37f7c46023b7ff/3.0.11.0/en-US/77c5aae20863434eb8283c4d362d0e85.html | or RFC_TYPE FUGR, RFC_NAME BUBA_3: the function group in SAP's release files (SAP/abap-atc-cr-cv-s4hc at f5ca759) |
-| object | `S_RFC` | ACTVT | 16 |  | BAPI_BUPA_ROLE_ADD | optional | no | cited | https://help.sap.com/doc/700f9a7e52c7497cad37f7c46023b7ff/3.0.11.0/en-US/77c5aae20863434eb8283c4d362d0e85.html | or RFC_TYPE FUGR, RFC_NAME BUBA_3: the function group in SAP's release files (SAP/abap-atc-cr-cv-s4hc at f5ca759) |
-| object | `B_BUPA_GRP` | ACTVT | 01, 02 |  | BAPI_BUPA_ROLE_ADD | optional | no | **unverified** | https://help.sap.com/SAPhelp_nw73/helpdata/en/08/e44ae047ff4f518c84dcf768b9c141/content.htm |  |
-| object | `B_BUPA_GRP` | BEGRU | the business partner authorisation groups in scope |  | BAPI_BUPA_ROLE_ADD | optional | no | **unverified** | https://help.sap.com/SAPhelp_nw73/helpdata/en/08/e44ae047ff4f518c84dcf768b9c141/content.htm |  |
-| object | `B_BUPA_RLT` | ACTVT | 01, 02 |  | BAPI_BUPA_ROLE_ADD | optional | no | **unverified** | https://help.sap.com/SAPhelp_nw73/helpdata/en/08/e44ae047ff4f518c84dcf768b9c141/content.htm |  |
-| object | `B_BUPA_RLT` | RLTYP | the business partner roles in scope |  | BAPI_BUPA_ROLE_ADD | optional | no | **unverified** | https://help.sap.com/SAPhelp_nw73/helpdata/en/08/e44ae047ff4f518c84dcf768b9c141/content.htm |  |
 | object | `S_RFC` | RFC_TYPE | FUNC |  | BAPI_CUSTOMER_CHANGEFROMDATA1 | yes | no | cited | https://help.sap.com/doc/700f9a7e52c7497cad37f7c46023b7ff/3.0.11.0/en-US/77c5aae20863434eb8283c4d362d0e85.html | the function group is not in SAP's release files; read it in SE37 if FUGR is needed |
 | object | `S_RFC` | RFC_NAME | BAPI_CUSTOMER_CHANGEFROMDATA1 |  | BAPI_CUSTOMER_CHANGEFROMDATA1 | yes | no | cited | https://help.sap.com/doc/700f9a7e52c7497cad37f7c46023b7ff/3.0.11.0/en-US/77c5aae20863434eb8283c4d362d0e85.html | the function group is not in SAP's release files; read it in SE37 if FUGR is needed |
 | object | `S_RFC` | ACTVT | 16 |  | BAPI_CUSTOMER_CHANGEFROMDATA1 | yes | no | cited | https://help.sap.com/doc/700f9a7e52c7497cad37f7c46023b7ff/3.0.11.0/en-US/77c5aae20863434eb8283c4d362d0e85.html | the function group is not in SAP's release files; read it in SE37 if FUGR is needed |
@@ -556,6 +552,11 @@ Each role is also a table in `docs/sap/auth/<system type>_<role>.csv` with the s
 | object | `S_RFC` | RFC_TYPE | FUNC |  | BAPI_TRANSACTION_ROLLBACK | yes | yes | cited | https://help.sap.com/doc/700f9a7e52c7497cad37f7c46023b7ff/3.0.11.0/en-US/77c5aae20863434eb8283c4d362d0e85.html | or RFC_TYPE FUGR, RFC_NAME BAPT: the function group in SAP's release files (SAP/abap-atc-cr-cv-s4hc at f5ca759) |
 | object | `S_RFC` | RFC_NAME | BAPI_TRANSACTION_ROLLBACK |  | BAPI_TRANSACTION_ROLLBACK | yes | yes | cited | https://help.sap.com/doc/700f9a7e52c7497cad37f7c46023b7ff/3.0.11.0/en-US/77c5aae20863434eb8283c4d362d0e85.html | or RFC_TYPE FUGR, RFC_NAME BAPT: the function group in SAP's release files (SAP/abap-atc-cr-cv-s4hc at f5ca759) |
 | object | `S_RFC` | ACTVT | 16 |  | BAPI_TRANSACTION_ROLLBACK | yes | yes | cited | https://help.sap.com/doc/700f9a7e52c7497cad37f7c46023b7ff/3.0.11.0/en-US/77c5aae20863434eb8283c4d362d0e85.html | or RFC_TYPE FUGR, RFC_NAME BAPT: the function group in SAP's release files (SAP/abap-atc-cr-cv-s4hc at f5ca759) |
+| setup | S_SERVICE for API_BUSINESS_PARTNER and API_PRODUCT_SRV, added to the role menu as TADIR service (object type IWSG on the hub; PFCG fills the hashed service names) |  |  |  | s4op.odata_v2.released_create | yes | yes | cited | https://help.sap.com/saphelp_gateway20sp12/helpdata/en/7d/8f270062454a3392931476957b2d10/content.htm | SAP: "the role needs to have the authorization object S_SERVICE assigned". The create path of docs/sap/released-reads.md. |
+| object | `B_BUPA_GRP` | ACTVT | 01 |  | s4op.odata_v2.released_create | yes | yes | **unverified** | https://help.sap.com/SAPhelp_nw73/helpdata/en/08/e44ae047ff4f518c84dcf768b9c141/content.htm | Back-end create check of API_BUSINESS_PARTNER (business partner with roles and addresses); confirm in SU24 for the service. |
+| object | `B_BUPA_GRP` | BEGRU | the business partner authorisation groups in scope |  | s4op.odata_v2.released_create | yes | yes | **unverified** | https://help.sap.com/SAPhelp_nw73/helpdata/en/08/e44ae047ff4f518c84dcf768b9c141/content.htm | Back-end create check of API_BUSINESS_PARTNER (business partner with roles and addresses); confirm in SU24 for the service. |
+| object | `M_MATE_WRK` | ACTVT | 01 |  | s4op.odata_v2.released_create | yes | yes | **unverified** | https://help.sap.com/saphelp_470/helpdata/EN/c9/223b13ca1811d185070000e82013e8/content.htm | Back-end create check of API_PRODUCT_SRV; confirm in SU24 for the service. |
+| object | `M_MATE_WRK` | WERKS | the plants in scope |  | s4op.odata_v2.released_create | yes | yes | **unverified** | https://help.sap.com/saphelp_470/helpdata/EN/c9/223b13ca1811d185070000e82013e8/content.htm | Back-end create check of API_PRODUCT_SRV; confirm in SU24 for the service. |
 | setup | S_SERVICE for API_BUSINESS_PARTNER, API_PRODUCT_SRV and API_GLACCOUNTINCHARTOFACCOUNTS_SRV, added to the role menu as TADIR service (object type IWSG on the hub; PFCG fills the hashed service names) |  |  |  | s4op.odata_v2.released_apis | yes | yes | cited | https://help.sap.com/saphelp_gateway20sp12/helpdata/en/7d/8f270062454a3392931476957b2d10/content.htm | SAP: "the role needs to have the authorization object S_SERVICE assigned"; "Enter IWSG as Object Type in a SAP Gateway hub system". |
 | object | `B_BUPA_GRP` | ACTVT | 02 |  | s4op.odata_v2.released_apis | yes | yes | **unverified** | https://help.sap.com/SAPhelp_nw73/helpdata/en/08/e44ae047ff4f518c84dcf768b9c141/content.htm | The one write on this path is a PATCH of a business partner. |
 | object | `B_BUPA_GRP` | BEGRU | the business partner authorisation groups in scope |  | s4op.odata_v2.released_apis | yes | yes | **unverified** | https://help.sap.com/SAPhelp_nw73/helpdata/en/08/e44ae047ff4f518c84dcf768b9c141/content.htm | The one write on this path is a PATCH of a business partner. |
@@ -578,6 +579,7 @@ Each role is also a table in `docs/sap/auth/<system type>_<role>.csv` with the s
 | object | `S_RFC` | ACTVT | 16 |  | customer.staging_load_function | yes | no | cited | https://help.sap.com/doc/700f9a7e52c7497cad37f7c46023b7ff/3.0.11.0/en-US/77c5aae20863434eb8283c4d362d0e85.html | the function group is not in SAP's release files; read it in SE37 if FUGR is needed |
 | setup | The authorisations the customer's staging function module itself checks when it writes the Migration Cockpit staging tables |  |  |  | customer.staging_load_function | yes | no | **unverified** | meridian:api/services/migration/staging_load.py | Customer code; Meridian only calls it. SAP documents SQL into a remote SAP HANA staging schema and the XML/CSV template as the ways to fill staging tables (KBA 3588725). |
 | setup | Migration Cockpit user role SAP_CA_DMC_MC_USER |  |  |  | customer.staging_load_function | yes | no | **unverified** |  | Named for data transfer with the migration cockpit in an SAP Community blog (search extract only). |
+| setup | A database user on the remote SAP HANA staging schema with SELECT on /1LT/DS_MAPPING and the staging tables, SELECT on SYS.TABLE_COLUMNS and SYS.CONSTRAINTS, and INSERT on the staging tables |  |  |  | hana.staging_schema.sql | optional | yes | **unverified** | meridian:api/services/migration/staging_hana.py | The statements Meridian sends; the remote staging schema itself is as KBA 3588725 states it (certification research of 2 Jan 2027, not re-read). |
 
 ## SAP EWM: `read`
 
@@ -653,6 +655,8 @@ Each role is also a table in `docs/sap/auth/<system type>_<role>.csv` with the s
 
 | Kind | Name | Field | Values | Scope | Interfaces | Required | Released | Status | Source | Note |
 |---|---|---|---|---|---|---|---|---|---|---|
+| setup | A database user on the remote SAP HANA staging schema with SELECT on /1LT/DS_MAPPING and the staging tables, SELECT on SYS.TABLE_COLUMNS and SYS.CONSTRAINTS, and INSERT on the staging tables |  |  |  | hana.staging_schema.sql | optional | yes | **unverified** | meridian:api/services/migration/staging_hana.py | The statements Meridian sends; the remote staging schema itself is as KBA 3588725 states it (certification research of 2 Jan 2027, not re-read). |
+| scenario | SAP_COM_0678 |  | Migration Cockpit Integration (the SAP HANA Cloud staging schema the Cockpit reads) |  | hana.staging_schema.sql | optional | yes | **unverified** |  | Named by KBA 3588725 as the certification research cites it; the arrangement's setup steps were not read from an SAP source. |
 | setup | A communication system and a communication user (inbound, basic or OAuth 2.0) for Meridian, used by one communication arrangement per scenario below |  |  |  | s4hc.odata | yes | yes | **unverified** | https://developers.sap.com/tutorials/abap-environment-business-partner-scenario.md | The SAP tutorial describes the arrangement; the setup page on help.sap.com was not read. |
 | scenario | SAP_COM_0008 |  | API_BUSINESS_PARTNER (business partner, customer, supplier) |  | s4hc.odata | yes | yes | cited | https://developers.sap.com/tutorials/abap-environment-business-partner-scenario.md | "Business Partner (A2X) service, which is part of the standard communication scenario SAP_COM_0008" (read as a search extract). |
 | scenario | SAP_COM_0009 |  | API_PRODUCT (product master) |  | s4hc.odata | yes | yes | **unverified** |  | Named "Product Integration" in search extracts of SAP Cloud SDK and KBA texts only. |
@@ -797,6 +801,7 @@ Register entries that no template lists, and why.
 
 | Interface | Why |
 |---|---|
+| `BAPI_BUPA_ROLE_ADD` | Fallback only on systems without BAPI_BUPA_ROLE_ADD_2; refused under the released policy (noAPI). |
 | `BAPI_GL_ACCOUNT_CREATE` | In the write-back BAPI map but never called; every field goes to the export. |
 | `BAPI_FIXEDASSET_CHANGE` | In the write-back BAPI map but never called; every field goes to the export. |
 | `BAPI_PO_CHANGE` | In the write-back BAPI map but never called; every field goes to the export. |
@@ -854,6 +859,7 @@ Each line below has no public SAP source that this generator could cite. Confirm
 - permission `(no documented permission found)`: WorkflowConfig
 - scenario `(scenario of API_GLACCOUNTINCHARTOFACCOUNTS not found)`: API_GLACCOUNTINCHARTOFACCOUNTS (G/L account)
 - scenario `SAP_COM_0009`: API_PRODUCT (product master)
+- scenario `SAP_COM_0678`: Migration Cockpit Integration (the SAP HANA Cloud staging schema the Cockpit reads)
 - scope `(List Item v4 scope not found)`
 - scope `An XSUAA client (client credentials) whose authorities hold the scopes of the service behind the destination, granted by that application with grant-as-authority-to-apps`
 - scope `EXPRPT`
@@ -862,3 +868,4 @@ Each line below has no public SAP source that this generator could cite. Confirm
 - setup `An approved SAP Ariba Developer Portal application for the Contract Workspace Retrieval API, and its runtime path in MERIDIAN_ARIBA_RUNTIME_PATHS`
 - setup `An approved SAP Ariba Developer Portal application for the Operational Reporting API for Procurement, and its runtime path in MERIDIAN_ARIBA_RUNTIME_PATHS`
 - setup `Migration Cockpit user role SAP_CA_DMC_MC_USER`
+- setup `The authorisation checks of each released CDS view the service exposes (its access control), as the view's documentation in the target system gives them`

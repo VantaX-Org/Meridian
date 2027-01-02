@@ -19,7 +19,7 @@
 
 Policies (per system, sap_systems.interface_policy; else the deployment's MERIDIAN_INTERFACE_POLICY; else ``any``):
 
-* ``released``  released, classicAPI and documented-rest only
+* ``released``  released, classicAPI, documented-rest and documented-sql only
 * ``classic``   everything SAP ships, except what SAP prohibits for third parties (SAP Note 3255746 for ODP over RFC),
                 and no customer objects
 * ``any``       everything, including names the register does not hold (counted as unregistered)
@@ -51,10 +51,10 @@ RELEASE_STATE_PATH = _HERE / "dictionaries/sap_release_state/release_state.json"
 
 POLICIES = ("released", "classic", "any")
 STATES = ("released", "classicAPI", "noAPI", "notToBeReleased", "notToBeReleasedStable", "deprecated", "not-listed",
-          "customer", "documented-rest", "unverified")
+          "customer", "documented-rest", "documented-sql", "unverified")
 # What each policy lets through. "classic" is everything SAP ships; prohibited entries are refused separately.
 POLICY_STATES: dict[str, frozenset[str]] = {
-    "released": frozenset({"released", "classicAPI", "documented-rest"}),
+    "released": frozenset({"released", "classicAPI", "documented-rest", "documented-sql"}),
     "classic": frozenset(set(STATES) - {"customer"}),
     "any": frozenset(STATES) | {"unregistered"},
 }
@@ -83,7 +83,7 @@ class SapState:
 @dataclass(frozen=True)
 class Interface:
     id: str
-    kind: str                        # rfc | http
+    kind: str                        # rfc | http | sql
     systems: tuple[str, ...]
     access: str
     state: str
@@ -100,6 +100,8 @@ class Interface:
     methods: tuple[str, ...] = ()
     paths: tuple[str, ...] = ()
     name_from_env: str = ""
+    paths_from_env: str = ""         # HTTP: service paths the customer configures (comma-separated, ``X=path#set``)
+    released_sets_only: bool = False  # HTTP: below such a path, only $metadata and sets named after a released view
     sap: Optional[SapState] = None   # RFC: what SAP's files say
     _patterns: tuple[re.Pattern[str], ...] = field(default=(), compare=False, repr=False)
 
@@ -118,7 +120,36 @@ class Interface:
     def matches(self, method: str, path: str) -> bool:
         if self.methods and method.upper() not in self.methods:
             return False
+        if self.paths_from_env:
+            return any(self._below(root, path) for root in configured_paths(self.paths_from_env))
         return any(p.search(path) for p in self._patterns)
+
+    def _below(self, root: str, path: str) -> bool:
+        """``path`` is the configured service ``root`` or below it; with ``released_sets_only`` only the service
+        document, its $metadata and an entity set named after a CDS view SAP's file marks released."""
+        if not (path == root or path.startswith(root + "/")):
+            return False
+        if not self.released_sets_only:
+            return True
+        rest = path[len(root):].strip("/")
+        head = rest.split("/", 1)[0].split("(", 1)[0]
+        return head in ("", "$metadata") or released_view(head)
+
+
+def configured_paths(env: str) -> list[str]:
+    """The service paths in the setting ``env``: ``path`` or ``NAME=path#EntitySet`` items, comma-separated."""
+    out = []
+    for item in (os.environ.get(env) or "").split(","):
+        item = item.split("=", 1)[-1].split("#", 1)[0].strip().rstrip("/")
+        if item.startswith("/"):
+            out.append(item)
+    return out
+
+
+def released_view(name: str) -> bool:
+    """True when SAP's private-cloud file (the extract) marks the CDS view ``name`` (any case) released."""
+    st = sap_state("CDS_STOB", name.upper())
+    return st is not None and st.state == "released"
 
 
 # ── Release state ───────────────────────────────────────────────────────────────────────────────────────────────
@@ -184,8 +215,8 @@ def _entry(raw: dict[str, Any]) -> Interface:
     missing = {"id", "kind", "systems", "access", "state"} - set(raw)
     if missing:
         raise RegisterError(f"register entry {raw.get('id', '?')} has no {', '.join(sorted(missing))}")
-    if raw["kind"] not in ("rfc", "http"):
-        raise RegisterError(f"{raw['id']}: kind must be rfc or http")
+    if raw["kind"] not in ("rfc", "http", "sql"):
+        raise RegisterError(f"{raw['id']}: kind must be rfc, http or sql")
     if raw["state"] not in STATES:
         raise RegisterError(f"{raw['id']}: state {raw['state']!r} is not one of {', '.join(STATES)}")
     if not raw.get("source") and not raw.get("unverified"):
@@ -206,15 +237,16 @@ def _entry(raw: dict[str, Any]) -> Interface:
             raise RegisterError(f"{raw['id']}: backed_by {cds} is {st.state if st else 'not in the extract'}, "
                                 "not released")
     paths = tuple(raw.get("paths") or ())
-    if raw["kind"] == "http" and not paths:
-        raise RegisterError(f"{raw['id']}: an http entry needs paths")
+    if raw["kind"] == "http" and not paths and not raw.get("paths_from_env"):
+        raise RegisterError(f"{raw['id']}: an http entry needs paths or paths_from_env")
     return Interface(
         id=raw["id"], kind=raw["kind"], systems=tuple(raw["systems"]), access=raw["access"], state=raw["state"],
         purpose=raw.get("purpose", ""), source=raw.get("source", ""), unverified=bool(raw.get("unverified")),
         alternative=raw.get("alternative", ""), prohibited=raw.get("prohibited", ""), note=raw.get("note", ""),
         called=raw.get("called", True), guarded=raw.get("guarded", True), called_by=tuple(raw.get("called_by") or ()),
         backed_by=tuple(raw.get("backed_by") or ()), methods=tuple(m.upper() for m in raw.get("methods") or ()),
-        paths=paths, name_from_env=raw.get("name_from_env", ""), sap=sap,
+        paths=paths, name_from_env=raw.get("name_from_env", ""), paths_from_env=raw.get("paths_from_env", ""),
+        released_sets_only=bool(raw.get("released_sets_only")), sap=sap,
         _patterns=tuple(re.compile(p) for p in paths))
 
 
@@ -280,6 +312,31 @@ def refusal(name: str, iface: Optional[Interface], policy: str, table: str = "")
         head += "" if head.endswith(".") else "."
     return head + (" Change the system's interface policy (Connection settings) only if your SAP contract and Basis "
                    "team allow this interface.")
+
+
+# ── Run coverage: which interface a table was read through ─────────────────────────────────────────────────────
+
+def describe_read(path: str, table: str, reader: str = "") -> dict[str, Any]:
+    """The run-coverage fields for one table: the interface it was read through and that interface's state, and the
+    table's own state in SAP's files with the successor SAP names (so a reviewer sees, per table, what was used)."""
+    # extraction path -> the register entry it reads through (the table readers and ODP over RFC name their function)
+    path_interface = {"released_odata": "s4op.odata.released_views", "odp_odata": "odp.odata",
+                      "odp": "RODPS_REPL_ODP_FETCH", "odata": "s4op.odata_v2.released_apis"}
+    out: dict[str, Any] = {}
+    if path == "table_reader":
+        name = reader or "RFC_READ_TABLE"
+    else:
+        name = path_interface.get(path, "")
+    if name:
+        iface = register().by_id.get(name)
+        out["interface"] = name
+        out["interface_state"] = iface.state if iface else "unregistered"
+    t = sap_state("TABL", table)
+    if t is not None:
+        out["table_state"] = t.state
+        if t.successors:
+            out["table_successor"] = list(t.successors)
+    return out
 
 
 # ── Ledger ──────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -413,6 +470,24 @@ class InterfaceGuard:
             yield
         except BaseException:
             self._record(name, "rfc", "RFC", state, "error")
+            raise
+
+    @contextlib.contextmanager
+    def sql(self, interface: str) -> Iterator[None]:
+        """Around one SQL statement on a database SAP documents for the purpose (the Migration Cockpit's remote SAP
+        HANA staging schema): refuse it or count it, as ``rfc`` does, by the register entry's id."""
+        policy = self.policy
+        iface = register().by_id.get(interface)
+        iface = iface if iface is not None and iface.kind == "sql" else None
+        state = iface.state if iface else "unregistered"
+        if not allowed(iface, policy):
+            self._record(interface, "sql", "SQL", state, "refused")
+            raise InterfacePolicyError(refusal(interface, iface, policy))
+        self._record(interface, "sql", "SQL", state, "call")
+        try:
+            yield
+        except BaseException:
+            self._record(interface, "sql", "SQL", state, "error")
             raise
 
     def on_request(self, request: Any) -> None:

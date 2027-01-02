@@ -16,6 +16,8 @@ import type {
   RuleDraft,
   RuleRun,
   RuleScope,
+  RuleSource,
+  RuleSourceProof,
   ScopeContract,
   ScopeFeature,
   Steward,
@@ -103,6 +105,18 @@ function ruleRow(id: string): RuleRow | undefined {
 }
 
 
+// As checks/rule_sources.generated.json has these rules: MM142 and MM023 are proved by their DDIC check table.
+const PROOFS: Record<string, RuleSourceProof> = {
+  MM142: { evidence: "check_table", object: "MARA.MEINS", target: "T006.MSEHI", domain: "MEINS", provenance: "sap_standard" },
+  MM023: { evidence: "check_table", object: "MARC.DISMM", target: "T438A.DISMM", domain: "DISMM", provenance: "sap_standard" },
+};
+
+function ruleSource(id: string, why: string | null): RuleSource {
+  const proof = PROOFS[id];
+  if (proof) return { kind: "dictionary", dictionary: proof, text: `SAP dictionary: ${proof.object}: check table ${proof.target}` };
+  return { kind: "meridian_practice", ...(why ? { basis: why } : {}), text: why ? `Meridian practice: ${why}` : "Meridian practice" };
+}
+
 function scope(id: string): RuleScope {
   const r = ruleRow(id);
   const x = EXTRA[id];
@@ -141,7 +155,7 @@ function scope(id: string): RuleScope {
       params: id === "MM142" ? { check_table: "T006", check_field: "MSEHI" } : {},
     },
     tenant_rule: { id: `rule-${id}`, enabled: true },
-    authority: { rule_authority: x.authority, why_it_matters: r.why ?? null, sap_impact: x.impact },
+    authority: { rule_authority: x.authority, why_it_matters: r.why ?? null, sap_impact: x.impact, source: ruleSource(id, r.why ?? null) },
     objects,
     systems: [{ id: ECC.id, name: ECC.name, failing, objects: objects.length }],
     failing_records: failing,

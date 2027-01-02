@@ -1,0 +1,604 @@
+# Released read path for S/4HANA on premise and Private Edition: every ECC table Meridian reads that SAP marks
+# notToBeReleased with a released CDS successor, read instead through an OData service that exposes that successor.
+#
+# Author: NXT Jidoku. Loaded and checked by sap/released_reads.py; used by the extraction when a system's interface
+# policy is "released" (and, under "classic", in place of RFC_READ_TABLE wherever the successor is available).
+#
+# What is verified, and against what
+#   view      The CDS view is the successor SAP names for the table in its own release file
+#             (objectReleaseInfo_PCELatest.json, SAP/abap-atc-cr-cv-s4hc, extract in
+#             sap/dictionaries/sap_release_state/release_state.json). The loader refuses an entry whose view is not
+#             one of the table's successors in that file, or is not "released" there.
+#   fields    TABLE field -> CDS view element. SAP's release files name objects, not their elements, and the API
+#             pages on api.sap.com could not be read from the build machine, so no element here could be checked
+#             against a public SAP file. Every element is therefore written as a plain name and treated as
+#             UNVERIFIED. An element becomes statically verified only in the long form
+#                 FIELD: {element: Name, source: <an api.sap.com URL that sap/interfaces.yaml cites>}
+#             and the loader rejects any other source. Under the "released" policy an unverified element is never
+#             assumed: it is read only when the system's own $metadata of the service lists it (SAP's delivered
+#             metadata on that system, checked at the start of each run), or never, with
+#             MERIDIAN_RELEASED_READS_STATIC_ONLY=1. Everything else is reported per table in the run coverage as
+#             "not carried" and its rules are not evaluable.
+#   keys      The table's key fields (client excluded). A table is read through its view only when every key
+#             field is carried; otherwise the released path is unavailable for it and the coverage says why.
+#
+# The service is the customer's: a service definition and binding (ABAP Cloud) or an SEGW reference that exposes
+# the released views under their own names (MERIDIAN_RELEASED_VIEW_SERVICE; docs/sap/released-reads.md). Meridian
+# names no service: the entity set of a view is found in the service's $metadata by the view's name, in any case.
+#
+# Tables that SAP names a successor for but that are not mapped here, and why:
+#   CDHDR, CDPOS  successor is a class (CL_CHDO_READ_TOOLS), not a view; no OData read exists
+#   KONV          successor I_SLSPRCGCONDITIONRECORD; whether it carries document pricing conditions as KONV does is
+#                 not verified, so the table stays on the classic path
+#   EINE, PLKO    the successor view's keys do not include every key of the table (purchasing organisation and
+#                 plant of EINE; variant and counter of PLKO) as far as can be told without SAP's element list
+#   AUFK, AFKO    the element names of I_ORDER and I_MANUFACTURINGORDER could not be written with any confidence
+
+version: 1
+
+tables:
+  # ── Product (material master) ─────────────────────────────────────────────────────────────────────────────────
+  MARA:
+    view: I_PRODUCT
+    keys: [MATNR]
+    fields:
+      MATNR: Product
+      MTART: ProductType
+      MATKL: ProductGroup
+      MBRSH: IndustrySector
+      MEINS: BaseUnit
+      BRGEW: GrossWeight
+      NTGEW: NetWeight
+      GEWEI: WeightUnit
+      VOLUM: MaterialVolume
+      VOLEH: VolumeUnit
+      ERSDA: CreationDate
+      ERNAM: CreatedByUser
+      LAEDA: LastChangeDate
+      LVORM: IsMarkedForDeletion
+      BISMT: ProductOldID
+      PRDHA: ProductHierarchy
+      GROES: SizeOrDimensionText
+  MARC:
+    view: I_PRODUCTSUPPLYPLANNING
+    keys: [MATNR, WERKS]
+    note: SAP names nine successors for MARC; the MRP fields Meridian's rules read are in the supply planning view.
+    fields:
+      MATNR: Product
+      WERKS: Plant
+      DISMM: MRPType
+      DISPO: MRPResponsible
+      DISLS: LotSizingProcedure
+      BESKZ: ProcurementType
+      PLIFZ: PlannedDeliveryDurationInDays
+  MARD:
+    view: I_PRODUCTSTORAGELOCATIONBASIC
+    keys: [MATNR, WERKS, LGORT]
+    note: Stock quantities (LABST, INSME, SPEME) are not part of the basic storage location view.
+    fields:
+      MATNR: Product
+      WERKS: Plant
+      LGORT: StorageLocation
+  MARM:
+    view: I_PRODUCTUNITSOFMEASURE
+    keys: [MATNR, MEINH]
+    fields:
+      MATNR: Product
+      MEINH: AlternativeUnit
+      UMREZ: QuantityNumerator
+      UMREN: QuantityDenominator
+  MCH1:
+    view: I_BATCH
+    keys: [MATNR, CHARG]
+    fields:
+      MATNR: Material
+      CHARG: Batch
+      HSDAT: ManufactureDate
+      VFDAT: ShelfLifeExpirationDate
+      LICHA: BatchBySupplier
+
+  # ── Business partner, customer, supplier ──────────────────────────────────────────────────────────────────────
+  BUT000:
+    view: I_BUSINESSPARTNER
+    keys: [PARTNER]
+    fields:
+      PARTNER: BusinessPartner
+      PARTNER_GUID: BusinessPartnerUUID
+      BU_GROUP: BusinessPartnerGrouping
+      NAME_FIRST: FirstName
+      NAME_LAST: LastName
+      NAME_ORG1: OrganizationBPName1
+      NAME_ORG2: OrganizationBPName2
+      CRDAT: CreationDate
+      CRTIM: CreationTime
+      CHDAT: LastChangeDate
+      XDELE: IsMarkedForArchiving
+      XBLCK: BusinessPartnerIsBlocked
+  KNA1:
+    view: I_CUSTOMER
+    keys: [KUNNR]
+    fields:
+      KUNNR: Customer
+      NAME1: OrganizationBPName1
+      NAME2: OrganizationBPName2
+      KTOKD: CustomerAccountGroup
+      LAND1: Country
+      REGIO: Region
+      ORT01: CityName
+      PSTLZ: PostalCode
+      STRAS: StreetName
+      ADRNR: AddressID
+      ERDAT: CreationDate
+      ERNAM: CreatedByUser
+      LOEVM: DeletionIndicator
+      SPERR: PostingIsBlocked
+      AUFSD: OrderIsBlockedForCustomer
+      STCD1: TaxNumber1
+  KNB1:
+    view: I_CUSTOMERCOMPANY
+    keys: [KUNNR, BUKRS]
+    fields:
+      KUNNR: Customer
+      BUKRS: CompanyCode
+      AKONT: ReconciliationAccount
+      ZTERM: PaymentTerms
+      ZWELS: PaymentMethodsList
+      FDGRV: CashPlanningGroup
+      LOEVM: DeletionIndicator
+      SPERR: PhysicalInventoryBlockInd
+  KNVV:
+    view: I_CUSTOMERSALESAREA
+    keys: [KUNNR, VKORG, VTWEG, SPART]
+    fields:
+      KUNNR: Customer
+      VKORG: SalesOrganization
+      VTWEG: DistributionChannel
+      SPART: Division
+      WAERS: Currency
+      ZTERM: CustomerPaymentTerms
+      INCO1: IncotermsClassification
+      BZIRK: SalesDistrict
+      KDGRP: CustomerGroup
+      VWERK: SupplyingPlant
+      AUFSD: OrderIsBlockedForCustomer
+      LIFSD: DeliveryIsBlockedForCustomer
+  KNVK:
+    view: I_CONTACTPERSON
+    keys: [PARNR]
+    fields:
+      PARNR: ContactPerson
+      KUNNR: Customer
+  LFA1:
+    view: I_SUPPLIER
+    keys: [LIFNR]
+    fields:
+      LIFNR: Supplier
+      NAME1: OrganizationBPName1
+      NAME2: OrganizationBPName2
+      KTOKK: SupplierAccountGroup
+      LAND1: Country
+      REGIO: Region
+      ORT01: CityName
+      PSTLZ: PostalCode
+      STRAS: StreetName
+      ADRNR: AddressID
+      ERDAT: CreationDate
+      ERNAM: CreatedByUser
+      LOEVM: DeletionIndicator
+      SPERR: PostingIsBlocked
+      SPERM: PurchasingIsBlocked
+      STCD1: TaxNumber1
+      STCD2: TaxNumber2
+  LFB1:
+    view: I_SUPPLIERCOMPANY
+    keys: [LIFNR, BUKRS]
+    fields:
+      LIFNR: Supplier
+      BUKRS: CompanyCode
+      AKONT: ReconciliationAccount
+      ZTERM: PaymentTerms
+      ZWELS: PaymentMethodsList
+      ZAHLS: PaymentBlockingReason
+      FDGRV: CashPlanningGroup
+      TOGRU: APARToleranceGroup
+      HBKID: HouseBank
+      LOEVM: DeletionIndicator
+  BNKA:
+    view: I_BANK_2
+    keys: [BANKS, BANKL]
+    fields:
+      BANKS: BankCountry
+      BANKL: BankInternalID
+
+  # ── Finance and controlling ───────────────────────────────────────────────────────────────────────────────────
+  SKA1:
+    view: I_GLACCOUNTINCHARTOFACCOUNTS
+    keys: [KTOPL, SAKNR]
+    fields:
+      KTOPL: ChartOfAccounts
+      SAKNR: GLAccount
+      KTOKS: GLAccountGroup
+      XBILK: IsBalanceSheetAccount
+      GVTYP: ProfitLossAccountType
+      XLOEV: AccountIsMarkedForDeletion
+      ERDAT: CreationDate
+      ERNAM: CreatedByUser
+  SKAT:
+    view: I_GLACCOUNTTEXT
+    keys: [SPRAS, KTOPL, SAKNR]
+    fields:
+      SPRAS: Language
+      KTOPL: ChartOfAccounts
+      SAKNR: GLAccount
+      TXT20: GLAccountName
+      TXT50: GLAccountLongName
+  SKB1:
+    view: I_GLACCOUNTINCOMPANYCODE
+    keys: [BUKRS, SAKNR]
+    fields:
+      BUKRS: CompanyCode
+      SAKNR: GLAccount
+      WAERS: GLAccountCurrency
+      MWSKZ: TaxCategory
+      MITKZ: ReconciliationAccountType
+      XOPVW: IsOpenItemManaged
+      XKRES: LineItemDisplayIsEnabled
+      XINTB: IsAutomaticallyPosted
+      BEGRU: AuthorizationGroup
+      FDLEV: PlanningLevel
+  CSKS:
+    view: I_COSTCENTER
+    keys: [KOKRS, KOSTL, DATBI]
+    fields:
+      KOKRS: ControllingArea
+      KOSTL: CostCenter
+      DATBI: ValidityEndDate
+      BUKRS: CompanyCode
+      BKZKP: IsBlkdForPrimaryCostsPosting
+  CEPC:
+    view: I_PROFITCENTER
+    keys: [PRCTR, KOKRS]
+    note: CEPC's key also holds DATBI; Meridian's plan reads PRCTR and KOKRS only.
+    fields:
+      KOKRS: ControllingArea
+      PRCTR: ProfitCenter
+  T001:
+    view: I_COMPANYCODE
+    keys: [BUKRS]
+    fields:
+      BUKRS: CompanyCode
+      SPRAS: Language
+  TKA02:
+    view: I_COMPANYCODE
+    keys: [BUKRS]
+    fields:
+      BUKRS: CompanyCode
+      KOKRS: ControllingArea
+  TKA01:
+    view: I_CONTROLLINGAREA
+    keys: [KOKRS]
+    fields:
+      KOKRS: ControllingArea
+  T003:
+    view: I_ACCOUNTINGDOCUMENTTYPE
+    keys: [BLART]
+    fields:
+      BLART: AccountingDocumentType
+  T004:
+    view: I_CHARTOFACCOUNTS
+    keys: [KTOPL]
+    fields:
+      KTOPL: ChartOfAccounts
+  TBSL:
+    view: I_POSTINGKEY
+    keys: [BSCHL]
+    fields:
+      BSCHL: PostingKey
+
+  # ── General settings ──────────────────────────────────────────────────────────────────────────────────────────
+  T005:
+    view: I_COUNTRY
+    keys: [LAND1]
+    fields:
+      LAND1: Country
+  T005T:
+    view: I_COUNTRYTEXT
+    keys: [SPRAS, LAND1]
+    fields:
+      SPRAS: Language
+      LAND1: Country
+      LANDX: CountryName
+      NATIO: NationalityName
+  T006:
+    view: I_UNITOFMEASURE
+    keys: [MSEHI]
+    fields:
+      MSEHI: UnitOfMeasure
+      ISOCODE: UnitOfMeasureISOCode
+      DIMID: UnitOfMeasureDimension
+      ANDEC: UnitOfMeasureNumberOfDecimals
+  T006A:
+    view: I_UNITOFMEASURETEXT
+    keys: [SPRAS, MSEHI]
+    fields:
+      SPRAS: Language
+      MSEHI: UnitOfMeasure
+      MSEHT: UnitOfMeasureName
+      MSEHL: UnitOfMeasureLongName
+  TCURC:
+    view: I_CURRENCY
+    keys: [WAERS]
+    fields:
+      WAERS: Currency
+
+  # ── Purchasing ────────────────────────────────────────────────────────────────────────────────────────────────
+  EKKO:
+    view: I_PURCHASEORDERAPI01
+    keys: [EBELN]
+    fields:
+      EBELN: PurchaseOrder
+      BSART: PurchaseOrderType
+      BUKRS: CompanyCode
+      EKORG: PurchasingOrganization
+      EKGRP: PurchasingGroup
+      LIFNR: Supplier
+      BEDAT: PurchaseOrderDate
+      AEDAT: CreationDate
+      WAERS: DocumentCurrency
+      LOEKZ: PurchasingDocumentDeletionCode
+      KDATB: ValidityStartDate
+      KDATE: ValidityEndDate
+  EKPO:
+    view: I_PURCHASEORDERITEMAPI01
+    keys: [EBELN, EBELP]
+    fields:
+      EBELN: PurchaseOrder
+      EBELP: PurchaseOrderItem
+      MATNR: Material
+      WERKS: Plant
+      LGORT: StorageLocation
+      MATKL: MaterialGroup
+      MENGE: OrderQuantity
+      MEINS: PurchaseOrderQuantityUnit
+      NETPR: NetPriceAmount
+      NETWR: NetAmount
+      PEINH: NetPriceQuantity
+      BPRME: OrderPriceUnit
+      PSTYP: PurchaseOrderItemCategory
+      KNTTP: AccountAssignmentCategory
+      LOEKZ: PurchasingDocumentDeletionCode
+      ELIKZ: IsCompletelyDelivered
+      EREKZ: IsFinallyInvoiced
+      BANFN: PurchaseRequisition
+      BNFPO: PurchaseRequisitionItem
+      INFNR: PurchasingInfoRecord
+      WEPOS: GoodsReceiptIsExpected
+      REPOS: InvoiceIsExpected
+      RETPO: IsReturnsItem
+      UEBTK: UnlimitedOverdeliveryIsAllowed
+  EKET:
+    view: I_PURORDSCHEDULELINEAPI01
+    keys: [EBELN, EBELP, ETENR]
+    fields:
+      EBELN: PurchaseOrder
+      EBELP: PurchaseOrderItem
+      ETENR: ScheduleLine
+      EINDT: ScheduleLineDeliveryDate
+      MENGE: ScheduleLineOrderQuantity
+  EKBE:
+    view: I_PURCHASEORDERHISTORYAPI01
+    keys: [EBELN, EBELP, ZEKKN, VGABE, GJAHR, BELNR, BUZEI]
+    fields:
+      EBELN: PurchaseOrder
+      EBELP: PurchaseOrderItem
+      ZEKKN: AccountAssignmentNumber
+      VGABE: PurchasingHistoryDocumentType
+      GJAHR: PurchasingHistoryDocumentYear
+      BELNR: PurchasingHistoryDocument
+      BUZEI: PurchasingHistoryDocumentItem
+      BEWTP: PurchasingHistoryCategory
+      BWART: GoodsMovementType
+      BUDAT: PostingDate
+      MENGE: Quantity
+      WAERS: Currency
+      SHKZG: DebitCreditCode
+  EBAN:
+    view: I_PURCHASEREQUISITIONITEMAPI01
+    keys: [BANFN, BNFPO]
+    fields:
+      BANFN: PurchaseRequisition
+      BNFPO: PurchaseRequisitionItem
+      BSART: PurchaseRequisitionType
+      MATNR: Material
+      WERKS: Plant
+      FLIEF: FixedSupplier
+      LIFNR: Supplier
+      LOEKZ: IsDeleted
+  EINA:
+    view: I_PURCHASINGINFORECORDAPI01
+    keys: [INFNR]
+    fields:
+      INFNR: PurchasingInfoRecord
+      LIFNR: Supplier
+      MATNR: Material
+  T161:
+    view: I_PURCHASINGDOCUMENTTYPE
+    keys: [BSTYP, BSART]
+    fields:
+      BSTYP: PurchasingDocumentCategory
+      BSART: PurchasingDocumentType
+  RBKP:
+    view: I_SUPPLIERINVOICEAPI01
+    keys: [BELNR, GJAHR]
+    fields:
+      BELNR: SupplierInvoice
+      GJAHR: FiscalYear
+      BUKRS: CompanyCode
+      BLART: AccountingDocumentType
+      BUDAT: PostingDate
+      LIFNR: InvoicingParty
+      WAERS: DocumentCurrency
+      RMWWR: InvoiceGrossAmount
+      RBSTAT: SupplierInvoiceStatus
+      ZLSPR: PaymentBlockingReason
+  RSEG:
+    view: I_SUPLRINVCITEMPURORDREFAPI01
+    keys: [BELNR, GJAHR, BUZEI]
+    fields:
+      BELNR: SupplierInvoice
+      GJAHR: FiscalYear
+      BUZEI: SupplierInvoiceItem
+      EBELN: PurchaseOrder
+      EBELP: PurchaseOrderItem
+      WRBTR: SupplierInvoiceItemAmount
+      MENGE: QuantityInPurchaseOrderUnit
+      BSTME: PurchaseOrderQuantityUnit
+
+  # ── Inventory management ──────────────────────────────────────────────────────────────────────────────────────
+  MKPF:
+    view: I_MATERIALDOCUMENTHEADER_2
+    keys: [MBLNR, MJAHR]
+    fields:
+      MBLNR: MaterialDocument
+      MJAHR: MaterialDocumentYear
+      BLART: AccountingDocumentType
+      BUDAT: PostingDate
+      VGART: InventoryTransactionType
+  T156:
+    view: I_GOODSMOVEMENTTYPE
+    keys: [BWART]
+    fields:
+      BWART: GoodsMovementType
+
+  # ── Sales and distribution ────────────────────────────────────────────────────────────────────────────────────
+  VBAK:
+    view: I_SALESDOCUMENT
+    keys: [VBELN]
+    fields:
+      VBELN: SalesDocument
+      AUART: SalesDocumentType
+      VBTYP: SDDocumentCategory
+      VKORG: SalesOrganization
+      VTWEG: DistributionChannel
+      SPART: OrganizationDivision
+      KUNNR: SoldToParty
+      ERDAT: CreationDate
+      ERNAM: CreatedByUser
+      NETWR: TotalNetAmount
+      WAERK: TransactionCurrency
+      BSTNK: PurchaseOrderByCustomer
+      LIFSK: DeliveryBlockReason
+      FAKSK: HeaderBillingBlockReason
+  VBAP:
+    view: I_SALESDOCUMENTITEM
+    keys: [VBELN, POSNR]
+    fields:
+      VBELN: SalesDocument
+      POSNR: SalesDocumentItem
+      MATNR: Material
+      PSTYV: SalesDocumentItemCategory
+      KWMENG: OrderQuantity
+      VRKME: OrderQuantityUnit
+      NETWR: NetAmount
+      WAERK: TransactionCurrency
+      WERKS: Plant
+      LGORT: StorageLocation
+      ABGRU: SalesDocumentRjcnReason
+      VGBEL: ReferenceSDDocument
+      VGPOS: ReferenceSDDocumentItem
+  LIKP:
+    view: I_DELIVERYDOCUMENT
+    keys: [VBELN]
+    fields:
+      VBELN: DeliveryDocument
+      LFART: DeliveryDocumentType
+      KUNAG: SoldToParty
+      KUNNR: ShipToParty
+      ERDAT: CreationDate
+      WADAT_IST: ActualGoodsMovementDate
+  LIPS:
+    view: I_DELIVERYDOCUMENTITEM
+    keys: [VBELN, POSNR]
+    fields:
+      VBELN: DeliveryDocument
+      POSNR: DeliveryDocumentItem
+      MATNR: Material
+      WERKS: Plant
+      LFIMG: ActualDeliveryQuantity
+      VGBEL: ReferenceSDDocument
+      VGPOS: ReferenceSDDocumentItem
+  VBRK:
+    view: I_BILLINGDOCUMENTBASIC
+    keys: [VBELN]
+    fields:
+      VBELN: BillingDocument
+      FKART: BillingDocumentType
+      FKDAT: BillingDocumentDate
+      KUNAG: SoldToParty
+      KUNRG: PayerParty
+      BUKRS: CompanyCode
+      GJAHR: FiscalYear
+      BELNR: AccountingDocument
+      NETWR: TotalNetAmount
+      WAERK: TransactionCurrency
+      FKSTO: BillingDocumentIsCancelled
+      RFBSK: AccountingTransferStatus
+      ERDAT: CreationDate
+  VBRP:
+    view: I_BILLINGDOCUMENTITEMBASIC
+    keys: [VBELN, POSNR]
+    fields:
+      VBELN: BillingDocument
+      POSNR: BillingDocumentItem
+      MATNR: Material
+      NETWR: NetAmount
+      AUBEL: SalesDocument
+      AUPOS: SalesDocumentItem
+      VGBEL: ReferenceSDDocument
+      VGPOS: ReferenceSDDocumentItem
+  TVAK:
+    view: I_SALESDOCUMENTTYPE
+    keys: [AUART]
+    fields:
+      AUART: SalesDocumentType
+  TVAP:
+    view: I_SALESDOCUMENTITEMCATEGORY
+    keys: [PSTYV]
+    fields:
+      PSTYV: SalesDocumentItemCategory
+  TVFK:
+    view: I_BILLINGDOCUMENTTYPE
+    keys: [FKART]
+    fields:
+      FKART: BillingDocumentType
+  TVLK:
+    view: I_DELIVERYDOCUMENTTYPE
+    keys: [LFART]
+    fields:
+      LFART: DeliveryDocumentType
+
+  # ── Production, quality, plant maintenance ────────────────────────────────────────────────────────────────────
+  CRHD:
+    view: I_WORKCENTER
+    keys: [OBJTY, OBJID]
+    fields:
+      OBJTY: WorkCenterTypeCode
+      OBJID: WorkCenterInternalID
+      ARBPL: WorkCenter
+      WERKS: Plant
+  QALS:
+    view: I_INSPECTIONLOT
+    keys: [PRUEFLOS]
+    fields:
+      PRUEFLOS: InspectionLot
+      MATNR: Material
+      WERK: Plant
+      ART: InspectionLotType
+      HERKUNFT: InspectionLotOrigin
+  QPMK:
+    view: I_INSPSPECIFICATIONVERSION
+    keys: [ZAEHLER, MKMNR, VERSION]
+    fields:
+      ZAEHLER: InspectionSpecificationPlant
+      MKMNR: InspectionSpecification
+      VERSION: InspectionSpecificationVersion

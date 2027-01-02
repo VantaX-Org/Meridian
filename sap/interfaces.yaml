@@ -7,7 +7,7 @@
 #
 # Fields
 #   id            RFC: the function module's name. HTTP: a dotted family name.
-#   kind          rfc | http
+#   kind          rfc | http | sql (statements on a database SAP documents for the purpose)
 #   systems       sap_systems.system_type values the interface is called on
 #   access        read | write | auth | metadata
 #   called_by     files that name the interface (the register test checks each one does)
@@ -17,18 +17,21 @@
 #                 the register when it disagrees with the computed one. HTTP: as the cited documentation states it.
 #                 released | classicAPI | noAPI | notToBeReleased | notToBeReleasedStable | deprecated | not-listed
 #                 (SAP's files do not name it) | customer (a customer's own object) | documented-rest (a documented
-#                 SAP cloud REST or OData API outside SAP's ABAP release files) | unverified (no SAP source found)
+#                 SAP cloud REST or OData API outside SAP's ABAP release files) | documented-sql (SQL on a database
+#                 schema SAP documents for that use) | unverified (no SAP source found)
 #   alternative   what SAP documents instead, where SAP's files name no successor
 #   prohibited    an SAP statement that forbids third-party use; refused under every policy but "any"
 #   source        a public source URL; otherwise unverified: true
 #   backed_by     HTTP entries served by released CDS views: the loader checks each is "released" in SAP's files
+#   paths_from_env HTTP: a setting that holds the customer's own service paths (comma-separated; NAME=path#Set)
+#   released_sets_only  below such a path, only $metadata and entity sets named after a released CDS view
 #   methods/paths HTTP: request methods and path patterns (Python regular expressions, searched in the URL path;
 #                 the first entry in file order that matches wins, so specific entries come first)
 #   called        false: named in the code (a mapping or a preview target) but never sent
 #   guarded       false: sent outside the connector's HTTP client (token requests), so neither refused nor counted
 #
 # States the clean-core policies allow (sap/interface_register.py POLICY_STATES):
-#   released  released, classicAPI, documented-rest
+#   released  released, classicAPI, documented-rest, documented-sql
 #   classic   everything SAP ships, except what SAP prohibits for third parties; no customer objects
 #   any       everything, including names not in this register (counted as unregistered)
 
@@ -40,7 +43,7 @@ interfaces:
     kind: rfc
     systems: [ecc, s4hana_onprem, ewm]
     access: read
-    called_by: [sap/rfc.py, api/services/relationship_discovery.py]
+    called_by: [sap/rfc.py]
     purpose: The default table reader of the table_reader extraction path.
     state: noAPI
     alternative: Released CDS views through OData (S/4HANA, extraction path odata), or ODP through OData (SAP Note 2232584).
@@ -109,8 +112,8 @@ interfaces:
     kind: rfc
     systems: [ecc, s4hana_onprem, ewm]
     access: metadata
-    called_by: [sap/rfc.py, sap/odp.py, sap/bapi_writeback.py]
-    purpose: Whether a function module exists (the auto table reader, ODP and BAPI probes).
+    called_by: [sap/rfc.py, sap/odp.py]
+    purpose: Whether a function module exists, for the auto table reader and ODP over RFC only (both paths are themselves noAPI or prohibited); the BAPI paths probe with RFC_GET_FUNCTION_INTERFACE.
     state: not-listed
     alternative: Probe with RFC_GET_FUNCTION_INTERFACE (classicAPI) instead.
     unverified: true
@@ -187,10 +190,22 @@ interfaces:
     systems: [s4hana_onprem]
     access: write
     called_by: [api/services/migration/staging_load.py]
-    purpose: Fills Migration Cockpit staging tables through the function module the customer names.
+    purpose: Legacy staging path, off by default and not certifiable. Fills Migration Cockpit staging tables through a function module the customer writes; used only when MERIDIAN_STAGING_LOAD_FUNCTION names one and a load asks for path function_module.
     state: customer
-    alternative: SQL into the remote SAP HANA staging schema, or the Cockpit's XML/CSV template (KBA 3588725).
+    alternative: The Cockpit's own XML/CSV template file (staging path cockpit_file, the default), or SQL into the remote SAP HANA staging schema (hana.staging_schema.sql) (KBA 3588725).
     source: https://userapps.support.sap.com/sap/support/knowledge/en/3588725
+    note: A customer object is not an SAP-documented way to fill staging tables, so the policies released and classic refuse it before it is called.
+
+  # ── Migration Cockpit remote staging schema (SAP HANA, SQL) ─────────────────────────────────────────────────
+  - id: hana.staging_schema.sql
+    kind: sql
+    systems: [s4hana_onprem, s4hana_cloud]
+    access: write
+    called_by: [api/services/migration/staging_hana.py]
+    purpose: Staging path hana_sql. Reads /1LT/DS_MAPPING and the staging tables' columns (SYS.TABLE_COLUMNS, SYS.CONSTRAINTS) and inserts the approved rows into the staging tables the mapping names, in one transaction, through SAP's HANA client (hdbcli), which the customer installs (docker/Dockerfile.hana).
+    state: documented-sql
+    source: https://userapps.support.sap.com/sap/support/knowledge/en/3588725
+    note: KBA 3588725 (as cited by the certification research of 2 Jan 2027, not re-read for this entry) documents SQL into a remote SAP HANA staging schema, and for S/4HANA Cloud Public Edition an SAP HANA Cloud schema connected by communication scenario SAP_COM_0678 (Migration Cockpit Integration); the arrangement's setup steps are unverified. hdbcli is under the SAP Developer License Agreement (https://tools.hana.ondemand.com/developer-license.txt, section 2(b)) and is never shipped with Meridian.
 
   # ── ABAP systems: write-back and create (behind MERIDIAN_LIVE_WRITEBACK_ENABLED, four-eyes, simulate first) ──
   - id: BAPI_MATERIAL_SAVEDATA
@@ -270,8 +285,9 @@ interfaces:
     kind: rfc
     systems: [ecc, s4hana_onprem]
     access: write
-    called_by: [sap/bapi_create.py]
-    purpose: Fallback for systems without BAPI_BUPA_ROLE_ADD_2.
+    called_by: []
+    called: false
+    purpose: Was the fallback for systems without BAPI_BUPA_ROLE_ADD_2; no longer called (a release without the successor exports). Kept so a reintroduction is refused with SAP's successor.
     state: noAPI
     source: https://github.com/SAP/abap-atc-cr-cv-s4hc/blob/main/src/objectClassifications_SAP.json
 
@@ -369,6 +385,19 @@ interfaces:
     unverified: true
 
   # ── S/4HANA on premise through SAP Gateway (extraction path odata) ─────────────────────────────────────────
+  - id: s4op.odata_v2.released_create
+    kind: http
+    systems: [s4hana_onprem]
+    access: write
+    methods: [POST]
+    paths: ['/sap/opu/odata/sap/(API_BUSINESS_PARTNER|API_PRODUCT_SRV)(/\$batch)?$']
+    called_by: [sap/bapi_create.py]
+    purpose: Creates on an S/4HANA on-premise target through SAP's released APIs instead of the classic BAPIs (products numbered by the API, business partners with roles and addresses), one change set per record (sap/s4_load.py).
+    state: released
+    backed_by: [I_BUSINESSPARTNER, I_PRODUCT]
+    source: https://github.com/SAP/abap-atc-cr-cv-s4hc/blob/main/src/objectReleaseInfo_PCELatest.json
+    note: SAP's files name I_PRODUCTTP_2 (released) as the successor of BAPI_MATERIAL_SAVEDATA; that these two OData APIs are SAP's released remote APIs for product and business partner create on premise is as api.sap.com lists them, which was not reachable from the build machine. Every set and property is checked against the target's $metadata before anything is sent.
+
   - id: s4op.odata_v2.released_apis
     kind: http
     systems: [s4hana_onprem, btp]
@@ -381,6 +410,44 @@ interfaces:
     backed_by: [I_BUSINESSPARTNER, I_PRODUCT, I_GLACCOUNTINCHARTOFACCOUNTS]
     source: https://github.com/SAP/abap-atc-cr-cv-s4hc/blob/main/src/objectReleaseInfo_PCELatest.json
     note: The CDS views these services are built on are released in SAP's private-cloud file; the API pages on api.sap.com were not reachable from the build machine.
+
+  - id: s4op.odata.released_views
+    kind: http
+    systems: [s4hana_onprem]
+    access: read
+    methods: [GET]
+    paths_from_env: MERIDIAN_RELEASED_VIEW_SERVICE
+    released_sets_only: true
+    called_by: [sap/released_reads.py]
+    purpose: The released read path (sap/released_reads.py) - the customer's Gateway service that exposes SAP's released CDS successor views under their own names; only its $metadata and entity sets named after a view SAP's file marks released pass.
+    state: released
+    backed_by: [I_ACCOUNTINGDOCUMENTTYPE, I_BANK_2, I_BATCH, I_BILLINGDOCUMENTBASIC, I_BILLINGDOCUMENTITEMBASIC,
+                I_BILLINGDOCUMENTTYPE, I_BUSINESSPARTNER, I_CHARTOFACCOUNTS, I_COMPANYCODE, I_CONTACTPERSON,
+                I_CONTROLLINGAREA, I_COSTCENTER, I_COUNTRY, I_COUNTRYTEXT, I_CURRENCY, I_CUSTOMER, I_CUSTOMERCOMPANY,
+                I_CUSTOMERSALESAREA, I_DELIVERYDOCUMENT, I_DELIVERYDOCUMENTITEM, I_DELIVERYDOCUMENTTYPE,
+                I_GLACCOUNTINCHARTOFACCOUNTS, I_GLACCOUNTINCOMPANYCODE, I_GLACCOUNTTEXT, I_GOODSMOVEMENTTYPE,
+                I_INSPECTIONLOT, I_INSPSPECIFICATIONVERSION, I_MATERIALDOCUMENTHEADER_2, I_POSTINGKEY, I_PRODUCT,
+                I_PRODUCTSTORAGELOCATIONBASIC, I_PRODUCTSUPPLYPLANNING, I_PRODUCTUNITSOFMEASURE, I_PROFITCENTER,
+                I_PURCHASEORDERAPI01, I_PURCHASEORDERHISTORYAPI01, I_PURCHASEORDERITEMAPI01,
+                I_PURCHASEREQUISITIONITEMAPI01, I_PURCHASINGDOCUMENTTYPE, I_PURCHASINGINFORECORDAPI01,
+                I_PURORDSCHEDULELINEAPI01, I_SALESDOCUMENT, I_SALESDOCUMENTITEM, I_SALESDOCUMENTITEMCATEGORY,
+                I_SALESDOCUMENTTYPE, I_SUPLRINVCITEMPURORDREFAPI01, I_SUPPLIER, I_SUPPLIERCOMPANY,
+                I_SUPPLIERINVOICEAPI01, I_UNITOFMEASURE, I_UNITOFMEASURETEXT, I_WORKCENTER]
+    source: https://github.com/SAP/abap-atc-cr-cv-s4hc/blob/main/src/objectReleaseInfo_PCELatest.json
+    note: The service itself is the customer's (ABAP Cloud service definition or SEGW reference); what it serves is SAP's released views, each checked here against SAP's private-cloud file. Element names are confirmed against the service's own $metadata at run time (docs/sap/released-reads.md).
+
+  - id: odp.odata
+    kind: http
+    systems: [ecc, s4hana_onprem]
+    access: read
+    methods: [GET]
+    paths_from_env: MERIDIAN_ODP_ODATA_SERVICES
+    called_by: [sap/odp_odata.py]
+    purpose: ODP through OData (sap/odp_odata.py) - the customer's SEGW services generated from ODP providers, full reads and delta links, in place of ODP over RFC.
+    state: documented-rest
+    alternative: The RODPS_REPL RFC modules are prohibited for third-party use (SAP Note 3255746); SAP's partner guidance names ODP through OData as the path for data-integration partners.
+    source: https://community.sap.com/t5/technology-blog-posts-by-sap/guidance-for-partners-on-certifying-their-data-integration-offerings-with/ba-p/13578551
+    note: Read as a search extract only (the page answers 403 to automated reads). SAP Note 2232584 (release of extractors for ODP) and the exact delta protocol of SEGW ODP services are not verified against SAP's text; the entity set and delta link are taken from each service, never named by Meridian.
 
   - id: s4op.odata_v2.other
     kind: http

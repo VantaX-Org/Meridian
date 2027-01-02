@@ -40,7 +40,7 @@ from api.routes.auth import DEV_TENANT_ID, _set_auth_cookie, cookie_secure
 from api.services import oidc
 from api.services.crypto import (decrypt_api_key, encrypt_api_key, store_jwt_secret, tenant_jwt_secret,
                                  tenant_jwt_secret_sync)
-from api.services.local_auth import create_access_token, generate_jwt_secret
+from api.services.local_auth import STEP_UP_SECONDS, create_access_token, generate_jwt_secret, load_policy_sync
 from api.services.rate_limiter import rate_limit
 from api.services.rbac import require_permission, write_audit
 
@@ -122,9 +122,10 @@ def oidc_config() -> OidcPublicConfig:
                             enforce=bool(cfg.get("enforce")))
 
 
-@router.get("/start", dependencies=[Depends(_oidc_rate_limit)])
-def oidc_start(request: Request, next: str | None = None) -> RedirectResponse:
-    """Send the browser to the identity provider."""
+@router.get("/start", response_class=RedirectResponse, dependencies=[Depends(_oidc_rate_limit)])
+def oidc_start(request: Request, next: str | None = None, reauth: bool = False) -> RedirectResponse:
+    """Send the browser to the identity provider. ``reauth=1`` is a step-up: the provider signs the person in again,
+    and the new session may approve live writes for five minutes (api/services/step_up.py)."""
     engine = get_sync_engine_or_create()
     with engine.connect() as conn:
         conn.execute(text("SELECT set_config('app.tenant_id', :t, false)"), {"t": DEV_TENANT_ID})
@@ -141,11 +142,11 @@ def oidc_start(request: Request, next: str | None = None) -> RedirectResponse:
     verifier, challenge = oidc.new_pkce()
     now = datetime.now(timezone.utc)
     cookie = jwt.encode(
-        {"purpose": STATE_PURPOSE, "state": state, "nonce": nonce, "cv": verifier, "nxt": oidc.safe_next(next),
+        {"purpose": STATE_PURPOSE, "state": state, "nonce": nonce, "cv": verifier, "nxt": oidc.safe_next(next), "ra": bool(reauth),
          "iat": now, "exp": now + timedelta(seconds=oidc.STATE_TTL_SECONDS)},
         jwt_secret, algorithm="HS256")
     url = oidc.build_authorization_url(discovery, client_id=str(cfg["client_id"]), redirect_uri=_redirect_uri(),
-                                       state=state, nonce=nonce, code_challenge=challenge)
+                                       state=state, nonce=nonce, code_challenge=challenge, reauth=reauth)
     resp = RedirectResponse(url, status_code=302)
     resp.set_cookie(STATE_COOKIE, cookie, max_age=oidc.STATE_TTL_SECONDS, path=router.prefix, httponly=True,
                     samesite="lax", secure=cookie_secure(request))
@@ -275,8 +276,19 @@ def oidc_callback(request: Request, code: str | None = None, state: str | None =
             _audit(conn, DEV_TENANT_ID, "auth.sso_login", user_id, row[1], {"issuer": cfg["issuer"], "created": created})
             conn.commit()
 
+            # A step-up counts only when the provider says it authenticated the person just now (auth_time); one that
+            # ignored prompt=login gives an ordinary session, and the approval asks again.
+            now_s = int(datetime.now(timezone.utc).timestamp())
+            idp_at = claims.get("auth_time")
+            fresh = bool(saved.get("ra")) and isinstance(idp_at, (int, float)) and 0 <= now_s - idp_at <= STEP_UP_SECONDS
+            if saved.get("ra"):
+                _audit(conn, DEV_TENANT_ID, "auth.step_up" if fresh else "auth.step_up_failed", user_id, row[1],
+                       {"method": "sso", "issuer": cfg["issuer"], **({} if fresh else {"reason": "no_recent_auth_time"})})
+                conn.commit()
             token = create_access_token(user_id=user_id, tenant_id=DEV_TENANT_ID, email=row[1], role=row[3],
-                                        secret=jwt_secret, token_version=int(row[5]))
+                                        secret=jwt_secret, token_version=int(row[5]),
+                                        policy=load_policy_sync(conn, DEV_TENANT_ID), amr=["sso"],
+                                        step_up_at=now_s if fresh else None)
     except oidc.OidcError as e:
         log.info("OIDC sign-in refused: %s", e.code)
         return _error_redirect(e.code if e.code in ERROR_SENTENCES else "failed")

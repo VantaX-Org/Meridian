@@ -186,6 +186,19 @@ interfaces:
       - setup: Migration Cockpit user role SAP_CA_DMC_MC_USER
         unverified: true
         note: Named for data transfer with the migration cockpit in an SAP Community blog (search extract only).
+  hana.staging_schema.sql:
+    roles: [load]
+    required: false
+    note: Only for staging path hana_sql (docs/sap/staging-load.md); a database user on the remote SAP HANA staging schema, not an ABAP user.
+    grants:
+      - setup: A database user on the remote SAP HANA staging schema with SELECT on /1LT/DS_MAPPING and the staging tables, SELECT on SYS.TABLE_COLUMNS and SYS.CONSTRAINTS, and INSERT on the staging tables
+        meridian: api/services/migration/staging_hana.py
+        note: The statements Meridian sends; the remote staging schema itself is as KBA 3588725 states it (certification research of 2 Jan 2027, not re-read).
+      - scenario: SAP_COM_0678
+        systems: [s4hana_cloud]
+        covers: [Migration Cockpit Integration (the SAP HANA Cloud staging schema the Cockpit reads)]
+        unverified: true
+        note: Named by KBA 3588725 as the certification research cites it; the arrangement's setup steps were not read from an SAP source.
   # ── ABAP: write-back and create (separate user, behind MERIDIAN_LIVE_WRITEBACK_ENABLED) ───────────────────────
   BAPI_MATERIAL_SAVEDATA:
     roles: [write]
@@ -281,6 +294,43 @@ interfaces:
         source: *XSUAA_SRC
         unverified: true
         note: Read as a search extract; the scopes are those of the customer's BTP application, not SAP-defined.
+  s4op.odata_v2.released_create:
+    roles: [write]
+    grants:
+      - setup: S_SERVICE for API_BUSINESS_PARTNER and API_PRODUCT_SRV, added to the role menu as TADIR service (object type IWSG on the hub; PFCG fills the hashed service names)
+        source: *GW_SRC
+        note: 'SAP: "the role needs to have the authorization object S_SERVICE assigned". The create path of docs/sap/released-reads.md.'
+      - object: B_BUPA_GRP
+        values: {ACTVT: ["01"], BEGRU: ["the business partner authorisation groups in scope"]}
+        source: *BUPA_SRC
+        note: Back-end create check of API_BUSINESS_PARTNER (business partner with roles and addresses); confirm in SU24 for the service.
+      - object: M_MATE_WRK
+        values: {ACTVT: ["01"], WERKS: ["the plants in scope"]}
+        source: *MAT_SRC
+        note: Back-end create check of API_PRODUCT_SRV; confirm in SU24 for the service.
+  s4op.odata.released_views:
+    roles: [read]
+    required: false
+    note: Only when MERIDIAN_RELEASED_VIEW_SERVICE is set (docs/sap/released-reads.md).
+    grants:
+      - setup: S_SERVICE for the customer's own Gateway service that exposes SAP's released CDS views (MERIDIAN_RELEASED_VIEW_SERVICE), added to the role menu as TADIR service (object type IWSG on the hub)
+        source: *GW_SRC
+        note: 'SAP: "the role needs to have the authorization object S_SERVICE assigned". The service is the customer''s; Meridian names none.'
+      - setup: The authorisation checks of each released CDS view the service exposes (its access control), as the view's documentation in the target system gives them
+        unverified: true
+        note: The DCL of each view was not read from a public SAP page (api.sap.com was not reachable); read it in the target system.
+  odp.odata:
+    roles: [read]
+    required: false
+    note: Only when MERIDIAN_ODP_ODATA_SERVICES is set; ODP through OData in place of ODP over RFC (SAP Note 3255746, docs/sap/released-reads.md).
+    grants:
+      - setup: S_SERVICE for each SEGW service generated from an ODP provider (MERIDIAN_ODP_ODATA_SERVICES), added to the role menu as TADIR service (object type IWSG on the hub)
+        source: *GW_SRC
+        note: 'SAP: "the role needs to have the authorization object S_SERVICE assigned". The services are the customer''s.'
+      - object: S_RO_OSOA
+        values: {OLTPSOURCE: [0MATERIAL_ATTR, 0MAT_PLANT_ATTR, 0CUSTOMER_ATTR, 0VENDOR_ATTR, 0GL_ACCOUNT_ATTR], OSOAPART: [DATA, DEFINITION], ACTVT: ["03"]}
+        unverified: true
+        note: The DataSources are those of sap/odp_mappings.yaml; that the OData service checks S_RO_OSOA as the RFC path does is not verified; confirm in SU24.
   s4op.odata_v2.other: {note: Meridian calls no other Gateway service; an entry here only catches one.}
   # ── S/4HANA Cloud Public Edition ──────────────────────────────────────────────────────────────────────────────
   s4hc.odata:

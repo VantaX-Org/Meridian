@@ -254,6 +254,13 @@ def reconcile_staging(conn: Any, pick: dict[str, str], tables: dict[str, pd.Data
     return out
 
 
+def public(res: dict, cap: int = 500) -> dict:
+    """What a route returns of a reconcile: the summary, the per-record rows (capped) and the undo plan in counts."""
+    return {"summary": res["summary"], "records": res["records"][:cap], "records_truncated": len(res["records"]) > cap,
+            "undo": counts(res), "not_undoable": [{k: x[k] for k in ("reason", "count")}
+                                                  for x in res["undo"]["not_undoable"]]}
+
+
 def counts(result: dict) -> dict:
     """The undo plan without keys or values: what a screen and an approver see."""
     u = result["undo"]

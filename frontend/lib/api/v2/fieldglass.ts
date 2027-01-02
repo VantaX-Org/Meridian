@@ -5,13 +5,14 @@
  *   POST   /systems/{id}/fieldglass/target-rules              (generate the target rules from the connectors)
  *   POST   /migration/runs/{id}/fieldglass/file               (one connector's upload file, or its blank template)
  *   POST   /migration/runs/{id}/fieldglass/file/read          (a filled upload file back as records)
- *   POST   /migration/runs/{id}/fieldglass/dry-run            (the target rules on the records, nothing sent)
- *   POST   /migration/runs/{id}/fieldglass/upload             (the upload, behind every server guard and four eyes)
- *   GET    /migration/runs/{id}/fieldglass/uploads            (the files sent and their status)
- *   POST   /migration/runs/{id}/fieldglass/reconcile          (read back through the download connectors)
+ *   POST   /runs/{id}/load/fieldglass/dry-run                 (the target rules on the records, nothing sent)
+ *   POST   /runs/{id}/load/fieldglass/load                    (queues the upload behind every server guard and four eyes)
+ *   GET    /runs/{id}/load/fieldglass/records                 (the files sent and their status, and each record)
+ *   POST   /runs/{id}/load/fieldglass/reconcile               (read the approved records back through the download connectors)
  */
 import { uploadApiClient } from "@/lib/api/client";
 import { v2Get, v2Send } from "./client";
+import { getLoadRecords, loadAndWait, loadDryRun, loadReconcile } from "./loads";
 import { v2Download } from "./download";
 import { fixtureActive } from "./fixture";
 import { fixtureWrite } from "./fixtures";
@@ -36,7 +37,7 @@ export interface FgDryRun {
 }
 export interface FgFileRead { object: string; records: FgRecords; unknown_columns: string[]; records_sha256: string }
 export interface FgUpload { object: string; status: string; records: number; http_code?: number | null; message?: string | null; file_sha256?: string | null; uploaded_at?: string | null }
-export interface FgUploadOut { status: string; reason?: string; uploads?: FgUpload[]; dry_run?: FgDryRun }
+export interface FgUploadOut { status: string; reason?: string; uploads?: FgUpload[]; dry_run?: FgDryRun; job_id?: string }
 
 const sys = (id: string) => `/systems/${encodeURIComponent(id)}/fieldglass`;
 const run = (id: string) => `/migration/runs/${encodeURIComponent(id)}/fieldglass`;
@@ -54,7 +55,9 @@ export async function readFgFile(id: string, file: File): Promise<FgFileRead> {
   const { data } = await uploadApiClient.post<FgFileRead>(`/api/v1${run(id)}/file/read`, form, { headers: { "Content-Type": "multipart/form-data" } });
   return data;
 }
-export const fgDryRun = (id: string, records: FgRecords) => v2Send<FgDryRun>("POST", `${run(id)}/dry-run`, { records });
-export const fgUpload = (id: string, records: FgRecords) => v2Send<FgUploadOut>("POST", `${run(id)}/upload`, { records });
-export const getFgUploads = (id: string) => v2Get<{ uploads: FgUpload[] }>(`${run(id)}/uploads`);
-export const fgReconcile = (id: string, records: FgRecords) => v2Send<StagingReconcile>("POST", `${run(id)}/reconcile`, { records });
+export const fgDryRun = (id: string, records: FgRecords) => loadDryRun<FgDryRun>(id, "fieldglass", records);
+/** Queues the upload and waits for the worker: the answer is the upload's result, as before, with its job id. */
+export const fgUpload = (id: string, records: FgRecords) => loadAndWait<FgUploadOut>(id, "fieldglass", { records });
+export const getFgUploads = async (id: string): Promise<{ uploads: FgUpload[] }> => ({ uploads: (await getLoadRecords(id, "fieldglass")).files ?? [] });
+/** The records are a cross-check only: the server compares the approved records of the last upload. */
+export const fgReconcile = (id: string, records: FgRecords) => loadReconcile<StagingReconcile>(id, "fieldglass", records);

@@ -83,7 +83,7 @@ def test_the_pack_holds_every_part_and_verifies_off_the_box(monkeypatch):
     s = manifest["summary"]
     assert s["interfaces"] == len(json.loads(files["interface-register.json"])["interfaces"]) > 40
     assert s["release_state_commit"].startswith("f5ca7597")
-    assert s["live_write_gate"] == {"proof_matches_running_gate": True, "write_sites": 16, "write_sites_outside_gate": 0}
+    assert s["live_write_gate"] == {"proof_matches_running_gate": True, "write_sites": 17, "write_sites_outside_gate": 0}
     assert s["authorisation_grants"]["rows"] == sum(s["authorisation_grants"][k] for k in
                                                     ("cited", "meridian", "unverified"))
     out = cp.verify_bundle(data)

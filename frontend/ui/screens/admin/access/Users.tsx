@@ -17,6 +17,7 @@ import { roleReason } from "@/lib/permissions";
 import { useLandscape } from "@/lib/v2/queries";
 import { writeClipboard } from "@/lib/browser";
 import { MODULE_LABELS } from "@/lib/format";
+import { resetUserMfa } from "@/lib/api/mfa";
 
 type Ask = { kind: "remove" | "suspend" | "reactivate"; user: User } | { kind: "bulk"; action: BulkAction } | null;
 
@@ -227,6 +228,7 @@ function Person({ user, editable, all, onClose, onAsk }: { user: User | null; ed
   const [copied, setCopied] = useState("");
   const [boss, setBoss] = useState<string | undefined>(undefined);
   const [dropGrant, setDropGrant] = useState<{ id: string; role_key: string } | null>(null);
+  const [mfaReset, setMfaReset] = useState(false);
   const preview = useGrantPreview(id, role, system, module);
   const s = user ? userStatus(user) : "active";
   const pending = s === "invited" || s === "invite_expired";
@@ -270,9 +272,16 @@ function Person({ user, editable, all, onClose, onAsk }: { user: User | null; ed
             {user.is_active
               ? <Button variant="ghost" type="button" onClick={() => onAsk({ kind: "suspend", user })}>{t("Suspend")}</Button>
               : <Button variant="ghost" type="button" onClick={() => onAsk({ kind: "reactivate", user })}>{t("Reactivate")}</Button>}
-            <ActionMenu label={t("More actions")} items={[{ id: "del", label: t("Remove"), danger: true, onClick: () => onAsk({ kind: "remove", user }) }]} />
+            <ActionMenu label={t("More actions")} items={[
+              ...(!pending ? [{ id: "mfa", label: t("Reset two-step sign-in"), onClick: () => setMfaReset(true) }] : []),
+              { id: "del", label: t("Remove"), danger: true, onClick: () => onAsk({ kind: "remove", user }) },
+            ]} />
           </div>
         )}
+        <Confirm open={mfaReset} title={t("Reset two-step sign-in for {name}?", { name: user.name })} confirmLabel={t("Reset")} cancelLabel={t("Cancel")}
+          onConfirm={() => { setMfaReset(false); void run(() => resetUserMfa(id), t("Two-step sign-in reset. Their sessions ended."), ["users"]); }} onCancel={() => setMfaReset(false)}>
+          {t("For a lost phone. Their sessions end, and they set up two-step sign-in again at their next sign-in where it is required.")}
+        </Confirm>
         <Card title={t("Reports to")} sub={t("The person who approves this person's requests.")}>
           <form className="mx-col" onSubmit={(e) => { e.preventDefault(); void run(() => setUserManager(id, (boss ?? current) || null), t("Manager saved."), ["users"]).then((r) => { if (r) setBoss(undefined); }); }}>
             <Field label={t("Manager")}>

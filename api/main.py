@@ -29,6 +29,7 @@ from api.routes.ewm_load import router as ewm_load_router
 from api.routes.s4_load import router as s4_load_router
 from api.routes.fieldglass_load import router as fieldglass_load_router
 from api.routes.cloud_load import router as cloud_load_router
+from api.routes.loads import router as loads_router
 from api.routes.sap_load_reconcile import router as sap_load_reconcile_router
 from api.routes.instance_move import router as instance_move_router
 from api.routes.load_plan import router as load_plan_router
@@ -552,6 +553,7 @@ app.include_router(ewm_load_router)
 app.include_router(s4_load_router)
 app.include_router(fieldglass_load_router)
 app.include_router(cloud_load_router)
+app.include_router(loads_router)
 app.include_router(sap_load_reconcile_router)
 app.include_router(instance_move_router)
 app.include_router(exceptions_router)
@@ -690,6 +692,8 @@ for _r in (admin_tools_router, balance_router, collab_router, delegations_router
 
 from api.routes.auth import router as auth_router
 app.include_router(auth_router)
+from api.routes.auth_mfa import router as auth_mfa_router  # noqa: E402
+app.include_router(auth_mfa_router)
 
 from api.routes.auth_oidc import admin_router as sso_admin_router, router as auth_oidc_router
 app.include_router(auth_oidc_router)

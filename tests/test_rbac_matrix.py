@@ -15,6 +15,9 @@ _UNGUARDED_OK = {
     ("auth.py", "/logout"),
     # refreshing re-issues the caller's own session cookie; LocalAuthMiddleware already gates it
     ("auth.py", "/refresh"),
+    # two-step sign-in and step-up on the caller's own account, each behind the password or a code (auth_mfa.py)
+    ("auth_mfa.py", "/mfa/verify"), ("auth_mfa.py", "/mfa/enrol/start"), ("auth_mfa.py", "/mfa/enrol/confirm"),
+    ("auth_mfa.py", "/mfa/recovery-codes"), ("auth_mfa.py", "/mfa/disable"), ("auth_mfa.py", "/step-up"),
     ("notifications.py", "/notifications/{notification_id}/read"),
     ("notifications.py", "/notifications/read-all"),
     ("preferences.py", "/me/preferences"),

@@ -62,6 +62,7 @@ STAGES: dict[str, list[tuple[str, str]]] = {
     "process_discovery": [("extraction", "Extracting"), ("building", "Building event log"), ("mining", "Mining"),
                           ("generating", "Generating model")],
     "export": [("read", "Reading data"), ("write", "Building file"), ("store", "Storing file")],
+    "load": [("send", "Sending"), ("store", "Recording")],
 }
 
 # Entity-prefix list each job kind changes (spec section 9.1). The job tray
@@ -83,6 +84,8 @@ TOUCHES: dict[str, list[str]] = {
     "process_discovery": ["process", "run"],
     # The Reports screen refetches its own history when an export finishes (its keys sit under "v2").
     "export": [],
+    # a load of the load contract: the load screens refetch their records and the run when it finishes
+    "load": ["run"],
 }
 
 # analysis progress (task_progress step numbers) → analysis job stage
