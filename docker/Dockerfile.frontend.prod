@@ -46,7 +46,8 @@ COPY --from=builder --chown=nextjs:nodejs /app/.next/static ./.next/static
 # Remove source maps
 RUN find . -name "*.map" -delete 2>/dev/null || true
 
-USER nextjs
+# Numeric, so Kubernetes runAsNonRoot can verify it (a user name cannot be checked).
+USER 1001:1001
 EXPOSE 3000
 ENV PORT=3000
 ENV HOSTNAME="0.0.0.0"

@@ -17,6 +17,8 @@ spec:
         {{- include "meridian.selectorLabels" . | nindent 8 }}
         app.kubernetes.io/component: frontend
     spec:
+      securityContext:
+        {{- include "meridian.podSecurityContext" (dict "uid" 1001) | nindent 8 }}
       containers:
         - name: frontend
           image: {{ .Values.image.frontend }}
@@ -24,6 +26,13 @@ spec:
           ports:
             - containerPort: 3000
               protocol: TCP
+          securityContext:
+            {{- include "meridian.containerSecurityContext" (dict) | nindent 12 }}
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+            - name: next-cache
+              mountPath: /app/.next/cache
           env:
             - name: INTERNAL_API_URL
               value: "http://{{ include "meridian.fullname" . }}-api:8000"
@@ -35,3 +44,8 @@ spec:
             periodSeconds: 15
           resources:
             {{- toYaml .Values.frontend.resources | nindent 12 }}
+      volumes:
+        - name: tmp
+          emptyDir: {}
+        - name: next-cache
+          emptyDir: {}

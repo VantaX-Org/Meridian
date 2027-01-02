@@ -614,7 +614,7 @@ fi
 # migrations silently run against the wrong URL or fail auth entirely.
 # =============================================================================
 _migrate_url=$(grep -oP '^DATABASE_URL_MIGRATE=\K.*' "${REPO_ROOT}/.env" 2>/dev/null || echo "")
-if [[ -z "$_migrate_url" ]]; then
+if [[ -z "$_migrate_url" && ! -s "${REPO_ROOT}/docker/secrets/database_url_migrate" ]]; then
     warn "DATABASE_URL_MIGRATE not found in .env — deriving from DATABASE_URL"
     # Swap asyncpg driver and meridian_app user for plain psycopg2 + meridian owner
     _base_url=$(grep -oP '^DATABASE_URL=\K.*' "${REPO_ROOT}/.env" 2>/dev/null || echo "")
@@ -629,6 +629,10 @@ if [[ -z "$_migrate_url" ]]; then
     log "DATABASE_URL_MIGRATE written to .env: ${_migrate_url}"
 fi
 
+# Secrets this release needs and never overwrites: MERIDIAN_DATA_KEY, REDIS_PASSWORD (and a REDIS_URL carrying it),
+# CREDENTIAL_MASTER_KEY when absent. Runs on a fresh and on a pre-configured .env alike.
+bash "${SCRIPT_DIR}/ensure-secrets.sh" "${REPO_ROOT}/.env" || error "Could not add the required secrets to .env"
+
 # Copy the env file to the docker/ subdirectory so compose picks it up
 # regardless of which directory docker-compose.customer.yml lives in.
 _compose_dir="$(dirname "${REPO_ROOT}/docker/docker-compose.customer.yml")"
@@ -639,6 +643,10 @@ fi
 
 # Containers resolve through the host's resolver unless MERIDIAN_DNS_1/2 are set in .env, in which
 # case api and worker get them from a generated overlay (scripts/dns-overlay.sh).
+# Secrets kept as files (scripts/secrets-to-files.sh): the overlay mounts them as Docker secrets.
+if [[ -d "${_compose_dir}/secrets" ]]; then
+    COMPOSE_FILES+=(-f "${_compose_dir}/docker-compose.secrets.yml")
+fi
 if _dns_overlay=$(bash "${SCRIPT_DIR}/dns-overlay.sh" "${_compose_dir}") && [[ -n "$_dns_overlay" ]]; then
     COMPOSE_FILES+=(-f "$_dns_overlay")
     log "Container DNS: MERIDIAN_DNS_1/2 from .env"
@@ -820,12 +828,14 @@ for i in $(seq 1 30); do
 done
 
 section "Running database migrations"
-# FIX: use `exec` against the running api container, not `run --rm` which
-# spins up a throwaway container that may have a different env and won't
-# share the same Docker network aliases reliably on first boot.
-# We bring the api up first (without the full stack) just to run migrations.
+# The migrate job is the only container given the owner role's URL (DATABASE_URL_MIGRATE); the api is not.
+docker compose "${COMPOSE_FILES[@]}" run --rm -T migrate \
+    || error "Migration failed — check: docker compose run --rm migrate"
+log "Migrations applied"
+
+# The api starts after the volume hand-over to its non-root user (compose runs volume-init first).
 docker compose "${COMPOSE_FILES[@]}" up -d api \
-    || error "Failed to start api container for migrations"
+    || error "Failed to start the api container"
 
 echo -n "  Waiting for api container to be healthy"
 for i in $(seq 1 30); do
@@ -842,10 +852,6 @@ for i in $(seq 1 30); do
     echo -n "."; sleep 2
 done
 
-docker compose "${COMPOSE_FILES[@]}" exec -T api \
-    bash -c "cd /app && alembic upgrade head" \
-    || error "Migration failed — check logs: docker compose logs api"
-log "Migrations applied"
 
 # Verify tables were actually created
 _table_count=$(docker compose "${COMPOSE_FILES[@]}" \

@@ -173,14 +173,12 @@ def _get_env_config() -> dict:
 
 async def _get_jwt_secret(db: AsyncSession, tenant_id: str) -> str:
     """Fetch the tenant's jwt_secret for encryption."""
-    result = await db.execute(
-        text("SELECT jwt_secret FROM tenants WHERE id = :tid"),
-        {"tid": tenant_id},
-    )
-    row = result.fetchone()
-    if not row or not row[0]:
+    from api.services.crypto import tenant_jwt_secret
+
+    secret = await tenant_jwt_secret(db, tenant_id)
+    if not secret:
         raise HTTPException(status_code=500, detail="Tenant jwt_secret not configured")
-    return row[0]
+    return secret
 
 
 # ── GET /settings/llm/providers — list available providers ────────────────
@@ -205,7 +203,7 @@ async def get_llm_config(
     await db.execute(text(f"SET app.tenant_id = \'{str(tenant.id)}\'"))
 
     result = await db.execute(
-        text("SELECT llm_config, jwt_secret FROM tenants WHERE id = :tid"),
+        text("SELECT llm_config FROM tenants WHERE id = :tid"),
         {"tid": str(tenant.id)},
     )
     row = result.fetchone()
@@ -213,11 +211,10 @@ async def get_llm_config(
 
     if row and row[0] and row[0].get("provider"):
         config = row[0]
-        jwt_secret = row[1] or ""
         decrypted_key = ""
         if config.get("api_key_encrypted"):
-            from api.services.crypto import decrypt_api_key
-            decrypted_key = decrypt_api_key(config["api_key_encrypted"], jwt_secret)
+            from api.services.crypto import decrypt_api_key, tenant_jwt_secret
+            decrypted_key = decrypt_api_key(config["api_key_encrypted"], await tenant_jwt_secret(db, tenant.id))
 
         return LLMConfigResponse(
             provider=config.get("provider", "ollama"),

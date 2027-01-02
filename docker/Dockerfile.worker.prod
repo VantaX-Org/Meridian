@@ -88,4 +88,18 @@ RUN ! find . -name "*.py" -not -path "./db/migrations/*" | grep .
 
 ENV PYTHONPATH=/app
 
+# Non-root runtime user (CIS Docker Benchmark 4.1). A fixed numeric uid so Kubernetes runAsNonRoot can
+# verify it and the compose volume-init service can hand volumes to it. The root filesystem is read-only
+# at run time (docker/docker-compose.customer.yml): the only writable places are the volumes and tmpfs
+# mounted there, so caches go under /tmp and Python writes no bytecode.
+RUN groupadd --system --gid 10001 meridian \
+    && useradd --system --uid 10001 --gid 10001 --home-dir /home/meridian --create-home \
+       --shell /usr/sbin/nologin meridian \
+    && mkdir -p /var/lib/meridian /var/tmp/meridian-duckdb /aletheia-data \
+    && chown 10001:10001 /var/lib/meridian /var/tmp/meridian-duckdb /aletheia-data
+ENV XDG_CACHE_HOME=/tmp/.cache \
+    XDG_CONFIG_HOME=/tmp/.config \
+    PYTHONDONTWRITEBYTECODE=1
+USER 10001:10001
+
 CMD ["celery", "-A", "workers.celery_app", "worker", "--loglevel=info", "--concurrency=4"]

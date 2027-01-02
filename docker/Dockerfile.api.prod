@@ -118,11 +118,25 @@ RUN chmod +x /app/entrypoint.sh
 # This release's deployment files. scripts/update.sh copies them onto the host
 # after pulling, so an update delivers its own compose/script changes — not
 # only new images. Plain config, no application source.
-COPY docker/docker-compose.customer.yml docker/docker-compose.customer.ollama.yml docker/docker-compose.updater.yml docker/Dockerfile.rfc /deploy/docker/
+COPY docker/docker-compose.customer.yml docker/docker-compose.customer.ollama.yml docker/docker-compose.updater.yml docker/docker-compose.secrets.yml docker/Dockerfile.rfc /deploy/docker/
 COPY docker/nginx/meridian.conf docker/nginx/nginx.conf /deploy/docker/nginx/
-COPY scripts/update.sh scripts/build-rfc-overlay.sh scripts/preflight.sh scripts/backup.sh scripts/restore.sh scripts/enable-local-ai.sh scripts/nginx-https.sh scripts/dns-overlay.sh /deploy/scripts/
+COPY scripts/update.sh scripts/build-rfc-overlay.sh scripts/preflight.sh scripts/backup.sh scripts/restore.sh scripts/enable-local-ai.sh scripts/nginx-https.sh scripts/dns-overlay.sh scripts/ensure-secrets.sh scripts/secrets-to-files.sh /deploy/scripts/
 
 ENV PYTHONPATH=/app
+
+# Non-root runtime user (CIS Docker Benchmark 4.1). A fixed numeric uid so Kubernetes runAsNonRoot can
+# verify it and the compose volume-init service can hand volumes to it. The root filesystem is read-only
+# at run time (docker/docker-compose.customer.yml): the only writable places are the volumes and tmpfs
+# mounted there, so caches go under /tmp and Python writes no bytecode.
+RUN groupadd --system --gid 10001 meridian \
+    && useradd --system --uid 10001 --gid 10001 --home-dir /home/meridian --create-home \
+       --shell /usr/sbin/nologin meridian \
+    && mkdir -p /var/lib/meridian /var/tmp/meridian-duckdb /aletheia-data \
+    && chown 10001:10001 /var/lib/meridian /var/tmp/meridian-duckdb /aletheia-data
+ENV XDG_CACHE_HOME=/tmp/.cache \
+    XDG_CONFIG_HOME=/tmp/.config \
+    PYTHONDONTWRITEBYTECODE=1
+USER 10001:10001
 
 EXPOSE 8000
 CMD ["/app/entrypoint.sh"]

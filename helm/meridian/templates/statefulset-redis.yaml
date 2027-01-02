@@ -19,9 +19,23 @@ spec:
         {{- include "meridian.selectorLabels" . | nindent 8 }}
         app.kubernetes.io/component: redis
     spec:
+      securityContext:
+        seccompProfile:
+          type: RuntimeDefault
       containers:
         - name: redis
           image: {{ .Values.redis.image }}
+          # Starts as root to fix /data's owner, then drops to redis (measured minimum set).
+          securityContext:
+            {{- include "meridian.containerSecurityContext" (dict "add" (list "CHOWN" "SETGID" "SETUID")) | nindent 12 }}
+          # Password required; REDIS_URL in the secret carries it for every client.
+          env:
+            - name: REDIS_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "meridian.fullname" . }}-secret
+                  key: REDIS_PASSWORD
+          command: ["sh", "-c", "exec docker-entrypoint.sh redis-server --appendonly yes --appendfsync everysec --requirepass \"$REDIS_PASSWORD\""]
           ports:
             - containerPort: 6379
           volumeMounts:
@@ -29,7 +43,7 @@ spec:
               mountPath: /data
           readinessProbe:
             exec:
-              command: ["redis-cli", "ping"]
+              command: ["sh", "-c", "REDISCLI_AUTH=\"$REDIS_PASSWORD\" redis-cli ping | grep -q PONG"]
             initialDelaySeconds: 5
             periodSeconds: 10
   volumeClaimTemplates:

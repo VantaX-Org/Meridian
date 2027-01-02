@@ -22,11 +22,18 @@ spec:
         {{- include "meridian.selectorLabels" . | nindent 8 }}
         app.kubernetes.io/component: api
     spec:
+      securityContext:
+        {{- include "meridian.podSecurityContext" (dict "uid" 10001) | nindent 8 }}
       initContainers:
         - name: migrate
           image: {{ .Values.image.api }}
           imagePullPolicy: {{ .Values.image.pullPolicy }}
           command: ["alembic", "upgrade", "head"]
+          securityContext:
+            {{- include "meridian.containerSecurityContext" (dict) | nindent 12 }}
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
           envFrom:
             - configMapRef:
                 name: {{ include "meridian.fullname" . }}-config
@@ -39,6 +46,13 @@ spec:
           ports:
             - containerPort: 8000
               protocol: TCP
+          securityContext:
+            {{- include "meridian.containerSecurityContext" (dict) | nindent 12 }}
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+            - name: state
+              mountPath: /var/lib/meridian
           envFrom:
             - configMapRef:
                 name: {{ include "meridian.fullname" . }}-config
@@ -60,3 +74,9 @@ spec:
             failureThreshold: 3
           resources:
             {{- toYaml .Values.api.resources | nindent 12 }}
+      volumes:
+        # Scratch on the node's disk (uploads spooled to disk, exports, DuckDB spill), never memory.
+        - name: tmp
+          emptyDir: {}
+        - name: state
+          emptyDir: {}

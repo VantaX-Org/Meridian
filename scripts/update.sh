@@ -128,6 +128,8 @@ fi
 RFC_OVERLAY="$(dirname "$COMPOSE_FILE")/docker-compose.rfc.yml"
 # Container DNS overlay (scripts/dns-overlay.sh) — present only when .env sets MERIDIAN_DNS_1/2.
 DNS_OVERLAY="$(dirname "$COMPOSE_FILE")/docker-compose.dns.yml"
+# Secrets kept as files (scripts/secrets-to-files.sh) — the overlay is used whenever secrets/ exists.
+SECRETS_OVERLAY="$(dirname "$COMPOSE_FILE")/docker-compose.secrets.yml"
 
 # The install's .env: compose reads it from the directory of the first compose file.
 ENV_FILE="$(dirname "$COMPOSE_FILE")/.env"
@@ -159,8 +161,24 @@ dc() {
     local files=(-f "$COMPOSE_FILE")
     [[ -f "$RFC_OVERLAY" ]] && files+=(-f "$RFC_OVERLAY")
     [[ -f "$DNS_OVERLAY" ]] && files+=(-f "$DNS_OVERLAY")
+    [[ -d "$(dirname "$COMPOSE_FILE")/secrets" && -f "$SECRETS_OVERLAY" ]] && files+=(-f "$SECRETS_OVERLAY")
     docker compose "${files[@]}" "$@"
 }
+
+# Recreate the long-running services on the pinned images. The volume hand-over to the non-root uid runs first;
+# --no-deps so the migrate job is not started again here: migrations run once, with `dc run migrate`, and an
+# image rolled back to may predate that job.
+restart_app() {
+    dc run --rm --no-deps -T volume-init >/dev/null 2>&1 \
+        || warn "volume-init did not finish: the api or worker may not be able to write their volumes (docker compose logs volume-init)"
+    dc up -d --no-deps --force-recreate api worker beat frontend nginx 2>/dev/null || true
+}
+
+# Secrets this release needs (MERIDIAN_DATA_KEY, REDIS_PASSWORD and a REDIS_URL carrying it), before any compose
+# command reads the compose file, which refuses to start Redis without its password.
+if [[ -f "$ENV_FILE" && -f scripts/ensure-secrets.sh ]]; then
+    bash scripts/ensure-secrets.sh "$ENV_FILE" || error "Could not add the required secrets to $ENV_FILE"
+fi
 
 # The `updater` service is defined only in the docker-compose.updater.yml
 # overlay, never in $COMPOSE_FILE itself — so it needs its own explicit -f
@@ -342,6 +360,8 @@ sync_deployment_files() {
     compose_dir=$(dirname "$COMPOSE_FILE")
     [[ "$COMPOSE_FILE" == *customer.yml ]] && place "$stage/docker/docker-compose.customer.yml" "$COMPOSE_FILE" 0644
     place "$stage/docker/docker-compose.updater.yml" "$compose_dir/docker-compose.updater.yml" 0644
+    [[ -f "$stage/docker/docker-compose.secrets.yml" ]] \
+        && place "$stage/docker/docker-compose.secrets.yml" "$compose_dir/docker-compose.secrets.yml" 0644
     place "$stage/docker/Dockerfile.rfc" "$compose_dir/Dockerfile.rfc" 0644
     place "$stage/docker/nginx/meridian.conf" "$compose_dir/nginx/meridian.conf" 0644
     place "$stage/docker/nginx/nginx.conf" "$compose_dir/nginx/nginx.conf" 0644
@@ -580,7 +600,7 @@ rollback() {
             trap 'dc start worker beat >/dev/null 2>&1 || true' EXIT
             backup_database
             # a one-off container of the pinned (current) image, as the migrate step does: works with a crash-looping api
-            if ! dc run --rm --no-deps -T api bash -c "cd /app && alembic downgrade ${before}"; then
+            if ! dc run --rm --no-deps -T migrate bash -c "cd /app && alembic downgrade ${before}"; then
                 warn "alembic downgrade ${before} failed. The images were NOT swapped, the schema may be part way, worker and beat are being started again."
                 error "Downgrade failed: nothing swapped. Pre-update backup: ${dump:-unknown}"
             fi
@@ -596,7 +616,7 @@ rollback() {
     [[ "$CURRENT_TAG" != "$previous" ]] && set_env MERIDIAN_PREVIOUS_VERSION "$CURRENT_TAG"
     info "Restored MERIDIAN_VERSION=${previous} in ${ENV_FILE}"
     info "Restarting services on rolled-back images..."
-    dc up -d --force-recreate api worker beat frontend nginx 2>/dev/null || true
+    restart_app
     if [[ "$VERIFY" == "true" ]]; then
         if ! verify_health; then
             error "Rollback completed but health check still failing — check: docker compose logs api"
@@ -646,7 +666,7 @@ print_db_rollback() {  # ... [swapped]: with a fifth argument the images are alr
     warn "To put the database back, in this order:"
     warn "  1. docker compose -f $(pwd)/$COMPOSE_FILE stop worker beat"
     warn "  2. Downgrade the schema with an image that ships revision ${2:-the newer one} (the new one, not the old):"
-    warn "       MERIDIAN_VERSION=${4:-<release the update installed>} docker compose -f $(pwd)/$COMPOSE_FILE run --rm --no-deps -T api bash -c \"cd /app && alembic downgrade ${1:-<revision before>}\""
+    warn "       MERIDIAN_VERSION=${4:-<release the update installed>} docker compose -f $(pwd)/$COMPOSE_FILE run --rm --no-deps -T migrate bash -c \"cd /app && alembic downgrade ${1:-<revision before>}\""
     warn "     or, if the update's backup is the better start (the migration also moved data):"
     warn "       $(restore_command "$3")"
     if [[ -n "${5:-}" ]]; then
@@ -672,7 +692,7 @@ auto_rollback() {
     if [[ -n "${PRE_UPDATE_DUMP:-}" ]]; then write_update_state "$1"; write_schema_state "$(schema_rev)" || warn "could not record schema state"; fi
     restore_release "$CURRENT_TAG"
     set_env MERIDIAN_PREVIOUS_VERSION "$PREVIOUS_BEFORE"
-    dc up -d --force-recreate api worker beat frontend nginx 2>/dev/null || true
+    restart_app
     if ! verify_health; then
         write_status "failed" "Rollback also failed /health after: $1"
         error "Rollback also failed /health. Manual intervention required. Logs: docker compose logs api"
@@ -858,13 +878,13 @@ dc stop worker beat 2>/dev/null || true
 DRAINED=0
 info "Running database migrations on the new image..."
 write_status "migrating" "Running database migrations..."
-if ! dc run --rm --no-deps -T api bash -c "cd /app && alembic upgrade head"; then
+if ! dc run --rm --no-deps -T migrate bash -c "cd /app && alembic upgrade head"; then
     auto_rollback "Migration failed on the new image."
 fi
 
 info "Restarting services on the new images..."
 write_status "restarting" "Restarting services on the new images..."
-dc up -d --force-recreate api worker beat frontend nginx 2>/dev/null || true
+restart_app
 start_engine
 if ! wait_for_api_container; then
     auto_rollback "New api container never became reachable."

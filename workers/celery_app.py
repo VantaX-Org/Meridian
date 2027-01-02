@@ -2,6 +2,10 @@ import os
 
 from celery import Celery
 
+from api.secret_files import load_secret_files
+
+load_secret_files()  # NAME_FILE secrets (REDIS_URL_FILE and others) before anything reads the environment
+
 broker_url = os.getenv("REDIS_URL", "redis://redis:6379/0")
 
 # Extraction task time limit (run_extraction, run_sync): a full live read of a
