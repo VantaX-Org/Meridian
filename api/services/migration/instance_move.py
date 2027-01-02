@@ -129,8 +129,9 @@ UPSERT_WORKERS = 4  # batches upserted at once within one step; steps and waves 
 ERROR_THRESHOLD = 0.05
 SAMPLE_CAP = 100
 MAX_PASSES = 3
-REFUSED = "credentials refused"
-UNREACHABLE = "target not reachable or credentials refused"
+# the shared live-write guards live in the gate; re-exported here for the callers that import them from this module
+from api.services.live_write_gate import (  # noqa: E402,F401
+    REFUSED, UNREACHABLE, _norm_url, auth_preflight, check_live_approval, check_safety, same_system)
 
 
 # ── dictionary helpers ───────────────────────────────────────────────────────
@@ -1674,60 +1675,12 @@ def key_conflicts(step: dict, records: list[tuple[str, dict]], target_rows: list
 # ── safety ───────────────────────────────────────────────────────────────────
 
 
-def _norm_url(u: Optional[str]) -> str:
-    return (u or "").strip().lower().rstrip("/")
-
-
-def same_system(a: dict, b: dict) -> bool:
-    """True when ``a`` and ``b`` reach the same data. Cloud systems compare base URL and company id (one host
-    may serve several companies); RFC systems compare host, client and system number."""
-    if a.get("id") and str(a.get("id")) == str(b.get("id")):
-        return True
-    if a.get("base_url") or b.get("base_url"):
-        return _norm_url(a.get("base_url")) == _norm_url(b.get("base_url")) and \
-            str(a.get("company_id") or "").strip().lower() == str(b.get("company_id") or "").strip().lower()
-    return all(str(a.get(k) or "").strip().lower() == str(b.get(k) or "").strip().lower()
-               for k in ("host", "client", "sysnr"))
-
-
-def check_safety(source: dict, target: dict, dry_run: bool) -> Optional[str]:
-    """The refusal, or None. A live run needs a target flagged as a migration target; source and target must
-    differ for every run."""
-    if same_system(source, target):
-        return "Source and target are the same system; a move needs two different systems."
-    if not dry_run and not target.get("migration_target"):
-        return "The target system is not flagged as a migration target; flag it before a live load."
-    return None
-
-
 def plan_hash(plan: dict) -> str:
     """What a live approval is bound to: the built plan and its pre-flight. Either changing voids the approval."""
     import hashlib
 
     return hashlib.sha256(json.dumps({"plan": plan.get("plan"), "preflight": plan.get("preflight")},
                                      sort_keys=True, default=str).encode()).hexdigest()
-
-
-def check_live_approval(approval: Optional[dict], starter: Optional[str]) -> Optional[tuple[int, str]]:
-    """Four-eyes rule for starting a live run: (status, detail) when refused, else None. ``approval`` is the
-    decision recorded for the plan's current hash; the approver must not be the user starting the run."""
-    if not approval:
-        return 409, "A live move needs approval by a second user for this plan and its current pre-flight first."
-    if approval["decision"] != "approved":
-        return 409, "The approver rejected this plan; it needs a new pre-flight and a new approval."
-    if not starter or str(approval["decided_by"]) == str(starter):
-        return 403, "A different user from the one starting the live move must have approved it."
-    return None
-
-
-def auth_preflight(connector) -> Optional[str]:
-    """One request to the target before any load. Returns the stop reason, or None when the target answered.
-    Never retried: repeated attempts with wrong credentials lock the account."""
-    try:
-        ok = connector.ping()
-    except Exception:  # noqa: BLE001 - any raise is a refusal, the message may carry the credential
-        return REFUSED
-    return None if ok else UNREACHABLE
 
 
 # ── cleansing ────────────────────────────────────────────────────────────────

@@ -15,6 +15,12 @@ BP = {"BUT000.PARTNER": "1000", "BUT000.NAME_ORG1": "Acme Ltd", "BUT000.BU_SORT1
       "BUT000.BU_GROUP": "BP01", "LFA1.NAME1": "Acme"}
 
 
+def _apply(targets, conn):
+    """The worker's apply (workers/tasks/run_golden_writeback.py _apply) with the gate already passed."""
+    return [gw.write_target(conn, t, "business_partner", "1000") if gw.needs_write(t) else gw.skipped_target(t)
+            for t in targets]
+
+
 def _by_field(plan: dict) -> dict:
     return {x["field"]: x for x in plan["fields"]}
 
@@ -108,21 +114,21 @@ def _target(stype="s4hana_cloud", golden=None):
 
 def test_simulate_diffs_without_writing_then_apply_writes_only_the_approved_changes() -> None:
     sap = FakeOData({"OrganizationBPName1": "ACME LTD.", "SearchTerm1": "ACME"})
-    sim = gw.execute_targets([_target()], "business_partner", "1000", False, lambda sid: sap)
+    sim = gw.execute_targets([_target()], "business_partner", "1000", lambda sid: sap)
     f = _by_field(sim[0])
     assert f["BUT000.NAME_ORG1"]["result"] == "would_change" and f["BUT000.NAME_ORG1"]["current_value"] == "ACME LTD."
     assert f["BUT000.BU_SORT1"]["result"] == "unchanged"
     assert f["BUT000.BU_GROUP"]["result"] == "unsupported"
     assert sap.patches == [] and sap.closed
 
-    done = gw.execute_targets(sim, "business_partner", "1000", True, lambda sid: sap)
+    done = _apply(sim, sap)
     f = _by_field(done[0])
     assert sap.patches == [{"OrganizationBPName1": "Acme Ltd"}]
     assert f["BUT000.NAME_ORG1"]["result"] == "written" and f["BUT000.BU_SORT1"]["result"] == "unchanged"
     assert gw.summarise(done) == {"written": 1, "unchanged": 1, "unsupported": 2}
 
     # Idempotent: applying the same approval again re-reads SAP and writes nothing.
-    again = gw.execute_targets(sim, "business_partner", "1000", True, lambda sid: sap)
+    again = _apply(sim, sap)
     assert sap.patches == [{"OrganizationBPName1": "Acme Ltd"}]
     assert _by_field(again[0])["BUT000.NAME_ORG1"]["result"] == "unchanged"
 
@@ -130,8 +136,8 @@ def test_simulate_diffs_without_writing_then_apply_writes_only_the_approved_chan
 def test_a_refused_field_is_an_error_and_the_rest_still_write() -> None:
     golden = {"NAME_ORG1": "Acme Ltd", "BU_SORT1": "ACME2"}
     sap = FakeOData({"OrganizationBPName1": "x", "SearchTerm1": "y"}, fail_on="SearchTerm1")
-    sim = gw.execute_targets([_target(golden=golden)], "business_partner", "1000", False, lambda sid: sap)
-    done = _by_field(gw.execute_targets(sim, "business_partner", "1000", True, lambda sid: sap)[0])
+    sim = gw.execute_targets([_target(golden=golden)], "business_partner", "1000", lambda sid: sap)
+    done = _by_field(_apply(sim, sap)[0])
     assert done["NAME_ORG1"]["result"] == "written"
     assert done["BU_SORT1"]["result"] == "error" and "read-only" in done["BU_SORT1"]["message"]
 
@@ -146,7 +152,7 @@ def test_connection_failure_marks_the_supported_fields_and_skips_unsupported_sys
     # ECC can take none of these fields (the grouping has no BAPI mapping)
     ecc = {"system_id": "e1", "system_name": "ECC", "system_type": "ecc",
            **gw.plan_target("ecc", "business_partner", "1000", {"BUT000.BU_GROUP": "BP01"})}
-    out = gw.execute_targets([_target(), ecc], "business_partner", "1000", False, connect)
+    out = gw.execute_targets([_target(), ecc], "business_partner", "1000", connect)
     assert calls == ["s1"]  # never connects to a system that cannot take any field
     assert _by_field(out[0])["BUT000.NAME_ORG1"]["result"] == "error"
     assert "auth_failed" in _by_field(out[0])["BUT000.NAME_ORG1"]["message"]

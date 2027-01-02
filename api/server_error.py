@@ -63,3 +63,30 @@ def server_failure(message: str, *, log: logging.Logger | None = None, what: str
     code = secrets.token_hex(4)
     (log or logger).exception("Handled server error ref=%s (%s)", code, what)
     return HTTPException(status_code=500, detail=f"{message} Reference {code}.")
+
+
+def refused_as_http(fn):  # type: ignore[no-untyped-def]
+    """Route decorator: a write the live-write gate refused (api/services/live_write_gate.LiveWriteRefused, a domain
+    error) answers as an HTTPException with the same status and detail. api/main.py maps it too, for routes that
+    do not carry this; the decorator keeps the answer the same where a route is called directly or mounted alone."""
+    import functools
+    import inspect
+
+    from api.services.live_write_gate import LiveWriteRefused
+
+    if inspect.iscoroutinefunction(fn):
+        @functools.wraps(fn)
+        async def run(*a, **k):  # type: ignore[no-untyped-def]
+            try:
+                return await fn(*a, **k)
+            except LiveWriteRefused as e:
+                raise HTTPException(status_code=e.status, detail=e.detail) from e
+        return run
+
+    @functools.wraps(fn)
+    def run_sync(*a, **k):  # type: ignore[no-untyped-def]
+        try:
+            return fn(*a, **k)
+        except LiveWriteRefused as e:
+            raise HTTPException(status_code=e.status, detail=e.detail) from e
+    return run_sync

@@ -172,6 +172,9 @@ def rows_of(df: pd.DataFrame, cols: list[str], fields: Optional[list[StagingFiel
     return [SEP.join(cols)] + [SEP.join(_cell(v, f) for v, f in zip(r, fs)) for r in df[cols].itertuples(index=False)]
 
 
+from api.services.live_write_gate import target_refusal  # noqa: E402,F401  (the gate owns it)
+
+
 def function_params(conn: Any, function: str) -> set[str]:
     """Parameter names of the load function module; empty when it does not exist."""
     from sap.base import SAPConnectorError
@@ -181,17 +184,6 @@ def function_params(conn: Any, function: str) -> set[str]:
     except SAPConnectorError:
         return set()
     return {(p.get("PARAMETER") or "").strip() for p in res.get("PARAMS") or []}
-
-
-def target_refusal(source: dict, target: dict, write: bool) -> Optional[str]:
-    """Why staging into ``target`` is refused, or None. Every mode: source and target differ (check_safety) and the
-    target is not a production system (sap_systems.environment PRD). A write (test run or load) also needs the
-    target flagged as a migration target."""
-    from api.services.migration.instance_move import check_safety
-
-    if str(target.get("environment") or "").upper() == "PRD":
-        return "The target is a production system; Meridian fills staging tables in non-production systems only."
-    return check_safety(source, target, dry_run=not write)
 
 
 def load(conn: Any, function: str, table: str, df: pd.DataFrame, fields: list[StagingField],
