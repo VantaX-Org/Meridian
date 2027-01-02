@@ -102,8 +102,10 @@ def reseal_all(engine) -> int:  # type: ignore[no-untyped-def]
         return 0
     n = 0
     with engine.begin() as conn:
-        # a concurrent settings write waits instead of being overwritten by the re-seal
-        ids = conn.execute(text("SELECT id::text FROM tenants ORDER BY id FOR UPDATE")).scalars().all()
+        # never hold API startup on a busy tenant row: past this the re-seal fails, the caller logs it, the next
+        # start retries, and decryption keeps falling back to the legacy key meanwhile
+        conn.execute(text("SET LOCAL lock_timeout = '5s'"))
+        ids = conn.execute(text("SELECT id::text FROM tenants ORDER BY id")).scalars().all()
         for tid in ids:
             # each tenant's sealed columns are readable only in its own context (migration 238)
             conn.execute(text("SELECT set_config('app.tenant_id', :t, true)"), {"t": tid})
@@ -115,6 +117,14 @@ def reseal_all(engine) -> int:  # type: ignore[no-untyped-def]
                 cfg = r[col]
                 new = reseal(str(cfg.get(key) or ""), r["jwt_secret"] or "") if isinstance(cfg, dict) else None
                 if new:
+                    # lock only the row being re-sealed: a concurrent settings write waits instead of being
+                    # overwritten, and startup never waits on every tenant row (worker inserts hold KEY SHARE on them)
+                    conn.execute(text("SELECT 1 FROM tenants WHERE id = CAST(:t AS uuid) FOR UPDATE"), {"t": r["id"]})
+                    # read again under the lock: a write since the first read is re-sealed as it now stands
+                    cfg = conn.execute(text(f"SELECT tenant_{col}(CAST(:t AS uuid))"), {"t": r["id"]}).scalar()
+                    new = reseal(str(cfg.get(key) or ""), r["jwt_secret"] or "") if isinstance(cfg, dict) else None
+                    if not new:
+                        continue
                     conn.execute(text(f"UPDATE tenants SET {col} = jsonb_set(tenant_{col}(CAST(:t AS uuid)), CAST(:p AS text[]), to_jsonb(CAST(:v AS text))) "
                                       "WHERE id = CAST(:t AS uuid)"), {"p": "{" + key + "}", "v": new, "t": r["id"]})
                     n += 1

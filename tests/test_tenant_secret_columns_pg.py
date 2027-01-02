@@ -1,6 +1,7 @@
-"""Migration 238: meridian_app cannot SELECT tenants' secret columns; the definer functions hand out one tenant's
-secret (the session tenant's only, except the sign-in jwt_secret lookup), and sign-in, SSO and LLM settings still
-work with every query running under meridian_app's privileges.
+"""Migration 238's definer functions hand out one tenant's secret (the session tenant's only, except the sign-in
+jwt_secret lookup), and with the secret columns revoked (scripts/sql/tenant_secret_grants.sql, applied here the way
+the release after 238 applies it) sign-in, SSO and LLM settings still work with every query running under
+meridian_app's privileges. So the code no longer needs the table SELECT that 238 still leaves in place.
 
 The app-side connections log in as a throwaway role that is a member of meridian_app (so they hold exactly its
 grants) instead of changing meridian_app's cluster-wide password. Runs with MERIDIAN_TEST_DB_URL (see
@@ -11,6 +12,7 @@ from __future__ import annotations
 import json
 import uuid
 from collections.abc import Iterator
+from pathlib import Path
 from typing import Any
 from urllib.parse import urlparse, urlunparse
 
@@ -31,14 +33,21 @@ def _as_role(url: str) -> str:
     return urlunparse((u.scheme, f"{ROLE}:pw@{u.hostname}:{u.port or 5432}", u.path, u.params, u.query, u.fragment))
 
 
+GRANTS_SQL = Path(__file__).resolve().parents[1] / "scripts" / "sql" / "tenant_secret_grants.sql"
+
+
 @pytest.fixture(scope="module")
 def app_url(owner: Engine) -> Iterator[str]:  # noqa: F811
     with owner.begin() as c:
         c.execute(text(f"DROP ROLE IF EXISTS {ROLE}"))
         c.execute(text(f"CREATE ROLE {ROLE} LOGIN PASSWORD 'pw' NOSUPERUSER NOBYPASSRLS INHERIT IN ROLE meridian_app"))
+        had_table_select = c.execute(text("SELECT has_table_privilege('meridian_app', 'tenants', 'SELECT')")).scalar()
+        c.exec_driver_sql(GRANTS_SQL.read_text().replace("%", "%%"))  # the driver formats % even with no params
     yield _as_role(owner.url.render_as_string(hide_password=False))
     with owner.begin() as c:
         c.execute(text(f"DROP ROLE {ROLE}"))
+        if had_table_select:  # leave the database as the migrations made it
+            c.execute(text("REVOKE SELECT ON tenants FROM meridian_app; GRANT SELECT ON tenants TO meridian_app"))
 
 
 @pytest.fixture(scope="module")
@@ -220,20 +229,19 @@ def test_sign_in_sso_and_llm_settings_work_as_the_app_role(client: Any) -> None:
     assert got["source"] == "database" and got["model"] == "m-238" and got["aggregates_only"] is True
 
 
-def test_migration_238_down_restores_the_table_grant_and_drops_the_functions(owner: Engine) -> None:  # noqa: F811
+def test_migration_238_down_drops_the_functions_and_leaves_the_table_grant(owner: Engine) -> None:  # noqa: F811
     from tests.test_rbac_escalation_pg import _alembic
 
-    q = text("SELECT has_column_privilege('meridian_app', 'tenants', 'jwt_secret', 'SELECT'), "
-             "has_table_privilege('meridian_app', 'tenants', 'SELECT'), "
-             "(SELECT count(*) FROM pg_proc WHERE proname IN "
-             "('tenant_jwt_secret', 'tenant_llm_config', 'tenant_sso_config', 'tenant_ledger_key'))")
+    q = text("SELECT has_table_privilege('meridian_app', 'tenants', 'SELECT'), (SELECT count(*) FROM pg_proc "
+             "WHERE proname IN ('tenant_jwt_secret', 'tenant_llm_config', 'tenant_sso_config', 'tenant_ledger_key'))")
     with owner.connect() as c:
-        assert tuple(c.execute(q).one()) == (False, False, 4)
+        before = tuple(c.execute(q).one())
+    assert before[1] == 4
     _alembic("downgrade", "237")
     try:
         with owner.connect() as c:
-            assert tuple(c.execute(q).one()) == (True, True, 0)
+            assert tuple(c.execute(q).one()) == (before[0], 0)
     finally:
         _alembic("upgrade", "head")
     with owner.connect() as c:
-        assert tuple(c.execute(q).one()) == (False, False, 4)
+        assert tuple(c.execute(q).one()) == before

@@ -133,13 +133,17 @@ The 156 tables with RLS enabled, as listed in `docs/diligence/generated/counts.j
 | Updater shared secret | `.env` | constant-time compare, fails closed |
 
 The secret columns of the global `tenants` table (`jwt_secret`, `sso_config`, `llm_config`, `ledger_hash_key`) are
-not readable by `meridian_app` (migration 238: column-level SELECT on every other column, table-level writes kept).
-The app reads them only through SECURITY DEFINER functions that return one tenant's value: `tenant_jwt_secret(id)`
+read only through SECURITY DEFINER functions that return one tenant's value (migration 238): `tenant_jwt_secret(id)`
 for sign-in and token verification (no tenant context needed, that column only), and `tenant_llm_config(id)`,
-`tenant_sso_config(id)`, `tenant_ledger_key(id)`, which raise unless `id` is the session's `app.tenant_id`. A
-`SELECT *` or an unfiltered query on `tenants` fails instead of returning every tenant's secrets; the ORM model defers
-those columns. A new `tenants` column needs its own `GRANT SELECT (col) ON tenants TO meridian_app`;
-`tests/test_tenant_secret_columns_pg.py` fails until it has one and proves the rest as the app role.
+`tenant_sso_config(id)`, `tenant_ledger_key(id)`, which raise unless `id` is the session's `app.tenant_id`. The ORM
+model defers those columns. 238 keeps `meridian_app`'s table SELECT so an image rollback to an older build can still
+sign in; the following release revokes the four columns (`scripts/sql/tenant_secret_grants.sql`, also reapplied by
+`scripts/restore.sh`). From then a `SELECT *`, `to_jsonb(t)` or unfiltered query on `tenants` fails instead of
+returning every tenant's secrets. This stops accidental leaks, not a deliberate query: `tenant_jwt_secret(id)` is
+unscoped and the ids are readable, so code running as `meridian_app` can still fetch any tenant's signing key by
+asking for it. A new `tenants` column then needs its own `GRANT SELECT (col) ON tenants TO meridian_app`.
+`tests/test_tenant_secret_columns_pg.py` applies the revoke and proves sign-in, SSO, LLM settings and the ledger
+work as the app role.
 
 No secret is committed: `.env.example` holds empty values. Rotation of `JWT_SECRET` signs everybody out
 (no key overlap); this is an accepted limitation listed in `docs/security/THREAT_MODEL.md` section 6.
