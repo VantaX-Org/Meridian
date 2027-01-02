@@ -1,7 +1,9 @@
 """Remediation batches: failing records + proposed values, exported as files.
 
-Meridian never writes to SAP. A batch is a file a human loads through their own
-controlled process (Migration Cockpit staging, LSMW, mass change). Proposed
+By default NXT Meridian does not write to SAP: a batch is a file a human loads through their own
+controlled process (Migration Cockpit staging, LSMW, mass change). Live write-back by BAPI exists
+(api/routes/writeback.py, api/services/auto_cleanse.py) but runs only when MERIDIAN_LIVE_WRITEBACK_ENABLED is on,
+and then only for an approved batch or an opted-in, capped auto-cleanse run. Proposed
 values come from the rule's ``auto_fix`` (checks/auto_fix.py, self-verified against
 the rule), a steward's entry, or stay blank for manual correction. High-confidence
 rule proposals can be bulk-accepted by a second person (four eyes).
