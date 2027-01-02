@@ -41,7 +41,7 @@ TAL = Qlik Talend Data Quality.
 | 15 | Standardisation | INF, TRI, IS | have | have | api/services/standardisers.py:9 `title_case`, :37 `legal_suffix` |
 | 16 | Address verification against postal reference data | INF, TRI, ATA | partial | partial | Postcode format per country only: checks/types/country_format_check.py:12. No street or locality reference file |
 | 17 | ISO and SAP reference code lists | ATA, TAL | have | have | api/services/reference_data.py:69 `by_id` |
-| 18 | Tax number and IBAN checksums | INF (IBAN); VAT checksum not documented for any listed product | partial | have | IBAN checks/types/format_check.py:19 `valid_iban`; EU VAT checksums for 15 member states checks/types/format_check.py:506 `valid_eu_vat` (this PR); rules BKT286 and BKT287 in checks/rules/ecc/banking_tax.yaml |
+| 18 | Tax number and IBAN checksums | INF (IBAN); VAT checksum not documented for any listed product | partial | have | IBAN checks/types/format_check.py:19 `valid_iban`; EU VAT checksums for all 27 member states checks/types/format_check.py:631 `valid_eu_vat` (15 in this PR, the other 12 in the follow-up); rules BKT286 and BKT287 in checks/rules/ecc/banking_tax.yaml |
 | 19 | Third-party data enrichment (firmographics, geocodes) | ATA, TRI | missing | missing | None |
 | 20 | Cross-field and cross-object rules | MDG (BRFplus), COL (SQL), SYN | have | have | checks/types/cross_field_check.py:100 |
 | 21 | Dimension scorecards | MDG, IS, ATA | have | have | api/services/scoring.py:25 `scoring_dimension`, :31 |
@@ -131,9 +131,12 @@ tests/test_sync_quality_schema_drift.py.
 1. Address verification (row 16). Only postcode format is checked. Street, city and postcode
    consistency needs a licensed postal reference file per country. That is an external data
    dependency, so it was not built here.
-3. VAT checksums for the remaining member states (row 18). ES, IE, CZ, SK, HU, LT, LV, EE, CY, MT,
-   RO and BG get a shape check only. Their algorithms were not added because they could not be
-   verified against published examples in this pass. No algorithm was guessed.
+3. Closed: VAT checksums for the remaining member states (row 18). ES, IE, CZ, SK, HU, LT, LV,
+   EE, CY, MT, RO and BG now have their check-digit rule, so all 27 member states are checksummed.
+   Each algorithm was cross-checked against python-stdnum (used as a reference only, not a
+   dependency) on its documented examples and 3000 generated numbers per state. The one known
+   difference: where a VAT number can be a personal ID (CZ and SK birth number, LV personal
+   code, RO CNP, BG EGN) only the check digit is verified, not the embedded birth date.
 4. Relationship discovery (row 4). Referential checks run on known SAP relations. Inference of
    undocumented links (for example Z-table keys) is not built. The SAP dictionary already holds
    check tables, so the value is lower than on non-SAP sources.

@@ -407,9 +407,11 @@ def valid_bg_egn(s: str) -> bool:
 
 
 # ── EU VAT numbers (VIES country prefix + national check digit) ─────────────
-# eu_vat needs the two-letter VIES prefix (EL for Greece, GR accepted). Countries
-# below have their published check-digit rule; any other prefix is checked for
-# shape only (2 to 12 letters/digits) and is not proof of a valid number.
+# eu_vat needs the two-letter VIES prefix (EL for Greece, GR accepted). All 27 member
+# states below have their published check-digit rule; any other prefix (XI, EU OSS)
+# is checked for shape only (2 to 12 letters/digits) and is not proof of a valid number.
+# Where a VAT number can be a personal ID (CZ/SK birth number, LV personal code, RO CNP,
+# BG EGN) only the check digit is verified, not the embedded birth date.
 
 def _vat_at(v: str) -> bool:
     """Austria ATU + 8 digits: weights 1,2 alternating (digit sums), check = (10 - (sum + 4) mod 10) mod 10."""
@@ -495,10 +497,133 @@ def _vat_si(v: str) -> bool:
     return c != 11 and c % 10 == int(v[7])
 
 
+def _vat_es(v: str) -> bool:
+    """Spain NIF: DNI/NIE (mod 23 letter); K/L/M + 7 digits + DNI letter; else a CIF (entity letter + 7 digits +
+    Luhn check digit, or the same check as a letter from JABCDEFGHI)."""
+    if not re.fullmatch(r"[A-Z0-9]\d{7}[A-Z0-9]", v):
+        return False
+    if v[0] in "KLM":
+        return "TRWAGMYFPDXBNJZSQVHLCKE"[int(v[1:8]) % 23] == v[8]
+    if v[0].isdigit() or v[0] in "XYZ":
+        return valid_es_dni(v)
+    if v[0] not in "ABCDEFGHJNPQRSUVW":
+        return False
+    c = next(d for d in range(10) if valid_luhn(v[1:8] + str(d)))
+    return v[8] in (str(c), "JABCDEFGHI"[c])
+
+
+_IE_LETTERS = "WABCDEFGHIJKLMNOPQRSTUV"
+
+
+def _vat_ie(v: str) -> bool:
+    """Ireland: 7 digits + check letter (+ optional second letter, weight 9), weights 8..2, mod 23 over W,A..V.
+    Old style (digit, letter or + or *, 5 digits, check) is checked as 0 + the 5 digits + the first digit."""
+    if re.fullmatch(r"\d{7}[A-W]{1,2}", v):
+        body, extra = v[:7], v[8:]
+    elif re.fullmatch(r"\d[A-Z+*]\d{5}[A-W]", v):
+        body, extra = "0" + v[2:7] + v[0], ""
+    else:
+        return False
+    total = _weighted(body, [8, 7, 6, 5, 4, 3, 2]) + (9 * _IE_LETTERS.index(extra) if extra else 0)
+    return _IE_LETTERS[total % 23] == v[7]
+
+
+def _vat_cz(v: str) -> bool:
+    """Czech DIČ: legal entity 8 digits (not starting 9), weights 8..2, check = (11 - sum mod 11) mod 11 (0 becomes 1,
+    10 becomes 0); 9 digits starting 6 use the special rule over digits 2-8; other 9/10 digits are a birth number
+    (checksum only, the embedded date is not checked)."""
+    if re.fullmatch(r"[0-8]\d{7}", v):
+        c = (11 - _weighted(v, [8, 7, 6, 5, 4, 3, 2])) % 11
+        return (c or 1) % 10 == int(v[7])
+    if re.fullmatch(r"6\d{8}", v):
+        r = _weighted(v[1:], [8, 7, 6, 5, 4, 3, 2]) % 11
+        return (8 - (10 - r) % 11) % 10 == int(v[8])
+    return bool(re.fullmatch(r"\d{9,10}", v)) and valid_cz_rc(v)
+
+
+def _vat_sk(v: str) -> bool:
+    """Slovakia IČ DPH: 10 digits divisible by 11, or a birth number (same check, date not checked)."""
+    return bool(re.fullmatch(r"\d{10}", v)) and valid_cz_rc(v)
+
+
+def _vat_hu(v: str) -> bool:
+    """Hungary: 8 digits, weights 9,7,3,1,9,7,3,1 sum to a multiple of 10."""
+    return bool(re.fullmatch(r"\d{8}", v)) and _weighted(v, [9, 7, 3, 1, 9, 7, 3, 1]) % 10 == 0
+
+
+def _vat_lt(v: str) -> bool:
+    """Lithuania PVM: 9 digits (8th is 1) or 12 digits (11th is 1); weights 1..9 repeating mod 11, if 10 then weights
+    3..9,1,2 repeating; 10 becomes 0."""
+    if not re.fullmatch(r"\d{7}1\d|\d{10}1\d", v):
+        return False
+    c = sum((1 + i % 9) * int(d) for i, d in enumerate(v[:-1])) % 11
+    if c == 10:
+        c = sum((1 + (i + 2) % 9) * int(d) for i, d in enumerate(v[:-1])) % 11
+    return c % 10 == int(v[-1])
+
+
+def _vat_lv(v: str) -> bool:
+    """Latvia PVN: 11 digits. Legal entity (first digit > 3): weights 9,1,4,8,3,10,2,5,7,6,1 sum mod 11 = 3. Personal
+    code: (1 + weights 10,5,8,4,2,1,6,3,7,9) mod 11 mod 10 is the last digit (birth date not checked)."""
+    if not re.fullmatch(r"\d{11}", v):
+        return False
+    if v[0] > "3":
+        return _weighted(v, [9, 1, 4, 8, 3, 10, 2, 5, 7, 6, 1]) % 11 == 3
+    return (1 + _weighted(v, [10, 5, 8, 4, 2, 1, 6, 3, 7, 9])) % 11 % 10 == int(v[10])
+
+
+def _vat_ee(v: str) -> bool:
+    """Estonia KMKR: 9 digits, weights 3,7,1 repeating sum to a multiple of 10."""
+    return bool(re.fullmatch(r"\d{9}", v)) and _weighted(v, [3, 7, 1, 3, 7, 1, 3, 7, 1]) % 10 == 0
+
+
+_CY_ODD = [1, 0, 5, 7, 9, 13, 15, 17, 19, 21]
+
+
+def _vat_cy(v: str) -> bool:
+    """Cyprus: 8 digits (not starting 12) + check letter A-Z: odd positions mapped 0-9 to 1,0,5,7,9,13,15,17,19,21,
+    even positions as-is, sum mod 26."""
+    if not re.fullmatch(r"\d{8}[A-Z]", v) or v.startswith("12"):
+        return False
+    total = sum(_CY_ODD[int(d)] for d in v[0:8:2]) + sum(int(d) for d in v[1:8:2])
+    return chr(65 + total % 26) == v[8]
+
+
+def _vat_mt(v: str) -> bool:
+    """Malta: 8 digits (no leading 0), weights 3,4,6,7,8,9,10,1 sum to a multiple of 37."""
+    return bool(re.fullmatch(r"[1-9]\d{7}", v)) and _weighted(v, [3, 4, 6, 7, 8, 9, 10, 1]) % 37 == 0
+
+
+def _vat_ro(v: str) -> bool:
+    """Romania CIF: 2 to 10 digits (no leading 0), left-padded to 10, weights 7,5,3,2,1,7,5,3,2, check =
+    sum x 10 mod 11 mod 10. A 13-digit CNP is checked as a CNP (checksum only)."""
+    if re.fullmatch(r"\d{13}", v):
+        return valid_ro_cnp(v)
+    if not re.fullmatch(r"[1-9]\d{1,9}", v):
+        return False
+    return 10 * _weighted(v[:-1].zfill(9), [7, 5, 3, 2, 1, 7, 5, 3, 2]) % 11 % 10 == int(v[-1])
+
+
+def _vat_bg(v: str) -> bool:
+    """Bulgaria: 9 digits (legal entity) weights 1..8 mod 11, if 10 then weights 3..10, 10 becomes 0. 10 digits: an
+    EGN, a foreigner number (weights 21,19,17,13,11,9,7,3,1 mod 10) or others (11 - weights 4,3,2,7,6,5,4,3,2 mod 11)."""
+    if re.fullmatch(r"\d{9}", v):
+        c = _weighted(v, [1, 2, 3, 4, 5, 6, 7, 8]) % 11
+        if c == 10:
+            c = _weighted(v, [3, 4, 5, 6, 7, 8, 9, 10]) % 11
+        return c % 10 == int(v[8])
+    return bool(re.fullmatch(r"\d{10}", v)) and (
+        valid_bg_egn(v)
+        or _weighted(v, [21, 19, 17, 13, 11, 9, 7, 3, 1]) % 10 == int(v[9])
+        or (11 - _weighted(v, [4, 3, 2, 7, 6, 5, 4, 3, 2])) % 11 == int(v[9]))
+
+
 _EU_VAT = {
     "AT": _vat_at, "BE": _vat_be, "DK": _vat_dk, "FI": _vat_fi, "EL": _vat_el, "FR": _vat_fr, "IT": _vat_it,
     "LU": _vat_lu, "NL": _vat_nl, "PT": _vat_pt, "SE": _vat_se, "SI": _vat_si,
     "DE": lambda v: valid_de_ustid(v), "PL": lambda v: valid_pl_nip(v), "HR": lambda v: valid_hr_oib(v),
+    "ES": _vat_es, "IE": _vat_ie, "CZ": _vat_cz, "SK": _vat_sk, "HU": _vat_hu, "LT": _vat_lt, "LV": _vat_lv,
+    "EE": _vat_ee, "CY": _vat_cy, "MT": _vat_mt, "RO": _vat_ro, "BG": _vat_bg,
 }
 EU_VAT_CHECKSUM_COUNTRIES = tuple(sorted(_EU_VAT))
 
