@@ -155,7 +155,7 @@ def test_released_policy_refuses_the_noapi_number_draw_on_create():
                                      "MAKT.MAKTX": "Hex bolt M8", "MAKT.SPRAS": "E"})
     assert bc.GETINTNUMBER not in sap.names() and not r.committed
     with pytest.raises(ir.InterfacePolicyError, match="Successor named by SAP: BAPI_BUPA_ROLE_ADD_2"):
-        conn.execute_bapi(BAPICall(bc.ROLE_ADD, {}))
+        conn.execute_bapi(BAPICall("BAPI_BUPA_ROLE_ADD", {}))
     assert not set(sap.names()) & NO_API
 
 

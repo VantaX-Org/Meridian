@@ -100,6 +100,8 @@ class Interface:
     methods: tuple[str, ...] = ()
     paths: tuple[str, ...] = ()
     name_from_env: str = ""
+    paths_from_env: str = ""         # HTTP: service paths the customer configures (comma-separated, ``X=path#set``)
+    released_sets_only: bool = False  # HTTP: below such a path, only $metadata and sets named after a released view
     sap: Optional[SapState] = None   # RFC: what SAP's files say
     _patterns: tuple[re.Pattern[str], ...] = field(default=(), compare=False, repr=False)
 
@@ -118,7 +120,36 @@ class Interface:
     def matches(self, method: str, path: str) -> bool:
         if self.methods and method.upper() not in self.methods:
             return False
+        if self.paths_from_env:
+            return any(self._below(root, path) for root in configured_paths(self.paths_from_env))
         return any(p.search(path) for p in self._patterns)
+
+    def _below(self, root: str, path: str) -> bool:
+        """``path`` is the configured service ``root`` or below it; with ``released_sets_only`` only the service
+        document, its $metadata and an entity set named after a CDS view SAP's file marks released."""
+        if not (path == root or path.startswith(root + "/")):
+            return False
+        if not self.released_sets_only:
+            return True
+        rest = path[len(root):].strip("/")
+        head = rest.split("/", 1)[0].split("(", 1)[0]
+        return head in ("", "$metadata") or released_view(head)
+
+
+def configured_paths(env: str) -> list[str]:
+    """The service paths in the setting ``env``: ``path`` or ``NAME=path#EntitySet`` items, comma-separated."""
+    out = []
+    for item in (os.environ.get(env) or "").split(","):
+        item = item.split("=", 1)[-1].split("#", 1)[0].strip().rstrip("/")
+        if item.startswith("/"):
+            out.append(item)
+    return out
+
+
+def released_view(name: str) -> bool:
+    """True when SAP's private-cloud file (the extract) marks the CDS view ``name`` (any case) released."""
+    st = sap_state("CDS_STOB", name.upper())
+    return st is not None and st.state == "released"
 
 
 # ── Release state ───────────────────────────────────────────────────────────────────────────────────────────────
@@ -206,15 +237,16 @@ def _entry(raw: dict[str, Any]) -> Interface:
             raise RegisterError(f"{raw['id']}: backed_by {cds} is {st.state if st else 'not in the extract'}, "
                                 "not released")
     paths = tuple(raw.get("paths") or ())
-    if raw["kind"] == "http" and not paths:
-        raise RegisterError(f"{raw['id']}: an http entry needs paths")
+    if raw["kind"] == "http" and not paths and not raw.get("paths_from_env"):
+        raise RegisterError(f"{raw['id']}: an http entry needs paths or paths_from_env")
     return Interface(
         id=raw["id"], kind=raw["kind"], systems=tuple(raw["systems"]), access=raw["access"], state=raw["state"],
         purpose=raw.get("purpose", ""), source=raw.get("source", ""), unverified=bool(raw.get("unverified")),
         alternative=raw.get("alternative", ""), prohibited=raw.get("prohibited", ""), note=raw.get("note", ""),
         called=raw.get("called", True), guarded=raw.get("guarded", True), called_by=tuple(raw.get("called_by") or ()),
         backed_by=tuple(raw.get("backed_by") or ()), methods=tuple(m.upper() for m in raw.get("methods") or ()),
-        paths=paths, name_from_env=raw.get("name_from_env", ""), sap=sap,
+        paths=paths, name_from_env=raw.get("name_from_env", ""), paths_from_env=raw.get("paths_from_env", ""),
+        released_sets_only=bool(raw.get("released_sets_only")), sap=sap,
         _patterns=tuple(re.compile(p) for p in paths))
 
 
@@ -280,6 +312,33 @@ def refusal(name: str, iface: Optional[Interface], policy: str, table: str = "")
         head += "" if head.endswith(".") else "."
     return head + (" Change the system's interface policy (Connection settings) only if your SAP contract and Basis "
                    "team allow this interface.")
+
+
+# ── Run coverage: which interface a table was read through ─────────────────────────────────────────────────────
+
+# extraction path -> the register entry it reads through (the table readers and ODP over RFC name their function)
+_PATH_INTERFACE = {"released_odata": "s4op.odata.released_views", "odp_odata": "odp.odata",
+                   "odp": "RODPS_REPL_ODP_FETCH", "odata": "s4op.odata_v2.released_apis"}
+
+
+def describe_read(path: str, table: str, reader: str = "") -> dict[str, Any]:
+    """The run-coverage fields for one table: the interface it was read through and that interface's state, and the
+    table's own state in SAP's files with the successor SAP names (so a reviewer sees, per table, what was used)."""
+    out: dict[str, Any] = {}
+    if path == "table_reader":
+        name = reader or "RFC_READ_TABLE"
+    else:
+        name = _PATH_INTERFACE.get(path, "")
+    if name:
+        iface = register().by_id.get(name)
+        out["interface"] = name
+        out["interface_state"] = iface.state if iface else "unregistered"
+    t = sap_state("TABL", table)
+    if t is not None:
+        out["table_state"] = t.state
+        if t.successors:
+            out["table_successor"] = list(t.successors)
+    return out
 
 
 # ── Ledger ──────────────────────────────────────────────────────────────────────────────────────────────────────

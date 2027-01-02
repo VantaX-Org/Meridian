@@ -1,9 +1,9 @@
-"""Relationship discovery service — reads SAP link tables via RFC to discover cross-domain relationships.
+"""Relationship discovery service: cross-domain relationships from the master records Meridian already holds.
 
-For BP: reads KNA1 (customers) and LFA1 (vendors), links to BUT000 golden records.
-For Material: reads MARC (plant data), links to MARA golden records.
-Runs as part of run_sync.py after golden records are updated.
-After RFC discovery, calls ai_impact_scorer.py for all golden records that changed in this sync run.
+For BP: KNA1 (customers) and LFA1 (vendors) link to BUT000 golden records. For material: MARC (plant data) links to
+MARA golden records. Runs as part of run_sync.py after golden records are updated, then ai_impact_scorer.py scores the
+golden records that changed in this sync run. Nothing here reads SAP: an unbounded RFC_READ_TABLE reader of the link
+tables that no code called was removed (the noAPI table reader, SAP Note 382318; clean-core slice C7).
 """
 
 import logging
@@ -87,119 +87,6 @@ ALL_DOMAINS = [
     "ewms_stock", "batch_management",
     "fleet_management", "transport_management", "wm_interface", "mdg_master_data",
 ]
-
-
-def discover_relationships_rfc(
-    conn,
-    tenant_id: str,
-    domain: str,
-    session: Session,
-) -> list[dict]:
-    """Discover cross-domain relationships by reading SAP link tables via RFC.
-
-    Args:
-        conn: Active PyRFC connection
-        tenant_id: Tenant UUID string
-        domain: SAP domain being synced
-        session: SQLAlchemy session (RLS already set)
-
-    Returns:
-        List of discovered relationship dicts
-    """
-    link_maps = DOMAIN_LINK_MAPS.get(domain, [])
-    if not link_maps:
-        logger.info(f"No link table mappings for domain '{domain}' — skipping RFC discovery")
-        return []
-
-    discovered = []
-
-    for link_table, target_domain, rel_type, key_field in link_maps:
-        try:
-            result = conn.call("RFC_READ_TABLE", QUERY_TABLE=link_table)
-            fields_meta = result.get("FIELDS", [])
-            data_rows = result.get("DATA", [])
-
-            if not fields_meta or not data_rows:
-                logger.info(f"No data in {link_table} — skipping")
-                continue
-
-            field_names = [f["FIELDNAME"].strip() for f in fields_meta]
-            field_offsets = []
-            for f in fields_meta:
-                offset = int(f.get("OFFSET", 0))
-                length = int(f.get("LENGTH", 0))
-                field_offsets.append((offset, offset + length))
-
-            # Find the key field index
-            key_idx = None
-            for i, fn in enumerate(field_names):
-                if fn == key_field:
-                    key_idx = i
-                    break
-
-            if key_idx is None:
-                logger.warning(f"Key field {key_field} not found in {link_table} fields: {field_names}")
-                continue
-
-            # Extract unique keys from link table
-            link_keys = set()
-            for row in data_rows:
-                wa = row.get("WA", "")
-                start, end = field_offsets[key_idx]
-                key_value = wa[start:end].strip()
-                if key_value:
-                    link_keys.add(key_value)
-
-            logger.info(f"Found {len(link_keys)} keys in {link_table} for {rel_type}")
-
-            # Match against existing golden records in the source domain
-            for key_value in link_keys:
-                # Upsert into record_relationships
-                session.execute(
-                    text("""
-                        INSERT INTO record_relationships (
-                            id, tenant_id, from_domain, from_key,
-                            to_domain, to_key, relationship_type,
-                            sap_link_table, ai_inferred
-                        ) VALUES (
-                            gen_random_uuid(), :tid, :from_domain, :from_key,
-                            :to_domain, :to_key, :rel_type,
-                            :link_table, false
-                        )
-                        ON CONFLICT ON CONSTRAINT uq_record_relationships_pair
-                        DO UPDATE SET
-                            active = true,
-                            discovered_at = now(),
-                            sap_link_table = :link_table
-                    """),
-                    {
-                        "tid": tenant_id,
-                        "from_domain": domain,
-                        "from_key": key_value,
-                        "to_domain": target_domain,
-                        "to_key": key_value,
-                        "rel_type": rel_type,
-                        "link_table": link_table,
-                    },
-                )
-                discovered.append({
-                    "from_domain": domain,
-                    "from_key": key_value,
-                    "to_domain": target_domain,
-                    "to_key": key_value,
-                    "relationship_type": rel_type,
-                    "sap_link_table": link_table,
-                    "ai_inferred": False,
-                })
-
-            session.commit()
-            logger.info(f"Upserted {len(link_keys)} relationships from {link_table}")
-
-        except Exception as e:
-            logger.warning(f"Failed to read link table {link_table}: {e}")
-            continue
-
-    return discovered
 
 
 def discover_relationships_from_data(
