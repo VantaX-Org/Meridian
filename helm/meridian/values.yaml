@@ -78,6 +78,10 @@ features:
 
 secrets:
   dbPassword: ""
+  # Required (the chart refuses to render without them); generate with openssl rand -hex 32 (24 for Redis).
+  credentialMasterKey: ""
+  dataKey: ""
+  redisPassword: ""
   minioPassword: ""
   resendApiKey: ""
   ollamaApiKey: ""

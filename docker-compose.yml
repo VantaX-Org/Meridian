@@ -8,6 +8,9 @@ volumes:
   storage_data:
   ollama_data:
   flash_data:
+  api_tmp:
+  worker_tmp:
+  meridian_state:
 
 # Container log rotation (json-file): at most 5 files of 50 MB per container, so logs cannot fill the disk.
 x-logging: &default-logging
@@ -16,11 +19,320 @@ x-logging: &default-logging
     max-size: "50m"
     max-file: "5"
 
+
+# Runtime restrictions and per-service variables: the same rules as docker/docker-compose.customer.yml (read
+# that file's header). tests/test_container_hardening.py holds both files to them.
+x-hardening: &hardening
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+
+x-app-config: &app-config
+  ALETHEIA_RECORDS_DIR:
+  ALETHEIA_RECORDS_ENGINE_DIR:
+  ALETHEIA_RECORDS_MAX:
+  ALETHEIA_RECORD_SEND_OFF:
+  ALETHEIA_TENANT:
+  ALETHEIA_URL:
+  ANTHROPIC_MODEL:
+  API_KEY_RATE_LIMIT_PER_MIN:
+  API_WORKERS:
+  AUDIT_STORE_RESPONSE:
+  AUTH_COOKIE_SECURE:
+  AUTH_MODE:
+  AZURE_OPENAI_API_VERSION:
+  AZURE_OPENAI_DEPLOYMENT:
+  AZURE_OPENAI_ENDPOINT:
+  CHECKS_PREFETCH_BUDGET_BYTES:
+  CORS_ORIGINS:
+  CUSTOM_LLM_BASE_URL:
+  CUSTOM_LLM_MODEL:
+  DEPLOYMENT_TENANT_ID:
+  EMAIL_FROM:
+  EWM_FLASH_BOOTSTRAP_SINCE:
+  EWM_FLASH_DATA_DIR:
+  EWM_FLASH_ENABLED:
+  EWM_FLASH_PROFILE_FILE:
+  EWM_FLASH_RECIPIENTS:
+  EWM_FLASH_SENDER:
+  EWM_FLASH_SENDER_NAME:
+  FINDINGS_RETENTION_DAYS:
+  INITIAL_TENANT_NAME:
+  LICENCE_FILE:
+  LICENCE_FILE_PATH:
+  LICENCE_KEY:
+  LICENCE_MODE:
+  LICENCE_SERVER_PUBLIC_KEY:
+  LICENCE_SERVER_URL:
+  LICENCE_SIGNATURE_MAX_AGE_SECONDS:
+  LICENSED_MODULES:
+  LLM_PROVIDER:
+  LOG_FORMAT:
+  LOG_LEVEL:
+  MERIDIAN_ALLOW_RLS_BYPASS_ROLE:
+  MERIDIAN_API_INTERNAL_URL:
+  MERIDIAN_APP_URL:
+  MERIDIAN_ATTR_AUTO_CONFIDENCE:
+  MERIDIAN_ATTR_CLASS_TYPES:
+  MERIDIAN_ATTR_EXTRACT:
+  MERIDIAN_ATTR_MODEL:
+  MERIDIAN_ATTR_MODEL_MAX_TEXTS:
+  MERIDIAN_ATTR_MODEL_NAME:
+  MERIDIAN_ATTR_MODEL_URL:
+  MERIDIAN_BACKUP_DIR:
+  MERIDIAN_BLAST_GATE:
+  MERIDIAN_BLAST_MAX_AGE_DAYS:
+  MERIDIAN_CHECKS_SLOTS:
+  MERIDIAN_CHECKS_TIME_LIMIT:
+  MERIDIAN_CONFIG_INTEL_MAX_RECORDS:
+  MERIDIAN_CONTRACT_MAX_VIOLATIONS:
+  MERIDIAN_CUTOVER_SIM:
+  MERIDIAN_DB_ENCRYPTED_AT_REST:
+  MERIDIAN_DB_MAX_OVERFLOW:
+  MERIDIAN_DB_POOL_RECYCLE:
+  MERIDIAN_DB_POOL_SIZE:
+  MERIDIAN_DB_POOL_TIMEOUT:
+  MERIDIAN_DB_STATEMENT_TIMEOUT_MS:
+  MERIDIAN_DELTA_COLUMNAR:
+  MERIDIAN_DELTA_COLUMNAR_MAX_ROWS:
+  MERIDIAN_DELTA_FULL_DAYS:
+  MERIDIAN_DEV_ROLE_HEADER:
+  MERIDIAN_DISK_WARN_GB:
+  MERIDIAN_DUCKDB_MEMORY_MB:
+  MERIDIAN_DUCKDB_SLOTS:
+  MERIDIAN_DUCKDB_TEMP_DIR:
+  MERIDIAN_DUCKDB_TEMP_MAX_GB:
+  MERIDIAN_DUCKDB_THREADS:
+  MERIDIAN_ENV:
+  MERIDIAN_EVIDENCE_CDPOS_SCOPE:
+  MERIDIAN_EVIDENCE_CHANGEDOC_MONTHS:
+  MERIDIAN_EVIDENCE_DOC_MONTHS:
+  MERIDIAN_EVIDENCE_KEEP:
+  MERIDIAN_EVIDENCE_MAX_CDPOS_ROWS:
+  MERIDIAN_EVIDENCE_PACK:
+  MERIDIAN_EVIDENCE_REQUIRED:
+  MERIDIAN_EVIDENCE_VALUES:
+  MERIDIAN_EXTRACTION_PATH:
+  MERIDIAN_EXTRACT_MAX_ROWS:
+  MERIDIAN_EXTRACT_MEMORY_FRACTION:
+  MERIDIAN_EXTRACT_TIME_LIMIT:
+  MERIDIAN_FRONTEND_PACKAGE_JSON:
+  MERIDIAN_GLOSSARY_LEARN:
+  MERIDIAN_GLOSSARY_MIN_SUPPORT:
+  MERIDIAN_HEALTH_DISK_PATH:
+  MERIDIAN_IMPACT_SCORER_LLM:
+  MERIDIAN_JOB_STALE_SECONDS:
+  MERIDIAN_KEY_FORECAST:
+  MERIDIAN_KEY_FORECAST_HEADROOM:
+  MERIDIAN_KEY_FUZZY:
+  MERIDIAN_KEY_FUZZY_MAX_PAIRS:
+  MERIDIAN_KEY_MAPPING_APPLY:
+  MERIDIAN_KEY_MAPPING_MAX_ROWS:
+  MERIDIAN_LEDGER_CARRY_FORWARD:
+  MERIDIAN_LEDGER_INPUT_HASH:
+  MERIDIAN_LICENCE_ALLOW_LEGACY_SIGNATURES:
+  MERIDIAN_LICENCE_KEY:
+  MERIDIAN_LICENCE_MODE:
+  MERIDIAN_LICENCE_OFFLINE_GRACE_DAYS:
+  MERIDIAN_LICENCE_SERVER_URL:
+  MERIDIAN_LICENCE_STATE_PATH:
+  MERIDIAN_LICENCE_TEST_PUBLIC_KEY:
+  MERIDIAN_LICENCE_TOKEN:
+  MERIDIAN_LIFECYCLE_RECORDS:
+  MERIDIAN_LIVE_WRITEBACK_ENABLED:
+  MERIDIAN_LOAD_LOG_MAX_MB:
+  MERIDIAN_MIGRATION_SNAPSHOT_MAX_MB:
+  MERIDIAN_NL_LLM:
+  MERIDIAN_NORMALISE:
+  MERIDIAN_OBJECT_STORAGE_ENCRYPTED_AT_REST:
+  MERIDIAN_ODP_PACKAGE_BYTES:
+  MERIDIAN_ODP_SUBSCRIBER_TYPE:
+  MERIDIAN_OFFLINE_PUBLIC_KEY:
+  MERIDIAN_ONPREM_HOSTS:
+  MERIDIAN_OPENAPI_PUBLIC:
+  MERIDIAN_OUTBOUND_ALLOWED_HOSTS:
+  MERIDIAN_OUTBOUND_ALLOW_HTTP:
+  MERIDIAN_PACK_ALLOW_UNSIGNED:
+  MERIDIAN_PROCESS_EVIDENCE:
+  MERIDIAN_PURGE_ENABLED:
+  MERIDIAN_READINESS_FORECAST:
+  MERIDIAN_READINESS_FREEZE_DAYS:
+  MERIDIAN_READINESS_THROUGHPUT_DAYS:
+  MERIDIAN_REAP_STALE_SECONDS:
+  MERIDIAN_RECORD_CONTRACTS:
+  MERIDIAN_REPLAY:
+  MERIDIAN_REPORT_REBUILD:
+  MERIDIAN_RESUME_RETENTION_HOURS:
+  MERIDIAN_REVIEW_QUEUE:
+  MERIDIAN_REVIEW_QUEUE_PER_RULE:
+  MERIDIAN_REVIEW_QUEUE_PER_STEWARD:
+  MERIDIAN_RFC_PAGE:
+  MERIDIAN_RFC_PARALLEL:
+  MERIDIAN_RFC_PROCS:
+  MERIDIAN_RFC_READ_FUNCTION:
+  MERIDIAN_RFC_TIMEOUT:
+  MERIDIAN_RULE_GATE:
+  MERIDIAN_RULE_GATE_MIN_EVIDENCE:
+  MERIDIAN_RULE_GATE_MIN_LOW:
+  MERIDIAN_RULE_GATE_MIN_PRECISION:
+  MERIDIAN_RULE_GATE_PROVISIONAL_DAYS:
+  MERIDIAN_RULE_GATE_SAMPLE:
+  MERIDIAN_RULE_IDENTITY:
+  MERIDIAN_RULE_INTENT:
+  MERIDIAN_RULE_INTENT_TESTS:
+  MERIDIAN_RULE_LAYERS:
+  MERIDIAN_RULE_TUNING:
+  MERIDIAN_RULE_TUNING_DEMOTE_CRITICAL:
+  MERIDIAN_SAP_UTC_OFFSET_SECONDS:
+  MERIDIAN_SCHEDULE_USE_TENANT_TZ:
+  MERIDIAN_SEMANTIC_MATCHER_LLM:
+  MERIDIAN_SF_DELTA_OVERLAP_MINUTES:
+  MERIDIAN_SF_MAX_RETRIES:
+  MERIDIAN_SF_PAGE_SIZE:
+  MERIDIAN_SF_RATE_SHARE:
+  MERIDIAN_SF_PREFLIGHT_MAX_AGE_HOURS:
+  MERIDIAN_SF_PREFLIGHT_WORKERS:
+  MERIDIAN_SF_READ_WORKERS:
+  MERIDIAN_SF_RETRY_BUDGET_S:
+  MERIDIAN_SF_TARGET_VALUES_MAX_AGE_HOURS:
+  MERIDIAN_SHADOW_LEARN:
+  MERIDIAN_SHADOW_LEARN_MAX_DISTINCT:
+  MERIDIAN_SHADOW_LEARN_MIN_SUPPORT:
+  MERIDIAN_SHADOW_LOAD:
+  MERIDIAN_SHADOW_PRECISION_FLOOR:
+  MERIDIAN_SIMULATION_TIME_LIMIT:
+  MERIDIAN_SIMULATION_TTL:
+  MERIDIAN_SLACK_WEBHOOK_URL:
+  MERIDIAN_SNAPSHOT_ERASURE_COMPACT_DAYS:
+  MERIDIAN_SNAPSHOT_FS:
+  MERIDIAN_SNAPSHOT_MANIFEST:
+  MERIDIAN_SNAPSHOT_VERIFY_GB_PER_NIGHT:
+  MERIDIAN_SOURCE_GUARD:
+  MERIDIAN_SOURCE_GUARD_CDPOS_MAX_ROWS:
+  MERIDIAN_SOURCE_GUARD_FIELDS:
+  MERIDIAN_SOURCE_GUARD_NOTIFY:
+  MERIDIAN_STAGING_LOAD_FUNCTION:
+  MERIDIAN_STATUS_QUEUES:
+  MERIDIAN_STATUS_QUEUE_WARN:
+  MERIDIAN_SURVIVORSHIP_LLM:
+  MERIDIAN_TEAMS_WEBHOOK_URL:
+  MERIDIAN_TENANT_ID:
+  MERIDIAN_TRIAGE_LLM:
+  MERIDIAN_UPDATER_URL:
+  MERIDIAN_UPDATE_WINDOW:
+  MERIDIAN_VERSION:
+  MERIDIAN_WORKER_DB_MAX_OVERFLOW:
+  MERIDIAN_WORKER_DB_POOL_SIZE:
+  MERIDIAN_WORKER_METRICS_PORT:
+  MERIDIAN_WRITEBACK_CHUNK_PAUSE_SECONDS:
+  MERIDIAN_WRITEBACK_CHUNK_SIZE:
+  MERIDIAN_WRITEBACK_CONNECT_RETRY_SECONDS:
+  MERIDIAN_WRITEBACK_MAX_CONNECT_FAILURES:
+  MERIDIAN_WRITEBACK_SLICE_SECONDS:
+  MERIDIAN_WRITEBACK_STALE_SECONDS:
+  MICROSOFT_CLIENT_ID:
+  MICROSOFT_TENANT_ID:
+  MINIO_ACCESS_KEY:
+  MINIO_BUCKET_REPORTS:
+  MINIO_BUCKET_UPLOADS:
+  MINIO_ENDPOINT:
+  NXT_FAMILY_ENABLED:
+  NXT_FAMILY_JIDOKU_URL:
+  OLLAMA_BASE_URL:
+  OLLAMA_KEEP_ALIVE:
+  OLLAMA_MODEL:
+  OLLAMA_NUM_PREDICT:
+  OLLAMA_REQUEST_TIMEOUT:
+  OPENAPI_PUBLIC:
+  PROMETHEUS_MULTIPROC_DIR:
+  REPORT_EXPORT_DIR:
+  SAP_RFC_USER:
+  SENTRY_DSN:
+  SERVER_DOMAIN:
+  SERVICE_NAME:
+  SKIP_AGENTS:
+  SKIP_AI_ENRICHMENT:
+  SMTP_FROM:
+  SMTP_HOST:
+  SMTP_PORT:
+  SMTP_USER:
+  SNC_LIB:
+  SOURCE_DATE_EPOCH:
+  SSL_MODE:
+  TEAMS_WEBHOOK_URL:
+  TRUSTED_PROXY_HOPS:
+  UPDATER_URL:
+  HTTP_PROXY:
+  HTTPS_PROXY:
+  NO_PROXY:
+  http_proxy:
+  https_proxy:
+  no_proxy:
+  REQUESTS_CA_BUNDLE:
+  SSL_CERT_FILE:
+  SSL_CERT_DIR:
+  TZ:
+  RFC_INI:
+x-app-connections: &app-connections
+  DATABASE_URL:
+  DATABASE_URL_FILE:
+  DATABASE_URL_SYNC:
+  DATABASE_URL_SYNC_FILE:
+  REDIS_URL:
+  REDIS_URL_FILE:
+x-app-keys: &app-keys
+  CREDENTIAL_MASTER_KEY:
+  CREDENTIAL_MASTER_KEY_FILE:
+  CREDENTIAL_MASTER_KEY_PREV:
+  CREDENTIAL_MASTER_KEY_PREV_FILE:
+  MERIDIAN_DATA_KEY:
+  MERIDIAN_DATA_KEY_FILE:
+  MERIDIAN_DATA_KEY_PREVIOUS:
+  MERIDIAN_DATA_KEY_PREVIOUS_FILE:
+  MINIO_SECRET_KEY:
+  MINIO_SECRET_KEY_FILE:
+  MINIO_PASSWORD:
+  MINIO_PASSWORD_FILE:
+  SMTP_PASSWORD:
+  SMTP_PASSWORD_FILE:
+  MICROSOFT_CLIENT_SECRET:
+  MICROSOFT_CLIENT_SECRET_FILE:
+  RESEND_API_KEY:
+  RESEND_API_KEY_FILE:
+  ANTHROPIC_API_KEY:
+  ANTHROPIC_API_KEY_FILE:
+  OPENAI_API_KEY:
+  OPENAI_API_KEY_FILE:
+  AZURE_OPENAI_API_KEY:
+  AZURE_OPENAI_API_KEY_FILE:
+  GOOGLE_API_KEY:
+  GOOGLE_API_KEY_FILE:
+  CUSTOM_LLM_API_KEY:
+  CUSTOM_LLM_API_KEY_FILE:
+  OLLAMA_API_KEY:
+  OLLAMA_API_KEY_FILE:
+  STRIPE_API_KEY:
+  STRIPE_API_KEY_FILE:
+  UPDATER_SHARED_SECRET:
+  UPDATER_SHARED_SECRET_FILE:
+  LICENCE_SECRET:
+  LICENCE_SECRET_FILE:
+  ALETHEIA_TOKEN:
+  ALETHEIA_TOKEN_FILE:
+  LLM_KEK:
+  MERIDIAN_UPDATER_SHARED_SECRET:
+  NXT_FAMILY_JIDOKU_TOKEN:
+
 services:
   db:
     logging: *default-logging
     image: postgres:16-alpine@sha256:0cefaabd882e42bcb2a2f3dc56d3ce4770560ba62fd7f197f1a2e008fd5731ab
     container_name: meridian-db
+    <<: *hardening
+    cap_add: [CHOWN, DAC_READ_SEARCH, FOWNER, SETGID, SETUID]
+    tmpfs:
+      - /tmp
+      - /var/run/postgresql
     environment:
       POSTGRES_USER: meridian
       POSTGRES_PASSWORD: ${DB_PASSWORD}
@@ -40,15 +352,20 @@ services:
     logging: *default-logging
     image: redis:7.2-alpine@sha256:2c933526722b4126a61d5c170f766dc159adf97682f0b1cbbc27b1666ba96d84  # 7.4 and later are not open source (RSALv2/SSPLv1)
     container_name: meridian-redis
-    # Append-only file on redis_data so queued tasks and locks survive a Redis restart.
-    command: ["redis-server", "--appendonly", "yes", "--appendfsync", "everysec"]
+    <<: *hardening
+    cap_add: [CHOWN, SETGID, SETUID]
+    # Password required; REDIS_URL carries it for every client. Append-only file on redis_data so queued
+    # tasks and locks survive a Redis restart.
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?REDIS_PASSWORD must be set in .env}
+    command: ["sh", "-c", "exec docker-entrypoint.sh redis-server --appendonly yes --appendfsync everysec --requirepass \"$$REDIS_PASSWORD\""]
     volumes:
       - redis_data:/data
     networks:
       - meridian-net
     restart: unless-stopped
     healthcheck:
-      test: ["CMD", "redis-cli", "ping"]
+      test: ["CMD-SHELL", "REDISCLI_AUTH=\"$$REDIS_PASSWORD\" redis-cli ping | grep -q PONG"]
       interval: 10s
       timeout: 3s
       retries: 5
@@ -59,6 +376,9 @@ services:
     logging: *default-logging
     image: ghcr.io/vantax-org/meridian-garage:${MERIDIAN_VERSION:-latest}  # docker/Dockerfile.garage
     container_name: meridian-storage
+    <<: *hardening
+    tmpfs:
+      - /tmp
     environment:
       - MINIO_ACCESS_KEY=${MINIO_ACCESS_KEY}
       - MINIO_PASSWORD=${MINIO_PASSWORD}
@@ -89,6 +409,10 @@ services:
     image: ollama/ollama:0.40.12@sha256:20d1bbfbabe1c97ba4b16301f08a20d8484bcf77047742a3cb71c613d8e12d0b
     container_name: meridian-ollama
     profiles: ["llm-bundled"]
+    # Stock image, run as its own root user with no capabilities; its state is under /root/.ollama (a volume).
+    <<: *hardening
+    tmpfs:
+      - /tmp
     volumes:
       - ollama_data:/root/.ollama
     networks:
@@ -100,14 +424,72 @@ services:
       timeout: 10s
       retries: 5
 
+  # One-shot jobs: the migrations (the only holder of the owner role's URL) and the volume hand-over to the
+  # non-root uid 10001. See docker/docker-compose.customer.yml for both.
+  migrate:
+    <<: *hardening
+    logging: *default-logging
+    image: ghcr.io/vantax-org/meridian-api:${MERIDIAN_VERSION:-latest}
+    platform: linux/amd64
+    command: ["/app/entrypoint.sh", "migrate"]
+    environment:
+      DATABASE_URL_MIGRATE:
+      DATABASE_URL_MIGRATE_FILE:
+      DATABASE_URL_SYNC:
+      DATABASE_URL_SYNC_FILE:
+      MERIDIAN_APP_PASSWORD:
+      MERIDIAN_APP_PASSWORD_FILE:
+      MERIDIAN_DATA_KEY:
+      MERIDIAN_DATA_KEY_FILE:
+      MERIDIAN_DATA_KEY_PREVIOUS:
+      MERIDIAN_DATA_KEY_PREVIOUS_FILE:
+    tmpfs:
+      - /tmp
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - meridian-net
+    restart: "no"
+
+  volume-init:
+    <<: *hardening
+    logging: *default-logging
+    image: ghcr.io/vantax-org/meridian-worker:${MERIDIAN_VERSION:-latest}
+    platform: linux/amd64
+    user: "0:0"
+    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER]
+    network_mode: none
+    entrypoint: ["sh", "-c"]
+    command:
+      - >-
+        set -e;
+        find /data/ewm_flash /scratch/api /scratch/worker ! -uid 10001 -exec chown 10001:10001 {} +;
+        find /scratch/api /scratch/worker -mindepth 1 -mtime +7 -delete 2>/dev/null || true
+    volumes:
+      - flash_data:/data/ewm_flash
+      - api_tmp:/scratch/api
+      - worker_tmp:/scratch/worker
+    restart: "no"
+
   api:
     logging: *default-logging
     image: ghcr.io/vantax-org/meridian-api:${MERIDIAN_VERSION:-latest}
     platform: linux/amd64
     container_name: meridian-api
-    env_file: .env
+    <<: *hardening
+    environment:
+      <<: [*app-config, *app-connections, *app-keys]
+      MERIDIAN_DUCKDB_TEMP_DIR: ${MERIDIAN_DUCKDB_TEMP_DIR:-/tmp/meridian-duckdb}
+    volumes:
+      - api_tmp:/tmp
+      - meridian_state:/var/lib/meridian
     # No ports exposed — API is only reachable via internal Docker network (http://api:8000)
     depends_on:
+      migrate:
+        condition: service_completed_successfully
+      volume-init:
+        condition: service_completed_successfully
       db:
         condition: service_healthy
       redis:
@@ -127,16 +509,21 @@ services:
     platform: linux/amd64
     container_name: meridian-worker
     command: ["celery", "-A", "workers.celery_app", "worker", "--loglevel=info", "--concurrency=4"]
-    env_file: .env
+    <<: *hardening
     environment:
+      <<: [*app-config, *app-connections, *app-keys]
       # Task metrics from every prefork child, served on :9808 for Prometheus (job meridian-worker).
-      - PROMETHEUS_MULTIPROC_DIR=/tmp/meridian-metrics
+      PROMETHEUS_MULTIPROC_DIR: /tmp/meridian-metrics
+      MERIDIAN_DUCKDB_TEMP_DIR: ${MERIDIAN_DUCKDB_TEMP_DIR:-/tmp/meridian-duckdb}
     tmpfs:
       - /tmp/meridian-metrics
     volumes:
       # EWM daily flash: rolling OData snapshots (about 500 MB a day, last 3 kept), reports and logs.
       - flash_data:/data/ewm_flash
+      - worker_tmp:/tmp
     depends_on:
+      volume-init:
+        condition: service_completed_successfully
       db:
         condition: service_healthy
       redis:
@@ -150,7 +537,7 @@ services:
     stop_grace_period: 120s
     healthcheck:
       # Ping this worker over the broker without importing the app (cheap, no task modules loaded).
-      test: ["CMD-SHELL", "celery -b \"$${REDIS_URL:-redis://redis:6379/0}\" inspect ping -d \"celery@$$(hostname)\" -t 10 >/dev/null"]
+      test: ["CMD-SHELL", "u=\"$${REDIS_URL:-}\"; [ -n \"$$u\" ] || u=$$(cat \"$${REDIS_URL_FILE:-/dev/null}\"); celery -b \"$${u:-redis://redis:6379/0}\" inspect ping -d \"celery@$$(hostname)\" -t 10 >/dev/null"]
       interval: 60s
       timeout: 30s
       retries: 3
@@ -162,8 +549,12 @@ services:
     image: ghcr.io/vantax-org/meridian-worker:${MERIDIAN_VERSION:-latest}
     platform: linux/amd64
     container_name: meridian-beat
-    command: ["celery", "-A", "workers.celery_app", "beat", "--loglevel=info"]
-    env_file: .env
+    command: ["celery", "-A", "workers.celery_app", "beat", "--loglevel=info", "--schedule=/tmp/celerybeat-schedule"]
+    <<: *hardening
+    environment:
+      <<: [*app-config, *app-connections]
+    tmpfs:
+      - /tmp
     depends_on:
       - redis
     networks:
@@ -175,9 +566,13 @@ services:
     image: ghcr.io/vantax-org/meridian-frontend:${MERIDIAN_VERSION:-latest}
     platform: linux/amd64
     container_name: meridian-frontend
-    env_file: .env
+    <<: *hardening
     environment:
       - INTERNAL_API_URL=http://api:8000
+      - AUTH_MODE=${AUTH_MODE:-local}
+    tmpfs:
+      - /tmp
+      - /app/.next/cache:mode=1777
     ports:
       - "3000:3000"
     depends_on:

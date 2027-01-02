@@ -86,7 +86,7 @@ has not counted.
   Vitest with coverage floors, the design-token lint, the translation gate, colour contrast, Playwright
   specs against the production build, RLS integration tests, dependency and image scans, SBOM drift, and
   an installer smoke test.
-- **Tests.** 505 Python test files (18,292 collected items, of which 10,109 are generated per-rule proofs),
+- **Tests.** On 2026-10-30, 505 Python test files (18,292 collected items, of which 10,109 are generated per-rule proofs),
   121 Vitest files and 18 Playwright spec files (17 in the test project, one that records the help videos). The Playwright specs run in fixture mode against stubbed API
   responses (DR-1).
 - **Acceptance run.** On 30 October 2026 the product was brought up on a live local stack and walked as

@@ -80,7 +80,7 @@ def _load_db_config() -> Optional[dict]:
             with engine.connect() as conn:
                 tenant_id = os.getenv("MERIDIAN_TENANT_ID", "00000000-0000-0000-0000-000000000001")
                 result = conn.execute(
-                    sa_text("SELECT llm_config, jwt_secret FROM tenants WHERE id = :tid"),
+                    sa_text("SELECT llm_config FROM tenants WHERE id = :tid"),
                     {"tid": tenant_id},
                 )
                 row = result.fetchone()

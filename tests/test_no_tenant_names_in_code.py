@@ -70,3 +70,69 @@ def test_no_country_code_tuples_in_the_move():
 def test_the_guard_catches_country_tuples():
     src = 'EXCLUDED = ("QQQ",)\nIN = ["QQA", "QQB"]\nS = {"QQC"}\nOK = ("A", "U")\nALSO_OK = ("QQQ", "Foundation")'
     assert [codes for _, codes in _country_tuples(ast.parse(src))] == [["QQQ"], ["QQA", "QQB"], ["QQC"]]
+
+
+# Every tracked file at the repository root ships with every clone, text or not: a Word, Excel or PowerPoint file is
+# a zip of XML, a PDF holds its text in content streams. Their text is read and held to the customer-name pattern.
+def _root_files() -> list[Path]:
+    import subprocess
+    out = subprocess.run(["git", "ls-files"], cwd=ROOT, capture_output=True, text=True, check=True).stdout
+    return [ROOT / f for f in out.splitlines() if "/" not in f and (ROOT / f).is_file()]
+
+
+def _text(path: Path) -> str:
+    """The readable text of a file: office XML parts joined, PDF page text, anything else decoded as UTF-8."""
+    import zipfile
+    suffix = path.suffix.lower()
+    if suffix in (".docx", ".xlsx", ".pptx", ".docm", ".xlsm"):
+        with zipfile.ZipFile(path) as z:
+            xml = " ".join(z.read(n).decode("utf-8", "ignore") for n in z.namelist() if n.endswith(".xml"))
+        # Word splits a word across runs (<w:t>Koma</w:t><w:t>tsu</w:t>): read it both joined and spaced.
+        return re.sub(r"<[^>]+>", "", xml) + " " + re.sub(r"<[^>]+>", " ", xml)
+    if suffix == ".pdf":
+        from pypdf import PdfReader
+        return " ".join(page.extract_text() or "" for page in PdfReader(path).pages)
+    return path.read_bytes().decode("utf-8", "ignore")
+
+
+def test_no_customer_name_in_root_files():
+    rx = PATTERNS["customer name"]
+    found = [p.name for p in _root_files() if rx.search(_text(p))]
+    assert not found, f"tracked root files name a customer (remove them from the tree): {found}"
+
+
+def _pdf_with_text(path: Path, words: str) -> None:
+    """A one-page PDF whose content stream draws ``words`` in Helvetica, written by hand."""
+    stream = f"BT /F1 12 Tf 10 40 Td ({words}) Tj ET".encode()
+    objs = [b"<< /Type /Catalog /Pages 2 0 R >>", b"<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+            b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 100] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>",
+            b"<< /Length %d >>\nstream\n" % len(stream) + stream + b"\nendstream",
+            b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>"]
+    out, offsets = bytearray(b"%PDF-1.4\n"), []
+    for i, o in enumerate(objs, 1):
+        offsets.append(len(out))
+        out += b"%d 0 obj\n" % i + o + b"\nendobj\n"
+    xref = len(out)
+    out += b"xref\n0 %d\n0000000000 65535 f \n" % (len(objs) + 1)
+    out += b"".join(b"%010d 00000 n \n" % off for off in offsets)
+    out += b"trailer\n<< /Size %d /Root 1 0 R >>\nstartxref\n%d\n%%%%EOF\n" % (len(objs) + 1, xref)
+    path.write_bytes(bytes(out))
+
+
+def test_the_root_scan_reads_office_and_pdf_text(tmp_path):
+    import zipfile
+    rx = PATTERNS["customer name"]
+    docx = tmp_path / "spec.docx"
+    with zipfile.ZipFile(docx, "w") as z:
+        z.writestr("word/document.xml", "<w:p><w:t>Pilot at Koma</w:t><w:t>tsu</w:t></w:p>")
+    assert rx.search(_text(docx))
+    xlsx = tmp_path / "sheet.xlsx"
+    with zipfile.ZipFile(xlsx, "w") as z:
+        z.writestr("xl/sharedStrings.xml", "<si><t>KMT_ROLE</t></si>")
+    assert rx.search(_text(xlsx))
+    pdf = tmp_path / "deck.pdf"
+    _pdf_with_text(pdf, "KMT_ROLE pilot")
+    assert rx.search(_text(pdf))
+    clean = tmp_path / "clean.pdf"
+    _pdf_with_text(clean, "A generic pilot")
+    assert not rx.search(_text(clean))

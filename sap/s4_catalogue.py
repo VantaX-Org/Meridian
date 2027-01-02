@@ -1,7 +1,7 @@
 """The load catalogue of an S/4HANA Cloud Public Edition destination, parsed from the $metadata of its released OData
 APIs (V2 and V4), in the shape sap.successfactors.catalogue gives for SuccessFactors, so loadability per entity set
 and property is known before a load. Names, types and annotations only, never data. A destination exposes one
-service document per communication scenario (API_BUSINESS_PARTNER under SAP_COM_0008, gaps.md [R10], KBA 2859009);
+service document per communication scenario (API_BUSINESS_PARTNER under SAP_COM_0008, docs/load/gaps.md [R10], KBA 2859009);
 ``merge`` joins the documents stored with the system into one catalogue.
 
 What each annotation means here, and where it is defined:

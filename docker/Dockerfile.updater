@@ -37,5 +37,14 @@ COPY updater/ .
 HEALTHCHECK --interval=30s --timeout=5s --retries=3 --start-period=10s \
     CMD curl -sf http://localhost:8080/health || exit 1
 
+# Non-root by default (CIS Docker Benchmark 4.1). docker/docker-compose.updater.yml runs this one service
+# as root on purpose: it drives the host's Docker daemon through the mounted socket (root-equivalent in
+# any case) and update.sh rewrites the root-owned install directory. That override carries cap_drop ALL
+# plus the three file capabilities update.sh needs, no-new-privileges and a read-only root filesystem.
+RUN groupadd --system --gid 10001 meridian \
+    && useradd --system --uid 10001 --gid 10001 --no-create-home --shell /usr/sbin/nologin meridian
+ENV PYTHONDONTWRITEBYTECODE=1
+USER 10001:10001
+
 EXPOSE 8080
 CMD ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8080"]

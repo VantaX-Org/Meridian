@@ -22,11 +22,18 @@ spec:
         {{- include "meridian.selectorLabels" . | nindent 8 }}
         app.kubernetes.io/component: beat
     spec:
+      securityContext:
+        {{- include "meridian.podSecurityContext" (dict "uid" 10001) | nindent 8 }}
       containers:
         - name: beat
           image: {{ .Values.image.api }}
           imagePullPolicy: {{ .Values.image.pullPolicy }}
-          command: ["celery", "-A", "workers.celery_app", "beat", "--loglevel=info"]
+          command: ["celery", "-A", "workers.celery_app", "beat", "--loglevel=info", "--schedule=/tmp/celerybeat-schedule"]
+          securityContext:
+            {{- include "meridian.containerSecurityContext" (dict) | nindent 12 }}
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
           envFrom:
             - configMapRef:
                 name: {{ include "meridian.fullname" . }}-config
@@ -34,3 +41,6 @@ spec:
                 name: {{ include "meridian.fullname" . }}-secret
           resources:
             {{- toYaml .Values.beat.resources | nindent 12 }}
+      volumes:
+        - name: tmp
+          emptyDir: {}

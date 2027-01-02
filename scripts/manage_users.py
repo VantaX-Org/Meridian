@@ -76,11 +76,9 @@ def ensure_jwt_secret(conn):
         {"tid": DEV_TENANT_ID},
     ).fetchone()
     if not row or not row[0]:
-        secret = generate_jwt_secret()
-        conn.execute(
-            text("UPDATE tenants SET jwt_secret = :secret WHERE id = :tid"),
-            {"secret": secret, "tid": DEV_TENANT_ID},
-        )
+        from api.services.crypto import store_jwt_secret_sync
+
+        store_jwt_secret_sync(conn, DEV_TENANT_ID, generate_jwt_secret())  # sealed with MERIDIAN_DATA_KEY when set
         conn.commit()
 
 

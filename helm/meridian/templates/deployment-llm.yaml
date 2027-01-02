@@ -17,10 +17,17 @@ spec:
         {{- include "meridian.selectorLabels" . | nindent 8 }}
         app.kubernetes.io/component: llm
     spec:
+      securityContext:
+        seccompProfile:
+          type: RuntimeDefault
       containers:
         - name: ollama
           image: {{ .Values.llm.image }}
           imagePullPolicy: {{ .Values.image.pullPolicy }}
+          # Stock image, its own root user with no capabilities. Root filesystem left writable: not yet run
+          # read-only (tests/test_container_hardening.py lists the exception).
+          securityContext:
+            {{- include "meridian.containerSecurityContext" (dict "readOnly" false) | nindent 12 }}
           ports:
             - containerPort: 11434
               protocol: TCP
