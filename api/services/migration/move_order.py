@@ -15,7 +15,7 @@ from __future__ import annotations
 
 from typing import Iterable, Optional
 
-# SAP-documented write routes for sets OData V2 does not write ([G], gaps.md R7). First match wins.
+# SAP-documented write routes for sets OData V2 does not write ([G], docs/load/gaps.md R7). First match wins.
 NOMINATION = ("module API: NominationService upsertNomination (OData V4, /odatav4/talent/succession/"
               "NominationService.svc/v1/, isPoolNomination for a talent pool member), [G] p.3136-3138")
 MODULE_API: tuple[tuple[tuple[str, ...], str], ...] = (
@@ -56,7 +56,7 @@ DOC_ROUTES: tuple[tuple[tuple[str, ...], str], ...] = (
      "archive file: SAP creates it through New Hire Activity creation, not through the API, [G] p.2505"),
     # runtime data of a process: each is keyed by, or points at, an ONB2Process (the catalogue's processNav,
     # ONB2Process_processId); the target makes a new processId when initiateOnboardingForUser starts the process
-    # and creates its own tasks (p.2528). No SAP write route for them was found: a written gap (gaps.md R7).
+    # and creates its own tasks (p.2528). No SAP write route for them was found: a written gap (docs/load/gaps.md R7).
     (("ONB2ProcessTask", "ONB2ProcessUserTask", "ONB2ProcessResponsible", "ONB2BuddyActivity",
       "ONB2BuddyActivityResponsible", "ONB2EquipmentActivityResponsible", "ONB2ActivityNudgeDetails"),
      "archive file: runtime data of an onboarding process, which the target creates when initiateOnboardingForUser "

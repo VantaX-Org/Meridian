@@ -17,7 +17,7 @@ What a buyer should know about the fixtures (logged as DR-1 in [roadmap-and-debt
   (`purchasing`, `gl_accounts`, `vendor_master`, `customer_master`, `sales_orders` in
   `frontend/lib/api/v2/fixtures/landscape.json`, where the engine uses `mm_purchasing`, `fi_gl`,
   `accounts_payable`, `accounts_receivable`, `sd_sales_orders`).
-- The rules library fixture holds a handful of rules, not the 8,380 the engine ships; the status strip's
+- The rules library fixture holds a handful of rules, not the 19,486 the engine ships; the status strip's
   "5,178 rules measured" is a fixture figure.
 - Fixture mode now shows a "Demo data" bar on every page and a production build honours `?fixture=1`
   only when built with `NEXT_PUBLIC_MERIDIAN_DEMO=1` (commit `b6467dd2`, PC-4); a customer image ignores it.
@@ -183,7 +183,7 @@ pytest -q tests/test_rls_integration.py
 
 # 3. Count it live on a migrated database
 python3 scripts/diligence_counts.py --rls && python3 -c "import json; r=json.load(open('docs/diligence/generated/counts.json'))['rls']; print({k: r[k] for k in ('alembic_head','tables_with_tenant_id','tenant_tables_rls_enabled','tenant_tables_rls_forced')})"
-# expected: head 116, 153 tenant tables, 153 enabled, 152 forced
+# expected (2027-01-02): head 257, 284 tenant tables, 284 enabled, 283 forced
 
 # 4. Every mutating route has a permission check
 pytest -q tests/test_rbac_matrix.py

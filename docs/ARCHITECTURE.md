@@ -1,110 +1,111 @@
-# Architecture Decision Record: Single-Tenant Deployment Model
+# Architecture Decision Record: Single-Customer Deployment, Tenant Isolation Enforced by Postgres
 
-**Status:** ACCEPTED  
-**Decision Date:** 2026-04-15  
-**Revised:** 2026-04-20  
+**Status:** ACCEPTED
+**Decision Date:** 2026-04-15
+**Revised:** 2027-01-02 (tenant isolation corrected: row-level security is enforced, not redundant)
 
 ---
 
 ## Context
 
-Meridian is deployed as a **single-tenant application instance per customer environment**. Each customer receives their own Docker Compose stack with:
-- Dedicated FastAPI backend
-- Dedicated PostgreSQL database
-- Dedicated Celery workers
-- All SAP data, analysis results, and reports remain within the customer's own infrastructure
+Meridian is deployed as **one application instance per customer environment**. Each customer receives their own
+Docker Compose stack (or Helm release) with:
+- a dedicated FastAPI backend, Celery workers and beat
+- a dedicated PostgreSQL database
+- all SAP data, analysis results, reports and load payloads inside the customer's own infrastructure
 
 This decision was made to:
-1. Ensure complete **data residency compliance** (SAP data never leaves customer premises)
-2. Simplify **security and RBAC** (no tenant isolation layer needed in application code)
-3. Eliminate **data leakage risks** (no cross-tenant table joins, no shared compute resources)
-4. Support **air-gapped deployments** (customers with no external connectivity)
+1. Ensure **data residency** (SAP data never leaves customer premises; the control plane on Cloudflare receives a
+   licence key and a machine fingerprint only)
+2. Eliminate **shared compute** between customers
+3. Support **air-gapped deployments** (customers with no external connectivity)
+
+The first version of this record (2026-04-15) also said that tenant filtering was "historical" and that row-level
+security was optional defence in depth. That was wrong then for the code's direction and is wrong
+now; the section below replaces it.
 
 ---
 
 ## Decision
 
-**Meridian uses a single-tenant-per-deployment architecture.**
+**One deployment serves one customer, and inside it every tenant-owned row is isolated by PostgreSQL row-level
+security (RLS). RLS is the enforcement, not a backstop.**
 
-### What this means:
+### Tenant isolation
 
-1. **One database per deployment**
-   - PostgreSQL schema contains only one `tenants` table row (the customer's tenant)
-   - No `tenant_id` filtering on queries (historical — no longer needed)
-   - RLS policies exist for defense-in-depth but are redundant in single-tenant context
+- **The schema is multi-tenant.** Every tenant-owned table carries `tenant_id`. A deployment has one customer but
+  may hold several tenants (business units, a sandbox copy, a hosted model), so isolation is required, not optional.
+- **RLS is enabled and forced.** Every table with `tenant_id` has `ENABLE ROW LEVEL SECURITY` with a policy of the
+  form `tenant_id = current_setting('app.tenant_id', true)::uuid`, created in the migration that creates the table
+  (for example `db/migrations/versions/254_s4_odata_load.py`), and `FORCE ROW LEVEL SECURITY` so the table owner is
+  held too. Measured on 2027-01-02 at head 257 (`python3 scripts/diligence_counts.py --rls`): 284 of 284 tenant
+  tables enabled, 283 forced. The one exception is `audit_chain_head`
+  (`db/migrations/versions/175_audit_hash_chain.py`): the audit hash-chain trigger runs as the owner to move the
+  head, and the app role holds SELECT on it only. The list is in `docs/diligence/generated/counts.json`.
+- **The application cannot bypass it.** The API and workers connect as `meridian_app`, created
+  `NOSUPERUSER NOBYPASSRLS` by `db/migrations/versions/040_meridian_app_role.py`; only migrations run as the owner
+  role. A query that forgets a `WHERE tenant_id = ...` still sees only the current tenant's rows.
+- **The tenant comes from a verified token.** `api/middleware/local_auth.py` verifies the token with the secret of
+  the tenant its `tenant_id` claim names; `api/deps.py:get_db` sets `app.tenant_id` for the transaction
+  (`SET LOCAL`), and the workers' shared engine (`workers/db.py`) resets it whenever a connection returns to the
+  pool, so no borrower inherits another tenant.
+- **Queries still name the tenant.** Application code filters on `tenant_id` as well (CLAUDE.md, principle 3), so
+  a query plan uses the tenant indexes and a mistake fails twice, not silently.
+- **Tested.** `tests/test_rls_conformance.py` fails the build when a model with `tenant_id` has no RLS-enabling
+  migration; `tests/test_tenant_isolation_api_pg.py` proves a token for one tenant cannot read another's rows on a
+  live database.
 
-2. **One Cloudflare account per customer** (for licence and optional control plane)
-   - Licence key is issued per customer
-   - Admin portal in Meridian HQ is used for tenant management, not per-deployment
+### One deployment per customer
 
-3. **No multi-tenant platform**
-   - Meridian is NOT a multi-tenant SaaS platform
-   - It is a customer-hosted data quality engine that can be deployed many times
+1. **One database per deployment.** No database, cache or object store is shared between customers.
+2. **One licence per customer**, issued by Meridian HQ (Cloudflare), which never receives SAP data.
+3. **No multi-customer SaaS.** Meridian is a customer-hosted engine deployed many times, not a shared platform.
 
-### Architecture boundaries:
+### Where data leaves the deployment
+
+- **Towards SAP, by design.** Extraction reads from the customer's SAP systems. Loads and write-back send approved
+  data to the customer's own SAP destinations (SuccessFactors, ECC and S/4HANA on-premise, S/4HANA Cloud, Ariba,
+  Concur, Fieldglass); every live write is off by default and guarded. The stages, guards and code per destination
+  are in [load/architecture.md](load/architecture.md); every hop is in
+  [security/DATA_FLOW.md](security/DATA_FLOW.md).
+- **Towards a model provider, only if configured.** See [security/DATA_FLOW.md](security/DATA_FLOW.md) and
+  `docs/diligence/security.md` section 9.
+- **Towards Meridian HQ.** The licence key and a machine fingerprint only.
+
+### Architecture boundaries
 
 ```
 ┌────────────────────────────────────┐
-│  Cloudflare (Meridian HQ Control)  │  Optional: Licence validation, billing
-│         (Never sees SAP data)       │  
+│  Cloudflare (Meridian HQ Control)  │  Licence validation, billing
+│         (never sees SAP data)      │
 └────────────────────────────────────┘
-             ↓ (Licence key only)
-┌────────────────────────────────────┐
-│  Customer Environment (Closed Box)  │
-│                                    │
-│  ┌──────────────────────────────┐  │
-│  │  Meridian Deployment         │  │
-│  │  (Single-tenant instance)    │  │
-│  │                              │  │
-│  │  - FastAPI backend           │  │
-│  │  - PostgreSQL database       │  │
-│  │  - Celery workers            │  │
-│  │  - All SAP data stays inside │  │
-│  └──────────────────────────────┘  │
-└────────────────────────────────────┘
+             ↓ (licence key + machine fingerprint only)
+┌──────────────────────────────────────────────────────────┐
+│  Customer environment                                     │
+│                                                           │
+│  ┌────────────────────────────────────────────────────┐  │
+│  │  Meridian deployment (one customer)                 │  │
+│  │  FastAPI, Celery, Next.js, Redis, Garage            │  │
+│  │  PostgreSQL: RLS on every tenant table              │  │
+│  └───────────────┬────────────────────────────────────┘  │
+│                  │ read (extract)  /  approved write (load)│
+│  ┌───────────────▼────────────────────────────────────┐  │
+│  │  The customer's SAP systems                         │  │
+│  └────────────────────────────────────────────────────┘  │
+└──────────────────────────────────────────────────────────┘
 ```
-
----
-
-## Implementation
-
-### Database schema
-
-- **tenants table**: Single row (the customer)
-- **All other tables**: Implicitly scoped to that one tenant
-- **No tenant_id column required** on most tables (historical design artifact)
-
-Example:
-```sql
-SELECT * FROM findings;  -- Returns only findings for the one deployed tenant
--- (No WHERE tenant_id = ... needed)
-```
-
-### Application code
-
-- **FastAPI**: Uses `request.state.tenant_id` for audit trails, but no access control depends on it
-- **Celery workers**: No tenant context needed (single customer per environment)
-- **Database RLS**: Implemented at `app.tenant_id` session variable level for defense-in-depth, but not strictly required
-
-### Security implications
-
-- **✅ Simpler**: No accidental cross-tenant data leaks possible
-- **✅ Compliant**: All regulations requiring data residency are satisfied
-- **✅ Testable**: Easier to reason about access control (no multi-tenant edge cases)
-- **✅ Scalable**: Can run 1000+ independent deployments without a central database
 
 ---
 
 ## Alternatives considered
 
-1. **Multi-tenant SaaS platform** (rejected)
-   - Would require complex RLS, audit trails, and isolation testing
-   - Would violate data residency requirements (SAP data in cloud provider's DB)
-   - Higher operational overhead for Meridian team
-
-2. **Hybrid model** (rejected)
-   - Some customers in cloud, some on-premises
-   - Adds complexity to licensing, deployment, and security compliance
+1. **Multi-customer SaaS platform** (rejected): SAP data would sit in a vendor-operated database, which many SAP
+   customers cannot accept.
+2. **Hybrid model** (rejected): some customers hosted, some on premises; doubles licensing, deployment and
+   compliance work.
+3. **Single-tenant schema without RLS** (rejected 2026; the first version of this record described it): it makes
+   isolation depend on every query being written correctly, and it blocks business units, sandbox copies and a
+   hosted model without a schema change.
 
 ---
 
@@ -112,16 +113,15 @@ SELECT * FROM findings;  -- Returns only findings for the one deployed tenant
 
 ### Positive
 
-- **Data residency**: Customers retain full control of their data
-- **Compliance**: Meets all regulatory requirements (GDPR, SOX, industry-specific)
-- **Security**: Eliminates cross-tenant access vectors entirely
-- **Simplicity**: Application code can be simpler (no multi-tenant abstractions)
+- **Data residency:** customers keep full control of their data.
+- **Isolation in depth:** a missing filter in application code cannot leak another tenant's rows.
+- **Room to grow:** several tenants in one deployment need no schema change.
 
 ### Negative
 
-- **Scale**: Cannot run a shared infrastructure at massive scale (but not required for this product)
-- **Shared features**: Cannot share infrastructure between customers (by design)
-- **Centralized mgmt**: Requires separate Meridian HQ control plane (built separately on Cloudflare)
+- **Every new tenant table needs its RLS migration**, held by `tests/test_rls_conformance.py`.
+- **Every session must set `app.tenant_id`**; a session without it fails closed (an error or no rows, never another tenant's rows).
+- **Centralised management** needs the separate Meridian HQ control plane.
 
 ---
 
@@ -129,23 +129,25 @@ SELECT * FROM findings;  -- Returns only findings for the one deployed tenant
 
 When deploying Meridian for a new customer:
 
-- [ ] Generate customer-specific Docker Compose stack
-- [ ] Provision unique PostgreSQL database (or managed RDS instance)
-- [ ] Issue unique licence key via Meridian HQ
-- [ ] Deploy FastAPI + Celery + Frontend stack
-- [ ] Confirm SAP connectivity (RFC / OData)
-- [ ] Verify no data escapes to external systems (use network policies)
-- [ ] Set up customer's backup/recovery procedures
-- [ ] Document customer's air-gapped connectivity (if applicable)
+- [ ] Generate the customer's Docker Compose stack (or Helm values)
+- [ ] Provision a dedicated PostgreSQL database; confirm `meridian_app` has no BYPASSRLS (`docs/ops/rls-hardening.md`)
+- [ ] Issue a licence key via Meridian HQ
+- [ ] Deploy API, workers, beat and frontend
+- [ ] Confirm SAP connectivity (RFC, OData, REST) with the read-only role (`docs/sap/authorisation-role-template.md`)
+- [ ] Leave `MERIDIAN_LIVE_WRITEBACK_ENABLED` off until a load destination is agreed and its write user is set up
+- [ ] Verify no data leaves for systems other than SAP and the licence worker (network policies)
+- [ ] Set up the customer's backup and recovery
+- [ ] Document air-gapped connectivity (if applicable)
 
 ---
 
 ## Related documentation
 
 - [Deployment guide](deployment.md)
-- [SAP Connector guide](sap-connector.md)
-- [Cloudflare control plane architecture](../cloudflare/README.md)
-- [Security model](SECURITY.md)
+- [SAP connector guide](sap-connector.md)
+- [Load layer architecture](load/architecture.md)
+- [Data flow](security/DATA_FLOW.md)
+- [Diligence: architecture](diligence/architecture.md)
 
 ---
 
@@ -155,3 +157,4 @@ When deploying Meridian for a new customer:
 |------|--------|
 | 2026-04-15 | Initial ADR (single-tenant decision) |
 | 2026-04-20 | Clarified multi-tenant vs multi-deployment distinction |
+| 2027-01-02 | Tenant isolation corrected: RLS enabled on every tenant table and forced on all but one, enforced through a role without BYPASSRLS; load paths to SAP added; broken links fixed |

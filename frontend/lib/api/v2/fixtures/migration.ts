@@ -537,7 +537,7 @@ function s4Write(method: string, path: string, b: Record<string, unknown>): unkn
         ...bad.map((k) => [k, [{ rule: "S4T-REQ-Item-Region", severity: "high", message: "Item.Region is required on insert by the destination and blank" }]]),
         ...warn.map((k) => [k, [{ rule: "S4T-VL-Item-Category", severity: "medium", message: "Item.Category is not a value of CategoryVH.CategoryCode in the destination" }]]),
       ]) },
-      not_run: {}, ok: bad.length === 0, records_sha256: sha, test_run: "SAP documents no test-run mode for the released OData APIs of S/4HANA Cloud Public Edition (gaps.md R10).",
+      not_run: {}, ok: bad.length === 0, records_sha256: sha, test_run: "SAP documents no test-run mode for the released OData APIs of S/4HANA Cloud Public Edition (docs/load/gaps.md R10).",
     };
   }
   if (rest === "/load") {

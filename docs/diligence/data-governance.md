@@ -36,7 +36,7 @@ LLM provider    <── aggregated findings (agent graph); optional helpers as i
 | People and access | `users`, `user_role_scopes`, `api_keys`, `scim_*` | no | names and emails of the customer's users |
 | Trail | `audit_log`, `llm_audit_log`, `purge_log`, `skipped_deliveries` | `audit_log.before_json/after_json` can carry changed values | actor emails, IPs, user agents |
 
-160 tables in total; 153 carry `tenant_id` and all 153 have row-level security (security.md section 5).
+296 tables in total on 2027-01-02; 284 carry `tenant_id` and all 284 have row-level security (security.md section 5).
 `llm_audit_log` stores a hash of each prompt, not its content (`api/utils/llm_logger.py`).
 
 ## 3. Retention and deletion

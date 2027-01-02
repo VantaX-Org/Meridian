@@ -21,8 +21,29 @@ Browser → (nginx TLS 1.3) → Next.js frontend → FastAPI → Postgres
 | FastAPI → Postgres | Postgres wire | `meridian_app` non-superuser role | Customer-configurable (`sslmode=require` via env) |
 | FastAPI → Garage | S3 HTTPS | S3 access/secret key (from `.env`) | Customer-configurable |
 | FastAPI → Redis | Redis resp | No auth on internal network (tested at install time) | n/a |
-| Worker → SAP | OData/REST/RFC | Stored per-system in `system_credentials` (encrypted at rest) | Customer-controlled cert pinning |
+| API and worker → SAP | OData/REST/RFC | Stored per-system in `system_credentials` (AES-256-GCM at rest, decrypted in the process that makes the call: the worker for extraction and queued loads, the API for loads that run in the request, connection tests and write-back checks) | Customer-controlled cert pinning; RFC over SNC when configured |
 | Worker → LLM | HTTPS | API key per provider | Provider-managed |
+
+## 1a. Meridian → SAP: what is read and what is written
+
+Reading is the default; writing is a separate, guarded path. Both go only to SAP systems the customer registered.
+
+| Direction | Destination | Protocol | Runs in | What travels | Code |
+|---|---|---|---|---|---|
+| Read | ECC, S/4HANA on-premise, EWM | RFC (table reader, ODP optional), OData for S/4HANA on-premise | worker | table rows and DDIC metadata | `sap/rfc.py`, `sap/s4hana_onprem.py`, `workers/tasks/run_extraction.py` |
+| Read | SuccessFactors, S/4HANA Cloud, BTP, Ariba, Concur, Fieldglass | OData V2/V4, REST | worker (extraction); API (catalogue and target-value reads for target rules) | entity sets, `$metadata`, picklists | `sap/successfactors.py`, `sap/s4hana_cloud.py`, `sap/btp.py`, `sap/ariba.py`, `sap/concur.py`, `sap/fieldglass.py` |
+| Write | SuccessFactors | OData V2 `/upsert`, module APIs | worker | approved move records; before-images read first | `api/services/migration/instance_move.py`, `workers/tasks/run_instance_move.py` |
+| Write | ECC, S/4HANA on-premise (Migration Cockpit staging) | RFC to a customer-named function module | API request | approved staging rows | `api/services/migration/staging_load.py`, `api/routes/staging_load.py` |
+| Write | ECC, S/4HANA on-premise (BAPI) | RFC, simulate then commit | worker | approved field fixes and creates | `sap/bapi_writeback.py`, `sap/bapi_create.py` |
+| Write | S/4HANA Cloud | OData `$batch` to released APIs | API request | approved records (hash bound to the approval) | `sap/s4_load.py`, `api/routes/s4_load.py` |
+| Write | Ariba, Concur | REST APIs and import files | API request | approved records and files | `sap/ariba_load.py`, `sap/concur_load.py`, `api/routes/cloud_load.py` |
+| Write | Fieldglass | REST upload connector (CSV) | API request | approved files | `sap/fieldglass.py`, `api/routes/fieldglass_load.py` |
+| File | EWM | none: Meridian produces the upload file, the customer posts it | API request | a file to the user's browser | `api/routes/ewm_load.py` |
+
+Every write path is off until `MERIDIAN_LIVE_WRITEBACK_ENABLED` is set, is held in sandbox mode, and needs an
+approval bound to a hash of what will be sent; the full guard matrix per path (production refusal, authentication
+preflight, re-check at send time) and the gaps in it are in [../load/architecture.md](../load/architecture.md).
+Every write is read back by a reconcile that only reads.
 
 ## 2. Customer → Meridian HQ (licence validation)
 
@@ -92,8 +113,8 @@ All external hops use TLS 1.2 or 1.3. Internal docker-network hops (api ↔ db, 
 
 ## 8. Data subject access / deletion
 
-No built-in GDPR DSAR tooling yet. On request:
-- SELECT-and-export: `psql meridian -c "COPY (SELECT * FROM users WHERE email = :email) TO STDOUT CSV"` (and same for every user-linked table).
-- Delete: `DELETE FROM users WHERE email = :email`. Downstream tables (audit_log referencing actor_user_id, etc.) keep their rows with the FK intact — audit data is not personal enough to require cascade, but this is a judgement call per-customer.
-
-A first-class DSAR endpoint is on the backlog.
+Admin > Data subject requests (`api/services/subject_requests.py`, migration 134) searches one record key, exports
+what is held, and erases it in two steps (a dry run, then a confirmed execute with a reason); erasure also writes a
+keyed-hash suppression list (`api/services/suppression.py`, migration 138) so a later extraction drops the record.
+Coverage and open limits are in `docs/diligence/data-governance.md` and `docs/sustain/data-subject-coverage.md`.
+Erase in SAP too: Meridian's erasure does not reach the source system.

@@ -1,4 +1,4 @@
-"""SAP Fieldglass as a load destination (phase P4, gaps.md R14). What is cited and what is a gap: sap/fieldglass.py.
+"""SAP Fieldglass as a load destination (phase P4, docs/load/gaps.md R14). What is cited and what is a gap: sap/fieldglass.py.
 
 GET  /api/v1/systems/{system_id}/fieldglass/connectors          the connectors Meridian loads, as the library documents
                                                                 them and overlaid with this tenant's settings and

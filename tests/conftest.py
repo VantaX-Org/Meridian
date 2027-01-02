@@ -1,7 +1,10 @@
 """Tests run as a development deployment (no licence key needed; see api/middleware/licence.py)."""
 
+import ipaddress
 import os
+import socket
 import zlib
+from urllib.parse import urlsplit
 
 import pytest
 
@@ -69,3 +72,123 @@ def _outbound_dns_offline(monkeypatch: pytest.MonkeyPatch) -> None:
     from api.services import outbound_url
 
     monkeypatch.setattr(outbound_url, "_resolve", lambda host, port: ["8.8.8.8"])
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Network guard. A test may reach the local Postgres and Redis it was pointed at, and loopback servers it started itself
+# (a stub HTTP server, a throwaway redis-server on a port this process bound first). Any other connect is refused with
+# NetworkBlocked before a packet leaves, and the test that tried it fails, even when the code under test swallows the
+# error. No SAP system, SaaS API or LLM provider can be reached from the suite by accident.
+# ---------------------------------------------------------------------------------------------------------------------
+class NetworkBlocked(ConnectionRefusedError):
+    """Raised instead of a real connect. A ConnectionRefusedError, so code under test takes its offline path."""
+
+
+_URL_ENVS = ("MERIDIAN_TEST_DB_URL", "DATABASE_URL", "DATABASE_URL_SYNC", "DATABASE_URL_MIGRATE", "REDIS_URL",
+             "CELERY_BROKER_URL", "CELERY_RESULT_BACKEND")
+_LOCAL_SERVICE_PORTS = {5432, 6379}   # the Postgres and Redis services CI and the dev compose file publish
+_bound_ports: set[int] = set()        # loopback ports a socket in this process bound (stub servers)
+_blocked: list[str] = []              # connects refused during the current test
+_real_connect, _real_connect_ex, _real_bind = socket.socket.connect, socket.socket.connect_ex, socket.socket.bind
+
+
+def _is_loopback(host: str) -> bool:
+    if host == "localhost":
+        return True
+    try:
+        return ipaddress.ip_address(host.split("%")[0]).is_loopback
+    except ValueError:
+        return False
+
+
+def _allowed_services() -> set[tuple[str, int]]:
+    """(address, port) of every service a URL variable names, resolved once when the guard is installed."""
+    out: set[tuple[str, int]] = set()
+    for env in _URL_ENVS:
+        url = os.environ.get(env)
+        if not url:
+            continue
+        u = urlsplit(url)
+        if not u.hostname:
+            continue
+        port = u.port or (6379 if u.scheme.startswith("redis") else 5432)
+        try:
+            out |= {(ai[4][0], port) for ai in socket.getaddrinfo(u.hostname, port, type=socket.SOCK_STREAM)}
+        except OSError:
+            pass
+    return out
+
+
+_services: set[tuple[str, int]] = set()
+
+
+def _permitted(sock: socket.socket, address) -> bool:
+    if sock.family not in (socket.AF_INET, socket.AF_INET6) or not isinstance(address, tuple):
+        return True   # Unix sockets (a local Postgres socket, the Docker socket is never used by tests) stay open
+    host, port = str(address[0]), int(address[1])
+    if (host, port) in _services:
+        return True
+    return _is_loopback(host) and (port in _LOCAL_SERVICE_PORTS or port in _bound_ports)
+
+
+def _refuse(address) -> NetworkBlocked:
+    msg = f"network guard: tests may not connect to {address!r} (only local Postgres, Redis and in-process servers)"
+    _blocked.append(msg)
+    return NetworkBlocked(msg)
+
+
+def _guarded_connect(self: socket.socket, address) -> None:
+    if not _permitted(self, address):
+        raise _refuse(address)
+    return _real_connect(self, address)
+
+
+def _guarded_connect_ex(self: socket.socket, address) -> int:
+    if not _permitted(self, address):
+        _refuse(address)
+        return 111   # ECONNREFUSED: connect_ex reports, it does not raise
+    return _real_connect_ex(self, address)
+
+
+def _tracking_bind(self: socket.socket, address) -> None:
+    _real_bind(self, address)
+    if self.family in (socket.AF_INET, socket.AF_INET6):
+        _bound_ports.add(self.getsockname()[1])
+
+
+def pytest_configure(config: pytest.Config) -> None:
+    if os.environ.get("MERIDIAN_TEST_ALLOW_NETWORK") == "1":   # an explicit, visible opt-out for a live probe
+        return
+    _services.update(_allowed_services())
+    socket.socket.connect, socket.socket.connect_ex, socket.socket.bind = (
+        _guarded_connect, _guarded_connect_ex, _tracking_bind)
+
+
+def pytest_unconfigure(config: pytest.Config) -> None:
+    socket.socket.connect, socket.socket.connect_ex, socket.socket.bind = _real_connect, _real_connect_ex, _real_bind
+
+
+@pytest.fixture(autouse=True)
+def _no_real_network(request: pytest.FixtureRequest) -> None:
+    """Fail the test that tried to reach the network, even if the code under test caught the refusal. A test marked
+    ``offline_probe`` points code at an address on purpose to prove it degrades: the refusal is what it wants."""
+    _blocked.clear()
+    yield
+    if _blocked and request.node.get_closest_marker("offline_probe"):
+        _blocked.clear()
+    if _blocked:
+        tried = sorted(set(_blocked))
+        _blocked.clear()
+        pytest.fail("\n".join(tried), pytrace=False)
+
+
+def pytest_terminal_summary(terminalreporter, exitstatus: int, config: pytest.Config) -> None:
+    """Say once why the Postgres tests did not run, instead of leaving them in an anonymous skip count."""
+    if os.environ.get("MERIDIAN_TEST_DB_URL"):
+        return
+    n = sum(1 for r in terminalreporter.stats.get("skipped", [])
+            if "MERIDIAN_TEST_DB_URL" in str(getattr(r, "longrepr", "")))
+    if n:
+        terminalreporter.write_line(
+            f"{n:,} Postgres tests skipped: MERIDIAN_TEST_DB_URL is not set. Point it at a throwaway Postgres 16 "
+            "database (CI does) for a full run; a green run without it is not a full run.", yellow=True)

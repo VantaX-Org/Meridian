@@ -8,7 +8,7 @@ POST /api/v1/migration/runs/{run_id}/ewm/file-template
                                                     (kind=sortation) upload, laid out as the structure read from the
                                                     target's DDIC, prefilled from the run's LE-WM LAGP rows.
 POST /api/v1/migration/runs/{run_id}/ewm/file/check the dry run of a filled upload workbook: the target's rules (P1.1).
-                                                    SAP documents no simulation mode for these uploads (gaps.md R11).
+                                                    SAP documents no simulation mode for these uploads (docs/load/gaps.md R11).
 POST /api/v1/migration/runs/{run_id}/ewm/file       the semicolon separated file to upload in /SCWM/SBUP or
                                                     /SCWM/SRTUP, only when the dry run has no error.
 POST /api/v1/migration/runs/{run_id}/ewm/reconcile  P3.3: bins (/SCWM/LAGP) and quants (/SCWM/AQUA) read back over
@@ -75,7 +75,7 @@ class EwmReconcileOut(BaseModel):
     notes: list[str]
 
 
-NO_SIMULATION = ("SAP documents no simulation mode for /SCWM/SBUP or /SCWM/SRTUP (gaps.md R11): this dry run is "
+NO_SIMULATION = ("SAP documents no simulation mode for /SCWM/SBUP or /SCWM/SRTUP (docs/load/gaps.md R11): this dry run is "
                  "Meridian's target rules on the file's rows.")
 
 

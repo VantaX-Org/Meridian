@@ -6,7 +6,7 @@
 # (sap/dictionaries/ecc6/tables); a test checks each, and each against the S/4HANA bundle. The rows are not written
 # to these tables: they go into the Migration Cockpit's staging tables of the object the project names (POST
 # /runs/{id}/staging/template with ``pack``, then the staging load). staging_load.discover reads the object's staging
-# tables and fields from the destination (/1LT/DS_MAPPING, DDIF_FIELDINFO_GET, gaps.md R9) and
+# tables and fields from the destination (/1LT/DS_MAPPING, DDIF_FIELDINFO_GET, docs/load/gaps.md R9) and
 # staging_load.suggest / cockpit_templates.pair put each entity on the staging table sharing the most field names.
 #
 # SAP's migration objects for this data, as SAP Help Portal "Migration Objects for SAP S/4HANA" (on-premise, the

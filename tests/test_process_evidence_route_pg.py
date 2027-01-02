@@ -5,9 +5,11 @@ from __future__ import annotations
 import asyncio
 import uuid
 from collections.abc import AsyncIterator, Awaitable, Callable
+from datetime import date, timedelta
 
 import pytest
 from httpx import ASGITransport, AsyncClient
+from sqlalchemy import text
 
 from tests.test_attention_pg import add_user, owner  # noqa: F401  (fixtures)
 from tests.test_evidence_store_pg import _seed_run, _seed_system
@@ -128,11 +130,17 @@ def test_current_and_isolation(owner, monkeypatch):
     rid, _ = _seed_run(owner, tid, sid, status="partial", days_ago=1)
     _seed_run(owner, tid, sid, status="failed", days_ago=0)
     h = {"x-test-uid": uid}
+    # The seed dates evidence from the database's current_date (its session time zone); the route ages it by the
+    # API host's date.today(). Between midnight and the zone offset the two differ by a day, so the expected age
+    # is computed from the same two clocks instead of a literal 1.
+    with owner.connect() as c:
+        evidence_date = c.execute(text("SELECT current_date")).scalar_one() - timedelta(days=1)
+    expected_age = (date.today() - evidence_date).days
 
     async def mine(c: AsyncClient) -> None:
         cur = (await c.get(f"/api/v1/systems/{sid}/process-evidence/current", headers=h)).json()
         assert set(cur) == {"run", "stale", "age_days"} and cur["run"]["id"] == rid
-        assert cur["stale"] is False and cur["age_days"] == 1
+        assert cur["stale"] is False and cur["age_days"] == expected_age
         flow = await c.get(f"/api/v1/process-evidence/runs/{rid}/flow?doc_type=purchase_order&doc_key=4500000001",
                            headers=h)
         assert flow.status_code == 200 and set(flow.json()) == {"items"}      # nothing stored for this run: empty, not an error

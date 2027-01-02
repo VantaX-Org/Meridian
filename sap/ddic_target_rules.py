@@ -33,7 +33,7 @@ cockpit_req    null_check           a Migration Cockpit staging table: its key f
 [C] ABAP Keyword Documentation, foreign keys
     (https://help.sap.com/doc/abapdocu_750_index_htm/7.50/en-US/abenddic_database_tables_forkey.htm): a value of the
     check field must exist as a key of the check table. DD05S names the check-table column the field maps to.
-[D] SAP S/4HANA Migration Cockpit, staging tables /1LT/DS<SID><n> listed in /1LT/DS_MAPPING (gaps.md [R9]:
+[D] SAP S/4HANA Migration Cockpit, staging tables /1LT/DS<SID><n> listed in /1LT/DS_MAPPING (docs/load/gaps.md [R9]:
     https://community.sap.com/topics/s4hana-migration-cockpit/faq and KBA 2733253); the Cockpit refuses a record
     whose mandatory staging field is blank ("Mandatory field &1 of staging table &2 cannot be empty"). Which non-key
     fields an object makes mandatory is set in the object and marked in its template (KBA 2700145), not in the
