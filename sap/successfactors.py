@@ -375,6 +375,8 @@ class SuccessFactorsConnector(CloudSAPConnector):
     tenant's call budget, RateLimit-Policy and RateLimit headers, 429 Retry-After; KBA 3792944).
     """
 
+    INTERFACE_SYSTEM = "successfactors"  # register entries are matched for this system type
+
     # ponytail: one lock for every connector in the process; per-instance if many tenants read at once
     _token_lock = threading.Lock()
 

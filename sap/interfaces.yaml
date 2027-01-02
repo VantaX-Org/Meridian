@@ -1,0 +1,603 @@
+# SAP interface register: every SAP interface Meridian calls, one entry each.
+#
+# Author: NXT Jidoku. Loaded by sap/interface_register.py; enforced at run time by the connector guard
+# (RFCConnector._rfc in sap/rfc.py and the HTTP hooks CloudSAPConnector installs, sap/base.py) and at build time by
+# tests/sap/test_interface_register.py, which fails when a function module or SAP REST path appears in sap/ or
+# api/services/ without an entry here.
+#
+# Fields
+#   id            RFC: the function module's name. HTTP: a dotted family name.
+#   kind          rfc | http
+#   systems       sap_systems.system_type values the interface is called on
+#   access        read | write | auth | metadata
+#   called_by     files that name the interface (the register test checks each one does)
+#   purpose       what Meridian uses it for
+#   state         RFC: SAP's state, COMPUTED by the loader from SAP's own files (sap/dictionaries/sap_release_state/,
+#                 from github.com/SAP/abap-atc-cr-cv-s4hc); it is written here for the reader, and the loader refuses
+#                 the register when it disagrees with the computed one. HTTP: as the cited documentation states it.
+#                 released | classicAPI | noAPI | notToBeReleased | notToBeReleasedStable | deprecated | not-listed
+#                 (SAP's files do not name it) | customer (a customer's own object) | documented-rest (a documented
+#                 SAP cloud REST or OData API outside SAP's ABAP release files) | unverified (no SAP source found)
+#   alternative   what SAP documents instead, where SAP's files name no successor
+#   prohibited    an SAP statement that forbids third-party use; refused under every policy but "any"
+#   source        a public source URL; otherwise unverified: true
+#   backed_by     HTTP entries served by released CDS views: the loader checks each is "released" in SAP's files
+#   methods/paths HTTP: request methods and path patterns (Python regular expressions, searched in the URL path;
+#                 the first entry in file order that matches wins, so specific entries come first)
+#   called        false: named in the code (a mapping or a preview target) but never sent
+#   guarded       false: sent outside the connector's HTTP client (token requests), so neither refused nor counted
+#
+# States the clean-core policies allow (sap/interface_register.py POLICY_STATES):
+#   released  released, classicAPI, documented-rest
+#   classic   everything SAP ships, except what SAP prohibits for third parties; no customer objects
+#   any       everything, including names not in this register (counted as unregistered)
+
+version: 1
+
+interfaces:
+  # ── ABAP systems (ECC, S/4HANA on premise, EWM): table readers ──────────────────────────────────────────────
+  - id: RFC_READ_TABLE
+    kind: rfc
+    systems: [ecc, s4hana_onprem, ewm]
+    access: read
+    called_by: [sap/rfc.py, api/services/relationship_discovery.py]
+    purpose: The default table reader of the table_reader extraction path.
+    state: noAPI
+    alternative: Released CDS views through OData (S/4HANA, extraction path odata), or ODP through OData (SAP Note 2232584).
+    source: https://github.com/SAP/abap-atc-cr-cv-s4hc/blob/main/src/objectClassifications_SAP.json
+    note: SAP Note 382318 "FAQ Function module RFC_READ_TABLE" (not released for customers) is quoted from secondary sources only.
+
+  - id: /BODS/RFC_READ_TABLE2
+    kind: rfc
+    systems: [ecc, s4hana_onprem, ewm]
+    access: read
+    called_by: [sap/rfc.py]
+    purpose: Alternative table reader with a 30,000-byte work area (read_function setting).
+    state: not-listed
+    alternative: As RFC_READ_TABLE.
+    unverified: true
+    note: Ships with SAP Data Services; whether it may be used without a Data Services licence is not verified.
+
+  - id: BBP_RFC_READ_TABLE
+    kind: rfc
+    systems: [ecc, s4hana_onprem, ewm]
+    access: read
+    called_by: [sap/rfc.py]
+    purpose: Alternative table reader with RFC_READ_TABLE's interface (SRM layer).
+    state: not-listed
+    alternative: As RFC_READ_TABLE.
+    unverified: true
+
+  # ── ABAP systems: metadata and probes ───────────────────────────────────────────────────────────────────────
+  - id: DDIF_FIELDINFO_GET
+    kind: rfc
+    systems: [ecc, s4hana_onprem, ewm]
+    access: metadata
+    called_by: [sap/ddic_reader.py, sap/bapi_writeback.py, api/services/migration/staging_load.py]
+    purpose: Field definitions of tables and structures (live DDIC, BAPI parameter check, staging tables).
+    state: classicAPI
+    source: https://github.com/SAP/abap-atc-cr-cv-s4hc/blob/main/src/objectClassifications_SAP.json
+
+  - id: RFC_SYSTEM_INFO
+    kind: rfc
+    systems: [ecc, s4hana_onprem, ewm]
+    access: metadata
+    called_by: [sap/ddic_reader.py]
+    purpose: Release, system id and time zone of the connected system.
+    state: classicAPI
+    source: https://github.com/SAP/abap-atc-cr-cv-s4hc/blob/main/src/objectClassifications_SAP.json
+
+  - id: RFC_PING
+    kind: rfc
+    systems: [ecc, s4hana_onprem, ewm]
+    access: metadata
+    called_by: [sap/rfc.py]
+    purpose: Connection test.
+    state: classicAPI
+    source: https://github.com/SAP/abap-atc-cr-cv-s4hc/blob/main/src/objectClassifications_SAP.json
+
+  - id: RFC_GET_FUNCTION_INTERFACE
+    kind: rfc
+    systems: [ecc, s4hana_onprem, ewm]
+    access: metadata
+    called_by: [sap/bapi_writeback.py, sap/odp.py, api/services/migration/staging_load.py]
+    purpose: Reads a function module's parameters before any call, so nothing is sent that the system does not take.
+    state: classicAPI
+    source: https://github.com/SAP/abap-atc-cr-cv-s4hc/blob/main/src/objectClassifications_SAP.json
+
+  - id: RFC_FUNCTION_SEARCH
+    kind: rfc
+    systems: [ecc, s4hana_onprem, ewm]
+    access: metadata
+    called_by: [sap/rfc.py, sap/odp.py, sap/bapi_writeback.py]
+    purpose: Whether a function module exists (the auto table reader, ODP and BAPI probes).
+    state: not-listed
+    alternative: Probe with RFC_GET_FUNCTION_INTERFACE (classicAPI) instead.
+    unverified: true
+
+  - id: EM_GET_NUMBER_OF_ENTRIES
+    kind: rfc
+    systems: [ecc, s4hana_onprem, ewm]
+    access: metadata
+    called_by: [sap/rfc.py]
+    purpose: SAP's own row count per table, to reconcile a read against it (optional; a refusal only skips the check).
+    state: not-listed
+    alternative: $count on the OData extraction path.
+    unverified: true
+
+  # ── ABAP systems: ODP over RFC ──────────────────────────────────────────────────────────────────────────────
+  - id: RODPS_REPL_ODP_GET_DETAIL
+    kind: rfc
+    systems: [ecc, s4hana_onprem]
+    access: read
+    called_by: [sap/odp.py]
+    purpose: ODP extraction path, provider detail.
+    state: not-listed
+    prohibited: SAP Note 3255746 "Unpermitted usage of ODP Data Replication APIs"
+    alternative: ODP through OData (SAP Note 2232584, SEGW).
+    source: https://docs.matillion.com/metl/docs/tech-note-sap-3255746/
+
+  - id: RODPS_REPL_ODP_OPEN
+    kind: rfc
+    systems: [ecc, s4hana_onprem]
+    access: read
+    called_by: [sap/odp.py]
+    purpose: ODP extraction path, opens an extraction.
+    state: noAPI
+    prohibited: SAP Note 3255746 "Unpermitted usage of ODP Data Replication APIs"
+    alternative: ODP through OData (SAP Note 2232584, SEGW).
+    source: https://github.com/SAP/abap-atc-cr-cv-s4hc/blob/main/src/objectClassifications_SAP.json
+
+  - id: RODPS_REPL_ODP_FETCH
+    kind: rfc
+    systems: [ecc, s4hana_onprem]
+    access: read
+    called_by: [sap/odp.py]
+    purpose: ODP extraction path, fetches a package.
+    state: not-listed
+    prohibited: SAP Note 3255746 "Unpermitted usage of ODP Data Replication APIs"
+    alternative: ODP through OData (SAP Note 2232584, SEGW).
+    source: https://docs.matillion.com/metl/docs/tech-note-sap-3255746/
+
+  - id: RODPS_REPL_ODP_CLOSE
+    kind: rfc
+    systems: [ecc, s4hana_onprem]
+    access: read
+    called_by: [sap/odp.py]
+    purpose: ODP extraction path, closes an extraction.
+    state: not-listed
+    prohibited: SAP Note 3255746 "Unpermitted usage of ODP Data Replication APIs"
+    alternative: ODP through OData (SAP Note 2232584, SEGW).
+    source: https://docs.matillion.com/metl/docs/tech-note-sap-3255746/
+
+  # ── ABAP systems: customer objects ──────────────────────────────────────────────────────────────────────────
+  - id: Z_MERIDIAN_PAYROLL_TOTALS
+    kind: rfc
+    systems: [ecc, s4hana_onprem]
+    access: read
+    called_by: [sap/rfc.py]
+    purpose: Payroll result totals from the customer's own function module (sap/abap/Z_MERIDIAN_PAYROLL_TOTALS.abap).
+    state: customer
+    unverified: true
+    note: SAP publishes no released interface for payroll cluster results that Meridian has found (not verified).
+
+  - id: customer.staging_load_function
+    kind: rfc
+    name_from_env: MERIDIAN_STAGING_LOAD_FUNCTION
+    systems: [s4hana_onprem]
+    access: write
+    called_by: [api/services/migration/staging_load.py]
+    purpose: Fills Migration Cockpit staging tables through the function module the customer names.
+    state: customer
+    alternative: SQL into the remote SAP HANA staging schema, or the Cockpit's XML/CSV template (KBA 3588725).
+    source: https://userapps.support.sap.com/sap/support/knowledge/en/3588725
+
+  # ── ABAP systems: write-back and create (behind MERIDIAN_LIVE_WRITEBACK_ENABLED, four-eyes, simulate first) ──
+  - id: BAPI_MATERIAL_SAVEDATA
+    kind: rfc
+    systems: [ecc, s4hana_onprem]
+    access: write
+    called_by: [sap/bapi_create.py, api/routes/writeback.py]
+    purpose: Material master change and create.
+    state: classicAPI
+    source: https://github.com/SAP/abap-atc-cr-cv-s4hc/blob/main/src/objectClassifications_SAP.json
+    note: SAP's private-cloud release file marks it notToBeReleased with successor I_PRODUCTTP_2 (the RAP business object).
+
+  - id: BAPI_MATERIAL_GETINTNUMBER
+    kind: rfc
+    systems: [ecc, s4hana_onprem]
+    access: write
+    called_by: [sap/bapi_create.py]
+    purpose: Internal material number for a create.
+    state: noAPI
+    source: https://github.com/SAP/abap-atc-cr-cv-s4hc/blob/main/src/objectClassifications_SAP.json
+
+  - id: BAPI_BUPA_CREATE_FROM_DATA
+    kind: rfc
+    systems: [ecc, s4hana_onprem]
+    access: write
+    called_by: [sap/bapi_create.py]
+    purpose: Business partner create.
+    state: classicAPI
+    source: https://github.com/SAP/abap-atc-cr-cv-s4hc/blob/main/src/objectClassifications_SAP.json
+
+  - id: BAPI_BUPA_CENTRAL_CHANGE
+    kind: rfc
+    systems: [ecc, s4hana_onprem]
+    access: write
+    called_by: [sap/bapi_writeback.py, api/routes/writeback.py]
+    purpose: Business partner central data change (also vendors through CVI).
+    state: classicAPI
+    source: https://github.com/SAP/abap-atc-cr-cv-s4hc/blob/main/src/objectClassifications_SAP.json
+
+  - id: BAPI_BUPA_ADDRESS_CHANGE
+    kind: rfc
+    systems: [ecc, s4hana_onprem]
+    access: write
+    called_by: [sap/bapi_writeback.py]
+    purpose: Business partner address change.
+    state: classicAPI
+    source: https://github.com/SAP/abap-atc-cr-cv-s4hc/blob/main/src/objectClassifications_SAP.json
+
+  - id: BAPI_BUPA_ADDRESS_ADD
+    kind: rfc
+    systems: [ecc, s4hana_onprem]
+    access: write
+    called_by: [sap/bapi_create.py]
+    purpose: Business partner address on create.
+    state: classicAPI
+    source: https://github.com/SAP/abap-atc-cr-cv-s4hc/blob/main/src/objectClassifications_SAP.json
+
+  - id: BAPI_BUPA_BANKDETAIL_CHANGE
+    kind: rfc
+    systems: [ecc, s4hana_onprem]
+    access: write
+    called_by: [sap/bapi_writeback.py]
+    purpose: Business partner bank details change.
+    state: classicAPI
+    source: https://github.com/SAP/abap-atc-cr-cv-s4hc/blob/main/src/objectClassifications_SAP.json
+
+  - id: BAPI_BUPA_ROLE_ADD_2
+    kind: rfc
+    systems: [ecc, s4hana_onprem]
+    access: write
+    called_by: [sap/bapi_create.py]
+    purpose: Business partner role on create.
+    state: classicAPI
+    source: https://github.com/SAP/abap-atc-cr-cv-s4hc/blob/main/src/objectClassifications_SAP.json
+
+  - id: BAPI_BUPA_ROLE_ADD
+    kind: rfc
+    systems: [ecc, s4hana_onprem]
+    access: write
+    called_by: [sap/bapi_create.py]
+    purpose: Fallback for systems without BAPI_BUPA_ROLE_ADD_2.
+    state: noAPI
+    source: https://github.com/SAP/abap-atc-cr-cv-s4hc/blob/main/src/objectClassifications_SAP.json
+
+  - id: BAPI_CUSTOMER_CHANGEFROMDATA1
+    kind: rfc
+    systems: [ecc, s4hana_onprem]
+    access: write
+    called_by: [sap/bapi_writeback.py, api/routes/writeback.py]
+    purpose: Customer sales data change.
+    state: not-listed
+    alternative: API_BUSINESS_PARTNER customer entities (S/4HANA).
+    unverified: true
+
+  - id: BAPI_TRANSACTION_COMMIT
+    kind: rfc
+    systems: [ecc, s4hana_onprem]
+    access: write
+    called_by: [sap/bapi_writeback.py]
+    purpose: Commits a write-back after the real call.
+    state: released
+    source: https://github.com/SAP/abap-atc-cr-cv-s4hc/blob/main/src/objectReleaseInfo_PCELatest.json
+
+  - id: BAPI_TRANSACTION_ROLLBACK
+    kind: rfc
+    systems: [ecc, s4hana_onprem]
+    access: write
+    called_by: [sap/bapi_writeback.py]
+    purpose: Rolls back a simulation or a failed call.
+    state: released
+    source: https://github.com/SAP/abap-atc-cr-cv-s4hc/blob/main/src/objectReleaseInfo_PCELatest.json
+
+  # Named in the write-back BAPI map (api/routes/writeback.py BAPI_MAP) but never called: every field of these
+  # modules goes to the export. Listed so the map carries SAP's state for each.
+  - id: BAPI_GL_ACCOUNT_CREATE
+    kind: rfc
+    systems: [ecc, s4hana_onprem]
+    access: write
+    called_by: [api/routes/writeback.py]
+    called: false
+    state: not-listed
+    unverified: true
+
+  - id: BAPI_FIXEDASSET_CHANGE
+    kind: rfc
+    systems: [ecc, s4hana_onprem]
+    access: write
+    called_by: [api/routes/writeback.py]
+    called: false
+    state: classicAPI
+    source: https://github.com/SAP/abap-atc-cr-cv-s4hc/blob/main/src/objectClassifications_SAP.json
+
+  - id: BAPI_PO_CHANGE
+    kind: rfc
+    systems: [ecc, s4hana_onprem]
+    access: write
+    called_by: [api/routes/writeback.py]
+    called: false
+    state: classicAPI
+    source: https://github.com/SAP/abap-atc-cr-cv-s4hc/blob/main/src/objectClassifications_SAP.json
+
+  - id: BAPI_EQUI_CHANGE
+    kind: rfc
+    systems: [ecc, s4hana_onprem]
+    access: write
+    called_by: [api/routes/writeback.py]
+    called: false
+    state: classicAPI
+    source: https://github.com/SAP/abap-atc-cr-cv-s4hc/blob/main/src/objectClassifications_SAP.json
+
+  - id: BAPI_PRODORD_CHANGE
+    kind: rfc
+    systems: [ecc, s4hana_onprem]
+    access: write
+    called_by: [api/routes/writeback.py]
+    called: false
+    state: classicAPI
+    source: https://github.com/SAP/abap-atc-cr-cv-s4hc/blob/main/src/objectClassifications_SAP.json
+
+  - id: BAPI_SALESORDER_CHANGE
+    kind: rfc
+    systems: [ecc, s4hana_onprem]
+    access: write
+    called_by: [api/routes/writeback.py]
+    called: false
+    state: classicAPI
+    source: https://github.com/SAP/abap-atc-cr-cv-s4hc/blob/main/src/objectClassifications_SAP.json
+
+  - id: HR_INFOTYPE_OPERATION
+    kind: rfc
+    systems: [ecc]
+    access: write
+    called_by: [api/routes/writeback.py]
+    called: false
+    state: not-listed
+    unverified: true
+
+  # ── S/4HANA on premise through SAP Gateway (extraction path odata) ─────────────────────────────────────────
+  - id: s4op.odata_v2.released_apis
+    kind: http
+    systems: [s4hana_onprem, btp]
+    access: read
+    methods: [GET, PATCH]
+    paths: ['/sap/opu/odata/sap/(API_BUSINESS_PARTNER|API_PRODUCT_SRV|API_GLACCOUNTINCHARTOFACCOUNTS_SRV)(/|$)']
+    called_by: [sap/s4hana_onprem.py, sap/btp.py]
+    purpose: Released OData V2 APIs on the customer's Gateway or behind SAP BTP (business partner, product, G/L account).
+    state: released
+    backed_by: [I_BUSINESSPARTNER, I_PRODUCT, I_GLACCOUNTINCHARTOFACCOUNTS]
+    source: https://github.com/SAP/abap-atc-cr-cv-s4hc/blob/main/src/objectReleaseInfo_PCELatest.json
+    note: The CDS views these services are built on are released in SAP's private-cloud file; the API pages on api.sap.com were not reachable from the build machine.
+
+  - id: s4op.odata_v2.other
+    kind: http
+    systems: [s4hana_onprem, btp]
+    access: read
+    paths: ['/sap/opu/odata/sap/']
+    called_by: []
+    purpose: Any other Gateway service; Meridian calls none today, so one here is not from SAP's released list.
+    state: unverified
+    unverified: true
+
+  # ── S/4HANA Cloud public edition (communication arrangements) ──────────────────────────────────────────────
+  - id: s4hc.odata
+    kind: http
+    systems: [s4hana_cloud]
+    access: read
+    paths: ['/sap/opu/odata4?/sap(/|$)']
+    called_by: [sap/s4hana_cloud.py]
+    purpose: Released OData V2 and V4 APIs of the communication scenarios the customer arranged ($metadata, reads, $batch loads).
+    state: released
+    backed_by: [I_BUSINESSPARTNER, I_PRODUCT, I_GLACCOUNTINCHARTOFACCOUNTS]
+    unverified: true
+    note: S/4HANA Cloud public edition exposes only released APIs through communication arrangements; the SAP page stating this was not read here.
+
+  # ── SAP SuccessFactors ──────────────────────────────────────────────────────────────────────────────────────
+  - id: sf.odata_v2.upsert
+    kind: http
+    systems: [successfactors]
+    access: write
+    methods: [POST]
+    paths: ['/odata/v2/upsert(\?|$)']
+    called_by: [sap/successfactors.py]
+    purpose: Loads records (200 per call, explicit purgeType).
+    state: documented-rest
+    source: https://help.sap.com/doc/a7c08a422cc14e1eaaffee83610a981d/2611/en-US/SF_HCM_OData_API_DEV.pdf
+
+  - id: sf.odata_v2.metadata
+    kind: http
+    systems: [successfactors]
+    access: metadata
+    methods: [GET]
+    paths: ['/odata/v2/(.+/)?\$metadata']
+    called_by: [sap/successfactors.py]
+    purpose: The tenant's OData model (with ETag), per entity or whole.
+    state: documented-rest
+    source: https://help.sap.com/doc/a7c08a422cc14e1eaaffee83610a981d/2611/en-US/SF_HCM_OData_API_DEV.pdf
+
+  - id: sf.odata_v2
+    kind: http
+    systems: [successfactors]
+    access: read
+    paths: ['/odata/v2/']
+    called_by: [sap/successfactors.py]
+    purpose: Entity set reads (snapshot paging), $count and function imports.
+    state: documented-rest
+    source: https://help.sap.com/doc/a7c08a422cc14e1eaaffee83610a981d/2611/en-US/SF_HCM_OData_API_DEV.pdf
+
+  - id: sf.odata_v4.nomination
+    kind: http
+    systems: [successfactors]
+    access: write
+    paths: ['/odatav4/talent/succession/NominationService\.svc']
+    called_by: [sap/successfactors.py, api/services/migration/move_order.py]
+    purpose: Succession nominations (upsertNomination).
+    state: documented-rest
+    source: https://help.sap.com/doc/a7c08a422cc14e1eaaffee83610a981d/2611/en-US/SF_HCM_OData_API_DEV.pdf
+
+  - id: sf.oauth.token
+    kind: http
+    systems: [successfactors]
+    access: auth
+    paths: ['/oauth/token$']
+    called_by: [sap/successfactors.py]
+    purpose: OAuth 2.0 SAML bearer token.
+    state: documented-rest
+    guarded: false
+    source: https://help.sap.com/doc/a7c08a422cc14e1eaaffee83610a981d/2611/en-US/SF_HCM_OData_API_DEV.pdf
+
+  - id: sf.oauth.idp
+    kind: http
+    systems: [successfactors]
+    access: auth
+    paths: ['/oauth/idp$']
+    called_by: [sap/successfactors.py]
+    purpose: SF-signed SAML assertion (auth type oauth2_saml_idp).
+    state: deprecated
+    guarded: false
+    source: https://userapps.support.sap.com/sap/support/knowledge/en/3239495
+
+  # ── SAP Concur ──────────────────────────────────────────────────────────────────────────────────────────────
+  - id: concur.users_v3
+    kind: http
+    systems: [concur]
+    access: read
+    paths: ['/api/v3\.0/common/users']
+    called_by: [sap/concur.py, sap/extraction_registry.py]
+    purpose: User extraction.
+    state: deprecated
+    alternative: Identity v4 (/profile/identity/v4/Users).
+    source: https://developer.concur.com/api-reference/user/index.html
+    note: The page reads "Deprecation Date 11/10/2022" (read 2 Jan 2027).
+
+  - id: concur.request_v3
+    kind: http
+    systems: [concur]
+    access: read
+    paths: ['/api/v3\.0/travelrequest/']
+    called_by: [sap/concur.py, sap/extraction_registry.py]
+    purpose: Travel request extraction.
+    state: deprecated
+    alternative: Request v4.
+    source: https://developer.concur.com/tools-support/release-notes/api/2024-01-11.html
+
+  - id: concur.expense_v3
+    kind: http
+    systems: [concur]
+    access: read
+    paths: ['/api/v3\.0/expense/']
+    called_by: [sap/concur.py, sap/config_loader.py, sap/extraction_registry.py]
+    purpose: Expense reports and entries, and the expense configuration (types, payment types, policies, groups).
+    state: documented-rest
+    source: https://developer.concur.com/api-reference/expense/expense-report/v3.reports.html
+    note: Whether Expense v3.0 is deprecated is not verified.
+
+  - id: concur.identity_v4
+    kind: http
+    systems: [concur]
+    access: read
+    paths: ['/profile/identity/v4/']
+    called_by: [sap/concur_load.py]
+    purpose: Reads users back after a load.
+    state: documented-rest
+    source: https://developer.concur.com/api-reference/profile/v4.identity.html
+
+  - id: concur.user_provisioning_v4
+    kind: http
+    systems: [concur]
+    access: write
+    paths: ['/profile/v4/(Bulk|provisions)(/|$)', '^/Users(/|$)']
+    called_by: [sap/concur_load.py]
+    purpose: User Provisioning Service v4 bulk load and provision status (/Users is the path of each bulk operation).
+    state: documented-rest
+    source: https://developer.concur.com/api-reference/user-provisioning/
+
+  - id: concur.list_item_v4
+    kind: http
+    systems: [concur]
+    access: write
+    paths: ['/list/v4/']
+    called_by: [sap/concur_load.py]
+    purpose: List item bulk load and read-back.
+    state: documented-rest
+    source: https://developer.concur.com/api-reference/common/list-item/v4.list-item-bulk.html
+
+  - id: concur.oauth.token
+    kind: http
+    systems: [concur]
+    access: auth
+    paths: ['/oauth2/v0/token$']
+    called_by: [sap/concur.py]
+    purpose: OAuth 2.0 token.
+    state: documented-rest
+    guarded: false
+    unverified: true
+
+  # ── SAP Ariba ───────────────────────────────────────────────────────────────────────────────────────────────
+  - id: ariba.supplier_data_pagination_v4
+    kind: http
+    systems: [ariba]
+    access: write
+    paths: ['/api/supplierdatapagination/v4/']
+    called_by: [sap/ariba_load.py]
+    purpose: Supplier load (PATCH vendors) and read-back.
+    state: documented-rest
+    source: https://help.sap.com/doc/3d4a256ce5774f729b3c240187c0624a/2611/en-US/SlpSetup.pdf
+
+  - id: ariba.extraction
+    kind: http
+    systems: [ariba]
+    access: read
+    paths: ['/api/(sourcing-approval|contract-compliance|procurement|spend-analysis)/']
+    called_by: [sap/ariba.py, sap/extraction_registry.py]
+    purpose: Vendor, contract, purchase order, invoice and spend extraction.
+    state: unverified
+    unverified: true
+    note: No SAP source in the repo documents these paths; "sourcing-approval" is SAP's External Approval API for sourcing tasks, not a vendor list.
+
+  # ── SAP Fieldglass ──────────────────────────────────────────────────────────────────────────────────────────
+  - id: fieldglass.connector
+    kind: http
+    systems: [fieldglass]
+    access: write
+    paths: ['/api/vc/connector/']
+    called_by: [sap/fieldglass.py]
+    purpose: Upload and download connectors (never BULK-FULL).
+    state: documented-rest
+    source: https://help.sap.com/doc/a5fdbd31ebe94832aef0eb79066a8087/cloud/en-US/SAPFieldglassRESTAPIIntegrationGeneralReferenceGuide.pdf
+
+  - id: fieldglass.oauth.token
+    kind: http
+    systems: [fieldglass]
+    access: auth
+    paths: ['/api/oauth2/v2\.0/token']
+    called_by: [sap/fieldglass.py]
+    purpose: OAuth 2.0 client credentials token.
+    state: documented-rest
+    guarded: false
+    source: https://help.sap.com/doc/a5fdbd31ebe94832aef0eb79066a8087/cloud/en-US/SAPFieldglassRESTAPIIntegrationGeneralReferenceGuide.pdf
+
+  # ── Preview targets without an SAP API behind them (sap/extraction_registry.py status preview) ─────────────
+  - id: preview.no_rest_backing
+    kind: http
+    systems: []
+    access: read
+    paths: ['/api/v1/(grc/risks|tm/freightorders)']
+    called_by: [sap/extraction_registry.py]
+    called: false
+    purpose: Preview modules with no documented SAP REST API; never extracted.
+    state: unverified
+    unverified: true

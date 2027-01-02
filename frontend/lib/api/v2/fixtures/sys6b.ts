@@ -8,7 +8,7 @@
 import landscapeJson from "./landscape.json";
 import { LIBRARY } from "./library";
 import type { Landscape } from "../types";
-import type { SAPSystemExtended, SyncProfile } from "@/types/api";
+import type { InterfacePolicy, SAPSystemExtended, SyncProfile } from "@/types/api";
 import type { ConfigLoad, LoadArea, AreaObject } from "@/lib/api/config-load";
 import type { ConfigCompare, MatchRow } from "@/lib/api/config-pairing";
 import type { ZAnomaly, ZCustomRule, ZDormant, ZDrift, ZGhost, ZMapping, ZProfile, ZRegistryEntry, ZReport, ZRuleTemplate } from "@/lib/api/z-objects";
@@ -17,7 +17,7 @@ import type { SurvivorshipRule } from "@/lib/api/survivorship";
 import type { ModelRecord } from "@/lib/api/process-designer";
 import type { ModelSummary, ModelVersionRow, ProcessModelDocument, ProcessVariant, L4, L5 } from "@/types/process-model";
 import type { RuleDraft } from "../object";
-import type { OverrideEntry, SystemOverrides, SystemOverridesBody } from "../sys";
+import type { OverrideEntry, SapInterface, SystemInterfaces, SystemOverrides, SystemOverridesBody } from "../sys";
 import { systemsExtended, profilesOf, objectsOf } from "./runs";
 import { SURVIVORSHIP } from "./mdm";
 import { DRAFTS } from "./object";
@@ -465,6 +465,8 @@ export function sys6bRead(path: string, params: Params): unknown {
   const cmp = /^\/config-pairing\/compare\/([^/]+)$/.exec(path);
   if (cmp) return compare(decodeURIComponent(cmp[1]), params.object ? String(params.object) : undefined);
 
+  const itf = /^\/systems\/([^/]+)\/interfaces$/.exec(path);
+  if (itf) return interfacesFor(decodeURIComponent(itf[1]));
   const sov = /^\/systems\/([^/]+)\/overrides$/.exec(path);
   if (sov) return overridesFor(decodeURIComponent(sov[1]));
   if (path === "/z-objects/registry") return { total: Z_ENTRIES.length, entries: zEntries() };
@@ -612,6 +614,7 @@ export function sys6bWrite(method: string, path: string, body: unknown): unknown
       if (credentials && Object.keys(credentials).length) Object.assign(patch, { health_status: "unknown", health_message: "Credentials changed. Test the connection." });
       if (rest.token_url === "") patch.token_url = null;
       if (rest.read_function === "") patch.read_function = null;
+      if (rest.interface_policy === "") patch.interface_policy = null;
       st.patched.set(id, { ...(st.patched.get(id) ?? {}), ...patch });
       return allSystems().find((s) => s.id === id);
     }
@@ -839,3 +842,42 @@ export function sys6bWrite(method: string, path: string, body: unknown): unknown
 }
 
 export { SF as FIXTURE_CLOUD_SYSTEM };
+
+/* ---- SAP interfaces: a few register entries with SAP's states as sap/interfaces.yaml computes them, one run ---- */
+
+const RELEASE = { repository: "SAP/abap-atc-cr-cv-s4hc", commit: "f5ca7597fdc36e7bfa909f32c7d5bdec935bf437", committed_at: "2026-12-22T05:27:31Z", licence: "Apache-2.0" };
+type Itf = Omit<SapInterface, "allowed">;
+const itf = (id: string, state: string, access: string, purpose: string, extra: Partial<Itf> = {}): Itf => ({
+  id, kind: "rfc", access, state, called: true, purpose, successors: [], alternative: "", prohibited: "", source: "https://github.com/SAP/abap-atc-cr-cv-s4hc", unverified: false, authorisation: "", release_pce: "", classification: state, ...extra,
+});
+const RFC_ITF: Itf[] = [
+  itf("RFC_READ_TABLE", "noAPI", "read", "Generic table reader for extraction.", { alternative: "Released CDS views through OData, or ODP through OData (SAP Note 2232584)", authorisation: "S_RFC: RFC_TYPE FUGR, RFC_NAME SDTX, ACTVT 16" }),
+  itf("DDIF_FIELDINFO_GET", "classicAPI", "metadata", "Field list of a table (data dictionary).", { authorisation: "S_RFC: RFC_TYPE FUGR, RFC_NAME SDIFRUNTIME, ACTVT 16" }),
+  itf("RODPS_REPL_ODP_OPEN", "noAPI", "read", "ODP extraction over RFC.", { prohibited: "SAP Note 3255746" }),
+  itf("BAPI_MATERIAL_SAVEDATA", "classicAPI", "write", "Material write-back.", { successors: ["I_PRODUCTTP_2"], release_pce: "notToBeReleased" }),
+  itf("BAPI_MATERIAL_GETINTNUMBER", "noAPI", "write", "Internal material number on create.", { successors: ["CL_MD_PRODUCT_ID_UTILS"] }),
+  itf("BAPI_TRANSACTION_COMMIT", "released", "write", "Commit after a BAPI.", { release_pce: "released" }),
+];
+const ALLOWED: Record<InterfacePolicy, (i: Itf) => boolean> = {
+  released: (i) => ["released", "classicAPI", "documented-rest"].includes(i.state),
+  classic: (i) => !i.prohibited && i.state !== "customer",
+  any: () => true,
+};
+function interfacesFor(id: string): SystemInterfaces {
+  const sys = allSystems().find((s) => s.id === id);
+  if (!sys) throw detail(404, "System not found");
+  const policy = sys.interface_policy ?? "any";
+  const at = (m: number) => new Date(Date.UTC(2026, 11, 30, 2, m)).toISOString();
+  const rfc = ["ecc", "s4hana_onprem", "ewm"].includes(sys.system_type);
+  return {
+    system_id: id, system_type: sys.system_type, policy, policy_setting: sys.interface_policy ?? null, deployment_default: "any", source: RELEASE,
+    interfaces: (rfc ? RFC_ITF : []).map((i) => ({ ...i, allowed: ALLOWED[policy](i) })),
+    runs: rfc ? [{
+      run_kind: "extraction", run_id: "f0e1d2c3-0001-4000-8000-000000000042", recorded_at: at(41), calls: 1290, refused: 0, errors: 1,
+      rows: [
+        { interface: "RFC_READ_TABLE", kind: "rfc", method: "", state: "noAPI", policy, technical_user: "MERIDIAN_RFC", calls: 1204, refused: 0, errors: 1, first_at: at(2), last_at: at(40) },
+        { interface: "DDIF_FIELDINFO_GET", kind: "rfc", method: "", state: "classicAPI", policy, technical_user: "MERIDIAN_RFC", calls: 86, refused: 0, errors: 0, first_at: at(1), last_at: at(39) },
+      ],
+    }] : [],
+  };
+}

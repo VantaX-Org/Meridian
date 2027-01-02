@@ -6,13 +6,52 @@
  * answers come from lib/api/v2/fixtures/sys6b.ts.
  */
 import { v2Get, v2Send } from "./client";
-import type { ExtractionPath, ReadFunction, SAPSystem, SncQop, SyncProfile, SystemType, TestConnectionResponse } from "@/types/api";
+import type { ExtractionPath, InterfacePolicy, ReadFunction, SAPSystem, SncQop, SyncProfile, SystemType, TestConnectionResponse } from "@/types/api";
 import type { ConfigCompare, ProposeResult } from "@/lib/api/config-pairing";
 import type { ConfigDriftEntry } from "@/lib/api/config-intelligence";
 import type { DownloadScope } from "@/lib/api/system-objects";
 import type { ZAnomaly, ZAnomalyVerdict, ZCustomRule, ZCustomRuleBody, ZDormant, ZDrift, ZGhost, ZMapping, ZProfile, ZRegistryEntry, ZRegistryPatch, ZReport, ZRuleTemplate } from "@/lib/api/z-objects";
 
 export type { ConfigCompare, ProposeResult, ConfigDriftEntry, DownloadScope, ZAnomaly, ZDormant, ZDrift, ZGhost, ZMapping, ZProfile, ZRegistryEntry, ZReport, ZRuleTemplate, ZCustomRule };
+
+/* ---- SAP interfaces (clean-core register, policy and call ledger) ---- */
+
+export interface SapInterface {
+  id: string;
+  kind: "rfc" | "http";
+  access: string;
+  /** SAP's state: released, classicAPI, noAPI, notToBeReleased, deprecated, documented-rest, customer, not-listed, unverified. */
+  state: string;
+  /** Under the policy in force. */
+  allowed: boolean;
+  called: boolean;
+  purpose: string;
+  successors: string[];
+  alternative: string;
+  prohibited: string;
+  source: string;
+  unverified: boolean;
+  authorisation: string;
+  release_pce: string;
+  classification: string;
+}
+export interface SapInterfaceCall {
+  interface: string; kind: string; method: string; state: string; policy: string; technical_user: string;
+  calls: number; refused: number; errors: number; first_at: string | null; last_at: string | null;
+}
+export interface SapInterfaceRun { run_kind: string; run_id: string; recorded_at: string; calls: number; refused: number; errors: number; rows: SapInterfaceCall[] }
+export interface SystemInterfaces {
+  system_id: string;
+  system_type: string;
+  policy: InterfacePolicy;
+  policy_setting: InterfacePolicy | null;
+  deployment_default: InterfacePolicy;
+  source: { repository: string; commit: string; committed_at: string; licence: string };
+  interfaces: SapInterface[];
+  runs: SapInterfaceRun[];
+}
+/** GET /systems/{id}/interfaces */
+export const getSystemInterfaces = (id: string): Promise<SystemInterfaces> => v2Get(`/systems/${encodeURIComponent(id)}/interfaces`);
 
 /* ---- connection ---- */
 
@@ -63,6 +102,8 @@ export interface SystemPatch {
   extraction_path?: ExtractionPath;
   /** "" clears it (the deployment's default reader). */
   read_function?: ReadFunction | "";
+  /** "" clears it: the deployment's default interface policy. */
+  interface_policy?: InterfacePolicy | "";
   /** RFC only: the SAProuter string and SNC settings; "" clears a text field. No secret travels here. */
   saprouter?: string;
   snc_mode?: boolean;

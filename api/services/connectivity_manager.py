@@ -242,6 +242,7 @@ def connect_sap_system(system_type: str, params: dict):
             snc_partnername=params.get("snc_partnername") or "",
             snc_qop=params.get("snc_qop") or "",
             snc_myname=params.get("snc_myname") or "",
+            interface_policy=params.get("interface_policy") or "",
         ))
         return rfc
 
@@ -249,6 +250,7 @@ def connect_sap_system(system_type: str, params: dict):
         from sap.successfactors import SuccessFactorsConnector
         connector: CloudSAPConnector = SuccessFactorsConnector()
         connector.connect(CloudConnectionParams(
+            interface_policy=params.get("interface_policy") or "",
             base_url=params["base_url"],
             company_id=params.get("company_id", ""),
             auth_type=params.get("auth_type") or "basic",
@@ -265,6 +267,7 @@ def connect_sap_system(system_type: str, params: dict):
         from sap.concur import ConcurConnector
         connector = ConcurConnector()
         connector.connect(CloudConnectionParams(
+            interface_policy=params.get("interface_policy") or "",
             base_url=params["base_url"],
             company_id=params.get("company_id", ""),
             auth_type="oauth2_client_credentials",
@@ -278,6 +281,7 @@ def connect_sap_system(system_type: str, params: dict):
         from sap.ariba import AribaConnector
         connector = AribaConnector()
         connector.connect(CloudConnectionParams(
+            interface_policy=params.get("interface_policy") or "",
             base_url=params["base_url"],
             company_id=params.get("company_id", ""),
             auth_type="oauth2_client_credentials",
@@ -293,6 +297,7 @@ def connect_sap_system(system_type: str, params: dict):
         from sap.s4hana_cloud import S4HanaCloudConnector
         connector = BTPConnector() if system_type == "btp" else S4HanaCloudConnector()
         connector.connect(CloudConnectionParams(
+            interface_policy=params.get("interface_policy") or "",
             base_url=params["base_url"],
             company_id=params.get("company_id", ""),
             auth_type=params.get("auth_type") or "oauth2_client_credentials",
@@ -306,6 +311,7 @@ def connect_sap_system(system_type: str, params: dict):
         from sap.fieldglass import FieldglassConnector
         connector = FieldglassConnector()
         connector.connect(CloudConnectionParams(
+            interface_policy=params.get("interface_policy") or "",
             base_url=params["base_url"], company_id=params.get("company_id", ""),
             auth_type="oauth2_client_credentials", client_id=params.get("client_id", ""),
             client_secret=params.get("client_secret", ""), token_url=params.get("token_url", ""),
@@ -328,6 +334,7 @@ def connect_onprem_odata(params: dict):
     auth = params.get("odata_auth") or "basic"
     connector = S4OnPremODataConnector(sap_client=params.get("client") or "")
     connector.connect(CloudConnectionParams(
+            interface_policy=params.get("interface_policy") or "",
         base_url=params["base_url"], company_id="", auth_type=auth,
         username=params.get("user", ""), password=params.get("password", ""),
         client_id=params.get("client_id", ""), client_secret=params.get("client_secret", ""),
@@ -427,7 +434,8 @@ class ConnectivityManager:
         import os
 
         system_type = system_row.system_type
-        params = {"system_type": system_type}
+        params = {"system_type": system_type,
+                  "interface_policy": getattr(system_row, "interface_policy", None) or ""}
 
         if system_type in ("ecc", "s4hana_onprem", "ewm"):
             encrypted = self._get_encrypted_password(str(system_row.id))

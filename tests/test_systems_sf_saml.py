@@ -55,7 +55,7 @@ class _DB:
                          None, False, None, None, None, "enc-key"))
         return _Res((SID, "SF", "successfactors", None, None, None, "sfapi", HOST, "acme", "oauth2_saml", None, "PRD",
                      True, "2026-01-01", "2026-01-02", "source", None, None, "table_reader", None, None, False, None,
-                     None, None))
+                     None, None, None))
 
     async def commit(self):
         pass

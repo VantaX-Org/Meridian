@@ -99,6 +99,8 @@ class AribaConnector(CloudSAPConnector):
     contracts, purchase orders, invoices, and spend analysis data.
     """
 
+    INTERFACE_SYSTEM = "ariba"  # register entries are matched for this system type
+
     def __init__(self) -> None:
         self._client: httpx.Client | None = None
         self._params: CloudConnectionParams | None = None

@@ -22,6 +22,7 @@ from api.services.config_pairing import enqueue_config_load, pair_error
 from api.services.rbac import Scope, _as_uuid, current_user_label, require_permission, require_scope, scope_from_path
 from api.services.version_status import finished_sql
 from sap.base import rfc_route_params
+from sap.interface_register import default_policy
 from sap.egress import HTTPS_ONLY_TYPES, url_refusal
 from api.services.connectivity_manager import (
     RFC_SYSTEM_TYPES,
@@ -56,6 +57,8 @@ def extraction_path_error(system_type: str, path: Optional[str], base_url: Optio
 
 
 SncQop = Literal["1", "2", "3", "8", "9", ""]
+# Clean-core interface policy of a system (sap/interface_register.py POLICIES)
+InterfacePolicy = Literal["released", "classic", "any"]
 # A SAProuter string: one or more /H/<host> hops, each with an optional /S/<service> and /W/ or /P/ password-free part.
 _SAPROUTER_RE = re.compile(r"^(/H/[^/\s]+(/S/[^/\s]+)?)+(/H/)?/?$", re.IGNORECASE)
 
@@ -116,6 +119,9 @@ class RegisterSystemRequest(BaseModel):
     snc_partnername: Optional[str] = None
     snc_qop: SncQop = ""
     snc_myname: Optional[str] = None
+    # Clean-core interface policy (sap/interface_register.py). None: released for a new S/4HANA Cloud system, the
+    # deployment default (MERIDIAN_INTERFACE_POLICY, else any) for every other type.
+    interface_policy: Optional[InterfacePolicy] = None
 
     _env = field_validator("environment")(_environment)
 
@@ -159,6 +165,7 @@ class SystemResponse(BaseModel):
     snc_partnername: Optional[str] = None
     snc_qop: Optional[str] = None
     snc_myname: Optional[str] = None
+    interface_policy: Optional[str] = None  # None: the deployment default
 
 
 class UpdateSystemRequest(BaseModel):
@@ -187,6 +194,7 @@ class UpdateSystemRequest(BaseModel):
     snc_partnername: Optional[str] = None
     snc_qop: Optional[SncQop] = None
     snc_myname: Optional[str] = None
+    interface_policy: Optional[Literal["released", "classic", "any", ""]] = None  # "" clears it (deployment default)
 
     _env = field_validator("environment")(_environment)
 
@@ -272,6 +280,7 @@ async def register_system(
     if msg := rfc_route_error(body.system_type, body.saprouter, body.snc_mode, body.snc_partnername):
         raise HTTPException(status_code=400, detail=msg)
     rfc = body.system_type in RFC_SYSTEM_TYPES
+    policy = body.interface_policy or default_policy(body.system_type)
 
     from api.services.credential_store import encrypt_password
 
@@ -280,12 +289,14 @@ async def register_system(
             INSERT INTO sap_systems (
                 id, tenant_id, name, system_type, host, client, sysnr, username,
                 base_url, company_id, auth_type, token_url, description, environment, role,
-                extraction_path, read_function, saprouter, snc_mode, snc_partnername, snc_qop, snc_myname
+                extraction_path, read_function, saprouter, snc_mode, snc_partnername, snc_qop, snc_myname,
+                interface_policy
             )
             VALUES (
                 gen_random_uuid(), :tid, :name, :system_type, :host, :client, :sysnr, :username,
                 :base_url, :company_id, :auth_type, :token_url, :description, :environment, :role,
-                :extraction_path, :read_function, :saprouter, :snc_mode, :snc_partnername, :snc_qop, :snc_myname
+                :extraction_path, :read_function, :saprouter, :snc_mode, :snc_partnername, :snc_qop, :snc_myname,
+                :interface_policy
             )
             RETURNING id, name, system_type, host, client, sysnr, username, base_url, company_id,
                       auth_type, description, environment, is_active,
@@ -308,6 +319,7 @@ async def register_system(
             "role": body.role,
             "extraction_path": body.extraction_path if body.system_type in RFC_SYSTEM_TYPES else "table_reader",
             "read_function": body.read_function if body.system_type in RFC_SYSTEM_TYPES else None,
+            "interface_policy": policy,
             **_route_values(body, rfc),
         },
     )
@@ -371,6 +383,7 @@ async def register_system(
         token_url=body.token_url,
         extraction_path=body.extraction_path if body.system_type in RFC_SYSTEM_TYPES else "table_reader",
         read_function=body.read_function if body.system_type in RFC_SYSTEM_TYPES else None,
+        interface_policy=policy,
         **_route_values(body, rfc),
     )
 
@@ -414,7 +427,7 @@ async def list_systems(
                     WHERE v.metadata->>'system_id' = s.id::text AND {finished_sql('v.status')}) AS last_analysis_at,
                    s.role, s.target_system_id::text, s.token_url, s.extraction_path, s.read_function,
                    s.saprouter, s.snc_mode, s.snc_partnername, s.snc_qop, s.snc_myname,
-                   COALESCE(s.migration_target, false), COALESCE(s.production_writes_allowed, false)
+                   COALESCE(s.migration_target, false), COALESCE(s.production_writes_allowed, false), s.interface_policy
             FROM sap_systems s
             WHERE s.tenant_id = :tid
             ORDER BY s.created_at DESC
@@ -436,7 +449,7 @@ async def list_systems(
             role=r[26], target_system_id=r[27], token_url=r[28],
             extraction_path=r[29] or "table_reader", read_function=r[30],
             saprouter=r[31], snc_mode=bool(r[32]), snc_partnername=r[33], snc_qop=r[34], snc_myname=r[35],
-            migration_target=bool(r[36]), production_writes_allowed=bool(r[37]),
+            migration_target=bool(r[36]), production_writes_allowed=bool(r[37]), interface_policy=r[38],
         )
         for r in rows
     ]
@@ -493,6 +506,9 @@ async def update_system(
     if body.read_function is not None:
         set_parts.append("read_function = :read_function")
         updates["read_function"] = body.read_function or None
+    if body.interface_policy is not None:
+        set_parts.append("interface_policy = :interface_policy")
+        updates["interface_policy"] = body.interface_policy or None
     for col in ("saprouter", "snc_partnername", "snc_qop", "snc_myname"):
         if getattr(body, col) is not None:
             set_parts.append(f"{col} = :{col}")
@@ -622,7 +638,8 @@ async def update_system(
             SELECT id, name, system_type, host, client, sysnr, username, base_url, company_id,
                    auth_type, description, environment, is_active,
                    created_at::text, updated_at::text, role, target_system_id::text, token_url,
-                   extraction_path, read_function, saprouter, snc_mode, snc_partnername, snc_qop, snc_myname
+                   extraction_path, read_function, saprouter, snc_mode, snc_partnername, snc_qop, snc_myname,
+                   interface_policy
             FROM sap_systems WHERE id = :sid AND tenant_id = :tid
         """),
         {"sid": system_id, "tid": str(tenant.id)},
@@ -638,6 +655,7 @@ async def update_system(
         created_at=row[13], updated_at=row[14], role=row[15], target_system_id=row[16],
         token_url=row[17], extraction_path=row[18] or "table_reader", read_function=row[19],
         saprouter=row[20], snc_mode=bool(row[21]), snc_partnername=row[22], snc_qop=row[23], snc_myname=row[24],
+        interface_policy=row[25],
     )
 
 
@@ -915,7 +933,8 @@ async def _stored_connection(db: AsyncSession, system_id: str, tenant_id: str) -
             SELECT s.system_type, s.auth_type, s.client_id_encrypted, s.client_secret_encrypted,
                    s.api_key_encrypted, sc.encrypted_password,
                    s.host, s.client, s.sysnr, s.base_url, s.token_url,
-                   s.saprouter, s.snc_mode, s.snc_partnername, s.snc_qop, s.snc_myname, s.private_key_encrypted
+                   s.saprouter, s.snc_mode, s.snc_partnername, s.snc_qop, s.snc_myname, s.private_key_encrypted,
+                   s.interface_policy
             FROM sap_systems s
             LEFT JOIN system_credentials sc ON sc.system_id = s.id
             WHERE s.id = :sid AND s.tenant_id = :tid
@@ -926,7 +945,7 @@ async def _stored_connection(db: AsyncSession, system_id: str, tenant_id: str) -
         return None
     keys = ("system_type", "auth_type", "client_id", "client_secret", "api_key", "password",
             "host", "client", "sysnr", "base_url", "token_url",
-            "saprouter", "snc_mode", "snc_partnername", "snc_qop", "snc_myname", "private_key")
+            "saprouter", "snc_mode", "snc_partnername", "snc_qop", "snc_myname", "private_key", "interface_policy")
     return dict(zip(keys, row))
 
 
@@ -985,6 +1004,7 @@ def _draft_params(body: RegisterSystemRequest, system_type: str, secrets: dict[s
         "private_key": secrets.get("private_key", ""),
         "token_url": body.token_url or "",
         **rfc_route_params(body.model_dump()),
+        "interface_policy": body.interface_policy or default_policy(system_type) or "",
     }
 
 
@@ -1056,7 +1076,8 @@ async def test_edited_connection(
     # The type is the stored one (an edit cannot change it); an absent auth type keeps the stored one.
     # Router and SNC fields the form did not send keep the stored values.
     sent = body.model_fields_set
-    route = {k: stored.get(k) for k in ("saprouter", "snc_mode", "snc_partnername", "snc_qop", "snc_myname") if k not in sent}
+    route = {k: stored.get(k) for k in ("saprouter", "snc_mode", "snc_partnername", "snc_qop", "snc_myname",
+                                        "interface_policy") if k not in sent}
     draft = body.model_copy(update={"auth_type": auth_type, **route})
     params = _draft_params(draft, system_type, secrets)
     _require_endpoint_fields(system_type, params)
@@ -1080,7 +1101,8 @@ async def test_connection(
             SELECT s.system_type, s.host, s.client, s.sysnr, s.username, s.base_url, s.company_id,
                    s.auth_type, s.client_id_encrypted, s.client_secret_encrypted,
                    s.api_key_encrypted, sc.encrypted_password, s.token_url, s.discovery_status,
-                   s.saprouter, s.snc_mode, s.snc_partnername, s.snc_qop, s.snc_myname, s.private_key_encrypted
+                   s.saprouter, s.snc_mode, s.snc_partnername, s.snc_qop, s.snc_myname, s.private_key_encrypted,
+                   s.interface_policy
             FROM sap_systems s
             LEFT JOIN system_credentials sc ON sc.system_id = s.id
             WHERE s.id = :sid AND s.tenant_id = :tid

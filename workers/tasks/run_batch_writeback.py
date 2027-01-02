@@ -52,7 +52,7 @@ def audit(session: Any, tenant_id: str, run_id: str, user: str, label: Optional[
 def _system_params(session: Any, tenant_id: str, system_id: str):
     row = session.execute(text("""
         SELECT s.host, s.client, s.sysnr, c.encrypted_password, s.saprouter, s.snc_mode, s.snc_partnername,
-               s.snc_qop, s.snc_myname, s.username
+               s.snc_qop, s.snc_myname, s.username, s.interface_policy
           FROM sap_systems s JOIN system_credentials c ON c.system_id = s.id
          WHERE s.tenant_id = :tid AND CAST(s.id AS text) = :sid
            AND s.system_type IN ('ecc', 's4hana_onprem', 'ewm')
