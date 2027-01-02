@@ -260,7 +260,7 @@ CASES = {
                                                       {"CONTRACT_ID": "3", "STATUS": "Expired", "EXPIRATION_DATE": _day(30)}]}),
     "ARC013": ("ariba_contracts", {"ARIBA_CONTRACT": [{"CONTRACT_ID": "1", "CONTRACT_AMOUNT": "5", "CURRENCY_CODE": "USD"},
                                                       {"CONTRACT_ID": "2", "CONTRACT_AMOUNT": "5"}]}),
-    "ARS009": ("ariba_supplier", {"ARIBA_SUPPLIER": [{"VENDOR_ID": "1", "ERP_VENDOR_ID": "V1"}, {"VENDOR_ID": None, "ERP_VENDOR_ID": "V2"}]}),
+    "ARS009": ("ariba_supplier", {"ARIBA_SUPPLIER": [{"VENDOR_ID": "1", "ERP_VENDOR_ID": "V1"}, {"VENDOR_ID": "2", "ERP_VENDOR_ID": None}]}),
     "CNE024": ("concur_expense", {"CONCUR_REPORT": [{"REPORT_ID": "1", "APPROVAL_STATUS_CODE": "A_APPR", "APPROVED_DATE": "20260101"},
                                                     {"REPORT_ID": "2", "APPROVAL_STATUS_CODE": "A_APPR"},
                                                     {"REPORT_ID": "3", "APPROVAL_STATUS_CODE": "A_PEND"}]}),
