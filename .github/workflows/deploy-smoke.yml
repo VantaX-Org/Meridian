@@ -19,6 +19,11 @@ on:
       - ".github/workflows/deploy-smoke.yml"
   workflow_dispatch:
 
+# A newer push to a PR cancels that PR's running check. Scheduled and main runs never cancel.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   deploy-smoke:
     name: meridian-deploy.sh on clean Ubuntu
