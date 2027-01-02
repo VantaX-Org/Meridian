@@ -115,9 +115,9 @@ rules:
     __other__: Maintain the country in the supplier profile.
   record_fix_template: Ariba supplier {ARIBA_SUPPLIER.VENDOR_ID} has no country.
 - id: ARS009
-  field: ARIBA_SUPPLIER.VENDOR_ID
+  field: ARIBA_SUPPLIER.ERP_VENDOR_ID
   check_class: cross_field_check
-  fail_when: '`ARIBA_SUPPLIER.VENDOR_ID`.isna()'
+  fail_when: '`ARIBA_SUPPLIER.ERP_VENDOR_ID`.isna()'
   severity: critical
   dimension: completeness
   message: Ariba supplier has no ERP vendor ID

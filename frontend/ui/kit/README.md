@@ -24,7 +24,7 @@ Import everything from `@/ui/kit`. Builders use these instead of writing their o
 - `DataTable<T>`: `{columns: {key,label,render?,sort?,align?}[], rows, rowKey, label, selected?, onSelect?, height?, rowHeight?, expand?: {id,height,render}}`, virtualised, sortable, single select, sticky header, Up/Down/Home/End/Enter keys.
 - `BarList`: `{items: {id,label,value,display?,sev?}[], label, max?}`.
 - `SeverityPill`: `{sev, label}`.
-- `FindingCard`: `{id, sev, sevLabel, title, reach?, flag?, facts?: {label,value}[], keys?: {label, shown, more?}, action?}`, one finding in the one shape every finding takes (severity, check id, what fails, reach, why it matters, fix, source, failing keys). Render a list in `<ul className="mx-findings">`.
+- `FindingCard`: `{id, sev, sevLabel, title, reach?, flag?, facts?: {label,value}[], keys?: {label, shown, more?}, action?, intel?: FindingIntelView}`, one finding in the one shape every finding takes (severity, check id, what fails, reach, why it matters, fix, source, failing keys, and with `intel` the root cause, impact, predicted load failure and fix draft, each unknown with its reason when it cannot be filled; `useFindingIntel` in `ui/screens/work/findingIntel.tsx` builds it). Render a list in `<ul className="mx-findings">`.
 - `SeverityStrip` (alias `SegBar`): `{tiles: {sev,label,rules,records}[], rulesLabel(n)}`.
 - `StatTile` (alias `Tile`): `{label, value, note?, bar?, barTone?}`.
 - `ScoreRing`: `{value, label, naLabel, size?}`.

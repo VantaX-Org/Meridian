@@ -1591,6 +1591,8 @@ SF_EXTRACTIONS: dict[str, list[ExtractionTarget]] = {
 # Concur extractions
 # ============================================================================
 
+_SCIM_ENTERPRISE = "urn:ietf:params:scim:schemas:extension:enterprise:2.0:User"  # Identity v4.1 enterprise extension
+
 CONCUR_EXTRACTIONS: dict[str, list[ExtractionTarget]] = {
     # Field names are the JSON properties sap/concur.py requests
     # (CONCUR_MODULE_ENDPOINTS); the canonical views in
@@ -1611,7 +1613,7 @@ CONCUR_EXTRACTIONS: dict[str, list[ExtractionTarget]] = {
         ExtractionTarget(
             source="/api/v3.0/expense/entries",
             fields=[
-                "ReportID", "ExpenseTypeName", "TransactionAmount",
+                "ID", "ReportID", "ExpenseTypeName", "TransactionAmount",
                 "TransactionCurrencyCode", "TransactionDate",
                 "VendorDescription", "LocationName", "IsBillable",
                 "IsPersonal",
@@ -1626,26 +1628,29 @@ CONCUR_EXTRACTIONS: dict[str, list[ExtractionTarget]] = {
         ),
     ],
 
+    # Request v4 and Identity v4.1 replace the decommissioned Request v3.0 and Users v3.0 (sources in
+    # sap/concur.py). Nested properties are dotted keys, as sap/concur.py flattens them.
     "concur_travel": [
         ExtractionTarget(
-            source="/api/v3.0/travelrequest/requests",
+            source="/travelrequest/v4/requests",
             fields=[
-                "ID", "Name", "OwnerLoginID", "ApprovalStatusName",
-                "ApprovalStatusCode", "StartDate", "EndDate",
-                "TotalPostedAmount", "CurrencyCode", "Purpose",
+                "id", "name", "owner.userName", "approvalStatus.name",
+                "approvalStatus.code", "startDate", "endDate",
+                "totalPostedAmount.value", "totalPostedAmount.currency", "businessPurpose",
             ],
-            description="Travel requests",
+            description="Travel requests (Request v4, per user)",
         ),
     ],
 
     "concur_users": [
         ExtractionTarget(
-            source="/api/v3.0/common/users",
+            source="/profile/identity/v4.1/Users",
             fields=[
-                "LoginID", "FirstName", "LastName", "EmailAddress",
-                "Active", "EmployeeID", "OrganizationUnit", "CostCenter",
+                "userName", "name.givenName", "name.familyName", "emails.value",
+                "active", _SCIM_ENTERPRISE + ".employeeNumber",
+                _SCIM_ENTERPRISE + ".department", _SCIM_ENTERPRISE + ".costCenter",
             ],
-            description="Concur user profiles",
+            description="Concur users (Identity v4.1)",
         ),
     ],
 }
@@ -1656,67 +1661,57 @@ CONCUR_EXTRACTIONS: dict[str, list[ExtractionTarget]] = {
 # ============================================================================
 
 ARIBA_EXTRACTIONS: dict[str, list[ExtractionTarget]] = {
-    # Paths and JSON property names come from sap/ariba.py
-    # (ARIBA_MODULE_ENDPOINTS), which is what the connector actually requests;
-    # the canonical views in sap/dictionaries/canonical/ariba.yaml name the same
-    # property in each field's ``source``. They previously pointed at
-    # /api/suppliers, /api/contracts and /api/procurement/requisitions with
-    # camelCase properties — none of which the connector ever asks for — and
-    # ariba_spend was missing entirely although the connector reads it.
+    # The reads sap/ariba.py makes (ARIBA_MODULE_ENDPOINTS), each a public SAP Ariba API, with the property names its
+    # guide prints; sap/dictionaries/canonical/ariba.yaml maps them to the canonical fields. The paths used before
+    # (/api/sourcing-approval/, /api/contract-compliance/, /api/procurement/, /api/spend-analysis/) were documented
+    # nowhere. Contract Workspace Retrieval and Operational Reporting are unverified in sap/interfaces.yaml: their
+    # runtime path and response body are not public, so the released policy refuses them.
     "ariba_supplier": [
         ExtractionTarget(
-            source="/api/sourcing-approval/v1/prod/vendors",
+            source="/api/supplierdatapagination/v4/prod/vendorDataRequests",
             fields=[
-                "VendorId", "Name", "Country", "Region", "City",
-                "Status", "QualificationStatus", "Category",
-                "RegistrationDate", "LastUpdated",
+                "SM Vendor ID", "ERP Vendor ID", "Supplier Name", "Address - Country Code",
+                "Address - Region Code", "Address - City", "Registration Status",
+                "Qualification Status", "Record Created Date", "Last Update Date",
             ],
-            description="Ariba supplier master",
+            description="Ariba suppliers (Supplier Data API with Pagination)",
         ),
     ],
 
     "ariba_contracts": [
         ExtractionTarget(
-            source="/api/contract-compliance/v1/prod/contracts",
+            source="/contractWorkspaces",
             fields=[
-                "ContractId", "Title", "Status", "EffectiveDate",
-                "ExpirationDate", "Owner", "Supplier", "ContractAmount",
-                "CurrencyCode", "ComplianceStatus",
+                "ContractId", "Title", "ContractStatus", "EffectiveDate",
+                "ExpirationDate", "Owner", "Supplier", "Amount",
             ],
-            description="Ariba contracts",
+            description="Ariba contract workspaces (Contract Workspace Retrieval API)",
         ),
     ],
 
     "ariba_procurement": [
         ExtractionTarget(
-            source="/api/procurement/v2/prod/purchaseOrders",
-            fields=[
-                "OrderId", "Title", "Status", "OrderDate", "Supplier",
-                "TotalAmount", "CurrencyCode", "CompanyCode", "Plant",
-                "CreatedBy",
-            ],
-            description="Purchase orders",
+            source="/views/ERPOrder_SAP_updatedRange",
+            fields=["UniqueName", "StatusString", "TimeCreated", "TotalCost.Amount", "TotalCost.Currency.UniqueName"],
+            description="Purchase orders (Operational Reporting API for Procurement, ERPOrder)",
         ),
         ExtractionTarget(
-            source="/api/procurement/v2/prod/invoices",
-            fields=[
-                "InvoiceId", "InvoiceNumber", "Status", "InvoiceDate",
-                "Supplier", "TotalAmount", "CurrencyCode", "PaymentTerms",
-                "PurchaseOrderId",
-            ],
-            description="Supplier invoices",
+            source="/views/Invoice_SAP_updatedRange",
+            fields=["UniqueName", "StatusString", "TotalCost.Amount", "TotalCost.Currency.UniqueName"],
+            description="Supplier invoices (Operational Reporting API for Procurement, Invoice)",
         ),
     ],
 
     "ariba_spend": [
         ExtractionTarget(
-            source="/api/spend-analysis/v1/prod/spendData",
-            fields=[
-                "SpendId", "Supplier", "Category", "Amount",
-                "CurrencyCode", "Period", "CompanyCode", "CostCenter",
-                "Region",
-            ],
+            source="ariba-analytical-reporting:spend",
+            # canonical field names (ARIBA_SPEND): no SAP property name is public
+            fields=["SPEND_ID", "SUPPLIER", "CATEGORY", "AMOUNT", "CURRENCY_CODE", "PERIOD", "COMPANY_CODE",
+                    "COST_CENTER", "REGION"],
             description="Spend analysis records",
+            status=PREVIEW,
+            status_reason=("no public SAP page names the Analytical Reporting spend fact or its fields; "
+                           "not read (sap/ariba.py NO_SPEND_API)"),
         ),
     ],
 }
@@ -1945,25 +1940,36 @@ _PROCESS_EVENT_CLOUD: dict[str, tuple[str, list[tuple[str, str, str, list[str], 
         ("EmployeeTime", "time_attendance", "EmployeeTime",
          ["userId", "timeType", "startDate", "endDate", "approvalStatus"], 12, "startDate", False),
     ]),
-    # Paths, properties and date fields follow sap/ariba.py and sap/concur.py
-    # (ARIBA_MODULE_ENDPOINTS / CONCUR_MODULE_ENDPOINTS). The Ariba entries used
-    # to point at /api/suppliers, /api/contracts and a "requisitions" endpoint
-    # the connector never calls, with camelCase properties — so no process-event
-    # read could have returned a row.
+    # Paths and properties follow sap/ariba.py and sap/concur.py (ARIBA_MODULE_ENDPOINTS / CONCUR_MODULE_ENDPOINTS);
+    # _PE_NAMES renames each API property to the name the ARB / CNQ builder reads.
     "process_events_arb": ("ariba", [
-        ("suppliers", "ariba_supplier", "/api/sourcing-approval/v1/prod/vendors",
-         ["VendorId", "QualificationStatus", "RegistrationDate"], 24, "RegistrationDate", False),
-        ("contracts", "ariba_contracts", "/api/contract-compliance/v1/prod/contracts",
-         ["ContractId", "Status", "EffectiveDate", "ExpirationDate", "Owner"], 24, "EffectiveDate", False),
-        ("purchase_orders", "ariba_procurement", "/api/procurement/v2/prod/purchaseOrders",
-         ["OrderId", "Status", "OrderDate", "Supplier", "CreatedBy"], 24, "OrderDate", False),
+        ("suppliers", "ariba_supplier", "/api/supplierdatapagination/v4/prod/vendorDataRequests",
+         ["SM Vendor ID", "Qualification Status", "Record Created Date"], 24, "Record Created Date", False),
+        ("contracts", "ariba_contracts", "/contractWorkspaces",
+         ["ContractId", "ContractStatus", "EffectiveDate", "ExpirationDate", "Owner"], 24, "EffectiveDate", False),
+        ("purchase_orders", "ariba_procurement", "/views/ERPOrder_SAP_updatedRange",
+         ["UniqueName", "StatusString", "TimeCreated"], 24, "TimeCreated", False),
     ]),
     "process_events_cnq": ("concur", [
         ("reports", "concur_expense", "/api/v3.0/expense/reports",
          ["ID", "OwnerLoginID", "SubmitDate", "ApprovalStatusName", "PaymentStatusName"], 24, "SubmitDate", False),
         ("entries", "concur_expense", "/api/v3.0/expense/entries",
-         ["ReportID", "ExpenseTypeName", "TransactionDate"], 24, "TransactionDate", False),
+         ["ID", "ReportID", "ExpenseTypeName", "TransactionDate"], 24, "TransactionDate", False),
     ]),
+}
+
+# API property -> the column the process-discovery builder reads (api/services/process_discovery/builders/arb.py,
+# cnq.py). Without it the builders saw none of their columns and produced no Ariba or Concur events.
+_PE_NAMES: dict[str, dict[str, str]] = {
+    "suppliers": {"SM Vendor ID": "supplierId", "Qualification Status": "qualificationStatus",
+                  "Record Created Date": "registrationDate"},
+    "contracts": {"ContractId": "contractId", "ContractStatus": "status", "EffectiveDate": "effectiveDate",
+                  "ExpirationDate": "expirationDate", "Owner": "owner"},
+    "purchase_orders": {"UniqueName": "orderId", "StatusString": "status", "TimeCreated": "createdDate"},
+    "reports": {"ID": "reportId", "OwnerLoginID": "ownerLoginId", "SubmitDate": "submitDate",
+                "ApprovalStatusName": "approvalStatus", "PaymentStatusName": "paymentStatus"},
+    "entries": {"ID": "entryId", "ReportID": "reportId", "ExpenseTypeName": "expenseType",
+                "TransactionDate": "transactionDate"},
 }
 
 
@@ -1988,7 +1994,8 @@ def process_event_targets(system_type: str, module: str, date_from: Optional[str
         while m <= 0:
             m, y = m + 12, y - 1
         start = date_from or f"{y:04d}-{m:02d}-{min(today.day, 28):02d}"
-        target = replace(base, fields=list(fields), is_config=False, from_date=None, filter=None)
+        target = replace(base, fields=list(fields), is_config=False, from_date=None, filter=None,
+                         rename_map=dict(_PE_NAMES.get(name, base.rename_map)))
         if owner == "successfactors":
             target = replace(target, from_date=start) if effective else \
                 replace(target, filter=f"{prop} ge datetime'{start}T00:00:00'")

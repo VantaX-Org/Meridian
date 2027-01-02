@@ -46,7 +46,7 @@ flowchart LR
 | Check engine | `checks/` (28 check classes in `checks/runner.py::REGISTRY`, 19,486 rules in YAML) | inside API and worker | deterministic, see section 4 |
 | Agents | `agents/` (6-node LangGraph graph) | inside worker | see section 6 |
 | SAP connectors and load destinations | `sap/` | inside API and worker | RFC, OData V2/V4, REST, file upload, see section 7 and `docs/load/architecture.md` |
-| Schema | `db/schema.py`, `db/migrations/versions/` (229 files, head `264`, one linear chain) | inside API | Alembic runs at API start (`docker/entrypoint.api.sh`) |
+| Schema | `db/schema.py`, `db/migrations/versions/` (230 files, head `266`, one linear chain) | inside API | Alembic runs at API start (`docker/entrypoint.api.sh`) |
 | Frontend | `frontend/` (1,676 TS/TSX files, 206,433 lines) | `docker/Dockerfile.frontend.prod` | Next.js 16.4.6, React 19.2.3, standalone output |
 | Edge | `docker/nginx/meridian.conf` | `docker/Dockerfile.nginx` | the only published ports (80, 443) |
 | Object storage | Garage v2.4.1 | `docker/Dockerfile.garage` | AGPL-3.0, unmodified, own container (see [licences.md](licences.md)) |
@@ -113,7 +113,7 @@ Role:     the API and workers connect as meridian_app (no superuser, no BYPASSRL
           migrations run as the owner role meridian (DATABASE_URL_MIGRATE)
 ```
 
-- Every table with a `tenant_id` column has RLS enabled: 286 of 286 on a database migrated to head `264`
+- Every table with a `tenant_id` column has RLS enabled: 286 of 286 on a database migrated to head `266`
   (2027-01-02), 285 of them also `FORCE`d; the exception, `audit_chain_head`, is written only by the audit
   hash-chain trigger running as the owner, and the app role holds SELECT on it only. Measured live with
   `python3 scripts/diligence_counts.py --rls`; the static guard is `tests/test_rls_conformance.py`, which

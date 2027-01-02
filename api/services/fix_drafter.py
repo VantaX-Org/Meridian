@@ -217,43 +217,102 @@ def deterministic_candidates(shape: dict) -> list[list[dict]]:
 
 # ---------------------------------------------------------------- draft
 
-def draft(rule: dict, df: pd.DataFrame, evaluate: Callable, tenant_id: str, *, use_llm: bool = True, refs=None) -> dict:
-    """Pending draft for one rule over its frame, or ``{"steps": []}`` when nothing verifies."""
+def _confidence(kind: Optional[str], v: dict) -> str:
+    """A derived fix that verified on nearly every failing record and broke none is high; a derived fix that left
+    some failing is medium; a fix read off the shape or drafted by the model is low until stewards calibrate it
+    (api/services/fix_calibration.py)."""
+    if kind and v["broken"] == 0 and v["failing"] and v["fixed"] / v["failing"] >= 0.95:
+        return "high"
+    return "medium" if kind else "low"
+
+
+def draft(rule: dict, df: pd.DataFrame, evaluate: Callable, tenant_id: str, *, use_llm: bool = True, refs=None,
+          derived: Optional[list[dict]] = None) -> dict:
+    """Pending draft for one rule over its frame, or ``{"steps": []}`` when nothing verifies.
+
+    Deterministic first: the fixes derived from the rule's type and source (``derived``, api/services/fix_derive.py),
+    then the step lists read off the failing shape. The model is asked only when neither verifies, through the one
+    gate (llm/gate.py, ``safe_invoke``), and sees the shape, never a value. Every candidate is re-checked by running
+    the rule on the corrected records (``verify``); one that breaks a passing record is never kept."""
     field = rule["field"]
     failing = np.asarray(evaluate(df).failing, dtype=bool)
     shape = build_shape(df[field][failing])
     best: Optional[dict] = None
     errors: list[str] = []
     tried = 0
-    if use_llm and failing.any():
+
+    def pick(cands: list[tuple[list, dict, Optional[dict]]]) -> Optional[tuple[list, dict, Optional[dict]]]:
+        ok = [c for c in cands if c[1]["fixed"] > 0 and c[1]["broken"] == 0]
+        return min(ok, key=lambda c: (-c[1]["fixed"], len(c[0]))) if ok else None
+
+    if failing.any() and derived:
+        got = pick([(c["steps"], verify(rule, c["steps"], df, failing, evaluate, refs), c)
+                    for c in derived if not validate_steps(rule, c["steps"])])
+        if got and got[2] is not None:
+            best = {"source": "derived", "steps": got[0], "verification": got[1], "kind": got[2]["kind"],
+                    "basis": got[2].get("basis")}
+    if best is None and failing.any():
+        got = pick([(st, verify(rule, st, df, failing, evaluate, refs), None)
+                    for st in deterministic_candidates(shape) if not validate_steps(rule, st)])
+        if got:
+            best = {"source": "deterministic", "steps": got[0], "verification": got[1]}
+    if best is None and use_llm and failing.any():
         steps = ask_llm(tenant_id, rule, shape)
         if steps is not None:
             errors = validate_steps(rule, steps)
             tried = 1
             if not errors:
                 v = verify(rule, steps, df, failing, evaluate, refs)
-                if v["fixed"] > 0:
+                if v["fixed"] > 0 and v["broken"] == 0:
                     best = {"source": "llm", "steps": steps, "verification": v}
-    if best is None and failing.any():
-        scored = []
-        for steps in deterministic_candidates(shape):
-            if not validate_steps(rule, steps):
-                scored.append((steps, verify(rule, steps, df, failing, evaluate, refs)))
-        scored = [(s, v) for s, v in scored if v["fixed"] > 0 and v["broken"] == 0]
-        if scored:
-            s, v = min(scored, key=lambda x: (-x[1]["fixed"], len(x[0])))
-            best = {"source": "deterministic", "steps": s, "verification": v}
     base = {"rule_id": rule["id"], "field": field, "shape": shape, "errors": errors, "llm_tried": bool(tried)}
     if best is None:
-        return {**base, "source": None, "steps": [], "verification": None, "status": "none"}
-    return {**base, **best, "status": "pending", "confidence": "low",
+        return {**base, "source": None, "steps": [], "verification": None, "status": "none",
+                "reason": "nothing_verified" if failing.any() else "nothing_failing"}
+    return {**base, **best, "status": "pending", "confidence": _confidence(best.get("kind"), best["verification"]),
             "drafted_at": datetime.now(timezone.utc).isoformat(timespec="seconds")}
+
+
+def draft_rule(rule: dict, frames: Any, refs: Optional[dict], tenant_id: str, *, use_llm: bool = False) -> dict:
+    """Draft a fix for ``rule`` exactly as the engine runs it (checks.runner.run_rule: live check-table rows, domain
+    fixed values and target keys attached, the rule's population and exclusions applied), verified on that frame.
+
+    ``{"status": "none", "reason": code}`` when the rule is not evaluated, has no derivable fix and nothing from its
+    shape verifies, or already carries a fix of its own."""
+    from api.services import fix_derive
+    from checks.runner import run_rule
+
+    kind, why = fix_derive.classify(rule)
+    if kind == "explicit":
+        return {"rule_id": rule["id"], "field": rule.get("field"), "status": "none", "reason": "has_fix", "steps": []}
+    cap: dict = {}
+    ruled, result = run_rule({**rule, "_capture": cap}, frames, refs)
+    if result is None or "check" not in cap:
+        return {"rule_id": rule["id"], "field": rule.get("field"), "status": "none", "steps": [],
+                "reason": "not_evaluated"}
+    if result.error or not result.affected_count:
+        return {"rule_id": rule["id"], "field": rule.get("field"), "status": "none", "steps": [],
+                "reason": "not_evaluated" if result.error else "nothing_failing"}
+    ruled = {k: v for k, v in ruled.items() if k != "_capture"}
+    check, scoped = cap["check"], cap["scoped"]
+    if not ruled.get("field") or ruled["field"] not in scoped.columns:
+        return {"rule_id": rule["id"], "field": rule.get("field"), "status": "none", "steps": [],
+                "reason": why or "judgement_needed"}
+    df = scoped.reset_index(drop=True)
+    doc = draft(ruled, df, type(check)(ruled).evaluate, tenant_id, use_llm=use_llm,
+                refs=getattr(frames, "frames", None), derived=fix_derive.candidates(ruled))
+    if doc["status"] == "none" and why:
+        doc["reason"] = why  # the class itself has no machine fix; say why rather than "nothing verified"
+    return doc
 
 
 # ---------------------------------------------------------------- coverage
 
 def coverage() -> list[dict]:
-    """Per module: rules and how many carry an ``auto_fix`` (or legacy ``fix_value``)."""
+    """Per module: rules, how many carry an ``auto_fix`` today (``with_fix``: their own, or one the engine derives as
+    the rule runs) and the fuller count api/services/fix_derive.py proves (explicit, implicit, derived, executable,
+    by kind, and why the rest has none)."""
+    from api.services import fix_derive
     from checks.runner import CATEGORIES, RULES_DIR, module_rules
     names = sorted({p.stem for c in CATEGORIES for p in (RULES_DIR / c).glob("*.yaml")
                     if not p.name.endswith(".generated.yaml") and "column_map" not in p.name})
@@ -264,7 +323,8 @@ def coverage() -> list[dict]:
         except Exception:
             continue
         if rules:
-            out.append({"module": m, "rules": len(rules), "with_fix": sum(1 for r in rules if auto_fix.enabled(r))})
+            out.append({"module": m, "with_fix": sum(1 for r in rules if auto_fix.enabled(r)),
+                        **fix_derive.coverage(rules)})
     return out
 
 
@@ -285,3 +345,15 @@ async def list_all(db, tenant_id) -> list[dict]:
     rows = (await db.execute(text("SELECT value FROM tenant_settings WHERE tenant_id = :t AND key LIKE :p"),
                              {"t": str(tenant_id), "p": KEY_PREFIX.replace("_", r"\_") + "%"})).fetchall()
     return sorted((r[0] for r in rows), key=lambda d: d.get("drafted_at", ""), reverse=True)
+
+
+async def save_run(db, tenant_id, user_id, doc: dict) -> None:
+    from api.services.fix_drafts_bulk import RUN_KEY
+    from api.services.tenant_settings import put_setting
+    await put_setting(db, tenant_id, RUN_KEY, doc, user_id)
+
+
+async def load_run(db, tenant_id) -> Optional[dict]:
+    from api.services.fix_drafts_bulk import RUN_KEY
+    from api.services.tenant_settings import get_setting
+    return await get_setting(db, tenant_id, RUN_KEY)

@@ -98,7 +98,7 @@ only migrations use the owner role. `docs/ops/rls-hardening.md` covers deploymen
 
 ## 5. Row-level security on every table
 
-Live measurement on Postgres 16 at migration head `264` on 2027-01-02 (`python3 scripts/diligence_counts.py --rls`;
+Live measurement on Postgres 16 at migration head `266` on 2027-01-02 (`python3 scripts/diligence_counts.py --rls`;
 first measured on 2026-10-30 at revision 116, when 153 of 153 tenant tables were enabled and 152 forced):
 
 | Measure | Count |

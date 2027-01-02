@@ -59,7 +59,9 @@ def load_overrides(session, tables: dict[str, list[dict]] | None = None) -> dict
         for (v,) in session.execute(text("SELECT value FROM tenant_settings WHERE key LIKE 'fix_draft.%'")).fetchall():
             v = json.loads(v) if isinstance(v, str) else v
             if v.get("status") == "approved" and v.get("steps"):
-                out.setdefault(v["rule_id"], {})["auto_fix"] = {"steps": v["steps"], "confidence": "low"}
+                # the confidence the verification earned (api/services/fix_drafter._confidence), low when none is stored
+                conf = v.get("confidence") if v.get("confidence") in ("high", "medium", "low") else "low"
+                out.setdefault(v["rule_id"], {})["auto_fix"] = {"steps": v["steps"], "confidence": conf}
     except Exception:  # no tenant_settings table (older schema, unit tests)
         session.rollback()
     from checks.lifecycle import load_active_versions, shipped_rules

@@ -27,7 +27,7 @@ from api.services.rbac import (
 
 router = APIRouter(prefix="/api/v1/workflows", tags=["workflows"])
 
-ObjectKind = Literal["fix_batch", "change_request", "merge"]
+ObjectKind = Literal["fix_batch", "change_request", "merge", "fix_draft"]
 
 
 class DefinitionOut(BaseModel):
@@ -366,7 +366,8 @@ async def decide_task(
     role: str = Depends(require_permission("approve")),
 ) -> dict:
     """Approve or reject a waiting step. A rejection says why. A fix batch step goes through the batch's approve (or,
-    rejected, its send-back), so the batch follows the decision; a change request step goes through the request's
+    rejected, its send-back), so the batch follows the decision; a fix draft step goes through the draft's decision; a
+    change request step goes through the request's
     decision, so the request follows (and, approved, goes to SAP or the export)."""
     if body.decision == "reject" and not (body.comment or "").strip():
         raise HTTPException(status_code=422, detail="Say why you reject it.")
@@ -397,6 +398,11 @@ async def decide_task(
                                                             request, db, tenant)
         return await blast_routes.reject_merge_request(mr["id"], blast_routes.RejectBody(reason=body.comment or ""),
                                                        request, db, tenant)
+    if kind == "fix_draft":
+        # the draft follows the decision (api/routes/aletheia_fix_drafts.py): approved, its steps act as the rule's fix
+        from api.routes import aletheia_fix_drafts as fdr
+        return await fdr._decide(oid, "approved" if body.decision == "approve" else "rejected",
+                                 fdr.DecisionIn(note=body.comment), request, db, tenant, role)
     from api.routes import change_requests
     detail = await change_requests.decide(db, tenant, request, oid, str(task_id), body.decision, body.comment,
                                           await _caller_actions(request, db, tenant, role))

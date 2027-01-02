@@ -538,39 +538,67 @@ interfaces:
     source: https://userapps.support.sap.com/sap/support/knowledge/en/3239495
 
   # ── SAP Concur ──────────────────────────────────────────────────────────────────────────────────────────────
-  - id: concur.users_v3
+  # Users v3.0 (/api/v3.0/common/users) and Request v3.0 (/api/v3.0/travelrequest/) were removed from the code in
+  # C11/C12: both are decommissioned (release notes 2025-01-09 and 2026-12-10); sap/concur.py reads Identity v4.1
+  # and Request v4 instead.
+  - id: concur.identity_v4_1
     kind: http
     systems: [concur]
     access: read
-    paths: ['/api/v3\.0/common/users']
-    called_by: [sap/concur.py, sap/extraction_registry.py]
-    purpose: User extraction.
-    state: deprecated
-    alternative: Identity v4 (/profile/identity/v4/Users).
-    source: https://developer.concur.com/api-reference/user/index.html
-    note: The page reads "Deprecation Date 11/10/2022" (read 2 Jan 2027).
+    methods: [GET]
+    paths: ['/profile/identity/v4\.1/Users']
+    called_by: [sap/concur.py]
+    purpose: User extraction (Retrieve Users, count 1000, cursor paging), and the users whose travel requests are read.
+    state: documented-rest
+    source: https://developer.concur.com/api-reference/profile/v4.1.identity.html
+    note: Replaces Users v3.0, decommissioned 21 Jan 2025 (https://developer.concur.com/tools-support/release-notes/api/2025-01-09.html). Cursor paging is in https://developer.concur.com/api-guides/profile/identity-search.html.
 
-  - id: concur.request_v3
+  - id: concur.request_v4
     kind: http
     systems: [concur]
     access: read
-    paths: ['/api/v3\.0/travelrequest/']
+    methods: [GET]
+    paths: ['/travelrequest/v4/requests']
     called_by: [sap/concur.py, sap/extraction_registry.py]
-    purpose: Travel request extraction.
+    purpose: Travel request extraction, one user at a time (a company token must name userId), view ALL.
+    state: documented-rest
+    source: https://developer.concur.com/api-reference/request/v4.endpoints.request-resources.html
+    note: Replaces Request v3.0, decommissioned and no longer accessible from 9 Nov 2026 (https://developer.concur.com/tools-support/release-notes/api/2026-12-10.html). Company token usage is in https://developer.concur.com/api-reference/request/v4.get-started.html.
+
+  - id: concur.expense_group_configurations_v3
+    kind: http
+    systems: [concur]
+    access: read
+    paths: ['/api/v3\.0/expense/expensegroupconfigurations']
+    called_by: [sap/config_loader.py, sap/extraction_registry.py]
+    purpose: Expense group configuration read by the configuration loader.
     state: deprecated
-    alternative: Request v4.
-    source: https://developer.concur.com/tools-support/release-notes/api/2024-01-11.html
+    alternative: Expense Configuration v4 (/expenseconfig/v4/users/{userID}/policies), which is read per user.
+    source: https://developer.concur.com/api-reference/deprecated.html
+    note: Deprecated 26 Jun 2025 (https://developer.concur.com/tools-support/release-notes/api/2025-07-10.html).
+
+  - id: concur.expense_config_v3_other
+    kind: http
+    systems: [concur]
+    access: read
+    paths: ['/api/v3\.0/expense/(expensetypes|paymenttypes|policies)']
+    called_by: [sap/config_loader.py]
+    purpose: Expense types, payment types and policies read by the configuration loader.
+    state: unverified
+    unverified: true
+    note: No public developer.concur.com page documents these v3.0 paths (searched 2 Jan 2027); the documented reads are Expense Configuration v4, per user.
 
   - id: concur.expense_v3
     kind: http
     systems: [concur]
     access: read
-    paths: ['/api/v3\.0/expense/']
-    called_by: [sap/concur.py, sap/config_loader.py, sap/extraction_registry.py]
-    purpose: Expense reports and entries, and the expense configuration (types, payment types, policies, groups).
+    methods: [GET]
+    paths: ['/api/v3\.0/expense/(reports|entries)']
+    called_by: [sap/concur.py, sap/extraction_registry.py]
+    purpose: Expense reports (user=ALL) and expense entries.
     state: documented-rest
     source: https://developer.concur.com/api-reference/expense/expense-report/v3.reports.html
-    note: Whether Expense v3.0 is deprecated is not verified.
+    note: No deprecation notice on the reports or entries GET (read 2 Jan 2027); the Deprecated API List (https://developer.concur.com/api-reference/deprecated.html) names only the Expense Entries v3 DELETE and Expense Group Configurations v3. Entries are documented in https://developer.concur.com/api-reference/expense/expense-report/expense-entry.html.
 
   - id: concur.identity_v4
     kind: http
@@ -614,26 +642,56 @@ interfaces:
     unverified: true
 
   # ── SAP Ariba ───────────────────────────────────────────────────────────────────────────────────────────────
+  # The vendor, contract, order, invoice and spend paths the connector used to read (/api/sourcing-approval/,
+  # /api/contract-compliance/, /api/procurement/, /api/spend-analysis/) were documented nowhere and were removed in
+  # C11/C12; sap/ariba.py now reads only the APIs below.
+  - id: ariba.supplier_data_pagination_v4.read
+    kind: http
+    systems: [ariba]
+    access: read
+    methods: [POST]
+    paths: ['/api/supplierdatapagination/v4/prod/vendorDataRequests']
+    called_by: [sap/ariba.py]
+    purpose: Supplier extraction (JSON, 1000 a page); sap/ariba_load.py's read-back after a supplier load matches here too. A POST that only reads.
+    state: documented-rest
+    source: https://help.sap.com/doc/63527aca54584ec19ae53a5b28d4b8f1/cloud/en-US/6e56c0b1fd1c49eb8e87befeae6c4ff2.pdf
+    note: Supplier Data API with Pagination, p.14 (vendorDataRequests, page limit 1000) and p.18-23 (JSON field names).
+
   - id: ariba.supplier_data_pagination_v4
     kind: http
     systems: [ariba]
     access: write
     paths: ['/api/supplierdatapagination/v4/']
     called_by: [sap/ariba_load.py]
-    purpose: Supplier load (PATCH vendors) and read-back.
+    purpose: Supplier load (PATCH vendors).
     state: documented-rest
     source: https://help.sap.com/doc/3d4a256ce5774f729b3c240187c0624a/2611/en-US/SlpSetup.pdf
 
-  - id: ariba.extraction
+  - id: ariba.contract_workspace_retrieval
     kind: http
     systems: [ariba]
     access: read
-    paths: ['/api/(sourcing-approval|contract-compliance|procurement|spend-analysis)/']
-    called_by: [sap/ariba.py, sap/extraction_registry.py]
-    purpose: Vendor, contract, purchase order, invoice and spend extraction.
+    methods: [GET]
+    paths: ['/contractWorkspaces$']
+    called_by: [sap/ariba.py]
+    purpose: Contract extraction ($select, $top 500, $skip).
     state: unverified
     unverified: true
-    note: No SAP source in the repo documents these paths; "sourcing-approval" is SAP's External Approval API for sourcing tasks, not a vendor list.
+    alternative: None public; the runtime URL is taken from the SAP Ariba Developer Portal (MERIDIAN_ARIBA_RUNTIME_PATHS).
+    note: The resource, its parameters and attributes are public (https://help.sap.com/doc/b35e07715fd24d08aa19bc2a6e634063/cloud/en-US/1ff06b2809a74d9f9303f190fa54f789.pdf, p.3-8); its runtime path and response body are not, so the entry stays unverified and the released policy refuses it.
+
+  - id: ariba.operational_reporting_procurement
+    kind: http
+    systems: [ariba]
+    access: read
+    methods: [GET]
+    paths: ['/views/[A-Za-z]+_(SAP|PeopleSoft|Generic)_(createdRange|updatedRange)$']
+    called_by: [sap/ariba.py, sap/extraction_registry.py]
+    purpose: Purchase order (ERPOrder) and invoice extraction through the synchronous system views, 31-day windows.
+    state: unverified
+    unverified: true
+    alternative: None public; the runtime URL is taken from the SAP Ariba Developer Portal (MERIDIAN_ARIBA_RUNTIME_PATHS).
+    note: GET /views/{viewTemplateName}, filters, pageToken and the system view names are public (https://help.sap.com/doc/053c2365029b4616a47c9c0e1b809f12/cloud/en-US/c402cec669eb455ea9979ad55c91914b.pdf, p.5-6, p.20, p.25-26); the runtime path and the synchronous response body are not, so the entry stays unverified and the released policy refuses it.
 
   # ── SAP Fieldglass ──────────────────────────────────────────────────────────────────────────────────────────
   - id: fieldglass.connector

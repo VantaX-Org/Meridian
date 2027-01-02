@@ -10,8 +10,9 @@ import {
   type MoveCheck, type MoveChoice, type StagingReconcile, type MoveFinding, type MovePrerequisite, type ReconKind, type ReconRecord, type LiveStagingPath, type StagingCheck, type StagingPath, type StagingReport, type StagingResult, type ReconTable, type WorkbookFormat, type WorkbookHeldRow, type WorkbookReport,
 } from "@/lib/api/v2/migration";
 import { errorSentence } from "@/lib/api/v2/client";
-import { Badge, Button, CitedText, Confirm, DataTable, EmptyState, ExportMenu, Field, FieldChip, FileDrop, FindingCard, Input, Select, Stepper, StatTile, Toggle, useToast } from "@/ui/kit";
+import { Badge, Button, CitedText, Confirm, DataTable, EmptyState, ExportMenu, Field, FieldChip, FileDrop, Input, Select, Stepper, StatTile, Toggle, useToast } from "@/ui/kit";
 import { sevLabel, sevOf } from "@/ui/screens/work/shared";
+import { IntelFindingCard, moveCheckId } from "@/ui/screens/work/findingIntel";
 import { useCan } from "@/ui/screens/admin/common";
 import { Gate, humanize } from "./common";
 import { invalidateLoad } from "./hooks";
@@ -417,7 +418,8 @@ function MoveFindings({ move }: { move: MoveCheck }) {
             <ul className="mx-findings" aria-labelledby="mx-move-findings">
               {c.findings.map((f) => (
                 <li key={`${f.table}|${f.id}|${f.level}`}>
-                  <FindingCard id={f.id} sev={sevOf(f.severity)} sevLabel={sevLabel(f.severity)} title={sentence(mt(`${f.message_id}.message`, f.message, f.message_vars))}
+                  <IntelFindingCard versionId={issues?.status === "written" ? issues.version_id : null} checkId={moveCheckId(f.message_id, f.id, f.table)}
+                    id={f.id} sev={sevOf(f.severity)} sevLabel={sevLabel(f.severity)} title={sentence(mt(`${f.message_id}.message`, f.message, f.message_vars))}
                     flag={f.level === "error" ? <Badge tone="stop">{t("Blocks the load")}</Badge> : <Badge tone="watch">{t("Warning")}</Badge>}
                     reach={t("{a} of {b} rows fail ({p}% pass)", { a: formatInt(f.failed), b: formatInt(f.checked), p: f.pass_rate })}
                     facts={[

@@ -19,9 +19,41 @@ export interface FindingCardProps {
   /** Failing keys: the first ones shown in full, `more` says how many are left. */
   keys?: { label: string; shown: string[]; more?: string };
   action?: ReactNode;
+  /** What Meridian knows beyond the finding (root cause, impact, predicted load failure, the fix draft), already in
+   * words. Each part that cannot be filled reads as unknown, with the reason, never a guess. */
+  intel?: FindingIntelView;
 }
 
-export function FindingCard({ id, sev, sevLabel, title, reach, flag, facts = [], keys, action }: FindingCardProps) {
+export interface FindingIntelView {
+  state: "loading" | "error" | "ready";
+  /** The section's name, read by assistive technology. */
+  label: string;
+  loadingLabel?: string;
+  errorLabel?: string;
+  retry?: { label: string; onRetry: () => void };
+  /** One line per part; `unknown` marks a part Meridian could not fill. */
+  rows?: { label: string; value: ReactNode; unknown?: boolean }[];
+}
+
+function Intel({ v }: { v: FindingIntelView }) {
+  if (v.state === "loading") return <section className="mx-finding-i" aria-label={v.label} aria-busy="true"><p className="mx-muted" role="status">{v.loadingLabel}</p></section>;
+  if (v.state === "error") {
+    return (
+      <section className="mx-finding-i" aria-label={v.label}>
+        <p role="alert" className="mx-muted">{v.errorLabel}{v.retry ? <> <button type="button" className="mx-linkbtn" onClick={v.retry.onRetry}>{v.retry.label}</button></> : null}</p>
+      </section>
+    );
+  }
+  return (
+    <section className="mx-finding-i" aria-label={v.label}>
+      <dl className="mx-finding-d">
+        {(v.rows ?? []).map((r) => <div key={r.label} data-unknown={r.unknown ? "" : undefined}><dt>{r.label}</dt><dd>{r.value}</dd></div>)}
+      </dl>
+    </section>
+  );
+}
+
+export function FindingCard({ id, sev, sevLabel, title, reach, flag, facts = [], keys, action, intel }: FindingCardProps) {
   const shown = facts.filter((f) => f.value !== null && f.value !== undefined && f.value !== "");
   return (
     <article className="mx-finding" aria-label={`${id} ${citedPlain(title)}`}>
@@ -40,6 +72,7 @@ export function FindingCard({ id, sev, sevLabel, title, reach, flag, facts = [],
       {keys && keys.shown.length ? (
         <p className="mx-finding-k"><span className="mx-muted">{keys.label}</span> <code className="mx-code" data-wrap>{keys.shown.join(", ")}</code>{keys.more ? <span className="mx-muted"> {keys.more}</span> : null}</p>
       ) : null}
+      {intel ? <Intel v={intel} /> : null}
       {action ? <div className="mx-finding-a">{action}</div> : null}
     </article>
   );

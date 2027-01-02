@@ -196,16 +196,28 @@ def test_deprecated_and_unverified_cloud_paths_under_each_policy():
     concur._client = _client(seen)
     concur.interface_guard.bind("released")
     with pytest.raises(ir.InterfacePolicyError, match="SAP state deprecated"):
-        concur._client.get("/api/v3.0/common/users")
-    concur._client.get("/profile/identity/v4/Users")  # documented-rest
+        concur._client.get("/api/v3.0/expense/expensegroupconfigurations")
+    with pytest.raises(ir.InterfacePolicyError, match="SAP state unverified"):
+        concur._client.get("/api/v3.0/expense/expensetypes")
+    concur._client.get("/profile/identity/v4.1/Users")  # documented-rest
+    concur._client.get("/travelrequest/v4/requests")
+    concur._client.get("/api/v3.0/expense/reports")
     concur.interface_guard.bind("classic")
-    concur._client.get("/api/v3.0/common/users")
+    concur._client.get("/api/v3.0/expense/expensegroupconfigurations")
     ariba = AribaConnector()
     ariba._client = _client(seen)
     ariba.interface_guard.bind("released")
+    ariba._client.post("/api/supplierdatapagination/v4/prod/vendorDataRequests")  # documented-rest
     with pytest.raises(ir.InterfacePolicyError, match="SAP state unverified"):
-        ariba._client.get("/api/procurement/v2/prod/invoices")
-    assert seen == ["GET /profile/identity/v4/Users", "GET /api/v3.0/common/users"]
+        ariba._client.get("/api/x/v1/prod/contractWorkspaces")
+    with pytest.raises(ir.InterfacePolicyError, match="SAP state unverified"):
+        ariba._client.get("/api/x/v1/prod/views/Invoice_SAP_updatedRange")
+    ariba.interface_guard.bind("classic")
+    ariba._client.get("/api/x/v1/prod/views/Invoice_SAP_updatedRange")
+    assert seen == ["GET /profile/identity/v4.1/Users", "GET /travelrequest/v4/requests",
+                    "GET /api/v3.0/expense/reports", "GET /api/v3.0/expense/expensegroupconfigurations",
+                    "POST /api/supplierdatapagination/v4/prod/vendorDataRequests",
+                    "GET /api/x/v1/prod/views/Invoice_SAP_updatedRange"]
 
 
 def test_an_unregistered_path_is_counted_without_its_keys_under_any():

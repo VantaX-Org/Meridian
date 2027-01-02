@@ -31,6 +31,7 @@ EXPECTED = {
     ("ewms", "fleet_management", "VLCVEHICLE"),
     ("ewms", "transport_management", "/api/v1/tm/freightorders"),
     ("ewms", "mdg_master_data", "MDGMATERIAL"),
+    ("ariba", "ariba_spend", "ariba-analytical-reporting:spend"),
 }
 
 

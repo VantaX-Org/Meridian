@@ -17,3 +17,28 @@ describe("FindingCard", () => {
     expect(screen.getByText("and 1 more")).toBeTruthy();
   });
 });
+
+describe("FindingCard intelligence", () => {
+  const base = { id: "R1", sev: "high" as const, sevLabel: "High", title: "A rule" };
+  it("reads each part and marks the unknown ones", () => {
+    render(<FindingCard {...base} intel={{ state: "ready", label: "What Meridian knows", rows: [
+      { label: "Root cause", value: "82% set by an interface" }, { label: "Predicted load", value: "No shadow load yet.", unknown: true }] }} />);
+    const sec = screen.getByRole("region", { name: "What Meridian knows" });
+    expect(sec.textContent).toContain("82% set by an interface");
+    expect(screen.getByText("No shadow load yet.").closest("[data-unknown]")).toBeTruthy();
+    expect(screen.getByText("82% set by an interface").closest("[data-unknown]")).toBeNull();
+  });
+  it("shows loading, then an error with a retry", () => {
+    const { rerender } = render(<FindingCard {...base} intel={{ state: "loading", label: "Intel", loadingLabel: "Reading" }} />);
+    expect(screen.getByRole("status").textContent).toBe("Reading");
+    let n = 0;
+    rerender(<FindingCard {...base} intel={{ state: "error", label: "Intel", errorLabel: "Could not read.", retry: { label: "Try again", onRetry: () => { n += 1; } } }} />);
+    expect(screen.getByRole("alert").textContent).toContain("Could not read.");
+    screen.getByRole("button", { name: "Try again" }).click();
+    expect(n).toBe(1);
+  });
+  it("draws nothing extra without intel", () => {
+    render(<FindingCard {...base} />);
+    expect(screen.queryByRole("region")).toBeNull();
+  });
+});

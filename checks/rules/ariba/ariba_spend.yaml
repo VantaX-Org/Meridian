@@ -1,8 +1,8 @@
 # SAP Ariba spend analysis (canonical view ARIBA_SPEND in
-# sap/dictionaries/canonical/ariba.yaml), read from
-# /api/spend-analysis/v1/prod/spendData by sap/ariba.py. The connector read
-# this endpoint with no canonical view and no rule pack; this is its first
-# coverage.
+# sap/dictionaries/canonical/ariba.yaml). Not read from SAP Ariba: no public
+# SAP page names the Analytical Reporting spend fact or its fields, so
+# sap/ariba.py reports the table as not read (NO_SPEND_API). The rules run on
+# uploaded spend data.
 #
 # The non-negative AMOUNT invariant is declared in the canonical dictionary and
 # generated into ariba_spend.generated.yaml, not repeated here.

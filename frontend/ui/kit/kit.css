@@ -1030,6 +1030,9 @@ html:has(.mx-dock) { scroll-padding-block-end: 5.5rem; }
 .mx-root .mx-finding-d dd { margin: 0; overflow-wrap: anywhere; }
 .mx-root .mx-finding-k { margin: 0; min-inline-size: 0; }
 .mx-root .mx-finding-a { display: flex; flex-wrap: wrap; gap: var(--mx-s2); }
+.mx-root .mx-finding-i { border-block-start: 1px solid var(--mx-border); padding-block-start: var(--mx-s2); min-inline-size: 0; }
+.mx-root .mx-finding-i p { margin: 0; }
+.mx-root .mx-finding-i [data-unknown] dd { color: var(--mx-ink-3); }
 @media (max-width: 640px) { .mx-root .mx-finding-d { grid-template-columns: minmax(0, 1fr); } }
 
 /* a citation read out ("SAP Migration Objects guide, p. 95"): the full reference is its title */

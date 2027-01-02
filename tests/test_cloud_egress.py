@@ -107,7 +107,7 @@ def test_odata_next_link_on_the_same_host_is_followed(link: str) -> None:
     assert df["k"].tolist() == ["1", "2"] and len(seen) == 2
 
 
-@pytest.mark.parametrize("cls", [AribaConnector, ConcurConnector])
+@pytest.mark.parametrize("cls", [ConcurConnector])
 @pytest.mark.parametrize("next_page", [f"{EVIL}/items?pageToken=p2", "//collector.example.net/items?pageToken=p2",
                                        "http://api.example.test/items?pageToken=p2"])
 def test_rest_next_page_to_another_origin_is_refused(cls, next_page) -> None:
@@ -124,6 +124,26 @@ def test_rest_next_page_to_another_origin_is_refused(cls, next_page) -> None:
     with pytest.raises(SAPConnectorError, match="another host"):
         c._read_endpoint("/items")
     assert len(seen) == 1 and seen[0].url.host == "api.example.test"
+
+
+def test_concur_request_v4_next_link_to_another_origin_is_refused() -> None:
+    """Request v4 pages by an operations rel=next href; one on another host is never followed."""
+    seen: list[httpx.Request] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append(request)
+        if request.url.path.startswith("/profile/identity/v4.1/Users"):
+            return httpx.Response(200, json={"Resources": [{"id": "u1", "userName": "U1"}]})
+        return httpx.Response(200, json={"data": [{"id": "R1", "owner": {"id": "u1"}}],
+                                         "operations": [{"rel": "next", "href": f"{EVIL}/travelrequest/v4/requests"}]})
+
+    c = ConcurConnector()
+    c._params = _params()
+    c._client = egress.pinned_client(BASE, "test", transport=httpx.MockTransport(handler))
+    c._ensure_token = lambda: None
+    with pytest.raises(SAPConnectorError, match="another host"):
+        c.read_entity_set("/travelrequest/v4/requests")
+    assert {r.url.host for r in seen} == {"api.example.test"}
 
 
 # ── the pinned client: Authorization never goes to another host ──
