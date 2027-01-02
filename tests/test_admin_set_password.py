@@ -85,9 +85,9 @@ class _DB:
             n = sum(1 for i, u in self.users.items() if i != p["uid"] and str(u.get("tenant", TENANT)) == p["tid"]
                     and u["active"] and self._admin(u, p["admin_roles"]))
             return _Result([(n,)])
-        if sql.startswith("SELECT sso_config FROM tenants"):
+        if sql.startswith("SELECT tenant_sso_config("):
             return _Result([(self.sso,)])
-        if sql.startswith("SELECT jwt_secret FROM tenants"):
+        if sql.startswith("SELECT tenant_jwt_secret("):
             return _Result([("s" * 40,)])
         if sql.startswith("SELECT 1 FROM users WHERE id = CAST"):
             return _Result([(1,)])

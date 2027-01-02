@@ -329,7 +329,7 @@ async def lifespan(app: FastAPI):
 
                     # Ensure jwt_secret exists on the dev tenant for local auth
                     secret_row = await session.execute(
-                        text("SELECT jwt_secret FROM tenants WHERE id = '00000000-0000-0000-0000-000000000001'")
+                        text("SELECT tenant_jwt_secret('00000000-0000-0000-0000-000000000001')")
                     )
                     if not secret_row.scalar():
                         from api.services.local_auth import generate_jwt_secret

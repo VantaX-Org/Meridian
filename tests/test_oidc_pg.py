@@ -399,7 +399,8 @@ def test_secret_is_encrypted_write_only_and_audited_without_it(world: dict[str, 
     assert _put(w, allowed_domains=["not a domain"]).status_code == 422
     assert _put(w, issuer="http://idp.example.test").status_code == 422  # https only off localhost
 
-    rows = _rows(owner, "SELECT action, before_json, after_json FROM audit_log WHERE tenant_id = :t AND action = 'sso.config_change'", t=DEV)
+    rows = _rows(owner, "SELECT action, before_json, after_json FROM audit_log WHERE tenant_id = :t AND action = 'sso.config_change' "
+                 "AND actor_user_id = CAST(:a AS uuid) ORDER BY created_at", t=DEV, a=w["ids"]["admin"])
     assert rows and CLIENT_SECRET not in json.dumps(rows, default=str) and stored["client_secret_encrypted"] not in json.dumps(rows, default=str)
     assert rows[0][2]["has_secret"] is True and rows[0][2]["issuer"] == ISSUER
 

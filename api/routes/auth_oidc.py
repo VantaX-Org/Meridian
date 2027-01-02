@@ -128,7 +128,7 @@ def oidc_start(request: Request, next: str | None = None) -> RedirectResponse:
     with engine.connect() as conn:
         conn.execute(text("SELECT set_config('app.tenant_id', :t, false)"), {"t": DEV_TENANT_ID})
         cfg = oidc.load_config(conn, DEV_TENANT_ID)
-        jwt_secret = conn.execute(text("SELECT jwt_secret FROM tenants WHERE id = :t"), {"t": DEV_TENANT_ID}).scalar()
+        jwt_secret = conn.execute(text("SELECT tenant_jwt_secret(CAST(:t AS uuid))"), {"t": DEV_TENANT_ID}).scalar()
     if not oidc.is_configured(cfg) or cfg is None or not jwt_secret:
         return _error_redirect("not_configured")
     try:
@@ -226,7 +226,7 @@ def oidc_callback(request: Request, code: str | None = None, state: str | None =
         with engine.connect() as conn:
             conn.execute(text("SELECT set_config('app.tenant_id', :t, false)"), {"t": DEV_TENANT_ID})
             cfg = oidc.load_config(conn, DEV_TENANT_ID)
-            jwt_secret = conn.execute(text("SELECT jwt_secret FROM tenants WHERE id = :t"), {"t": DEV_TENANT_ID}).scalar()
+            jwt_secret = conn.execute(text("SELECT tenant_jwt_secret(CAST(:t AS uuid))"), {"t": DEV_TENANT_ID}).scalar()
             if not oidc.is_configured(cfg) or cfg is None or not jwt_secret:
                 return _error_redirect("not_configured")
 
@@ -337,7 +337,7 @@ def _out(cfg: dict[str, Any] | None) -> SsoConfigOut:
 
 async def _load(db: AsyncSession, tenant: Tenant) -> dict[str, Any] | None:
     await db.execute(text(f"SET app.tenant_id = '{str(tenant.id)}'"))
-    cfg = (await db.execute(text("SELECT sso_config FROM tenants WHERE id = :t"), {"t": str(tenant.id)})).scalar()
+    cfg = (await db.execute(text("SELECT tenant_sso_config(CAST(:t AS uuid))"), {"t": str(tenant.id)})).scalar()
     return cfg if isinstance(cfg, dict) else None
 
 
@@ -380,7 +380,7 @@ async def put_sso(body: SsoConfigIn, request: Request, db: AsyncSession = Depend
     client_id = body.client_id.strip()
     domains = _clean_domains(body.allowed_domains)
 
-    jwt_secret = (await db.execute(text("SELECT jwt_secret FROM tenants WHERE id = :t"), {"t": str(tenant.id)})).scalar()
+    jwt_secret = (await db.execute(text("SELECT tenant_jwt_secret(CAST(:t AS uuid))"), {"t": str(tenant.id)})).scalar()
     if not jwt_secret:
         jwt_secret = generate_jwt_secret()
         await db.execute(text("UPDATE tenants SET jwt_secret = :s WHERE id = :t"), {"s": jwt_secret, "t": str(tenant.id)})

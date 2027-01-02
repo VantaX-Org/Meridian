@@ -33,7 +33,7 @@ def _row(r) -> dict:
 
 
 def tenant_key(session, tenant_id: str) -> bytes:
-    k = session.execute(text("SELECT ledger_hash_key FROM tenants WHERE id = CAST(:t AS uuid)"),
+    k = session.execute(text("SELECT tenant_ledger_key(CAST(:t AS uuid))"),
                         {"t": str(tenant_id)}).scalar()
     if k is None:
         raise LookupError("tenant has no ledger key")

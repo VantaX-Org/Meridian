@@ -51,7 +51,7 @@ def mint_token(db_url: str) -> str:
     eng = create_engine(db_url)
     with eng.begin() as c:
         c.execute(text("SELECT set_config('app.tenant_id', :t, true)"), {"t": TENANT})
-        secret = c.execute(text("SELECT jwt_secret FROM tenants WHERE id = :t"), {"t": TENANT}).scalar()
+        secret = c.execute(text("SELECT tenant_jwt_secret(CAST(:t AS uuid))"), {"t": TENANT}).scalar()
         user = c.execute(text("SELECT id::text, email, role, token_version FROM users WHERE tenant_id = :t "
                               "AND role IN ('platform_admin', 'admin') AND is_active ORDER BY created_at LIMIT 1"),
                          {"t": TENANT}).fetchone()

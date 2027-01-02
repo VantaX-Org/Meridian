@@ -252,7 +252,7 @@ def clean_subject(subject: str) -> str:
 
 
 def _secret(session: Any, tenant_id: str) -> bytes:
-    row = session.execute(text("SELECT jwt_secret FROM tenants WHERE id = :t"), {"t": str(tenant_id)}).fetchone()
+    row = session.execute(text("SELECT tenant_jwt_secret(CAST(:t AS uuid))"), {"t": str(tenant_id)}).fetchone()
     if not row or not row[0]:
         raise SubjectError("no_tenant_secret", "The tenant has no secret to key the request hashes with.", 503)
     return str(row[0]).encode()

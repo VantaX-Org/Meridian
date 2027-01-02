@@ -106,7 +106,7 @@ async def _policy(db: AsyncSession, tenant: Tenant) -> tuple[dict[str, Any], Ret
 async def statement(db: AsyncSession, tenant: Tenant) -> dict[str, Any]:
     await set_rls(db, tenant.id)
     _, policy = await _policy(db, tenant)
-    llm = (await db.execute(text("SELECT llm_config->>'provider', llm_config->>'base_url' FROM tenants WHERE id = :t"),
+    llm = (await db.execute(text("SELECT c->>'provider', c->>'base_url' FROM tenant_llm_config(CAST(:t AS uuid)) c"),
                             {"t": str(tenant.id)})).fetchone()
     provider = (llm[0] if llm and llm[0] else None) or settings.llm_provider
     llm_host = _host((llm[1] if llm and llm[1] else None) or settings.ollama_base_url) if provider == "ollama" else None

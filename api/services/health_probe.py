@@ -187,11 +187,11 @@ def llm_provider(engine: Optional[Engine], tenant_id: Optional[str] = None) -> t
     provider, base = settings.llm_provider, settings.ollama_base_url
     if engine is not None:
         try:
-            with engine.connect() as conn:
-                row = conn.execute(text(
-                    "SELECT llm_config->>'provider', llm_config->>'base_url' FROM tenants WHERE id = :t"),
-                    {"t": tenant_id or os.getenv("MERIDIAN_TENANT_ID", "00000000-0000-0000-0000-000000000001")}
-                ).fetchone()
+            tid = tenant_id or os.getenv("MERIDIAN_TENANT_ID", "00000000-0000-0000-0000-000000000001")
+            with engine.begin() as conn:
+                conn.execute(text("SELECT set_config('app.tenant_id', :t, true)"), {"t": str(tid)})
+                row = conn.execute(text("SELECT c->>'provider', c->>'base_url' FROM tenant_llm_config(CAST(:t AS uuid)) c"),
+                                   {"t": str(tid)}).fetchone()
             if row and row[0]:
                 provider, base = row[0], row[1] or base
         except Exception:  # noqa: BLE001, S110 - fall back to the environment

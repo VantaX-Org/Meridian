@@ -503,7 +503,7 @@ def invite_users_role(body: InviteUserBody) -> str:
 async def _mint_invite_token(db: AsyncSession, tenant: Tenant, user_id: str) -> str:
     """A fresh invite JWT (7 days, INVITE_TTL_DAYS) for the user, or "" when the tenant has no jwt_secret
     yet (legacy bootstrap edge-case: the email then links to /sign-in)."""
-    row = (await db.execute(text("SELECT jwt_secret FROM tenants WHERE id = :tid"), {"tid": str(tenant.id)})).fetchone()
+    row = (await db.execute(text("SELECT tenant_jwt_secret(CAST(:tid AS uuid))"), {"tid": str(tenant.id)})).fetchone()
     return create_invite_token(user_id, str(tenant.id), row[0]) if row and row[0] else ""
 
 
@@ -684,7 +684,7 @@ async def _password_target(db: AsyncSession, tenant: Tenant, request: Request, u
     if not row[2]:
         raise HTTPException(status_code=409, detail="This user is suspended. Reactivate them first.")
     await forbid_last_admin(db, tenant.id, user_id)
-    cfg = (await db.execute(text("SELECT sso_config FROM tenants WHERE id = :t"), {"t": str(tenant.id)})).scalar()
+    cfg = (await db.execute(text("SELECT tenant_sso_config(CAST(:t AS uuid))"), {"t": str(tenant.id)})).scalar()
     if oidc.is_enforced(cfg if isinstance(cfg, dict) else None) and not await _is_active_admin(db, tenant.id, user_id):
         raise HTTPException(status_code=409, detail=SSO_MANAGED_DETAIL)
     return row
@@ -724,7 +724,7 @@ async def reset_user_password(db: AsyncSession, tenant: Tenant, request: Request
     row = await _password_target(db, tenant, request, user_id)
     if not row[3]:
         raise HTTPException(status_code=409, detail=NO_PASSWORD_DETAIL)
-    secret = (await db.execute(text("SELECT jwt_secret FROM tenants WHERE id = :t"), {"t": str(tenant.id)})).scalar()
+    secret = (await db.execute(text("SELECT tenant_jwt_secret(CAST(:t AS uuid))"), {"t": str(tenant.id)})).scalar()
     if not secret:
         raise HTTPException(status_code=503, detail="Sign-in is not configured yet. Sign in once as an admin first.")
     version = (await db.execute(

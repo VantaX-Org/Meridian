@@ -2185,7 +2185,7 @@ async def _with_context(db: AsyncSession, tenant: Tenant, rows, version_key: str
 async def _sheet_key(db: AsyncSession, tenant: Tenant) -> bytes:
     """The key that signs a fix sheet's stamp and row checks: the tenant's own secret, so a sheet from another
     tenant never matches. A rotated secret makes older sheets stale (export a fresh one)."""
-    secret = (await db.execute(text("SELECT jwt_secret FROM tenants WHERE id = :t"), {"t": str(tenant.id)})).scalar()
+    secret = (await db.execute(text("SELECT tenant_jwt_secret(CAST(:t AS uuid))"), {"t": str(tenant.id)})).scalar()
     # ponytail: a tenant without a jwt_secret signs with its id, which catches edits by mistake but not a forger who
     # knows the id; give every tenant a secret (local auth already does) to close it.
     return str(secret or tenant.id).encode()

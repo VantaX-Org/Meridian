@@ -154,14 +154,14 @@ _NO_DECISION = "NOT " + _HAS_DECISION
 
 _QUEUE_REAL = f"""
     SELECT q.check_id, q.rule_hash AS rh, min(q.module) AS module, count(*) AS n
-      FROM rule_review_queue q JOIN record_issues ri ON ri.id = q.issue_id JOIN tenants tn ON tn.id = q.tenant_id
+      FROM rule_review_queue q JOIN record_issues ri ON ri.id = q.issue_id CROSS JOIN tenant_ledger_key(CAST(:t AS uuid)) tn(ledger_hash_key)
      WHERE q.tenant_id = CAST(:t AS uuid) AND q.status = 'confirmed_real'
        AND (CAST(:ids AS text[]) IS NULL OR q.check_id = ANY(CAST(:ids AS text[]))) AND {_NO_DECISION}
      GROUP BY q.check_id, q.rule_hash"""
 
 _OPEN = f"""
     SELECT ri.check_id, min(ri.module) AS module, count(*) AS n
-      FROM record_issues ri JOIN tenants tn ON tn.id = ri.tenant_id
+      FROM record_issues ri CROSS JOIN tenant_ledger_key(CAST(:t AS uuid)) tn(ledger_hash_key)
      WHERE ri.tenant_id = CAST(:t AS uuid) AND ri.status IN ('open', 'in_progress') AND ri.scope NOT LIKE 'sandbox:%'
        AND (CAST(:ids AS text[]) IS NULL OR ri.check_id = ANY(CAST(:ids AS text[]))) AND {_NO_DECISION}
      GROUP BY ri.check_id"""

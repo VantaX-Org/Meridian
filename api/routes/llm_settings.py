@@ -174,7 +174,7 @@ def _get_env_config() -> dict:
 async def _get_jwt_secret(db: AsyncSession, tenant_id: str) -> str:
     """Fetch the tenant's jwt_secret for encryption."""
     result = await db.execute(
-        text("SELECT jwt_secret FROM tenants WHERE id = :tid"),
+        text("SELECT tenant_jwt_secret(CAST(:tid AS uuid))"),
         {"tid": tenant_id},
     )
     row = result.fetchone()
@@ -205,7 +205,7 @@ async def get_llm_config(
     await db.execute(text(f"SET app.tenant_id = \'{str(tenant.id)}\'"))
 
     result = await db.execute(
-        text("SELECT llm_config, jwt_secret FROM tenants WHERE id = :tid"),
+        text("SELECT tenant_llm_config(CAST(:tid AS uuid)), tenant_jwt_secret(CAST(:tid AS uuid))"),
         {"tid": str(tenant.id)},
     )
     row = result.fetchone()
@@ -275,7 +275,7 @@ async def update_llm_config(
     if prov_info["requires_api_key"] and not body.api_key:
         await db.execute(text(f"SET app.tenant_id = \'{str(tenant.id)}\'"))
         existing = await db.execute(
-            text("SELECT llm_config->'api_key_encrypted' FROM tenants WHERE id = :tid"),
+            text("SELECT tenant_llm_config(CAST(:tid AS uuid))->'api_key_encrypted'"),
             {"tid": str(tenant.id)},
         )
         existing_key = existing.scalar()
@@ -318,7 +318,7 @@ async def update_llm_config(
         config["api_key_encrypted"] = encrypt_api_key(body.api_key, jwt_secret)
     else:
         existing = await db.execute(
-            text("SELECT llm_config->'api_key_encrypted' FROM tenants WHERE id = :tid"),
+            text("SELECT tenant_llm_config(CAST(:tid AS uuid))->'api_key_encrypted'"),
             {"tid": str(tenant.id)},
         )
         existing_key = existing.scalar()
@@ -326,7 +326,7 @@ async def update_llm_config(
             config["api_key_encrypted"] = existing_key
 
     flag = await db.execute(
-        text("SELECT llm_config->'aggregates_only' FROM tenants WHERE id = :tid"), {"tid": str(tenant.id)},
+        text("SELECT tenant_llm_config(CAST(:tid AS uuid))->'aggregates_only'"), {"tid": str(tenant.id)},
     )
     if flag.scalar() is True:  # a provider save never loosens the privacy switch
         config["aggregates_only"] = True
@@ -360,11 +360,11 @@ async def set_aggregates_only(
 
     await db.execute(text(f"SET app.tenant_id = \'{str(tenant.id)}\'"))
     before = (await db.execute(
-        text("SELECT COALESCE(llm_config->'aggregates_only', 'false'::jsonb) FROM tenants WHERE id = :tid"),
+        text("SELECT COALESCE(tenant_llm_config(CAST(:tid AS uuid))->'aggregates_only', 'false'::jsonb)"),
         {"tid": str(tenant.id)},
     )).scalar()
     await db.execute(
-        text("UPDATE tenants SET llm_config = jsonb_set(COALESCE(llm_config, '{}'::jsonb), '{aggregates_only}', "
+        text("UPDATE tenants SET llm_config = jsonb_set(COALESCE(tenant_llm_config(CAST(:tid AS uuid)), '{}'::jsonb), '{aggregates_only}', "
              "CAST(:v AS jsonb)) WHERE id = :tid"),
         {"tid": str(tenant.id), "v": json.dumps(body.aggregates_only)},
     )
@@ -398,7 +398,7 @@ async def test_llm_connection_endpoint(
         jwt_secret = await _get_jwt_secret(db, str(tenant.id))
         await db.execute(text(f"SET app.tenant_id = \'{str(tenant.id)}\'"))
         result = await db.execute(
-            text("SELECT llm_config FROM tenants WHERE id = :tid"),
+            text("SELECT tenant_llm_config(CAST(:tid AS uuid))"),
             {"tid": str(tenant.id)},
         )
         row = result.fetchone()

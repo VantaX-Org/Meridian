@@ -132,6 +132,15 @@ The 156 tables with RLS enabled, as listed in `docs/diligence/generated/counts.j
 | Licence key, `LICENCE_SERVER_PUBLIC_KEY`, `MERIDIAN_OFFLINE_PUBLIC_KEY`, `LICENCE_SECRET` | `.env` | the two public keys are public; their signing keys stay in HQ. `LICENCE_SECRET` is a shared HMAC secret held by the customer, which is why an HMAC licence file can be forged by its holder (DR-3) |
 | Updater shared secret | `.env` | constant-time compare, fails closed |
 
+The secret columns of the global `tenants` table (`jwt_secret`, `sso_config`, `llm_config`, `ledger_hash_key`) are
+not readable by `meridian_app` (migration 238: column-level SELECT on every other column, table-level writes kept).
+The app reads them only through SECURITY DEFINER functions that return one tenant's value: `tenant_jwt_secret(id)`
+for sign-in and token verification (no tenant context needed, that column only), and `tenant_llm_config(id)`,
+`tenant_sso_config(id)`, `tenant_ledger_key(id)`, which raise unless `id` is the session's `app.tenant_id`. A
+`SELECT *` or an unfiltered query on `tenants` fails instead of returning every tenant's secrets; the ORM model defers
+those columns. A new `tenants` column needs its own `GRANT SELECT (col) ON tenants TO meridian_app`;
+`tests/test_tenant_secret_columns_pg.py` fails until it has one and proves the rest as the app role.
+
 No secret is committed: `.env.example` holds empty values. Rotation of `JWT_SECRET` signs everybody out
 (no key overlap); this is an accepted limitation listed in `docs/security/THREAT_MODEL.md` section 6.
 

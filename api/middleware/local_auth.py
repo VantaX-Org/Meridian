@@ -104,7 +104,7 @@ def _load_jwt_secret_for(tenant_id: str) -> str | None:
         conn = psycopg2.connect(db_url)
         try:
             cur = conn.cursor()
-            cur.execute("SELECT jwt_secret FROM tenants WHERE id = %s", (tenant_id,))
+            cur.execute("SELECT tenant_jwt_secret(CAST(%s AS uuid))", (tenant_id,))
             row = cur.fetchone()
             if row and row[0]:
                 with _jwt_secret_lock:

@@ -281,6 +281,7 @@ def app_engine():
         c.execute(text(f"CREATE ROLE {_ROLE} LOGIN PASSWORD 'pw' NOSUPERUSER NOBYPASSRLS"))
         c.execute(text(f"GRANT USAGE, CREATE ON SCHEMA public TO {_ROLE}"))
         c.execute(text(f"GRANT ALL ON ALL TABLES IN SCHEMA public TO {_ROLE}"))
+        c.execute(text(f"GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA public TO {_ROLE}"))
     u = urlparse(url)
     app = create_engine(urlunparse((u.scheme, f"{_ROLE}:pw@{u.hostname}:{u.port or 5432}",
                                     u.path, u.params, u.query, u.fragment)))

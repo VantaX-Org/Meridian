@@ -33,7 +33,7 @@ from sqlalchemy import (
     text,
 )
 from sqlalchemy.dialects.postgresql import ARRAY, JSONB, UUID
-from sqlalchemy.orm import DeclarativeBase, relationship
+from sqlalchemy.orm import DeclarativeBase, deferred, relationship
 from sqlalchemy import Float
 
 
@@ -63,20 +63,23 @@ class Tenant(Base):
         server_default=text("now()"),
     )
 
-    jwt_secret = Column(Text, nullable=True)
+    # The four secret columns are deferred: the app role cannot SELECT them (migration 238), so a full-row load
+    # must leave them out. Read them through tenant_jwt_secret() / tenant_llm_config() / tenant_sso_config() /
+    # tenant_ledger_key().
+    jwt_secret = deferred(Column(Text, nullable=True))
     # Migration 197: 32 random bytes keying the decision ledger's key_hash and input hashes. Never rotated.
-    ledger_hash_key = Column(LargeBinary, nullable=False,
-                             server_default=text("decode(replace(gen_random_uuid()::text || gen_random_uuid()::text, "
-                                                 "'-', ''), 'hex')"))
+    ledger_hash_key = deferred(Column(LargeBinary, nullable=False,
+                                      server_default=text("decode(replace(gen_random_uuid()::text || gen_random_uuid()::text, "
+                                                          "'-', ''), 'hex')")))
     default_role = Column(Text, nullable=True, server_default="analyst")
     # Sandbox mode (migration 115, api/services/sandbox.py): nothing leaves the deployment while true.
     sandbox = Column(Boolean, nullable=False, server_default=text("false"))
     sandbox_since = Column(DateTime(timezone=True), nullable=True)
     sandbox_by = Column(Text, nullable=True)
-    llm_config = Column(JSONB, nullable=True)
+    llm_config = deferred(Column(JSONB, nullable=True))
     # OIDC sign-in (migration 098; api/services/oidc.py): issuer, client_id, client_secret_encrypted, display_name,
     # allowed_domains, default_role, enforce. NULL until an admin configures it.
-    sso_config = Column(JSONB, nullable=True)
+    sso_config = deferred(Column(JSONB, nullable=True))
 
     versions = relationship("AnalysisVersion", back_populates="tenant")
     findings = relationship("Finding", back_populates="tenant")

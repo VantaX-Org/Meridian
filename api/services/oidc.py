@@ -281,7 +281,7 @@ def load_config(conn: Any, tenant_id: str) -> dict[str, Any] | None:
     """The tenant's raw sso_config (including the encrypted secret) or None. Callers never return it as is."""
     from sqlalchemy import text
 
-    row = conn.execute(text("SELECT sso_config FROM tenants WHERE id = :t"), {"t": str(tenant_id)}).fetchone()
+    row = conn.execute(text("SELECT tenant_sso_config(CAST(:t AS uuid))"), {"t": str(tenant_id)}).fetchone()
     cfg = row[0] if row else None
     return cfg if isinstance(cfg, dict) else None
 

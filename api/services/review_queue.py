@@ -83,7 +83,7 @@ _CANDIDATES = f"""
            md5(CAST(:salt AS text) || ri.record_key) AS order_key
       FROM record_issues ri
       JOIN findings f ON f.version_id = ri.last_seen_version AND f.check_id = ri.check_id AND f.tenant_id = ri.tenant_id
-      JOIN tenants tn ON tn.id = ri.tenant_id
+      CROSS JOIN tenant_ledger_key(CAST(:t AS uuid)) tn(ledger_hash_key)
      WHERE ri.tenant_id = CAST(:t AS uuid) AND ri.check_id = :c AND ri.status IN ('open', 'in_progress')
        AND ri.scope NOT LIKE 'sandbox:%'
        AND (CAST(:h AS text) IS NULL OR COALESCE(f.rule_hash, f.details->>'rule_hash') = :h)
@@ -205,8 +205,8 @@ def close(session, tenant_id: str) -> dict:
     p = {"t": str(tenant_id), "active": list(ledger.ACTIVE), "days": EXPIRE_DAYS}
     decided = session.execute(text(f"""
         UPDATE rule_review_queue q SET status = 'decided', decided_at = now()
-          FROM record_issues ri, tenants tn
-         WHERE q.tenant_id = CAST(:t AS uuid) AND q.status = 'pending' AND ri.id = q.issue_id AND tn.id = q.tenant_id
+          FROM record_issues ri, tenant_ledger_key(CAST(:t AS uuid)) tn(ledger_hash_key)
+         WHERE q.tenant_id = CAST(:t AS uuid) AND q.status = 'pending' AND ri.id = q.issue_id
            AND {rp._HAS_DECISION}"""), p).rowcount or 0
     expired = session.execute(text("""
         UPDATE rule_review_queue q SET status = 'expired', decided_at = now()

@@ -273,7 +273,7 @@ def login(body: LoginRequest, request: Request, response: Response):
 
         # Ensure tenant has a jwt_secret
         secret_row = conn.execute(
-            text("SELECT jwt_secret FROM tenants WHERE id = :tid"),
+            text("SELECT tenant_jwt_secret(CAST(:tid AS uuid))"),
             {"tid": DEV_TENANT_ID},
         ).fetchone()
 
@@ -339,7 +339,7 @@ def me(request: Request, response: Response):
         supports_must_change = _column_exists(conn, "users", "must_change_password")
         # Get jwt_secret
         secret_row = conn.execute(
-            text("SELECT jwt_secret FROM tenants WHERE id = :tid"),
+            text("SELECT tenant_jwt_secret(CAST(:tid AS uuid))"),
             {"tid": DEV_TENANT_ID},
         ).fetchone()
 
@@ -391,7 +391,7 @@ def refresh(request: Request, response: Response) -> None:
         raise HTTPException(status_code=400, detail="Only a browser session can be refreshed")
     engine = get_sync_engine_or_create()
     with engine.connect() as conn:
-        secret = conn.execute(text("SELECT jwt_secret FROM tenants WHERE id = :tid"),
+        secret = conn.execute(text("SELECT tenant_jwt_secret(CAST(:tid AS uuid))"),
                               {"tid": DEV_TENANT_ID}).scalar()
         payload = decode_access_token(token, secret) if secret else None
         if not payload or payload.get("purpose"):
@@ -454,7 +454,7 @@ def change_password(body: ChangePasswordRequest, request: Request, response: Res
     with engine.connect() as conn:
         _ensure_local_auth_schema(conn)
         secret_row = conn.execute(
-            text("SELECT jwt_secret FROM tenants WHERE id = :tid"),
+            text("SELECT tenant_jwt_secret(CAST(:tid AS uuid))"),
             {"tid": DEV_TENANT_ID},
         ).fetchone()
         if not secret_row or not secret_row[0]:
@@ -560,7 +560,7 @@ def accept_invite(body: AcceptInviteRequest):
     with engine.connect() as conn:
         _ensure_local_auth_schema(conn)
         secret_row = conn.execute(
-            text("SELECT jwt_secret FROM tenants WHERE id = :tid"),
+            text("SELECT tenant_jwt_secret(CAST(:tid AS uuid))"),
             {"tid": DEV_TENANT_ID},
         ).fetchone()
         if not secret_row or not secret_row[0]:
@@ -628,7 +628,7 @@ def invite_preview(body: InvitePreviewRequest):
     with engine.connect() as conn:
         _ensure_local_auth_schema(conn)
         secret_row = conn.execute(
-            text("SELECT jwt_secret FROM tenants WHERE id = :tid"), {"tid": DEV_TENANT_ID},
+            text("SELECT tenant_jwt_secret(CAST(:tid AS uuid))"), {"tid": DEV_TENANT_ID},
         ).fetchone()
         if not secret_row or not secret_row[0]:
             raise not_found
@@ -681,7 +681,7 @@ def forgot_password(body: ForgotPasswordRequest):
     with engine.connect() as conn:
         _ensure_local_auth_schema(conn)
         secret_row = conn.execute(
-            text("SELECT jwt_secret FROM tenants WHERE id = :tid"),
+            text("SELECT tenant_jwt_secret(CAST(:tid AS uuid))"),
             {"tid": DEV_TENANT_ID},
         ).fetchone()
         if not secret_row or not secret_row[0]:
@@ -765,7 +765,7 @@ def reset_password(body: ResetPasswordRequest):
     with engine.connect() as conn:
         _ensure_local_auth_schema(conn)
         secret_row = conn.execute(
-            text("SELECT jwt_secret FROM tenants WHERE id = :tid"),
+            text("SELECT tenant_jwt_secret(CAST(:tid AS uuid))"),
             {"tid": DEV_TENANT_ID},
         ).fetchone()
         if not secret_row or not secret_row[0]:
