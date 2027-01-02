@@ -66,6 +66,25 @@ def _session_revocation_off(request: pytest.FixtureRequest, monkeypatch: pytest.
 
 
 @pytest.fixture(autouse=True)
+def _mfa_and_step_up_off(request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch) -> None:
+    """LocalAuthMiddleware reads the tenant's session policy and the user's MFA state for a password session, and live
+    write approvals need a step-up within five minutes (api/services/step_up.py). Route tests stub the token decode
+    with a user that need not exist and carries no sign-in time, so these answer "default policy, no MFA needed,
+    stepped up". Tests marked ``mfa`` keep the real ones."""
+    if request.node.get_closest_marker("mfa"):
+        return
+    try:
+        import api.middleware.local_auth  # noqa: F401
+        import api.services.step_up  # noqa: F401
+        from api.services.local_auth import SessionPolicy
+    except ModuleNotFoundError:
+        return
+    monkeypatch.setattr("api.middleware.local_auth._session_policy", lambda _tid: SessionPolicy())
+    monkeypatch.setattr("api.middleware.local_auth._mfa_state", lambda _uid, _tid: (False, False))
+    monkeypatch.setattr("api.services.step_up.step_up_fresh", lambda _claims: True)
+
+
+@pytest.fixture(autouse=True)
 def _outbound_dns_offline(monkeypatch: pytest.MonkeyPatch) -> None:
     """Webhook/alert URL checks (api/services/outbound_url.py) resolve the host; tests run offline, so every name
     resolves to a public address. tests/test_outbound_url.py sets its own resolver."""

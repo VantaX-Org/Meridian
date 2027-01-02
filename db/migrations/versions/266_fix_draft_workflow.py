@@ -1,7 +1,7 @@
 """Fix drafts are approved through the four-eyes workflow
 
 Revision ID: 266
-Revises: 260
+Revises: 264
 Create Date: 2027-01-02
 
 workflow_definitions.object_kind (migration 119, ck_workflow_definitions_kind, widened by 217 for 'merge') gains
@@ -16,7 +16,7 @@ from collections.abc import Sequence
 from alembic import op
 
 revision: str = "266"
-down_revision: str | None = "260"
+down_revision: str | None = "264"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

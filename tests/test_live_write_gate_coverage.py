@@ -48,6 +48,8 @@ WRITE_METHODS = frozenset({
     "sap.successfactors.SuccessFactorsConnector.call_function",
     "sap.successfactors.SuccessFactorsConnector.call_action",
     "sap.s4hana_cloud.S4HanaCloudConnector.update_entity",
+    # SQL INSERTs into the Migration Cockpit's remote SAP HANA staging schema (the hana_sql staging path)
+    "api.services.migration.staging_hana.HanaStaging.insert",
 })
 WRITE_SURFACE = WRITE_FUNCS | WRITE_METHODS
 # Method names whose call is a write wherever it appears; insert and delete are too common a name, so they count only
@@ -55,6 +57,8 @@ WRITE_SURFACE = WRITE_FUNCS | WRITE_METHODS
 _ALWAYS = {"upsert", "update_entity", "call_function", "call_action"}
 _ON_CONN = {"insert", "delete"}
 _CONN_NAMES = {"conn", "connector"}
+# the staging schema connection a HanaSqlWriter holds (self.db): its insert is a write
+_DB_ATTRS = {"db"}
 # the cloud loads are picked per target type (cloud_load._module): ``m.load(conn, ...)``
 _LOAD_ON_CONN = {"load", "upload"}
 _WRITE_HTTP = {"POST", "PUT", "PATCH", "MERGE", "DELETE"}
@@ -153,6 +157,8 @@ def _write_target(call: ast.Call, aliases: dict[str, str]) -> Optional[str]:
             return f"<connector>.{attr}"
         if attr in _ON_CONN and recv_name in _CONN_NAMES:
             return f"<connector>.{attr}"
+        if attr == "insert" and isinstance(recv, ast.Attribute) and recv.attr in _DB_ATTRS:
+            return "<staging schema>.insert"
         if attr in _LOAD_ON_CONN and first_name in _CONN_NAMES and (target or "").split(".")[0] != "self":
             return f"<module>.{attr}"
     return None
@@ -197,19 +203,21 @@ def _write_sites(calls: Optional[list] = None) -> list[_Site]:
     return sites
 
 
-# sender methods by name: (class, qualified name); a call of that name counts in a file that names the class
-_METHOD_SENDERS = {s.rsplit(".", 1)[1]: (s.split(".")[-2], s) for s in gate.SENDERS if s.split(".")[-2][:1].isupper()}
+# sender methods by name: [(class, qualified name)]; a call of that name counts for every class the file names (two
+# staging writers share ``write``)
+_METHOD_SENDERS: dict[str, list[tuple[str, str]]] = {}
+for _s in sorted(gate.SENDERS):
+    if _s.split(".")[-2][:1].isupper():
+        _METHOD_SENDERS.setdefault(_s.rsplit(".", 1)[1], []).append((_s.split(".")[-2], _s))
 
 
-def _sender_of(call: ast.Call, aliases: dict[str, str], file: str) -> Optional[str]:
+def _senders_of(call: ast.Call, aliases: dict[str, str], file: str) -> list[str]:
     target = _resolve(call.func, aliases)
     if target in gate.SENDERS:
-        return target
+        return [target]
     if isinstance(call.func, ast.Attribute) and call.func.attr in _METHOD_SENDERS:
-        cls, q = _METHOD_SENDERS[call.func.attr]
-        if cls in _text(file):
-            return q
-    return None
+        return [q for cls, q in _METHOD_SENDERS[call.func.attr] if cls in _text(file)]
+    return []
 
 
 @functools.lru_cache(maxsize=None)
@@ -239,7 +247,7 @@ def test_the_scan_finds_the_writes_it_is_meant_to():
     for t in ("sap.bapi_writeback.write_record", "sap.bapi_create.create", "sap.s4_load.load", "sap.fieldglass.upload",
               "api.services.migration.staging_load.load", "<connector>.upsert", "<connector>.update_entity",
               "<connector>.call_function", "<connector>.call_action", "<connector>.insert", "<connector>.delete",
-              "<module>.load"):
+              "<module>.load", "<staging schema>.insert"):
         assert t in kinds, f"the scan no longer finds {t}: {sorted(kinds)}"
     assert len(sites) >= 14
 
@@ -257,6 +265,7 @@ def _calls_of(src: str, mod: str = "api.services.probe") -> list:
     "def f(connector):\n    connector.delete('User(1)')\n",
     "def f(conn):\n    conn.update_entity('A_BusinessPartner', '1', {})\n",
     "def f(conn, m):\n    m.load(conn, {})\n",
+    "class W:\n    def write(self):\n        self.db.insert('/1LT/DSX', ['A'], [('1',)])\n",
     # a with block that is not the gate does not count
     "import contextlib\nfrom sap import fieldglass as fg\ndef f(conn):\n    with contextlib.nullcontext():\n"
     "        fg.upload(conn, {}, b'')\n",
@@ -286,13 +295,13 @@ def test_every_sender_exists_and_is_called_only_through_the_gate():
     assert not missing, f"live_write_gate.SENDERS names functions that do not exist: {missing}"
     bad, seen = [], set()
     for file, aliases, call, chain, gated in _CALLS:
-        s = _sender_of(call, aliases, file)
-        if not s or (chain and chain[-1] == s):
-            continue
-        seen.add(s)
-        if gated or _in_sender(chain) or _conn_is_none(call, defs[s]):
-            continue
-        bad.append(f"{file}:{call.lineno} {s}")
+        for s in _senders_of(call, aliases, file):
+            if chain and chain[-1] == s:
+                continue
+            seen.add(s)
+            if gated or _in_sender(chain) or _conn_is_none(call, defs[s]):
+                continue
+            bad.append(f"{file}:{call.lineno} {s}")
     assert not bad, f"senders called outside the gate with a connection: {bad}"
     assert seen == set(gate.SENDERS), f"senders nobody calls (remove them): {sorted(set(gate.SENDERS) - seen)}"
 

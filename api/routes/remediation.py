@@ -26,6 +26,7 @@ from api.services import (attention, fix_propagation, handoff_notices, policy_pa
                           webhooks, workflow, worklist)
 from api.services.rbac import (current_user_id, current_user_label, require_any_permission, require_permission,
                                scope_from_path, write_audit)
+from api.services.step_up import require_step_up
 
 router = APIRouter(prefix="/api/v1/remediation", tags=["remediation"])
 
@@ -460,6 +461,7 @@ async def approve_batch(
     tenant: Tenant = Depends(get_tenant),
     _perm: str = Depends(require_permission("approve", scope=scope_from_path)),
     body: Optional[ApproveBody] = None,
+    _step_up: None = Depends(require_step_up),
 ):
     """Four eyes: the approver must not be the person who built the batch. Once approved, the steward who built it is
     told (inbox and email), with the comment when one is given."""

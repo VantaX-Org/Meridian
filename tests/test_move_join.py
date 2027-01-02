@@ -138,6 +138,7 @@ def test_dry_run_adds_the_pack_consistency_and_its_errors_block_the_load(monkeyp
     assert move["object"] == "sap_material:product" and move["consistency_source"] == "run"
     assert {f["id"] for f in move["consistency"]["findings"]} >= {"header_incomplete"}
     assert not dry["ok"]
+    work.session.staging_filled = {"sha256": dry["rows_sha256"]}  # approved as checked: the checks still block it
     out = work("t", rid, None, {}, "load", None, "sap_material", "product")
     assert out["results"] == [] and not [c for c in conn.calls if c[0] == "Z_LOAD"]
 

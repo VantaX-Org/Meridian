@@ -1,0 +1,21 @@
+/* Two-step sign-in: the QR code, the secret, the recovery codes and the code field. Tokens only (DESIGN.md).
+   The QR code is dark on light in both themes (stage ink on stage text): authenticator apps read an inverted code
+   poorly, so it does not follow the theme. */
+.mx-root .mx-mfa { display: grid; gap: var(--mx-s4); }
+.mx-root .mx-mfa-steps { margin: 0; padding: 0; list-style: none; display: flex; gap: var(--mx-s2); flex-wrap: wrap; font-size: var(--mx-fs-small); color: var(--mx-ink-3); }
+.mx-root .mx-mfa-steps [aria-current="step"] { color: var(--mx-ink); font-weight: var(--mx-w-label); }
+.mx-root .mx-mfa-lead { margin: 0; color: var(--mx-ink-2); font-size: var(--mx-fs-body); line-height: var(--mx-lh-body); }
+.mx-root .mx-mfa-scan { display: grid; grid-template-columns: auto 1fr; gap: var(--mx-s4); align-items: start; }
+@media (max-width: 30rem) { .mx-root .mx-mfa-scan { grid-template-columns: 1fr; justify-items: center; } }
+.mx-root .mx-qr { inline-size: 11rem; block-size: 11rem; border-radius: var(--mx-r-control); border: 1px solid var(--mx-border); }
+.mx-root .mx-qr-bg { fill: var(--mx-stage-text); }
+.mx-root .mx-qr-fg { fill: var(--mx-stage); }
+.mx-root .mx-mfa-secret { font-size: var(--mx-fs-body); letter-spacing: 0.08em; word-break: break-all; padding: var(--mx-s2) var(--mx-s3); background: var(--mx-surface-2); border-radius: var(--mx-r-control); color: var(--mx-ink); }
+.mx-root .mx-mfa-codes { margin: 0; padding: var(--mx-s3); list-style: none; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--mx-s2) var(--mx-s4); background: var(--mx-surface-2); border-radius: var(--mx-r-control); font-size: var(--mx-fs-body); font-variant-numeric: tabular-nums; color: var(--mx-ink); }
+.mx-root .mx-mfa-code { inline-size: 100%; box-sizing: border-box; font-size: var(--mx-fs-title); letter-spacing: 0.2em; font-variant-numeric: tabular-nums; text-align: center; }
+.mx-root .mx-mfa-code[data-recovery] { letter-spacing: 0.08em; }
+.mx-root .mx-mfa-actions { display: flex; gap: var(--mx-s2); flex-wrap: wrap; align-items: center; }
+.mx-root .mx-mfa-note { margin: 0; font-size: var(--mx-fs-small); line-height: var(--mx-lh-small); color: var(--mx-ink-3); }
+.mx-root .mx-mfa-err { margin: 0; font-size: var(--mx-fs-small); color: var(--mx-bad-ink); }
+.mx-root .mx-mfa-link { justify-self: start; font-size: var(--mx-fs-small); color: var(--mx-data); text-decoration: underline; text-underline-offset: 2px; background: none; border: 0; padding: 0; cursor: pointer; font-family: inherit; }
+.mx-root .mx-mfa-link:focus-visible { outline: 2px solid var(--mx-focus); outline-offset: 2px; }

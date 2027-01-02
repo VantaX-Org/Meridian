@@ -54,6 +54,7 @@ SENSITIVE: list[tuple[str, str, str]] = [
     ("POST", "/api/v1/admin/config-bundle/import", "manage_settings"),
     ("POST", "/api/v1/admin/subject-requests/export", "manage_settings"),
     ("POST", "/api/v1/rules/bulk/import", "manage_rules"),
+    ("POST", "/api/v1/evidence/certification-pack", "manage_settings"),
     # data imports and exports
     ("POST", "/api/v1/upload", "upload"),
     ("POST", "/api/v1/work/import", "propose"),
@@ -70,6 +71,10 @@ SENSITIVE: list[tuple[str, str, str]] = [
     ("POST", "/api/v1/migration/runs/{run_id}/staging/filled", "export"),
     ("POST", "/api/v1/migration/runs/{run_id}/staging/template", "export"),
     ("POST", "/api/v1/migration/runs/{run_id}/staging/reconcile", "apply"),
+    # the staging paths (slice C8): the approved Cockpit file hand-off and the SAP HANA staging schema of a target
+    ("POST", "/api/v1/migration/runs/{run_id}/staging/template/cockpit-file", "export"),
+    ("PUT", "/api/v1/systems/{system_id}/staging-database", "manage_systems"),
+    ("DELETE", "/api/v1/systems/{system_id}/staging-database", "manage_systems"),
     ("PUT", "/api/v1/migration/mapping-packs/{pack_id}", "manage_rules"),
     # Fieldglass upload files, upload and read-back (phase P4)
     ("PUT", "/api/v1/systems/{system_id}/fieldglass/connectors/{obj}", "manage_systems"),
@@ -83,6 +88,11 @@ SENSITIVE: list[tuple[str, str, str]] = [
     ("POST", "/api/v1/migration/runs/{run_id}/cloud-load/load", "apply"),
     ("POST", "/api/v1/migration/runs/{run_id}/cloud-load/reconcile", "apply"),
     ("POST", "/api/v1/migration/runs/{run_id}/cloud-load/files", "export"),
+    # the load contract's route family (api/routes/loads.py)
+    ("POST", "/api/v1/runs/{run_id}/load/{destination}/dry-run", "export"),
+    ("POST", "/api/v1/runs/{run_id}/load/{destination}/load", "apply"),
+    ("POST", "/api/v1/runs/{run_id}/load/{destination}/reconcile", "apply"),
+    ("POST", "/api/v1/runs/{run_id}/load/{destination}/undo", "apply"),
     ("POST", "/api/v1/migration/runs/{run_id}/cloud-load/template", "export"),
     # queue state (a viewer passed this before; see the stewardship fix)
     ("PUT", "/api/v1/stewardship/{item_id}/escalate", "approve"),
@@ -109,6 +119,9 @@ VIEWER_MUTATION_OK = {
     "stewardship_template.apply_template", "data_collection.submit_values",
     "auth.login", "auth.refresh", "auth.change_password", "auth.logout", "auth.accept_invite",
     "auth.invite_preview", "auth.forgot_password", "auth.reset_password",
+    # Two-step sign-in on the caller's own account, each behind the password or a code (api/routes/auth_mfa.py).
+    "auth_mfa.mfa_verify", "auth_mfa.mfa_enrol_start", "auth_mfa.mfa_enrol_confirm", "auth_mfa.mfa_recovery_codes",
+    "auth_mfa.mfa_disable", "auth_mfa.step_up",
     # Read-only computations behind POST (no INSERT/UPDATE in the service; they only need a body).
     "key_forecasts.validate", "normalisation.preview",
     # Load preparation checks (SF load L2, L3, L11): validate a mapping pack, sniff or dry-run an uploaded file,
@@ -230,9 +243,9 @@ TENANT_B = uuid.uuid4()
 
 
 def _app(monkeypatch: pytest.MonkeyPatch, tenant: list[uuid.UUID]) -> TestClient:
-    from api.routes import (admin_tools, api_keys, auth_oidc, cloud_load, ewm_load, fieldglass_load, grid_export,
-                            licence, mapping_packs, report_library, retention, roles, sandbox, scim_admin,
-                            staging_load, stewardship, subject_requests, upload, users, work)
+    from api.routes import (admin_tools, api_keys, auth_oidc, cloud_load, evidence, ewm_load, fieldglass_load, grid_export,
+                            licence, loads, mapping_packs, report_library, retention, roles, sandbox, scim_admin,
+                            staging_load, stewardship, subject_requests, systems, upload, users, work)
 
     monkeypatch.setenv("MERIDIAN_DEV_ROLE_HEADER", "1")
 
@@ -245,7 +258,7 @@ def _app(monkeypatch: pytest.MonkeyPatch, tenant: list[uuid.UUID]) -> TestClient
                    sandbox.router, scim_admin.router, retention.router, admin_tools.router, upload.router,
                    work.router, grid_export.router, report_library.router, stewardship.router, subject_requests.router,
                    ewm_load.router, fieldglass_load.router, cloud_load.router, staging_load.router,
-                   mapping_packs.router):
+                   mapping_packs.router, evidence.router, systems.router, loads.router):
         app.include_router(router)
 
     async def _db():
@@ -257,7 +270,8 @@ def _app(monkeypatch: pytest.MonkeyPatch, tenant: list[uuid.UUID]) -> TestClient
 
 
 def _url(path: str) -> str:
-    return re.sub(r"\{[a-z_]+\}", str(uuid.uuid4()), path)
+    # a load destination is a name of the registry (api/services/migration/destinations.py), not an id
+    return re.sub(r"\{[a-z_]+\}", str(uuid.uuid4()), path.replace("{destination}", "s4hana_cloud"))
 
 
 @pytest.mark.parametrize("method,path,action", SENSITIVE)

@@ -36,9 +36,93 @@ flowchart LR
     U -. new approval .-> A
 ```
 
-The stages exist for every destination, but each destination implements them in its own route module against its
-own per-record ledger. There is no shared destination interface yet. The table under "Destinations across the
-stages" shows where each stage lives per destination.
+The stages exist for every destination, and one registry says how each destination meets each of them. The table
+under "Destinations across the stages" shows where each stage lives per destination.
+
+### The destination registry
+
+`api/services/migration/destinations.py` holds one class per destination: `SuccessFactors`, `CockpitStaging`,
+`BapiWriteback`, `EwmFile`, `S4HanaCloud`, `Btp`, `Ariba`, `Concur` and `Fieldglass`, registered in `REGISTRY` under
+the names `successfactors`, `staging`, `bapi`, `ewm_file`, `s4hana_cloud`, `btp`, `ariba`, `concur` and `fieldglass`.
+For each of the ten stages (`STAGES`) a class sets exactly one of three things:
+
+- a method, when the stage runs in the class itself (dry run, load and reconcile of S/4HANA Cloud, BTP, Ariba,
+  Concur and Fieldglass);
+- `Delegated(ref, note)`, when the stage is implemented once elsewhere, with `ref` the importable function that does
+  it (the analysis run for extract and clean, a mapping pack for the canonical model, the SuccessFactors move, the
+  staging and BAPI routes, the target-rules route);
+- `NotApplicable(reason)`, when the stage does not exist for the destination, with the reason (for example the EWM
+  load, which is the customer's own upload, and every undo SAP documents no reversal for).
+
+The base class sets no stage, so a new destination that leaves one out fails `tests/test_destination_contract.py`,
+which also imports every `Delegated` ref. `GET /runs/{run_id}/load` shows the same contract for a run's target.
+
+Destination choice is a lookup, not a branch on `system_type`: `get(name)`, `for_system(system_type)`,
+`run_destination(system_type)` (the destination a run's records load into) and `rules_for(system_type)` (the
+destination whose rule source generates a system's target rules). `POST /systems/{system_id}/target-rules` and its
+dry run pick the generator from `rules_for(...).rules_source` (`GENERATORS` and `CHECKS` in
+`api/routes/sf_target_rules.py`). A refusal inside the registry raises `LoadRefused`, a `LiveWriteRefused` with an
+HTTP status and the reason, so the same code answers in a request and in the worker.
+
+The Migration Cockpit staging writer (`api/services/migration/staging_load.py`) is registered as the `staging`
+destination and keeps its own routes; its writer is not changed here.
+
+### The load ledger, approved payloads and reconciliations
+
+Migration `264_load_contract.py` adds four tables, each with ENABLE and FORCE ROW LEVEL SECURITY:
+
+- `load_records`: one row per record per run per destination (object, key, operation, status, HTTP code, message,
+  the destination's key, a Concur provision id, the sha256 of the approved payload the record went in, the
+  Fieldglass upload file and the job). No field value. It replaces `s4_load_records`, `cloud_load_records`,
+  `fieldglass_uploads` and the audit-only record of a staging load. The migration copies every row of those tables
+  (a Fieldglass file becomes one row carrying its record count; a staging load's audit row becomes one row per
+  staging table it reached) and leaves `s4_load_records`, `cloud_load_records` and `fieldglass_uploads` as views of
+  `load_records` with their old columns, for one release. The SuccessFactors move keeps `move_record_status`, read
+  through the same interface (`load_ledger.records`).
+- `load_payloads`: the records a dry run checked, stored under their sha256 (the `records_sha256` the approver
+  approves). The approval (`decide_load_approval`) pins the payload. A read checks the body against its sha256.
+- `load_reconciliations`: every reconciliation, per run and destination. `migration_runs.staging_reconcile` still
+  holds the newest of any destination for the screens that read it.
+- `load_jobs`: each load the worker runs, with a partial unique index that allows one queued or running job per run
+  and destination.
+
+The functions are in `api/services/migration/load_ledger.py`. One hash names a payload everywhere:
+`sap.cloud_layouts.records_hash` (sha256 of the records as sorted JSON), which `sap/s4_load.py` and
+`sap/fieldglass.py` now import rather than define.
+
+### The route family
+
+`api/routes/loads.py` serves every destination under `/runs/{run_id}/load/{destination}`:
+
+| Method and path | Permission | What it does |
+|---|---|---|
+| `GET /runs/{run_id}/load` | view | the run's target, its destination and the ten stages of each destination of that system type |
+| `POST .../{destination}/dry-run` | export | the target rules on the records; stores the records and the approval record |
+| `POST .../{destination}/load` | apply | the request-time gate and four eyes, then a queued job (202) |
+| `GET .../{destination}/jobs/{job_id}` | view | the job: queued, running, then the result or the refusal |
+| `GET .../{destination}/records` | view | the per-record ledger (and the files, for Fieldglass) |
+| `POST .../{destination}/reconcile` | apply | reads the approved records of the last load back and compares |
+| `GET .../{destination}/reconciliations` | view | the destination's reconciliations, newest first |
+| `POST .../{destination}/undo` | apply | 409 with the route that plans the undo, or 422 with why there is none |
+
+A stage the destination delegates answers 409 naming the code that runs it; a stage that does not apply answers 422
+with the reason. The old routes of `api/routes/s4_load.py`, `cloud_load.py` and `fieldglass_load.py` stay as aliases:
+same paths, same request bodies, a `Deprecation: true` header and a `Link` to the new route, and `deprecated: true` in
+the OpenAPI document. Their handlers call the functions of the new family. The frontend clients
+(`frontend/lib/api/v2/s4load.ts`, `cloudload.ts`, `fieldglass.ts`) call the new family through
+`frontend/lib/api/v2/loads.ts`.
+
+### Loads run in the worker
+
+`POST .../load` checks the server flag, the sandbox and the approval of exactly these records at request time, then
+records a `load_jobs` row and sends `workers.tasks.run_destination_load.run_destination_load`. The task claims the
+job once (queued to running; a redelivered task finds it claimed and sends nothing), reads the approved payload by
+its sha256, and calls the destination's `load`, which passes the whole live-write gate again at send time
+(`live_write_gate.opened`, with the run's advisory lock), writes one ledger row per record and commits. The outcome
+goes on the job, in the audit log (method `TASK`) and in the job registry (`api/services/jobs.py`, kind `load`), whose
+SSE stream the screens already follow. The task is not re-run when its worker is lost, since a send may already have
+reached the destination; a job left queued or running past twice the task's time limit is failed with status 504 on
+the next request, and its records without an answer are reconciled before anything is sent again.
 
 ### 1. Extract
 
@@ -101,8 +185,10 @@ stages" shows where each stage lives per destination.
 - Code, per destination: `POST /migration/move/plans/{plan_id}/preflight` (SuccessFactors, worker
   `preflight_move`, `workers/tasks/run_instance_move.py:383`) and a dry-run move run (`dry_run_findings`,
   `instance_move.py:1887`); `GET /migration/runs/{run_id}/staging` and `POST .../staging/filled`; `POST
-  /writeback/batches/{batch_id}/check` (BAPI simulate); `POST /migration/runs/{run_id}/s4-load`; `POST
-  .../cloud-load`; `POST .../fieldglass/dry-run`; `POST .../ewm/file/check`. A generic check is `POST
+  /writeback/batches/{batch_id}/check` (BAPI simulate); `POST /runs/{run_id}/load/{destination}/dry-run` for
+  S/4HANA Cloud, BTP, Ariba, Concur and Fieldglass (the older `POST /migration/runs/{run_id}/s4-load`, `.../cloud-load`
+  and `.../fieldglass/dry-run` are deprecated aliases); `POST .../ewm/file/check`. The dry run also stores the checked
+  records in `load_payloads` under the sha256 the approver sees. A generic check is `POST
   /systems/{system_id}/target-rules/dry-run` (`api/routes/sf_target_rules.py:180`).
 - Guard: a high-severity target rule failure sets `ok` false, and a load refuses while `ok` is false.
 
@@ -120,8 +206,9 @@ stages" shows where each stage lives per destination.
 ### 8. Load
 
 - What it does: sends the records, one ledger row per record (per file for Fieldglass).
-- Code: per destination, below. SuccessFactors and BAPI loads run in resumable Celery workers; staging, S/4HANA
-  Cloud, Ariba, Concur and Fieldglass loads run in the HTTP request through `run_in_threadpool`.
+- Code: per destination, below. SuccessFactors and BAPI loads run in resumable Celery workers; S/4HANA Cloud, BTP,
+  Ariba, Concur and Fieldglass loads run in `workers/tasks/run_destination_load.py` (see "Loads run in the worker");
+  the staging load still runs in the HTTP request through `run_in_threadpool`.
 - Guard: the shared guards below, applied at request time and again at send time.
 
 ### 9. Reconcile
@@ -131,8 +218,11 @@ stages" shows where each stage lives per destination.
   `api/services/migration/reconcile.py`: `reread`, `reconcile_records`); ABAP `GET /sap-loads/{kind}/{load_id}/reconcile`
   (`api/routes/sap_load_reconcile.py:206`, kinds `writeback`, `change_request`, `staging`) and `POST
   /migration/runs/{run_id}/staging/reconcile`; `POST .../s4-load/reconcile`, `.../cloud-load/reconcile`,
-  `.../fieldglass/reconcile`, `.../ewm/reconcile`. All ABAP and cloud reconciles return the shape of
-  `sap_reconcile.Plan`.
+  `.../fieldglass/reconcile`, `.../ewm/reconcile`, and for the registry destinations `POST
+  /runs/{run_id}/load/{destination}/reconcile`. All ABAP and cloud reconciles return the shape of
+  `sap_reconcile.Plan` (`sap_reconcile.public` is the capped answer). The registry destinations compare the approved
+  payload of the run's last load, read from `load_payloads`; records a caller sends are only a cross-check and are
+  refused unless they hash to that payload. Each result is kept in `load_reconciliations`.
 - Guard: reconcile reads only. The cloud and staging reconciles call `target_refusal(..., write=False)`, so they never
   read a PRD target or the source.
 
@@ -243,17 +333,27 @@ target map as a Python dict; the target YAMLs carry `load_order` but no object l
 
 ### ECC and S/4HANA on-premise: Migration Cockpit staging tables
 
-- Service: `api/services/migration/staging_load.py`: `discover` reads `/1LT/DS_MAPPING` (`MAPPING_TABLE`, line 52) and
-  the staging tables' fields over RFC; `validate` is the dry run; `FunctionModuleWriter` writes through a customer
-  function module named by `MERIDIAN_STAGING_LOAD_FUNCTION` (`staging_load_function`, `api/config.py:181`; empty by
-  default, and the load is then off). The module docstring states the interface it checks before any call
-  (`IV_TABNAME`, optional `IV_TESTRUN`, `IT_DATA`, `ET_RETURN`) and the SAP sources ([R9]). SAP documents no generic
-  remote-enabled insert into staging tables; that is why the function module is the customer's.
-- Routes: `api/routes/staging_load.py`, prefix `/migration`: `GET /runs/{run_id}/staging`, `POST .../staging/load`,
-  `POST .../staging/filled`, `POST .../staging/filled/load`, `POST .../staging/template`,
-  `POST .../staging/template/cockpit-file`, `POST .../staging/target-rules`, `POST|GET .../staging/reconcile`,
-  `GET .../staging/move-order`. `_guarded` applies the gates and `_work` runs validation, a test run of every table,
-  then the write; a failed table stops the load, with no rollback of tables already written.
+- Three staging paths (slice C8; `docs/sap/staging-load.md`). `cockpit_file`, the default: the approved filled
+  workbook written into the project's own Cockpit template file, which the customer uploads in the Cockpit; Meridian
+  writes nothing to SAP, and the hand-off passes the live-write gate's `check_handoff` (four eyes on the workbook's
+  bytes, bound to the target). `hana_sql`: parameterised INSERTs into the remote SAP HANA staging schema
+  (`api/services/migration/staging_hana.py`, `HanaSqlWriter`), one transaction per load, with the defaults KBA
+  3588725 asks of a direct write; for S/4HANA on premise and for S/4HANA Cloud Public Edition, whose SAP HANA Cloud
+  staging schema the Cockpit reaches through SAP_COM_0678. `function_module`: the legacy customer function module
+  (`FunctionModuleWriter`, `MERIDIAN_STAGING_LOAD_FUNCTION`, empty by default), not certifiable, registered with state
+  `customer` and refused by the clean-core policies `released` and `classic`.
+- Service: `api/services/migration/staging_load.py`: `discover` reads `/1LT/DS_MAPPING` and the staging tables' fields
+  over RFC (`staging_hana.HanaStaging.staging_tables` reads the same from the SAP HANA schema); `validate` is the dry
+  run per transport (`tab512`, `sql`, `file`); `rows_sha256` names the rows a load sends. The module docstring states
+  the legacy module's interface (`IV_TABNAME`, optional `IV_TESTRUN`, `IT_DATA`, `ET_RETURN`) and the SAP sources.
+- Routes: `api/routes/staging_load.py`, prefix `/migration`: `GET /runs/{run_id}/staging/paths`,
+  `GET /runs/{run_id}/staging`, `POST .../staging/load`, `POST .../staging/filled`, `POST .../staging/filled/load`,
+  `POST .../staging/template`, `POST .../staging/template/cockpit-file`, `POST .../staging/target-rules`,
+  `POST|GET .../staging/reconcile`, `GET .../staging/move-order`; the target's staging schema:
+  `GET|PUT|DELETE /systems/{id}/staging-database`. `_guarded` applies the gates and `_work` runs validation, a test
+  run of every table, then the write. Every load needs a second user's approval of exactly the rows sent (the dry
+  run's `rows_sha256`, checked again on the rows the worker sends) or of the workbook's bytes. On `hana_sql` a failed
+  table rolls every table back; the function module cannot take back tables already written.
 - Meridian fills staging tables only. The Cockpit's own steps stay the customer's.
 - Ledger: no per-record table. A load is an `audit_log` row (`action = 'staging_load'`, read back by `_loaded`,
   `api/routes/staging_load.py:207`) and the result on `migration_runs.staging_reconcile`.
@@ -280,9 +380,13 @@ target map as a Python dict; the target YAMLs carry `load_order` but no object l
   `NO_TEST_RUN`, `NO_UNDO`. Create or update is decided per record by a key read; updates carry the read's ETag;
   one `$batch` per 100 records, change sets of one record by default. SAP documents no test-run mode for these
   APIs ([R10]), so the dry run is Meridian's target rules with the target's value lists.
-- Routes: `api/routes/s4_load.py`: `POST /migration/runs/{run_id}/s4-load` (dry run), `.../s4-load/load`,
-  `GET .../s4-load/records`, `POST .../s4-load/reconcile`, `.../s4-load/template`, `.../s4-load/template/read`.
-- Ledger: `s4_load_records` (migration `254_s4_odata_load.py:29`), keyed `(run_id, entity_set, record_key)`.
+- Registry: `S4HanaCloud` and its subclass `Btp` (`dry_run`, `load`, `reconcile`); the destination is `btp` when the
+  run's target system type is `btp`.
+- Routes: `/runs/{run_id}/load/{s4hana_cloud|btp}/...`; `api/routes/s4_load.py` keeps `POST
+  /migration/runs/{run_id}/s4-load/template` and `.../template/read`, and the deprecated aliases `POST .../s4-load`,
+  `.../s4-load/load`, `GET .../s4-load/records` and `POST .../s4-load/reconcile`.
+- Ledger: `load_records` with destination `s4hana_cloud` or `btp` (the view `s4_load_records` shows them with the
+  old columns).
 
 ### Ariba and Concur
 
@@ -291,10 +395,13 @@ target map as a Python dict; the target YAMLs carry `load_order` but no object l
   objects go out as import files) and `sap/concur_load.py` (`generate`, `dry_run`, `employee_file`, `load_users`,
   `load_list_items`, `load`, `reconcile`; `API_OBJECTS` and `FILE_OBJECTS`, lines 265-266). Shared layout rules and
   hash: `sap/cloud_layouts.py` (`generate`, `dry_run`, `records_hash`, `csv_text`). Sources: [R12], [R13].
-- Routes: `api/routes/cloud_load.py`: `POST /migration/runs/{run_id}/cloud-load` (dry run), `.../load`,
-  `GET .../records`, `POST .../reconcile`, `.../files`, `.../template`, `.../template/read`. The run's target system
-  type picks Ariba or Concur.
-- Ledger: `cloud_load_records` (migration `257_cloud_file_api_load.py:32`) and `concur_user_routes`.
+- Registry: `Ariba` and `Concur` (`dry_run`, `load`, `reconcile`, `files`, `api_records`); the run's target system
+  type picks the destination through `run_destination`. The Concur route claim is made after every gate check and
+  before the send, as before.
+- Routes: `/runs/{run_id}/load/{ariba|concur}/...`; `api/routes/cloud_load.py` keeps `POST .../cloud-load/files`,
+  `.../template` and `.../template/read`, and the deprecated aliases for the dry run, load, records and reconcile.
+- Ledger: `load_records` with destination `ariba` or `concur` (the view `cloud_load_records`), and
+  `concur_user_routes`.
 
 ### Fieldglass
 
@@ -302,10 +409,13 @@ target map as a Python dict; the target YAMLs carry `load_order` but no object l
   `generate`, `dry_run`, `records_hash`, `write_file`, `upload_refusal`, `upload` (393), `reconcile` (416),
   `FieldglassConnector`. An upload answer means the file was received; per-record results stay in Fieldglass. SAP
   documents no validate mode for these connectors ([R14]).
-- Routes: `api/routes/fieldglass_load.py`: `GET|PUT /systems/{system_id}/fieldglass/connectors[/{obj}]`,
-  `POST /systems/{system_id}/fieldglass/target-rules`, `POST /migration/runs/{run_id}/fieldglass/dry-run`,
-  `.../fieldglass/file`, `.../file/read`, `.../upload`, `GET .../uploads`, `POST .../reconcile`.
-- Ledger: `fieldglass_uploads` (migration `256_fieldglass_load.py:46`), one row per file, not per record.
+- Registry: `Fieldglass` (`dry_run`, `load`, `reconcile`); its target rules stay on the Fieldglass route.
+- Routes: `/runs/{run_id}/load/fieldglass/...`; `api/routes/fieldglass_load.py` keeps `GET|PUT
+  /systems/{system_id}/fieldglass/connectors[/{obj}]`, `POST /systems/{system_id}/fieldglass/target-rules`, `POST
+  .../fieldglass/file` and `.../file/read`, and the deprecated aliases `.../dry-run`, `.../upload`, `GET .../uploads`
+  and `POST .../reconcile`.
+- Ledger: `load_records` with destination `fieldglass`, one row per record with the sha256 of the file it went in
+  (the view `fieldglass_uploads` groups them per file). Rows copied from before migration 264 are one per file.
 
 ### EWM
 
@@ -321,34 +431,31 @@ target map as a Python dict; the target YAMLs carry `load_order` but no object l
 | Destination | Target rules | Target map | Dry run | Approval | Load runs in | Ledger | Reconcile | Undo |
 |---|---|---|---|---|---|---|---|---|
 | SuccessFactors | `sap/sf_target_rules.py` | `targets/successfactors.yaml`, `SF_MOVE_STAGES` | `/move/plans/{id}/preflight`, dry-run move run | `live-approval` on `plan_hash` | Celery, checkpoints | `move_record_status` | `/move/plans/{id}/reconcile` | before-images, undo run with own approval |
-| Staging (ECC, S/4 on-prem) | `sap/ddic_target_rules.py` | `targets/sap_*.yaml`, `move_join` | `GET /runs/{id}/staging`, `/staging/filled` | `load-approval`, run or workbook sha256 | HTTP request | `audit_log`, `staging_reconcile` | `/staging/reconcile`, `/sap-loads/staging/{id}/reconcile` | not undoable (`sap_reconcile.STAGING`) |
+| Staging (ECC, S/4 on-prem) | `sap/ddic_target_rules.py` | `targets/sap_*.yaml`, `move_join` | `GET /runs/{id}/staging`, `/staging/filled` | `load-approval`, run or workbook sha256 | HTTP request | `load_records` per table, `audit_log`, `staging_reconcile` | `/staging/reconcile`, `/sap-loads/staging/{id}/reconcile` | not undoable (`sap_reconcile.STAGING`) |
 | BAPI write-back | none (field fixes) | `bapi_writeback.OBJECTS` | `/writeback/batches/{id}/check` | batch approval, items hash | Celery | `writeback_run_records` | `/sap-loads/writeback/{id}/reconcile` | draft undo batch |
 | BAPI create | none | `bapi_create` | simulate in the worker | change-request workflow | Celery | `change_requests` | `/sap-loads/change_request/{id}/reconcile` | draft undo batch (deletion or archiving flag) |
-| S/4HANA Cloud | `sap/s4_target_rules.py` | `targets/s4hana_cloud.yaml`, `btp.yaml` | `/runs/{id}/s4-load` | `load-approval` on `records_sha256` | HTTP request | `s4_load_records` | `/s4-load/reconcile` | none, listed as `NO_UNDO` |
-| Ariba, Concur | `sap/cloud_layouts.py` | `targets/ariba_supplier.yaml`; Concur none | `/runs/{id}/cloud-load` | as S/4HANA Cloud | HTTP request | `cloud_load_records` | `/cloud-load/reconcile` | none, and no not-undoable reason is listed |
-| Fieldglass | `sap/fieldglass.py` | none | `/runs/{id}/fieldglass/dry-run` | as S/4HANA Cloud | HTTP request | `fieldglass_uploads` (per file) | `/fieldglass/reconcile` | none, listed as `NO_UNDO` |
+| S/4HANA Cloud, BTP | `sap/s4_target_rules.py` | `targets/s4hana_cloud.yaml`, `btp.yaml` | `/runs/{id}/load/{s4hana_cloud,btp}/dry-run` | `load-approval` on `records_sha256` | Celery job | `load_records` | `/runs/{id}/load/{dest}/reconcile` | none, listed as `NO_UNDO` |
+| Ariba, Concur | `sap/cloud_layouts.py` | `targets/ariba_supplier.yaml`; Concur none | `/runs/{id}/load/{ariba,concur}/dry-run` | as S/4HANA Cloud | Celery job | `load_records` | `/runs/{id}/load/{dest}/reconcile` | none, with the reason in the registry |
+| Fieldglass | `sap/fieldglass.py` | none | `/runs/{id}/load/fieldglass/dry-run` | as S/4HANA Cloud | Celery job | `load_records` (per record, with the file) | `/runs/{id}/load/fieldglass/reconcile` | none, listed as `NO_UNDO` |
 | EWM | `sap/ddic_target_rules.py` | none | `/runs/{id}/ewm/file/check` | none (file only) | customer upload | none | `/ewm/reconcile` | none |
 
 ## Known limits
 
-- **Loads in the request.** The S/4HANA Cloud, Ariba, Concur and Fieldglass loads run inside the HTTP request
-  (`run_in_threadpool`), capped at `MAX_RECORDS = 50_000` per call (`api/routes/s4_load.py:52`,
-  `api/routes/cloud_load.py:51`, `api/routes/fieldglass_load.py:48`). The staging load also runs in the request, in
-  batches of `BATCH_SIZE = 5000` rows (`staging_load.py:60`). None of these routes takes a lock per run, so two
-  concurrent `/load` calls for one run are not refused. A send with no answer leaves its records `in_doubt`, to be
-  read back before anything is resent.
-- **Reconcile trusts the caller's records.** `POST .../s4-load/reconcile`, `.../cloud-load/reconcile` and
-  `.../fieldglass/reconcile` compare the target against the records in the request body. Nothing checks that they hash
-  to the approved `records_sha256`, and the ledgers keep key and status, not the payload. Each reconcile overwrites the
-  one `migration_runs.staging_reconcile` slot of the run.
-- **Split ledger.** Per-record load state is in `s4_load_records`, `cloud_load_records`, `fieldglass_uploads` (per
-  file), `audit_log` (staging), `move_record_status` (SuccessFactors), and `writeback_run_records` and
-  `change_requests` (BAPI). No single query answers what was written to which system under which approval.
+- **The staging load still runs in the request.** The Migration Cockpit staging load runs inside the HTTP request
+  (`run_in_threadpool`) in batches of `BATCH_SIZE = 5000` rows, under the gate's per-run lock. It moves to the worker
+  once the staging writer changes on another branch have merged. It writes one `load_records` row per staging table,
+  not per record, because the writer reports per table; that ledger write never fails a load that already ran.
+- **Loads before migration 264 have no stored payload.** Their reconcile takes the caller's records once, only when
+  they hash to a payload a second user approved on the run, and keeps them from then on.
+- **The old table names are views for one release.** `s4_load_records`, `cloud_load_records` and
+  `fieldglass_uploads` read `load_records`; they take no writes. The next release drops them.
+- **The SuccessFactors and BAPI ledgers stay their own.** `move_record_status` (read through the same interface),
+  `writeback_run_records` and `change_requests` keep their rows; the destinations that write them keep their routes.
 - **Guards are not uniform.** The PRD refusal (`target_refusal`) is not applied to the SuccessFactors move or to the
   BAPI paths. The guard functions live in three modules (`instance_move.py`, `staging_load.py`,
   `api/routes/migration.py`).
 - **Live write paths are off by default.** `MERIDIAN_LIVE_WRITEBACK_ENABLED` defaults to false and
-  `MERIDIAN_STAGING_LOAD_FUNCTION` to empty (`api/config.py:178-181`). The repository states live-system runs only for
+  `MERIDIAN_STAGING_LOAD_FUNCTION` to empty (`api/config.py`); the default staging path writes nothing to SAP. The repository states live-system runs only for
   BAPI write-back, and only in the negative: `docs/admin-training/meridian-administrator-training.md:700` and
   `docs/diligence/architecture.md` (section 2) say live write-back has not yet been run against a live SAP system, and
   [gaps.md](gaps.md) says that "Addressed" does not mean a path has run against a live SAP system. No file in the
@@ -362,5 +469,8 @@ target map as a Python dict; the target YAMLs carry `load_order` but no object l
 `tests/test_s4_load.py`, `test_cloud_load.py`, `test_fieldglass.py`, `test_ewm_load.py`, `test_staging_load.py`,
 `test_move_join.py`, `test_sap_load_reconcile.py`, `test_load_plan.py`, `test_mapping_packs.py`,
 `test_sf_target_rules.py`, `test_ddic_target_rules.py`, `test_bapi_writeback.py`, `test_bapi_create.py` and the
-`test_instance_move_*.py` files (live gates, safety, preflight, reconcile, loader). Many route tests need
+`test_instance_move_*.py` files (live gates, safety, preflight, reconcile, loader); `test_destination_contract.py`
+(every destination meets or declares each of the ten stages, the registry lookups, one hash) and
+`test_load_ledger_pg.py` (one active job per run and destination, a job sent once, the payload refused when altered,
+reconciliations kept per destination, the old names as views, the worker on a real ledger). Many route tests need
 `MERIDIAN_TEST_DB_URL` and skip without it.

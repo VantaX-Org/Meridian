@@ -2,6 +2,7 @@
 clean data passes, and the live extractors deliver the frames the rules read."""
 import glob
 
+import httpx
 import pandas as pd
 import pytest
 import yaml
@@ -267,57 +268,75 @@ def test_sf_boolean_fields_lowercased_like_rest_extractor(monkeypatch):
     assert frames["PERPHONE"]["PERPHONE.IS_PRIMARY"].tolist() == ["false"]
 
 
-class _Resp:
-    def __init__(self, status, body):
-        self.status_code, self._body = status, body
+_SCIM_E = "urn:ietf:params:scim:schemas:extension:enterprise:2.0:User"
+# Identity v4.1 Retrieve Users, as https://developer.concur.com/api-reference/profile/v4.1.identity.html prints a user
+IDENTITY_USER = {
+    "schemas": ["urn:ietf:params:scim:schemas:core:2.0:User", _SCIM_E], "id": "3df11695-e8bb-40ff-8e98-c85913ab2789",
+    "userName": "U1", "active": True, "displayName": "John Doe", "name": {"familyName": "Doe", "givenName": "John"},
+    "emails": [{"verified": False, "type": "work", "value": "John@example.test", "notifications": True}],
+    _SCIM_E: {"companyId": "aa076ada", "costCenter": None, "employeeNumber": "E1"},
+}
 
-    def json(self):
-        return self._body
 
-    def raise_for_status(self):
-        assert self.status_code == 200
-
-
-class _ConcurHTTP:
-    """Fake httpx client: records each GET; refuses user=ALL when ``grant_all`` is False."""
-    def __init__(self, grant_all):
-        self.grant_all, self.calls = grant_all, []
-
-    def get(self, url, params=None):
-        self.calls.append((url, dict(params or {})))
-        if (params or {}).get("user") == "ALL" and not self.grant_all:
-            return _Resp(403, {})
-        return _Resp(200, {"Items": [{"ID": "R1", "OwnerLoginID": "U1"}], "NextPage": None})
+def _concur_client(grant_all: bool, calls: list) -> httpx.Client:
+    """Fake Concur: expense v3.0 refuses user=ALL when ``grant_all`` is False; Identity v4.1 answers one user."""
+    def handler(req: httpx.Request) -> httpx.Response:
+        q = dict(req.url.params)
+        calls.append((req.url.path, q))
+        if req.url.path == "/profile/identity/v4.1/Users":
+            return httpx.Response(200, json={"schemas": ["urn:ietf:params:scim:api:messages:2.0:ListResponse"],
+                                             "totalResults": 1, "itemsPerPage": 1, "Resources": [IDENTITY_USER]})
+        if q.get("user") == "ALL" and not grant_all:
+            return httpx.Response(403, json={})
+        return httpx.Response(200, json={"Items": [{"ID": "R1", "OwnerLoginID": "U1"}], "NextPage": None})
+    return httpx.Client(base_url="https://concur.example.test", transport=httpx.MockTransport(handler))
 
 
 @pytest.mark.parametrize("grant_all", [True, False])
 def test_concur_requests_all_users_reports(grant_all):
     from sap.concur import ConcurConnector
     conn = ConcurConnector()
-    conn._client, conn._token_expiry = _ConcurHTTP(grant_all), float("inf")
+    calls: list = []
+    conn._client, conn._token_expiry = _concur_client(grant_all, calls), float("inf")
     d = dictionary_for_system("concur")
     frames, coverage = ConnectivityManager._extract_rest(
         object.__new__(ConnectivityManager), conn, ["concur_expense", "concur_users"], d, "concur")
-    calls = conn._client.calls
     for path in ("/api/v3.0/expense/reports", "/api/v3.0/expense/entries"):
-        assert (path, {"limit": 100, "user": "ALL"}) in calls
-    assert all("user" not in p for u, p in calls if u == "/api/v3.0/common/users")
+        assert (path, {"limit": "100", "user": "ALL"}) in calls
+    assert ("/profile/identity/v4.1/Users", {"count": "1000"}) in calls
+    user = next(c for c in coverage if c["table"] == "CONCUR_USER")
+    assert user["status"] == "live" and user["rows"] == 1
+    assert frames["CONCUR_USER"].iloc[0]["CONCUR_USER.LOGIN_ID"] == "U1"
     report = next(c for c in coverage if c["table"] == "CONCUR_REPORT")
     assert report["status"] == "live" and report["rows"] == 1
     if grant_all:
         assert "partial" not in report
     else:  # refused: fell back to own reports, flagged as partial coverage
         assert report["partial"] is True and report["complete"] is False and "user=ALL" in report["detail"]
-        assert ("/api/v3.0/expense/reports", {"limit": 100}) in calls
+        assert ("/api/v3.0/expense/reports", {"limit": "100"}) in calls
 
 
 @pytest.mark.parametrize("system,module,table,payload,expect", [
     ("concur", "concur_users", "CONCUR_USER",
-     {"LoginID": "U1", "Active": True, "EmployeeID": "E1"},
-     {"CONCUR_USER.LOGIN_ID": "U1", "CONCUR_USER.ACTIVE": "true", "CONCUR_USER.EMPLOYEE_ID": "E1"}),
+     {"userName": "U1", "active": True, f"{_SCIM_E}.employeeNumber": "E1", "name.givenName": "John",
+      "emails.value": "John@Example.test"},
+     {"CONCUR_USER.LOGIN_ID": "U1", "CONCUR_USER.ACTIVE": "true", "CONCUR_USER.EMPLOYEE_ID": "E1",
+      "CONCUR_USER.FIRST_NAME": "John", "CONCUR_USER.EMAIL": "John@Example.test"}),
+    ("concur", "concur_travel", "CONCUR_TRAVEL_REQUEST",
+     {"id": "AF1C", "owner.userName": "U1", "approvalStatus.code": "APPROVED", "totalPostedAmount.value": 10.5,
+      "totalPostedAmount.currency": "USD", "businessPurpose": "Visit"},
+     {"CONCUR_TRAVEL_REQUEST.REQUEST_ID": "AF1C", "CONCUR_TRAVEL_REQUEST.OWNER_LOGIN_ID": "U1",
+      "CONCUR_TRAVEL_REQUEST.APPROVAL_STATUS_CODE": "APPROVED", "CONCUR_TRAVEL_REQUEST.CURRENCY_CODE": "USD",
+      "CONCUR_TRAVEL_REQUEST.PURPOSE": "Visit"}),
     ("ariba", "ariba_supplier", "ARIBA_SUPPLIER",
-     {"VendorId": "S1", "Name": "Acme", "Country": "US"},
-     {"ARIBA_SUPPLIER.VENDOR_ID": "S1", "ARIBA_SUPPLIER.NAME": "Acme", "ARIBA_SUPPLIER.COUNTRY": "US"}),
+     {"SM Vendor ID": "S10113105", "Supplier Name": "Acme", "Address - Country Code": "US",
+      "Registration Status": "NotInvited", "ERP Vendor ID": "1801236"},
+     {"ARIBA_SUPPLIER.VENDOR_ID": "S10113105", "ARIBA_SUPPLIER.NAME": "Acme", "ARIBA_SUPPLIER.COUNTRY": "US",
+      "ARIBA_SUPPLIER.STATUS": "NotInvited", "ARIBA_SUPPLIER.ERP_VENDOR_ID": "1801236"}),
+    ("ariba", "ariba_procurement", "ARIBA_PO",
+     {"UniqueName": "EP123", "StatusString": "Ordered", "TotalCost.Amount": 80, "TotalCost.Currency.UniqueName": "USD"},
+     {"ARIBA_PO.ORDER_ID": "EP123", "ARIBA_PO.STATUS": "Ordered", "ARIBA_PO.TOTAL_AMOUNT": 80,
+      "ARIBA_PO.CURRENCY_CODE": "USD"}),
 ])
 def test_rest_extractor_renames_to_canonical(system, module, table, payload, expect):
     d = dictionary_for_system(system)
@@ -327,6 +346,15 @@ def test_rest_extractor_renames_to_canonical(system, module, table, payload, exp
     row = frames[table].iloc[0].to_dict()
     assert {k: row[k] for k in expect} == expect
     assert {"table": table, "status": "live"}.items() <= next(c for c in coverage if c["table"] == table).items()
+
+
+def test_ariba_spend_is_reported_failed_with_the_reason_not_read():
+    from sap.ariba import NO_SPEND_API, AribaConnector
+    d = dictionary_for_system("ariba")
+    frames, coverage = ConnectivityManager._extract_rest(
+        object.__new__(ConnectivityManager), AribaConnector(), ["ariba_spend"], d, "ariba")
+    spend = next(c for c in coverage if c["table"] == "ARIBA_SPEND")
+    assert spend["status"] == "failed" and spend["detail"] == NO_SPEND_API[:300] and "ARIBA_SPEND" not in frames
 
 
 # ── SF extraction against the tenant's $metadata (fake tenant, no network) ─────

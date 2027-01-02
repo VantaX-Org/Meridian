@@ -9,7 +9,7 @@ No route calls the destination:
 the catalogue and values come from what a pre-flight, discovery, run or service-document refresh stored."""
 from __future__ import annotations
 
-from typing import Any, Optional
+from typing import Any, Awaitable, Callable, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.concurrency import run_in_threadpool
@@ -21,25 +21,21 @@ from api.deps import Tenant, get_db, get_tenant
 from api.routes.system_overrides import _system
 from api.services import s4_service_documents as s4docs
 from api.services import sf_target_rules_store as store
+from api.services.migration.destinations import REGISTRY, rules_for
 from api.services.rbac import require_permission, scope_from_path, write_audit
 
 router = APIRouter(prefix="/api/v1", tags=["systems"])
 
 
-def _ariba() -> Any:
-    from sap import ariba_load
-    return ariba_load
-
-
-def _concur() -> Any:
-    from sap import concur_load
-    return concur_load
+def _layouts(name: str) -> Any:
+    return lambda: REGISTRY[name].module()  # type: ignore[attr-defined]
 
 
 # Ariba and Concur take documented import files and APIs: their rules come from SAP's documented layouts
-# (sap/ariba_load.py, sap/concur_load.py), the same for every tenant; the hash names the layouts' version.
-FILE_LAYOUTS = {"ariba": _ariba, "concur": _concur}
-LAYOUT_HASH = {"ariba": "layouts:ariba-slp-2611", "concur": "layouts:concur-ups4-lib4-emp2021"}
+# (sap/ariba_load.py, sap/concur_load.py), the same for every tenant; the hash names the layouts' version. Both are
+# read from the load-contract registry (api/services/migration/destinations.py).
+FILE_LAYOUTS = {d.name: _layouts(d.name) for d in REGISTRY.values() if d.rules_source == "layouts"}
+LAYOUT_HASH = {d.name: d.layout_hash for d in REGISTRY.values() if d.rules_source == "layouts"}  # type: ignore[attr-defined]
 MAX_RECORDS = 50_000  # per dry-run call; a load's own dry run calls sap.sf_target_rules directly
 
 
@@ -128,6 +124,102 @@ async def _stored(db: AsyncSession, tenant: Tenant, system_id: str) -> dict:
     return store.read((await db.execute(store.SELECT_SQL, {"t": str(tenant.id), "s": system_id})).fetchall())
 
 
+def _source(system_type: Optional[str]) -> str:
+    """The rule source of the system's destination in the load-contract registry (not an if/elif on system type)."""
+    return str(rules_for(system_type).rules_source)
+
+
+def _keyed(key_of: dict[str, list[str]], records: dict) -> dict:
+    return {s: [("|".join(f"{k}={p.get(k)}" for k in key_of[s]) if key_of[s] else f"row:{i}", p)
+                for i, p in enumerate(payloads)] for s, payloads in records.items()}
+
+
+def _stale(out: dict, stored: dict, h: str, what: str = "an older catalogue") -> dict:
+    if stored["metadata_hash"] != h:
+        out["stale"] = f"the rules were generated from {what}: generate them again"
+    return out
+
+
+async def _gen_layouts(db: AsyncSession, tenant: Tenant, system_id: str, st: Optional[str], body: TargetRulesBody,
+                       params: dict) -> tuple[dict, str]:
+    return FILE_LAYOUTS[str(st)]().generate(), LAYOUT_HASH[str(st)]
+
+
+async def _gen_odata(db: AsyncSession, tenant: Tenant, system_id: str, st: Optional[str], body: TargetRulesBody,
+                     params: dict) -> tuple[dict, str]:
+    from sap import s4_target_rules
+    cat, h = await _s4_catalogue(db, tenant, system_id)
+    return await run_in_threadpool(lambda: s4_target_rules.generate(cat)), h
+
+
+async def _gen_abap(db: AsyncSession, tenant: Tenant, system_id: str, st: Optional[str], body: TargetRulesBody,
+                    params: dict) -> tuple[dict, str]:
+    from api.services.source_design import dictionary_for
+    from sap import ddic_target_rules
+    dictionary = await db.run_sync(lambda s: dictionary_for(s, system_id, st))
+    h = await _ddic_hash(db, system_id)
+    staging = {t: [f.model_dump() for f in fs] for t, fs in body.staging.items()}
+    return await run_in_threadpool(lambda: ddic_target_rules.generate(
+        dictionary, ddic_target_rules.scope(dictionary, str(st)), staging, params)), h
+
+
+async def _gen_sf(db: AsyncSession, tenant: Tenant, system_id: str, st: Optional[str], body: TargetRulesBody,
+                  params: dict) -> tuple[dict, str]:
+    from sap.sf_target_rules import generate
+    from sap.successfactors import catalogue
+    edmx, h, _ = await _cache(db, tenant, system_id)
+    return generate(catalogue(edmx), params), h
+
+
+async def _fieldglass(db: AsyncSession, tenant: Tenant, system_id: str, st: Optional[str], *_a: Any) -> Any:
+    raise HTTPException(status_code=409, detail="A Fieldglass system's rules come from its connectors: use "
+                                                "POST /systems/{id}/fieldglass/target-rules and the run's dry run")
+
+
+async def _check_layouts(db: AsyncSession, tenant: Tenant, system_id: str, st: Optional[str], got: dict,
+                         records: dict) -> dict:
+    from sap.cloud_layouts import dry_run as layout_run
+    return _stale(layout_run(FILE_LAYOUTS[str(st)]().LAYOUTS, got["rules"], records), got, LAYOUT_HASH[str(st)],
+                  "older layouts")
+
+
+async def _check_odata(db: AsyncSession, tenant: Tenant, system_id: str, st: Optional[str], got: dict,
+                       records: dict) -> dict:
+    from sap.sf_target_rules import dry_run
+    cat, h = await _s4_catalogue(db, tenant, system_id)
+    values = await _s4_values(db, tenant, system_id)  # read by POST .../service-documents/value-lists
+    key_of = {s: (cat["sets"].get(s) or {}).get("keys") or [] for s in records}
+    return _stale(dry_run(cat, got["rules"], _keyed(key_of, records), values), got, h)
+
+
+async def _check_abap(db: AsyncSession, tenant: Tenant, system_id: str, st: Optional[str], got: dict,
+                      records: dict) -> dict:
+    from sap import ddic_target_rules
+    from sap.sf_target_rules import dry_run
+    h = await _ddic_hash(db, system_id)
+    rows = await db.run_sync(lambda s: ddic_target_rules.config_rows(s, system_id))
+    values = ddic_target_rules.values_from_config(rows, got["rules"])
+    uniq = {r["set"]: [f.split(".", 1)[1] for f in r["fields"]] for r in got["rules"] if r["family"] == "key_unique"}
+    return _stale(dry_run(None, got["rules"], _keyed({s: uniq.get(s, []) for s in records}, records), values), got, h)
+
+
+async def _check_sf(db: AsyncSession, tenant: Tenant, system_id: str, st: Optional[str], got: dict,
+                    records: dict) -> dict:
+    from sap.sf_target_rules import dry_run
+    from sap.successfactors import catalogue
+    edmx, h, cached = await _cache(db, tenant, system_id)
+    cat = catalogue(edmx)
+    key_of = {s: (cat["sets"].get(s) or {}).get("keys") or [] for s in records}
+    return _stale(dry_run(cat, got["rules"], _keyed(key_of, records), store.values_of(cached, h)), got, h)
+
+
+# rule source (destinations.Destination.rules_source) to its generator and its dry run
+GENERATORS: dict[str, Callable[..., Awaitable[tuple[dict, str]]]] = {"layouts": _gen_layouts, "odata": _gen_odata, "abap": _gen_abap, "sf": _gen_sf,
+              "fieldglass": _fieldglass}
+CHECKS: dict[str, Callable[..., Awaitable[dict]]] = {"layouts": _check_layouts, "odata": _check_odata, "abap": _check_abap, "sf": _check_sf,
+          "fieldglass": _fieldglass}
+
+
 @router.get("/systems/{system_id}/target-rules", response_model=TargetRulesOut)
 async def get_target_rules(system_id: str, set: Optional[str] = None, db: AsyncSession = Depends(get_db),
                            tenant: Tenant = Depends(get_tenant),
@@ -146,27 +238,11 @@ async def generate_target_rules(system_id: str, body: TargetRulesBody, request: 
                                 role: str = Depends(require_permission("manage_systems", scope=scope_from_path))
                                 ) -> dict:
     """Generate the system's target rules from its cached catalogue and replace the stored ones."""
-    from sap import ddic_target_rules, s4_target_rules
-    from sap.sf_target_rules import generate, summary
-    from sap.successfactors import catalogue
+    from sap.sf_target_rules import summary
     await _system(db, tenant, system_id)
     params = body.model_dump(exclude={"staging"})
     st = await _system_type(db, system_id)
-    if st in FILE_LAYOUTS:
-        got, h = FILE_LAYOUTS[st]().generate(), LAYOUT_HASH[st]
-    elif s4_target_rules.is_s4_cloud(st):
-        cat, h = await _s4_catalogue(db, tenant, system_id)
-        got = await run_in_threadpool(lambda: s4_target_rules.generate(cat))
-    elif st and ddic_target_rules.is_abap(st):
-        from api.services.source_design import dictionary_for
-        dictionary = await db.run_sync(lambda s: dictionary_for(s, system_id, st))
-        h = await _ddic_hash(db, system_id)
-        staging = {t: [f.model_dump() for f in fs] for t, fs in body.staging.items()}
-        got = await run_in_threadpool(lambda: ddic_target_rules.generate(
-            dictionary, ddic_target_rules.scope(dictionary, st), staging, params))
-    else:
-        edmx, h, _ = await _cache(db, tenant, system_id)
-        got = generate(catalogue(edmx), params)
+    got, h = await GENERATORS[_source(st)](db, tenant, system_id, st, body, params)
     p = {"t": str(tenant.id), "s": system_id}
     await db.execute(store.DELETE_SQL, p)
     for row in store.rows(got, h, params):
@@ -183,45 +259,14 @@ async def dry_run_target_rules(system_id: str, body: DryRunBody, db: AsyncSessio
                                role: str = Depends(require_permission("view", scope=scope_from_path))) -> dict:
     """Run the stored target rules on target-shaped records; results per record, keyed by the set's key
     properties. Nothing is sent to the destination."""
-    from sap.sf_target_rules import dry_run
-    from sap.successfactors import catalogue
     await _system(db, tenant, system_id)
     if sum(len(v) for v in body.records.values()) > MAX_RECORDS:
         raise HTTPException(status_code=413, detail=f"At most {MAX_RECORDS} records per call")
-    from sap import ddic_target_rules, s4_target_rules
     got = await _stored(db, tenant, system_id)
     if not got["rules"]:
         raise HTTPException(status_code=409, detail="No target rules yet: generate them first")
     st = await _system_type(db, system_id)
-    if st in FILE_LAYOUTS:
-        from sap.cloud_layouts import dry_run as layout_run
-        out = layout_run(FILE_LAYOUTS[st]().LAYOUTS, got["rules"], body.records)
-        if got["metadata_hash"] != LAYOUT_HASH[st]:
-            out["stale"] = "the rules were generated from older layouts: generate them again"
-        return out
-    cat: Optional[dict] = None
-    values: Optional[dict] = None
-    if s4_target_rules.is_s4_cloud(st):
-        cat, h = await _s4_catalogue(db, tenant, system_id)
-        values = await _s4_values(db, tenant, system_id)  # read by POST .../service-documents/value-lists
-        key_of = {s: (cat["sets"].get(s) or {}).get("keys") or [] for s in body.records}
-    elif ddic_target_rules.is_abap(st):
-        h = await _ddic_hash(db, system_id)
-        rows = await db.run_sync(lambda s: ddic_target_rules.config_rows(s, system_id))
-        values = ddic_target_rules.values_from_config(rows, got["rules"])
-        uniq = {r["set"]: [f.split(".", 1)[1] for f in r["fields"]] for r in got["rules"] if r["family"] == "key_unique"}
-        key_of = {s: uniq.get(s, []) for s in body.records}
-    else:
-        edmx, h, cached = await _cache(db, tenant, system_id)
-        cat = catalogue(edmx)
-        values = store.values_of(cached, h)
-        key_of = {s: (cat["sets"].get(s) or {}).get("keys") or [] for s in body.records}
-    recs = {s: [("|".join(f"{k}={p.get(k)}" for k in key_of[s]) if key_of[s] else f"row:{i}", p)
-                for i, p in enumerate(payloads)] for s, payloads in body.records.items()}
-    out = dry_run(cat, got["rules"], recs, values)
-    if got["metadata_hash"] != h:
-        out["stale"] = "the rules were generated from an older catalogue: generate them again"
-    return out
+    return await CHECKS[_source(st)](db, tenant, system_id, st, got, body.records)
 
 
 class ServiceDocumentOut(BaseModel):

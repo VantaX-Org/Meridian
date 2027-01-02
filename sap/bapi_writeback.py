@@ -28,7 +28,7 @@ Objects and BAPIs:
                       (CVI): LFA1 names and search term by BAPI_BUPA_CENTRAL_CHANGE, LFA1 address fields and ADRC by
                       BAPI_BUPA_ADDRESS_CHANGE, LFBK account holder, control key and reference by
                       BAPI_BUPA_BANKDETAIL_CHANGE. Decided per record on the system (``resolve_vendor``): the functions
-                      must exist (RFC_FUNCTION_SEARCH), CVI_VEND_LINK must link the vendor to a partner, the address and
+                      must exist (RFC_GET_FUNCTION_INTERFACE), CVI_VEND_LINK must link the vendor to a partner, the address and
                       bank row must be the partner's (BUT020, BUT0BK). Otherwise, and always for LFB1 / LFM1 (their
                       maintenance, class VMD_EI_API, is not remote-enabled), the fix goes out with the export.
 
@@ -241,7 +241,7 @@ def _customer(module: str) -> ObjectSpec:
 # A vendor is written only where it is a business partner with the supplier role (CVI: S/4HANA always, ECC where
 # customer/vendor integration is active). Its general data then lives in the business partner, and the business
 # partner BAPIs above carry it; CVI synchronises the change to LFA1/LFBK in the same LUW. Which path a record takes is
-# decided on the connected system, per record, by ``resolve_vendor``: the BAPIs must exist (RFC_FUNCTION_SEARCH),
+# decided on the connected system, per record, by ``resolve_vendor``: the BAPIs must exist (RFC_GET_FUNCTION_INTERFACE),
 # CVI_VEND_LINK must link the vendor to a partner (BUT000 by PARTNER_GUID), the vendor's address must be one of the
 # partner's (BUT020), and a bank row must be one of the partner's bank details (BUT0BK). Anything else goes out with
 # the export, with the reason.
@@ -379,15 +379,16 @@ def _plan_vendor(full: str, record_key: str) -> FieldPlan:
 
 
 def function_exists(conn: Any, name: str, cache: dict[str, Any]) -> bool:
-    """Whether the remote-enabled function module ``name`` is on the connected system (RFC_FUNCTION_SEARCH, which
-    lists remote-enabled function modules only). Cached per run. A refused search counts as absent."""
+    """Whether the function module ``name`` is on the connected system: its interface reads with at least one
+    parameter (RFC_GET_FUNCTION_INTERFACE, a classic API in SAP's classification, which the verify step reads anyway;
+    it replaces RFC_FUNCTION_SEARCH, which SAP's files do not list). Cached per run. A refused or failed read
+    (FU_NOT_FOUND, or not authorised) counts as absent."""
     k = f"fn:{name}"
     if k not in cache:
         try:
-            r = conn.execute_bapi(BAPICall("RFC_FUNCTION_SEARCH", {"FUNCNAME": name})) or {}
-            cache[k] = any(str(f.get("FUNCNAME", "")).strip() == name for f in (r.get("FUNCTIONS") or []))
-        except SAPConnectorError as e:  # NOTHING_FOUND, or not authorised to search
-            logger.info("RFC_FUNCTION_SEARCH %s: %s", name, type(e).__name__)
+            cache[k] = bool(read_interface(conn, name, cache).params)
+        except SAPConnectorError as e:
+            logger.info("RFC_GET_FUNCTION_INTERFACE %s: %s", name, type(e).__name__)
             cache[k] = False
     return cache[k]
 
@@ -414,7 +415,7 @@ def resolve_vendor(conn: Any, record_key: str, fields: list[str],
     """Decide on the connected system, per field, whether this vendor record goes through its business partner.
 
     Returns (record key fields, with PARTNER, ADDRNUMBER and BKVID added where found; {field: reason} for every field
-    that goes with the export instead). Reads only: RFC_FUNCTION_SEARCH and table reads of CVI_VEND_LINK, BUT000,
+    that goes with the export instead). Reads only: RFC_GET_FUNCTION_INTERFACE and table reads of CVI_VEND_LINK, BUT000,
     LFA1, BUT020 and BUT0BK. Never sends a change."""
     cache = {} if cache is None else cache
     keys = parse_key(record_key)

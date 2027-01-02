@@ -134,8 +134,10 @@ def test_called_by_files_name_the_interface():
     for e in ir.register().entries:
         for f in e.called_by:
             text = (ROOT / f).read_text(encoding="utf-8")
-            if e.kind == "rfc":
+            if e.kind in ("rfc", "sql"):
                 assert e.id in text or (e.name_from_env and e.name_from_env in text), f"{e.id} not named in {f}"
+            elif e.paths_from_env:  # the customer's own service paths: the file reads the setting that holds them
+                assert e.paths_from_env in text, f"{e.paths_from_env} not read in {f}"
             else:
                 strings = [s for _, s in _strings(ast.parse(text))]
                 assert any(p.search(s) for p in e._patterns for s in strings), f"no {e.id} path in {f}"

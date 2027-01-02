@@ -47,6 +47,13 @@ Import everything from `@/ui/kit`. Builders use these instead of writing their o
 - `CommentsPanel`: `{items, listLabel, deleteLabel?, empty, composer?}`.
 - `UndoToast`: `{message, actionLabel, onAction}`.
 
+## Two-step sign-in and step-up (`ui/kit/mfa`)
+Whole flows rather than parts, so they carry their own words through `t()` and call `lib/api/mfa.ts` themselves.
+- `MfaEnrol`: `{onDone, onCancel?}`, set up two-step sign-in in three steps (password again; scan the QR code or type the key and type the first code; keep the ten recovery codes, with Copy and Download). The key and the codes are shown once; Done waits for "I have kept my recovery codes".
+- `CodeForm`: `{onSubmit(code) => Promise<error | null>, submitLabel, allowRecovery?, busyLabel?, secondary?, autoFocus?}`, the code field (`autocomplete="one-time-code"`, numeric keypad) with a switch to a recovery code. The sign-in challenge, the step-up sheet and the enrolment use it.
+- `QrCode`: `{rows, label}`, the module rows from the API drawn as one SVG path with its quiet zone, dark on light in both themes (`--mx-stage` on `--mx-stage-text`) so apps can read it.
+- `StepUpHost`: mount once in the signed-in shell (`app/(app)/Frame.tsx`). It is the asker `lib/api/client.ts` calls when a request answers 401 with `X-Meridian-Step-Up: required`; the client repeats the request after a confirm. `StepUpBody` `{load, onRetry, onDone, onCancel}` is its body in each state (loading, error, code, password, single sign-on).
+
 ## Inputs
 - `Textarea`: native textarea props plus `mono?`. `FileDrop`: `{accept, onFile, label, status?, file?}`; the browser's own control is hidden behind a localised "Choose a file" button that shows the focus, and `file` reads as its name and size.
 - `CitedText`: `{text}`, text whose citation tokens ("[MO] p.70", "[CVI]", "[DDIC]") read as the source they name ("SAP Migration Objects guide, p. 70"), the full reference as the tooltip and, for [MO], a link to the PDF. `Cite`: `{doc, pages?}`, one of them.

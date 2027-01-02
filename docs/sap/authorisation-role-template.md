@@ -1,5 +1,10 @@
 # SAP authorisation role template: read-only extraction
 
+The complete templates for every system type and role (read, write, load), generated from the SAP interface
+register with a public SAP source or an "unverified" mark on every line, are in
+[authorisations.md](authorisations.md) and the role tables under [auth/](auth/). This page explains the read role of
+an ABAP system and the choice of extraction path and table reader.
+
 A PFCG role for the RFC user Meridian connects with (ECC, S/4HANA on-premise,
 EWM). It grants reading only: no change authorisations, no dialog logon. Copy it
 into a role such as `Z_MERIDIAN_READ`, generate the profile and assign it to a

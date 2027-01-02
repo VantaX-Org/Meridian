@@ -1,0 +1,11 @@
+system_type,role,kind,name,field,values,scope,interfaces,required,released_ok,status,source,note
+concur,read,scope,identity.user.ids.read,,,,concur.identity_v4_1,yes,yes,cited,https://developer.concur.com/api-reference/profile/v4.1.identity.html,
+concur,read,scope,identity.user.core.read,,,,concur.identity_v4_1,yes,yes,cited,https://developer.concur.com/api-reference/profile/v4.1.identity.html,
+concur,read,scope,identity.user.enterprise.read,,,,concur.identity_v4_1,yes,yes,cited,https://developer.concur.com/api-reference/profile/v4.1.identity.html,"Employee number, cost center and department (the enterprise extension)."
+concur,read,setup,A company-level access token; Identity v4.1 refuses user-level tokens,,,,concur.identity_v4_1,yes,yes,cited,https://developer.concur.com/api-reference/profile/v4.1.identity.html,
+concur,read,scope,travelrequest.write,,,,concur.request_v4,yes,yes,cited,https://developer.concur.com/api-reference/request/v4.endpoints.request-resources.html,"""Read and write Requests"": the only scope the page documents for GET /travelrequest/v4/requests. Meridian only reads."
+concur,read,scope,EXPRPT,,,,concur.expense_group_configurations_v3,optional,no,cited,https://developer.concur.com/api-reference/expense/expense-report/v3.reports.html,Deprecated API (26 Jun 2025); read only by the configuration loader.
+concur,read,scope,EXPRPT,,,,concur.expense_config_v3_other,optional,no,unverified,,The paths themselves are not on a public page (sap/interfaces.yaml).
+concur,read,scope,EXPRPT,,,,concur.expense_v3,yes,yes,cited,https://developer.concur.com/api-reference/expense/expense-report/v3.reports.html,
+concur,read,setup,"The Web Services Admin role for the user the token acts as, so user=ALL returns every owner's reports",,,,concur.expense_v3,optional,yes,cited,https://developer.concur.com/api-reference/expense/expense-report/v3.reports.html,Without it Meridian reads the API user's own reports and marks the table partial.
+concur,read,setup,An SAP Concur application (client id and secret) authorised by the company for the scopes above,,,,concur.oauth.token,yes,yes,unverified,,
