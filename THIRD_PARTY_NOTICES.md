@@ -114,7 +114,7 @@ Written from `BRAND_ELEMENTS` in `scripts/diligence_licences.py`.
 | prometheus_client | 0.26.0 | Apache-2.0 AND BSD-2-Clause | https://github.com/prometheus/client_python |
 | prompt_toolkit | 3.0.53 | BSD License | https://github.com/prompt-toolkit/python-prompt-toolkit |
 | psycopg2-binary | 2.9.13 | GNU Library or Lesser General Public License (LGPL) | https://psycopg.org/ |
-| pyarrow | 26.0.0 | Apache-2.0 | https://arrow.apache.org/ |
+| pyarrow | 26.0.1 | Apache-2.0 | https://arrow.apache.org/ |
 | pyasn1 | 0.6.4 | BSD-2-Clause | https://github.com/pyasn1/pyasn1 |
 | pyasn1_modules | 0.4.2 | BSD License | https://github.com/pyasn1/pyasn1-modules |
 | pycparser | 3.11 | BSD-3-Clause | https://github.com/eliben/pycparser |
