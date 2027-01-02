@@ -21889,6 +21889,18 @@ export const en = {
   "The engine reasons over business measures, not data quality, so Meridian's own reasoning answers here.": "The engine reasons over business measures, not data quality, so Meridian's own reasoning answers here.",
   "This needs a newer Aletheia engine than the one installed.": "This needs a newer Aletheia engine than the one installed.",
   "{kept, plural, one {# surprise was} other {# surprises were}} checked against the runs and kept as facts; {refused} refused.": "{kept, plural, one {# surprise was} other {# surprises were}} checked against the runs and kept as facts; {refused} refused.",
+  "SAP Migration Objects guide": "SAP Migration Objects guide",
+  "SAP, \"Migration Objects for SAP S/4HANA\" (on-premise 1909): the document that names each Migration Cockpit object and what it needs loaded first. Opens the PDF on help.sap.com.": "SAP, \"Migration Objects for SAP S/4HANA\" (on-premise 1909): the document that names each Migration Cockpit object and what it needs loaded first. Opens the PDF on help.sap.com.",
+  "SAP Note 2265093": "SAP Note 2265093",
+  "SAP Note 2265093, S4TWL - Business Partner Approach: in S/4HANA every customer and supplier is a role of one business partner (customer/vendor integration).": "SAP Note 2265093, S4TWL - Business Partner Approach: in S/4HANA every customer and supplier is a role of one business partner (customer/vendor integration).",
+  "SAP ECC 6.0 data dictionary": "SAP ECC 6.0 data dictionary",
+  "The table and field definitions of SAP ECC 6.0 that Meridian ships and checks against.": "The table and field definitions of SAP ECC 6.0 that Meridian ships and checks against.",
+  "{doc}, p. {pages}": "{doc}, p. {pages}",
+  "{name}, {size}": "{name}, {size}",
+  "Choose another file": "Choose another file",
+  "The target's own tables after the Cockpit's Execute": "The target's own tables after the Cockpit's Execute",
+  "The staging tables read back": "The staging tables read back",
+  "Reconcile the load below to read the staging tables back": "Reconcile the load below to read the staging tables back",
 } as const satisfies Record<string, string>;
 
 export type MessageKey = keyof typeof en;

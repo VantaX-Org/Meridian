@@ -273,11 +273,14 @@ def known_keys(*models: mp.Canonical) -> dict[str, set[str]]:
     return out
 
 
-def _result(rid: str, table: str, message: str, df: pd.DataFrame, bad: pd.Series) -> dict:
+def _result(rid: str, table: str, message: str, df: pd.DataFrame, bad: pd.Series,
+            vars: Optional[dict[str, str]] = None) -> dict:
+    """One rule's result; ``vars`` are the values a message built from them holds (its placeholders in the catalogue)."""
     keys = mp.canonical(MODEL)["tables"][table]["keys"]
     rows = df[bad] if len(df) else df
     return {"id": rid, "table": table, "message": message, "checked": len(df), "failed": len(rows),
-            "keys": ["|".join(r) for r in rows[keys].astype(str).drop_duplicates().values.tolist()]}
+            "keys": ["|".join(r) for r in rows[keys].astype(str).drop_duplicates().values.tolist()],
+            **({"vars": vars} if vars else {})}
 
 
 def consistency(c: mp.Canonical, known: Optional[dict[str, set[str]]] = None,
@@ -291,14 +294,16 @@ def consistency(c: mp.Canonical, known: Optional[dict[str, set[str]]] = None,
     for ref, target in (mp.canonical(MODEL).get("references") or {}).items():
         table, field = ref.split(".")
         rid = f"DOC-REF-{table}-{field}".upper().replace("_", "-")
-        msg = f"{table}.{field} names a {target.split('.')[1].replace('_', ' ')} neither the move nor the destination holds"
+        what = target.split('.')[1].replace('_', ' ')
+        msg = f"{table}.{field} names a {what} neither the move nor the destination holds"
+        mvars = {"field": f"{table}.{field}", "what": what}
         if target not in known:
-            out.append({"id": rid, "table": table, "message": msg, "checked": 0, "failed": 0, "keys": [],
+            out.append({"id": rid, "table": table, "message": msg, "vars": mvars, "checked": 0, "failed": 0, "keys": [],
                         "not_run": f"no {target} keys given (the move's own load or the destination's read-back)"})
             continue
         df = d[table]
         out.append(_result(rid, table, msg, df, (df[field] != "") & ~df[field].isin(known[target])
-                           if len(df) else pd.Series([], dtype=bool)))
+                           if len(df) else pd.Series([], dtype=bool), mvars))
     cut = _cutover(params)
     pi, ph = d["purchase_item"], d["purchase_document"]
     pcat = pi["document"].map(dict(zip(ph["document"], ph["category"]))).fillna("")
@@ -325,7 +330,7 @@ def consistency(c: mp.Canonical, known: Optional[dict[str, set[str]]] = None,
                        ("DOC-COND-EXPIRED", "condition_record"), ("DOC-SOURCE-EXPIRED", "source_list")):
         df = d[table]
         out.append(_result(rid, table, f"Ended before the cutover date {cut}", df,
-                           (df["valid_to"] != "") & (df["valid_to"] < cut)))
+                           (df["valid_to"] != "") & (df["valid_to"] < cut), {"date": cut}))
     return out
 
 

@@ -19,7 +19,7 @@ export function AuthArt() {
       {/* The noon line: the sun stands on the meridian, and nothing is in shadow. */}
       <circle cx="240" cy="16" r="7" fill="var(--mx-panel-blue)" />
       {/* i18n-ignore: a clock face, not a sentence */}
-      <text x="240" y="126" fontSize="30" fontWeight="900" textAnchor="middle" fill="var(--mx-on-panel)" style={{ fontFamily: "var(--mx-font-display)" }}>12 : 00</text>
+      <text x="240" y="126" fontSize="30" fontWeight="600" textAnchor="middle" fill="var(--mx-on-panel)" style={{ fontFamily: "var(--mx-font-sans)" }}>12 : 00</text>
       <g transform="translate(0 246)">
         <line x1="20" x2="460" y1="16" y2="16" stroke="var(--mx-panel-rule)" strokeWidth="8" strokeLinecap="round" />
         {[70, 85].map((g) => (

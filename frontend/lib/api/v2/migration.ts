@@ -579,7 +579,7 @@ export const startReconciliation = (id: string) => v2Send<{ reconciliation_id: s
 export interface StagingCheck {
   table: string; staging_table: string; rows: number; ok: boolean; columns: string[]; unknown_columns: string[]; missing_keys: string[];
   blank_keys: Record<string, number>; too_long: Record<string, number>; tab_or_newline_values: number; rows_over_512: number;
-  target_errors?: number; target_warnings?: number; target_rules?: { rule: string; records: number; severity: string }[];
+  target_errors?: number; target_warnings?: number; target_rules?: { rule: string; records: number; severity: string; /** The rule's text: what it judges. */ message?: string }[];
 }
 export interface StagingResult {
   table: string; status: "written" | "checked" | "error" | "refused" | "skipped"; reason?: string; rows?: number; messages?: { type: string | null; message: string | null }[];
@@ -597,12 +597,19 @@ export interface StagingReport {
 /** One move consistency finding in the contract every rule finding carries (sap/dictionaries/migration/move_checks.yaml). */
 export interface MoveFinding {
   id: string; table: string; level: "error" | "warning"; message: string;
+  /** Stable id of the message, why it matters, fix and source in lib/v2/i18n/move (check.<model>.<key>); the values
+   * a message built from them holds fill its placeholders. */
+  message_id: string; message_vars: Record<string, string>;
+  /** The canonical table's description, in words (catalogue id table.<model>.<table>). */
+  table_text: string;
   /** Failing keys (rows, for the rule-shaped slices) over the rows checked: the pass rate's numerator and denominator. */
   failed: number; checked: number; pass_rate: number;
   /** Every failing key, fields joined by |. */
   keys: string[];
   severity: "critical" | "high" | "medium" | "low"; dimension: "completeness" | "validity" | "consistency" | "accuracy" | "uniqueness" | "timeliness";
   why_it_matters: string; fix: string; rule_authority: "s4hana_migration" | "sap_hard_constraint" | "best_practice"; source: string;
+  /** The source as the registry writes it ("[MO] p.95"): the interface reads the citation out itself. */
+  cite: string;
   /** The Meridian object the finding counts against in the worklist and the readiness forecast. */
   module: string;
 }
@@ -615,7 +622,8 @@ export interface MoveIssues {
   status: "written" | "skipped" | "failed"; reason?: "no_source_run" | "no_consistency" | "store_failed";
   version_id?: string; scope?: string; checks?: number; failing_records?: number; created?: number; reopened?: number; resolved?: number;
 }
-export interface MovePrerequisite { objects: string[]; names: string[]; entity: string; via: string }
+/** `via_id`: the stable id of `via` in lib/v2/i18n/move. `objects` are refs (target:key), the ids of `names`. */
+export interface MovePrerequisite { objects: string[]; names: string[]; entity: string; via: string; via_id: string }
 export interface MoveCheck {
   pack: string; target: string; object: string | null;
   /** Null for a filled workbook: it holds target rows, not the source tables the pack reads. */
