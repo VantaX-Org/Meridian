@@ -22147,6 +22147,8 @@ export const en = {
   "Reset two-step sign-in for {name}?": "Reset two-step sign-in for {name}?",
   "Two-step sign-in reset. Their sessions ended.": "Two-step sign-in reset. Their sessions ended.",
   "For a lost phone. Their sessions end, and they set up two-step sign-in again at their next sign-in where it is required.": "For a lost phone. Their sessions end, and they set up two-step sign-in again at their next sign-in where it is required.",
+  "The staging load stopped; see the results below.": "The staging load stopped; see the results below.",
+  "Loading into staging: the job runs on the server and this page follows it.": "Loading into staging: the job runs on the server and this page follows it.",
 } as const satisfies Record<string, string>;
 
 export type MessageKey = keyof typeof en;

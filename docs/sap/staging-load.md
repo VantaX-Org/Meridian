@@ -55,7 +55,8 @@ SAP's documentation for the Migrate Your Data app and scope item 2Q2 describe, w
 
 Create a database user on that schema for Meridian, with SELECT on `/1LT/DS_MAPPING` and the staging tables, SELECT on
 the system views `SYS.TABLE_COLUMNS` and `SYS.CONSTRAINTS`, and INSERT on the staging tables. Then set the schema on
-the target system:
+the target system (the change asks the person to confirm it is them again, a step-up, because it sets the credentials
+Meridian writes to SAP with, and it voids earlier approvals):
 
 ```
 PUT /api/v1/systems/{system_id}/staging-database
@@ -110,6 +111,12 @@ shown as unavailable with this reason, and nothing else changes.
 - The load passes the live-write gate: `MERIDIAN_LIVE_WRITEBACK_ENABLED`, the sandbox, a target that is not
   production, differs from the source and is flagged as a migration target, the approval of these rows on this
   target, the run's lock, and a `SELECT 1 FROM DUMMY` preflight.
+- The load runs in the worker, not in the web request. The dry run keeps what it checked (the rows, or the workbook's
+  bytes) under the sha256 the second user approves. `POST /api/v1/runs/{run_id}/load/staging/load` with that sha256
+  as `records_sha256` and the path queues a job and answers 202; the worker sends exactly the approved content and
+  passes the gate again. `GET /api/v1/runs/{run_id}/load/staging/jobs/{job_id}` shows the job and, when it ends, the
+  load's report. The older `POST /api/v1/migration/runs/{run_id}/staging/load` and `.../staging/filled/load` queue
+  the same job; their test run still answers at once. The same holds for the legacy function module path.
 
 **Unverified:** the hdbcli connection properties `encrypt` and `sslValidateCertificate` and
 `Connection.setautocommit(False)` come from SAP's HANA client reference. hdbcli's PyPI page states that autocommit is

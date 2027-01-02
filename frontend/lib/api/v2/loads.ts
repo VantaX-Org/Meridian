@@ -53,10 +53,12 @@ export const loadReconcile = <T>(id: string, dest: LoadDestination, records?: Lo
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /**
- * Queue the load and wait for its job. Resolves with the load's result and its job id; a refusal or failure in the
+ * Queue the load and wait for its job. The records go in the body, or (the staging load, whose dry run kept the rows
+ * or the workbook) the approved payload's `records_sha256`. Resolves with the load's result and its job id; a refusal or failure in the
  * worker rejects like a refused request, with the API's sentence as `response.data.detail`.
  */
-export async function loadAndWait<T extends object>(id: string, dest: LoadDestination, body: { records: LoadRecords } & Record<string, unknown>,
+export async function loadAndWait<T extends object>(id: string, dest: LoadDestination,
+  body: ({ records: LoadRecords } | { records_sha256: string }) & Record<string, unknown>,
   every = 1000): Promise<T & { job_id?: string }> {
   let job = await v2Send<LoadJob>("POST", `${base(id, dest)}/load`, body);
   if (job.status === "skipped" && !job.job_id) return { status: "skipped", reason: "sandbox" } as unknown as T;

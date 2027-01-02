@@ -50,12 +50,14 @@ def test_a_failing_target_rule_blocks_the_load_before_any_call(monkeypatch, fn):
     assert sl.validate(blank, STAGING[STG])["ok"]  # the staging checks alone would pass it
     assert c["target_errors"] == 1 and not c["ok"] and not dry["ok"]
     assert c["target_rules"][0]["rule"] == f"DDT-COCKPIT-{STG}-MAKTX" and dry["target_rules"]["rules"] > 0
+    work.session.staging_filled = {"sha256": dry["rows_sha256"]}  # even approved, the failing rule blocks it
     out = work("t", rid, None, {}, "load")
     assert out["results"] == [] and _zload(conn) == []
 
 
 def test_passing_rules_let_the_load_run(monkeypatch, fn):
     work, conn, _, rid = _route_work(monkeypatch, "QAS", rules=_stored({STG: ["MAKTX"]}))
+    work.session.staging_filled = {"sha256": work("t", rid, None, {}, "dry")["rows_sha256"]}  # what was approved
     out = work("t", rid, None, {}, "load")
     assert out["checks"][0]["target_errors"] == 0 and [r["status"] for r in out["results"]] == ["written"]
 

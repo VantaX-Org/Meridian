@@ -809,11 +809,13 @@ async def set_staging_database(
     db: AsyncSession = Depends(get_db),
     tenant: Tenant = Depends(get_tenant),
     role: str = Depends(require_permission("manage_systems", scope=scope_from_path)),
+    _step_up: None = Depends(require_step_up),
 ):
     """Set the Migration Cockpit's remote SAP HANA staging schema of a target, for the staging path hana_sql. The
     password is stored encrypted and never returned. The schema is part of the system's fingerprint: changing it voids
     every load approval given before (api/services/live_write_gate.py). An S/4HANA Cloud target needs TLS with a
-    validated certificate (SAP HANA Cloud always encrypts)."""
+    validated certificate (SAP HANA Cloud always encrypts). It sets the credentials Meridian writes to SAP with, so
+    it asks for a step-up (api/services/step_up.py)."""
     import json
 
     from api.services.credential_store import encrypt_password

@@ -22148,4 +22148,6 @@ export const ja: Readonly<Record<MessageKey, string>> = {
   "Reset two-step sign-in for {name}?": "{name} の 2 段階サインインをリセットしますか?",
   "Two-step sign-in reset. Their sessions ended.": "2 段階サインインをリセットしました。このユーザーのセッションは終了しました。",
   "For a lost phone. Their sessions end, and they set up two-step sign-in again at their next sign-in where it is required.": "スマートフォンをなくした場合に使います。このユーザーのセッションは終了し、必須の場合は次回のサインイン時に 2 段階サインインを設定し直します。",
+  "The staging load stopped; see the results below.": "ステージングへのロードは停止しました。結果は下に表示されています。",
+  "Loading into staging: the job runs on the server and this page follows it.": "ステージングにロードしています。ジョブはサーバーで実行され、このページがその進行を追跡します。",
 };

@@ -44,6 +44,7 @@ STEP_UP_ROUTES = [
     ("POST", "/api/v1/migration/move/runs/{run_id}/retry-failed", "helper:_require_live_gates"),
     ("POST", "/api/v1/migration/move/reconciliations/{recon_id}/undo", "helper:_require_live_gates"),
     ("PATCH", "/api/v1/systems/{system_id}/production-writes", "body"),
+    ("PUT", "/api/v1/systems/{system_id}/staging-database", "dep"),
     ("PUT", "/api/v1/auth/session-policy", "dep"),
     ("POST", "/api/v1/auth/mfa/reset/{user_id}", "dep"),
 ]

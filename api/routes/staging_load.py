@@ -14,7 +14,10 @@ GET  /api/v1/migration/runs/{run_id}/staging       dry run: staging tables read 
                                                    run (migration_runs.staging_filled): what a second user approves.
 POST /api/v1/migration/runs/{run_id}/staging/load  explicit load on ``path`` hana_sql (default) or function_module.
                                                    ``testrun`` (the default) writes nothing: SQL inserts and rolls back,
-                                                   the function module gets IV_TESTRUN='X'. Any call needs
+                                                   the function module gets IV_TESTRUN='X'; it runs in the request. A
+                                                   real load is queued for the worker (202 and the job, as POST
+                                                   /api/v1/runs/{run_id}/load/staging/load with the dry run's sha256),
+                                                   which sends the payload the dry run kept. Any call needs
                                                    MERIDIAN_LIVE_WRITEBACK_ENABLED, a non-sandbox tenant, a target that
                                                    is not PRD, differs from the source and is flagged as a migration
                                                    target (check_safety), and a target that answers a ping
@@ -340,22 +343,24 @@ def _loaded(s, tenant_id: str, dest_system_id: Any) -> set[str]:
     return {r[0] for r in got if r[0]}
 
 
-def _ledger(tenant_id: str, run_id: uuid.UUID, results: list[dict], pack: Optional[str], move_object: Optional[str],
-            workbook_sha256: Optional[str], by: Optional[str]) -> None:
+def _ledger(tenant_id: str, run_id: Any, results: list[dict], pack: Optional[str], move_object: Optional[str],
+            payload_sha256: Optional[str], by: Optional[str], path: Optional[str] = None,
+            job_id: Optional[str] = None) -> None:
     """A real staging load in the load ledger (load_records, destination ``staging``): one row per staging table it
-    reached, with its status, rows and move object. The writer reports per table, so the table is the grain. Never
-    fails the load, which already ran: the audit row (_guarded) keeps the same results."""
+    reached, with its status, rows, path and move object, the approved payload and the job. The writer reports per
+    table, so the table is the grain. Never fails the load, which already ran: the job and its audit row keep the
+    same results."""
     import logging
 
     from api.services.migration import load_ledger
     from workers.db import get_sync_engine, tenant_session
     rows = [{"object": r["table"], "key": f"table:{r['table']}", "op": "staging_load", "status": r.get("status") or
-             "unknown", "message": r.get("reason"), "detail": {"grain": "table", "rows": r.get("rows"),
+             "unknown", "message": r.get("reason"), "detail": {"grain": "table", "rows": r.get("rows"), "path": path,
                                                               "move_object": move_object, "pack": pack, "by": by}}
             for r in results if r.get("table")]
     try:
         with tenant_session(get_sync_engine(), tenant_id) as s:
-            load_ledger.store(s, tenant_id, run_id, "staging", rows, payload_sha256=workbook_sha256)
+            load_ledger.store(s, tenant_id, run_id, "staging", rows, payload_sha256=payload_sha256, job_id=job_id)
             s.commit()
     except Exception:  # noqa: BLE001
         logging.getLogger("meridian.load_ledger").warning("staging load not kept in load_records", exc_info=True)
@@ -528,14 +533,18 @@ def _transport(path: Optional[str]) -> str:
 def _work(tenant_id: str, run_id: uuid.UUID, migration_object: Optional[str], chosen: dict[str, str],
           mode: str, filled: Optional[tuple[bytes, str]] = None, pack_id: Optional[str] = None,
           move_object: Optional[str] = None, starter: Optional[str] = None, path: Optional[str] = "hana_sql",
-          template: Optional[tuple[bytes, str]] = None) -> dict:
+          template: Optional[tuple[bytes, str]] = None, rows: Optional[dict] = None,
+          sha: Optional[str] = None) -> dict:
     """mode: dry (validate only), test (a test run: nothing kept), load (validate, test-run, then write). ``path``:
     the staging path (PATHS); a dry run on cockpit_file reads the staging tables wherever it can, or, with the
     project's Cockpit ``template``, connects to nothing. ``filled``: a filled collection workbook of this run (slice
     P1.3) loaded in place of the run's cleaned tables. ``pack_id``: a move slice's pack (M1-M5): its consistency
     errors block the test run and the load as the target rules' do. A test run or load reaches the target only
     through the live-write gate (api/services/live_write_gate.py), and a load only with the approval of exactly the
-    rows it sends: the workbook's bytes, or the rows_sha256 the run's dry run kept, computed again here."""
+    rows it sends: the workbook's bytes, or the rows_sha256 the run's dry run kept, computed again here. The worker
+    (send_job) passes the approved ``rows`` (staging table to frame, staging_load.rows_frames) and their ``sha``: the
+    payload the dry run kept, sent in place of the run's tables as they are now. A dry run of the run's tables
+    answers the rows' document under ``_payload``, for the route to keep (_keep_payload)."""
     from api.config import settings
     from api.services import live_write_gate as gate
     from api.services.migration import staging_hana as sh
@@ -547,7 +556,10 @@ def _work(tenant_id: str, run_id: uuid.UUID, migration_object: Optional[str], ch
 
     with tenant_session(get_sync_engine(), tenant_id) as s:
         run = _run(s, tenant_id, run_id, need_target=not (mode == "dry" and template))
-        tables = _filled_tables(run_id, filled) if filled else load_run_tables(s, run)[0]
+        if rows is not None:
+            tables, chosen = rows, {t: t for t in rows}
+        else:
+            tables = _filled_tables(run_id, filled) if filled else load_run_tables(s, run)[0]
         try:
             if mode == "dry":
                 if template:
@@ -556,8 +568,10 @@ def _work(tenant_id: str, run_id: uuid.UUID, migration_object: Optional[str], ch
                     return {**out, "path": "cockpit_file"}
                 conn = _connect(s, tenant_id, run, path)
                 try:
-                    out = _checks(s, tenant_id, run, _found(conn, migration_object), tables, chosen, bool(filled),
-                                  pack_id, move_object, _transport(path))[0]
+                    out, pick, staging = _checks(s, tenant_id, run, _found(conn, migration_object), tables, chosen,
+                                                 bool(filled), pack_id, move_object, _transport(path))
+                    if not filled:
+                        out["_payload"] = sl.rows_doc([(st, tables[t], staging[st]) for t, st in pick.items()])
                     return {**out, "path": path or DEFAULT_PATH}
                 finally:
                     if hasattr(conn, "close"):
@@ -567,10 +581,9 @@ def _work(tenant_id: str, run_id: uuid.UUID, migration_object: Optional[str], ch
             if why:
                 raise gate.LiveWriteRefused(409, why, "target")
             kind = "staging_testrun" if mode == "test" else ("staging_workbook" if filled else "staging_load")
-            sha = None
             if filled:
                 sha = hashlib.sha256(filled[0]).hexdigest()
-            elif mode == "load":  # the rows the approver saw: the run's last dry run, checked again below
+            elif mode == "load" and sha is None:  # the rows the approver saw: the run's last dry run, checked below
                 sha = ((s.execute(text("SELECT staging_filled FROM migration_runs WHERE id = :r AND tenant_id = :t"),
                                   {"r": run_id, "t": tenant_id}).scalar() or {}).get("sha256"))
             approval = None if mode == "test" else gate.load_approval(s, tenant_id, run_id, sha)
@@ -669,6 +682,18 @@ async def _prev(db: AsyncSession, tenant: Tenant, run_id: uuid.UUID) -> Optional
                              {"r": run_id, "t": str(tenant.id)})).scalar()
 
 
+def _keep_payload(tenant_id: str, run_id: uuid.UUID, data: bytes, sha: str, by: Optional[str], n: int) -> None:
+    """Keep what a dry run checked as the load's payload (load_payloads, destination ``staging``), under the sha256
+    its approver approves: the filled workbook's bytes, or the rows' document (staging_load.rows_doc). The approval
+    pins it; the worker sends exactly it (send_job)."""
+    from api.services.migration import load_ledger
+    from workers.db import get_sync_engine, tenant_session
+
+    with tenant_session(get_sync_engine(), tenant_id) as s:
+        load_ledger.put_raw(s, tenant_id, run_id, "staging", data, sha, by, n)
+        s.commit()
+
+
 @router.get("/runs/{run_id}/staging", response_model=StagingReportOut, response_model_exclude_unset=True)
 async def staging_dry_run(
     run_id: uuid.UUID,
@@ -690,8 +715,10 @@ async def staging_dry_run(
     out = await run_in_threadpool(_work, str(tenant.id), run_id, migration_object, {}, "dry", None, pack, move_object,
                                   None, path)
     me = current_user_id(request)
-    await _keep(db, tenant, request, run_id, _rows_record(out, str(me) if me else None,
-                                                          await _prev(db, tenant, run_id)), "staging_rows_check")
+    rec = _rows_record(out, str(me) if me else None, await _prev(db, tenant, run_id))
+    await run_in_threadpool(_keep_payload, str(tenant.id), run_id, out.pop("_payload"), rec["sha256"], rec["by"],
+                            sum(rec["tables"].values()))
+    await _keep(db, tenant, request, run_id, rec, "staging_rows_check")
     await db.commit()
     return out
 
@@ -714,45 +741,43 @@ async def _guarded(db: AsyncSession, tenant: Tenant, request: Request, run_id: u
                    migration_object: Optional[str], tables: dict[str, str],
                    filled: Optional[tuple[bytes, str]] = None, pack: Optional[str] = None,
                    move_object: Optional[str] = None, path: str = "hana_sql") -> dict:
-    """A test run or load behind every guard: the server flag, the path, the sandbox and, for a real load, the
-    four-eyes approval of exactly these rows or this workbook and a step-up of the person within five minutes
-    (api/services/step_up.py); then the worker, which adds check_safety, the PRD refusal, auth_preflight and the rows'
-    hash checked again on what it sends."""
+    """A test run or load behind every guard: the server flag, the path, the sandbox and, for a real load, a step-up
+    of the person within five minutes (api/services/step_up.py). A test run runs here and answers its report; a real
+    load is queued for the worker (``start``: the four-eyes approval of exactly these rows or this workbook, then a
+    job) and answers the job. The worker adds check_safety, the PRD refusal, auth_preflight, the run's lock and the
+    rows' hash checked again on what it sends (send_job)."""
     if not testrun:
         await require_step_up(request)
     from api.services import live_write_gate as gate
 
     await _set_rls(db, tenant.id)
-    gate.require_enabled("staging_testrun" if testrun else "staging_load")
+    if not testrun:
+        if filled:
+            sha = hashlib.sha256(filled[0]).hexdigest()
+        else:  # the rows of the run's last dry run, which its approver approved
+            gate.require_enabled("staging_load")
+            prev = await _prev(db, tenant, run_id) or {}
+            if prev.get("source") != "run" or not prev.get("sha256"):
+                raise HTTPException(status_code=409, detail="No dry run of the run's cleaned records is waiting for "
+                                                            "a load: run the dry run, and have a second user approve "
+                                                            "those exact records.")
+            sha = prev["sha256"]
+        return await start(db, tenant, request, run_id, sha, path, migration_object, tables, pack, move_object,
+                           filled)
+    gate.require_enabled("staging_testrun")
     if why := _path_refusal(path, testrun):
         raise HTTPException(status_code=409, detail=why)
-    if await gate.admit(db, tenant.id, "staging_testrun" if testrun else "staging_load", str(run_id)):
+    if await gate.admit(db, tenant.id, "staging_testrun", str(run_id)):
         await db.commit()
         return {"status": "skipped", "reason": "sandbox"}
     me = str(current_user_id(request) or "") or None
-    if not testrun:
-        a = await _load_approval(db, tenant, run_id)
-        wb = a.workbook.model_dump() if a.workbook else None
-        if filled:  # the approval must name these bytes; the run's approval never covers a workbook
-            refused = gate.check_workbook_approval(wb, hashlib.sha256(filled[0]).hexdigest(), me)
-        elif not wb or (await _prev(db, tenant, run_id) or {}).get("source") != "run":
-            refused = (409, "No dry run of the run's cleaned records is waiting for a load: run the dry run, and have "
-                            "a second user approve those exact records.")
-        else:  # the worker checks these are the rows it sends
-            refused = gate.check_workbook_approval(wb, wb["sha256"], me)
-        if refused:
-            raise gate.LiveWriteRefused(refused[0], refused[1], "approval")
-    out = await run_in_threadpool(_work, str(tenant.id), run_id, migration_object, tables,
-                                  "test" if testrun else "load", filled, pack, move_object, me, path)
+    out = await run_in_threadpool(_work, str(tenant.id), run_id, migration_object, tables, "test", filled, pack,
+                                  move_object, me, path)
     await run_in_threadpool(_store_log, str(tenant.id), run_id, out["results"])
     move = out.get("move") or {}
-    if not testrun:
-        await run_in_threadpool(_ledger, str(tenant.id), run_id, out["results"], pack, move.get("object"),
-                                hashlib.sha256(filled[0]).hexdigest() if filled else None, me)
-    await _audit(db, tenant, request, "staging_testrun" if testrun else "staging_load", run_id, 200,
-                 {"by": str(current_user_id(request)), "migration_object": migration_object, "source": out["source"],
-                  "path": path, "pack": pack, "move_object": move.get("object"),
-                  "written": any(r.get("status") == "written" for r in out["results"]),
+    await _audit(db, tenant, request, "staging_testrun", run_id, 200,
+                 {"by": me, "migration_object": migration_object, "source": out["source"],
+                  "path": path, "pack": pack, "move_object": move.get("object"), "written": False,
                   "workbook_sha256": hashlib.sha256(filled[0]).hexdigest() if filled else None,
                   "rows_sha256": out.get("rows_sha256"), "finish": out.get("finish"),
                   "results": [{k: r.get(k) for k in ("table", "status", "rows", "reason")} for r in out["results"]]})
@@ -760,20 +785,113 @@ async def _guarded(db: AsyncSession, tenant: Tenant, request: Request, run_id: u
     return out
 
 
-@router.post("/runs/{run_id}/staging/load", response_model=StagingReportOut, response_model_exclude_unset=True)
+async def start(db: AsyncSession, tenant: Tenant, request: Request, run_id: uuid.UUID, sha: str, path: str,
+                migration_object: Optional[str], tables: dict[str, str], pack: Optional[str],
+                move_object: Optional[str], filled: Optional[tuple[bytes, str]] = None) -> dict:
+    """Queue a real staging load of the approved payload ``sha`` (POST /api/v1/runs/{id}/load/staging/load and the
+    old staging routes): the path available on this server, then the load family's request-time gate (the server
+    flag, the sandbox, four eyes on exactly this payload: api/routes/loads.py ``start_load``), then a job the worker
+    runs (workers/tasks/run_destination_load.py). The payload is the one the dry run kept; a workbook sent here is
+    kept under its sha256 when it is not yet. Answers {status: queued, job_id} or {status: skipped} (sandbox)."""
+    from api.routes import loads
+    from api.services.migration import destinations as dst
+
+    if why := _path_refusal(path, False):
+        raise HTTPException(status_code=409, detail=why)
+    options = {"path": path, "migration_object": migration_object, "tables": tables or {}, "pack": pack,
+               "move_object": move_object}
+
+    def work(tenant_id: str, rid: Any, data: Optional[tuple[bytes, str]], starter: Optional[str]) -> dict:
+        return _enqueue(tenant_id, rid, sha, options, starter, data)
+    return await loads.start_load(db, tenant, request, run_id, dst.get("staging"), sha, work, filled,
+                                  approval=_load_approval, user=current_user_id, audit=_audit, audit_extra=options)
+
+
+def _enqueue(tenant_id: str, run_id: Any, sha: str, options: dict, starter: Optional[str],
+             filled: Optional[tuple[bytes, str]]) -> dict:
+    """The staging load's job: the run's last dry run must be this payload (migration_runs.staging_filled), which is
+    kept under its sha256 (a workbook sent with the load is kept now when it is not); then the job is queued."""
+    from api.routes import loads
+    from api.services.migration import destinations as dst
+    from api.services.migration import load_ledger as ledger
+
+    with loads._session(tenant_id) as s:
+        run = dst.run_row(s, tenant_id, run_id)
+        rec = dict(run.staging_filled or {})
+        if rec.get("sha256") != sha:
+            raise dst.LoadRefused(409, "This is not the run's last dry run: run the dry run again and have a second "
+                                       "user approve it.")
+        if filled and not ledger.stored(s, tenant_id, sha):
+            ledger.put_raw(s, tenant_id, run_id, "staging", filled[0], sha, starter, sum((rec.get("tables") or {})
+                                                                                          .values()))
+        if not ledger.stored(s, tenant_id, sha):
+            raise dst.LoadRefused(409, dst.NOT_STORED)
+        opts = {**options, "source": rec.get("source") or "run", "name": rec.get("name") if filled or
+                rec.get("source") == "filled" else None}
+        return loads.queue(s, tenant_id, run_id, dst.get("staging"), sha, opts, starter)
+
+
+def send_job(tenant_id: str, run_id: Any, payload: bytes, options: dict, starter: Optional[str],
+             job_id: Optional[str]) -> dict:
+    """The worker's staging load (CockpitStaging.load): the approved payload, a filled workbook's bytes or the rows'
+    document, through ``_work``: validation, a test run of every table, then the write behind the live-write gate
+    (the switch, the sandbox, PRD and check_safety, the approval of this payload on the target as it is now, the
+    run's lock, auth_preflight). Each table reached goes into load_records with the path and the job; the status is
+    ``completed`` when every table was written, else ``stopped`` with the report (checks that block, a failed test
+    run, a rolled-back or partial write). A refusal raises LoadRefused with its status."""
+    from api.services.migration import destinations as dst
+    from api.services.migration import staging_load as sl
+
+    filled = (payload, options.get("name") or "filled.xlsx") if options.get("source") == "filled" else None
+    rows = None if filled else sl.rows_frames(payload)
+    sha = hashlib.sha256(payload).hexdigest()
+    try:
+        out = _work(tenant_id, uuid.UUID(str(run_id)), options.get("migration_object"),
+                    dict(options.get("tables") or {}), "load", filled, options.get("pack"),
+                    options.get("move_object"), starter, options.get("path") or "hana_sql", rows=rows, sha=sha)
+    except HTTPException as e:
+        d = e.detail
+        raise dst.LoadRefused(e.status_code, str(d.get("message") if isinstance(d, dict) else d)) from None
+    results = out.get("results") or []
+    _store_log(tenant_id, run_id, results)
+    move = out.get("move") or {}
+    _ledger(tenant_id, run_id, results, options.get("pack"), move.get("object"), sha, starter,
+            options.get("path"), job_id)
+    done = bool(results) and all(r.get("status") == "written" for r in results)
+    return {**out, "status": "completed" if done else "stopped", "written": any(r.get("status") == "written"
+                                                                                 for r in results)}
+
+
+QUEUED = {202: {"description": "A real load, queued: {status: queued, job_id, records_sha256}. The worker sends it; "
+                                "GET /api/v1/runs/{run_id}/load/staging/jobs/{job_id} (the Location header) answers "
+                                "the job and, when it finishes, this route's report as its result."}}
+
+
+def _queued(response: Response, run_id: uuid.UUID, out: dict) -> dict:
+    """A queued load answers 202 with the job's address; a test run or a sandbox skip answers 200 as before."""
+    if out.get("job_id"):
+        response.status_code = 202
+        response.headers["Location"] = f"/api/v1/runs/{run_id}/load/staging/jobs/{out['job_id']}"
+    return out
+
+
+@router.post("/runs/{run_id}/staging/load", response_model=StagingReportOut, response_model_exclude_unset=True,
+             responses=QUEUED)
 async def staging_load(
     run_id: uuid.UUID,
     body: StagingLoadIn,
     request: Request,
+    response: Response,
     db: AsyncSession = Depends(get_db),
     tenant: Tenant = Depends(get_tenant),
     _role: str = Depends(require_permission("apply", scope=scope_from_path)),
 ):
-    """Explicit load into the staging tables (or a test run) on ``path``: SQL into the SAP HANA staging schema (the
-    default live path), or the legacy function module. Gated by the server flag, the sandbox and four eyes on these
-    exact rows."""
-    return await _guarded(db, tenant, request, run_id, body.testrun, body.migration_object, body.tables, None,
-                          body.pack, body.move_object, body.path)
+    """A test run of the staging tables on ``path`` (answered here), or the real load (``testrun`` false): queued
+    for the worker, as POST /api/v1/runs/{run_id}/load/staging/load does, and answered 202 with the job. SQL into
+    the SAP HANA staging schema (the default live path), or the legacy function module. Gated by the server flag,
+    the sandbox and four eyes on the rows of the run's last dry run."""
+    return _queued(response, run_id, await _guarded(db, tenant, request, run_id, body.testrun, body.migration_object,
+                                                    body.tables, None, body.pack, body.move_object, body.path))
 
 
 KBA_3588725 = "https://userapps.support.sap.com/sap/support/knowledge/en/3588725"
@@ -911,15 +1029,19 @@ async def staging_filled_dry_run(
                                   None, path, tpl)
     me = current_user_id(request)
     rec = _workbook_record(f[0], f[1], str(me) if me else None, out, await _prev(db, tenant, run_id))
+    await run_in_threadpool(_keep_payload, str(tenant.id), run_id, f[0], rec["sha256"], rec["by"],
+                            sum(rec["tables"].values()))
     await _keep(db, tenant, request, run_id, rec, "staging_filled_check")
     await db.commit()
     return {**out, "workbook": rec}
 
 
-@router.post("/runs/{run_id}/staging/filled/load", response_model=StagingReportOut, response_model_exclude_unset=True)
+@router.post("/runs/{run_id}/staging/filled/load", response_model=StagingReportOut, response_model_exclude_unset=True,
+             responses=QUEUED)
 async def staging_filled_load(
     run_id: uuid.UUID,
     request: Request,
+    response: Response,
     filled: UploadFile = File(...),
     testrun: bool = Form(True),
     migration_object: Optional[str] = Form(None, max_length=120),
@@ -932,9 +1054,11 @@ async def staging_filled_load(
 ):
     """A filled collection workbook of this run into the staging tables (or a test run) on ``path``, behind the same
     guards as the load of its cleaned tables. A real load needs a second user's approval of this workbook's bytes (its
-    sha256, kept by the dry run); the run's own approval does not cover it."""
+    sha256, kept by the dry run); the run's own approval does not cover it. It is queued for the worker and answered
+    202 with the job, as POST /api/v1/runs/{run_id}/load/staging/load with the workbook's sha256 does."""
     f = await _filled_upload(filled)
-    return await _guarded(db, tenant, request, run_id, testrun, migration_object, {}, f, pack, move_object, path)
+    return _queued(response, run_id, await _guarded(db, tenant, request, run_id, testrun, migration_object, {}, f,
+                                                    pack, move_object, path))
 
 
 XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"

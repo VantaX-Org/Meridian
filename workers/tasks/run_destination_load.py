@@ -4,8 +4,10 @@ request: POST /api/v1/runs/{run_id}/load/{destination}/load records a queued job
 The task claims the job (queued to running, once: a redelivered or retried task finds it running or finished and
 sends nothing), reads the approved payload by its sha256 (load_payloads), and calls the destination's load, which
 passes every live-write check again at send time through api/services/live_write_gate.py ``opened``, the run's
-advisory lock among them. The outcome goes on the job, the per-record ledger (load_records), the audit log and the
-job registry (api/services/jobs.py), whose SSE stream the screens already follow.
+advisory lock among them. The Migration Cockpit staging load (hana_sql, function_module) runs here the same way:
+its payload is the filled workbook's bytes or the rows' document its dry run kept (load_ledger.raw). The outcome
+goes on the job, the per-record ledger (load_records), the audit log and the job registry (api/services/jobs.py),
+whose SSE stream the screens already follow.
 """
 from __future__ import annotations
 
@@ -53,11 +55,7 @@ def execute(tenant_id: str, job_id: str) -> dict:
         err: Optional[str] = None
         err_status: Optional[int] = None
         try:
-            records = ledger.payload(s, tenant_id, job["records_sha256"])
-            if records is None:
-                raise dst.LoadRefused(409, "The approved records of this load are not stored; run the dry run and "
-                                           "the approval again.")
-            out = dest.load(s, tenant_id, job["run_id"], records, job["options"], job["started_by"], job_id)
+            out = dest.load_job(s, tenant_id, job)
             status = out["status"]
         except LiveWriteRefused as e:
             s.rollback()
@@ -75,7 +73,9 @@ def execute(tenant_id: str, job_id: str) -> dict:
                {"by": job["started_by"], "records_sha256": job["records_sha256"], "job_id": job_id, "status": status,
                 "error": err, "sets": (out or {}).get("sets"),
                 "uploads": [{k: u.get(k) for k in ("object", "status", "http_code", "records")}
-                            for u in (out or {}).get("uploads", [])] or None, **(job["options"] or {})})
+                            for u in (out or {}).get("uploads", [])] or None,
+                "results": [{k: r.get(k) for k in ("table", "status", "rows", "reason")}
+                            for r in (out or {}).get("results", [])] or None, **(job["options"] or {})})
         s.commit()
     registry.finish_job(tenant_id, job_id, "failed" if status in ("failed", "refused") else "completed",
                         error=err, result={"status": status, "run_id": job["run_id"], "destination": dest.name})

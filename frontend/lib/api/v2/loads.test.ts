@@ -29,6 +29,17 @@ describe("the load contract client", () => {
     });
   });
 
+  it("queues the staging load by the dry run's sha256 and answers its report, a stopped load included", async () => {
+    const sha = "a".repeat(64);
+    send.mockResolvedValue({ job_id: "j3", status: "queued" });
+    get.mockResolvedValueOnce({ job_id: "j3", status: "running" })
+      .mockResolvedValueOnce({ job_id: "j3", status: "stopped", result: { status: "stopped", ok: false, results: [], checks: [] } });
+    const out = await loadAndWait<{ status: string; ok: boolean }>("r", "staging", { records_sha256: sha, path: "hana_sql" }, 0);
+    expect(send).toHaveBeenCalledWith("POST", "/runs/r/load/staging/load", { records_sha256: sha, path: "hana_sql" });
+    expect(get).toHaveBeenLastCalledWith("/runs/r/load/staging/jobs/j3");
+    expect(out).toMatchObject({ status: "stopped", ok: false, job_id: "j3" });
+  });
+
   it("answers a sandbox skip without a job", async () => {
     send.mockResolvedValue({ job_id: "", status: "skipped" });
     expect(await loadAndWait("r", "fieldglass", { records: RECORDS }, 0)).toEqual({ status: "skipped", reason: "sandbox" });

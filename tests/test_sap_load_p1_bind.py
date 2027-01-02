@@ -66,7 +66,9 @@ def _wb(data: bytes, *, decision="approved", by=APPROVER, decided_at=NOW, upload
 
 @pytest.fixture
 def guarded(monkeypatch):
-    """_guarded with the server flags on, no sandbox, and the real _work on the fake target of test_staging_load."""
+    """_guarded with the server flags on, no sandbox, the legacy function module path and the real _work on the fake
+    target of test_staging_load. A real load is queued (``queued``: what _enqueue got, no database); ``send`` is the
+    worker's half, send_job on that job's payload."""
     from api.config import settings
     import api.services.sandbox as sandbox
 
@@ -76,14 +78,28 @@ def guarded(monkeypatch):
     monkeypatch.setattr(route, "_set_rls", _noop)
     monkeypatch.setattr(route, "_audit", _noop)
     monkeypatch.setattr(route, "_store_log", lambda *a: None)
+    monkeypatch.setattr(route, "_ledger", lambda *a, **k: None)
     work, conn, opened, rid = _route_work(monkeypatch, "QAS", rules=_stored())
-    state = {}
+    state: dict = {}
+    queued: list = []
     monkeypatch.setattr(route, "_load_approval", lambda db, t, r: _ret(state["approval"]))
 
-    async def call(user, testrun=False, filled=None):
-        return await route._guarded(_Db(), SimpleNamespace(id=uuid.uuid4()), _req(user), rid, testrun, None, {}, filled)
+    def enqueue(tenant_id, run_id, sha, options, starter, filled):
+        queued.append({"sha": sha, "starter": starter, "options": {
+            **options, "source": "filled" if filled else "run", "name": filled[1] if filled else None}})
+        return {"status": "queued", "job_id": f"job-{len(queued)}", "records_sha256": sha}
+    monkeypatch.setattr(route, "_enqueue", enqueue)
 
-    return SimpleNamespace(call=call, conn=conn, opened=opened, rid=rid, state=state)
+    async def call(user, testrun=False, filled=None, prev=None):
+        return await route._guarded(_Db(prev), SimpleNamespace(id=uuid.uuid4()), _req(user), rid, testrun, None, {},
+                                    filled, path="function_module")
+
+    def send(payload):
+        job = queued[-1]
+        return route.send_job("t", rid, payload, job["options"], job["starter"], "job-1")
+
+    return SimpleNamespace(call=call, send=send, conn=conn, opened=opened, rid=rid, state=state, queued=queued,
+                           work=work)
 
 
 async def _false():
@@ -99,11 +115,15 @@ B_ROWS = pd.DataFrame({"MATNR": ["F1", "F2"], "MAKTX": ["x", "z"]})
 
 
 @pytest.mark.anyio
-async def test_approved_workbook_a_loads(guarded):
+async def test_approved_workbook_a_is_queued_and_the_worker_loads_it(guarded):
     a = _filled_for(guarded.rid, A_ROWS)
     guarded.state["approval"] = _approval(guarded.rid, _wb(a[0]))
     out = await guarded.call(OTHER, filled=a)
-    assert out["source"] == "filled" and [r["status"] for r in out["results"]] == ["written"]
+    assert out["status"] == "queued" and guarded.queued[0]["sha"] == hashlib.sha256(a[0]).hexdigest()
+    assert guarded.queued[0]["options"]["path"] == "function_module" and guarded.opened == []  # nothing sent yet
+    got = guarded.send(a[0])
+    assert got["source"] == "filled" and [r["status"] for r in got["results"]] == ["written"]
+    assert got["status"] == "completed" and got["written"]
     assert [kw["IV_TESTRUN"] for _, kw in _zload(guarded.conn)] == ["X", ""]
 
 
@@ -116,7 +136,7 @@ async def test_workbook_b_is_refused_when_a_was_approved(guarded):
         await guarded.call(OTHER, filled=b)
     sha_b = hashlib.sha256(b[0]).hexdigest()
     assert e.value.status_code == 409 and sha_b[:12] in e.value.detail and "not the one checked and approved" in e.value.detail
-    assert guarded.opened == [] and _zload(guarded.conn) == []
+    assert guarded.queued == [] and guarded.opened == [] and _zload(guarded.conn) == []
 
 
 @pytest.mark.anyio
@@ -125,7 +145,7 @@ async def test_the_approver_cannot_start_the_load(guarded):
     guarded.state["approval"] = _approval(guarded.rid, _wb(a[0], by=OTHER))
     with pytest.raises(HTTPException) as e:
         await guarded.call(OTHER, filled=a)
-    assert e.value.status_code == 403 and guarded.opened == []
+    assert e.value.status_code == 403 and guarded.queued == [] and guarded.opened == []
 
 
 @pytest.mark.anyio
@@ -134,11 +154,11 @@ async def test_the_run_approval_does_not_cover_a_workbook(guarded):
     guarded.state["approval"] = _approval(guarded.rid, _wb(a[0], decision=None), decision="approved", decided_by=APPROVER)
     with pytest.raises(HTTPException) as e:
         await guarded.call(OTHER, filled=a)
-    assert e.value.status_code == 409 and "does not cover a workbook" in e.value.detail and guarded.opened == []
+    assert e.value.status_code == 409 and "does not cover a workbook" in e.value.detail and guarded.queued == []
     guarded.state["approval"] = _approval(guarded.rid, None, decision="approved", decided_by=APPROVER)
     with pytest.raises(HTTPException) as e:  # no workbook was ever dry-run on the run
         await guarded.call(OTHER, filled=a)
-    assert e.value.status_code == 409 and guarded.opened == []
+    assert e.value.status_code == 409 and guarded.queued == []
 
 
 @pytest.mark.anyio
@@ -147,30 +167,62 @@ async def test_an_approval_older_than_the_upload_is_refused(guarded):
     guarded.state["approval"] = _approval(guarded.rid, _wb(a[0], decided_at=NOW, uploaded_at=NOW + datetime.timedelta(minutes=5)))
     with pytest.raises(HTTPException) as e:
         await guarded.call(OTHER, filled=a)
-    assert e.value.status_code == 409 and "predates" in e.value.detail and guarded.opened == []
+    assert e.value.status_code == 409 and "predates" in e.value.detail and guarded.queued == []
 
 
 @pytest.mark.anyio
-async def test_a_test_run_of_a_workbook_needs_no_approval(guarded):
+async def test_a_test_run_of_a_workbook_needs_no_approval_and_runs_at_once(guarded):
     guarded.state["approval"] = _approval(guarded.rid)
     out = await guarded.call(OTHER, testrun=True, filled=_filled_for(guarded.rid, A_ROWS))
     assert [kw["IV_TESTRUN"] for _, kw in _zload(guarded.conn)] == ["X"] and out["source"] == "filled"
+    assert guarded.queued == []
 
 
 @pytest.mark.anyio
-async def test_the_run_table_load_keeps_the_run_approval(guarded):
+async def test_the_run_table_load_sends_the_approved_rows_of_its_dry_run(guarded):
+    """The run's cleaned records: the dry run keeps the rows' document under rows_sha256; the load needs a dry run of
+    the run's rows and a second user's approval of exactly them; the worker sends the rows of that document."""
+    dry = guarded.work("t", guarded.rid, None, {}, "dry")
+    doc, sha = dry.pop("_payload"), dry["rows_sha256"]
+    assert hashlib.sha256(doc).hexdigest() == sha
+    guarded.opened.clear()  # the dry run read the target's staging tables; nothing below may open it
+    prev = {"sha256": sha, "source": "run", "name": "Cleaned records"}
     guarded.state["approval"] = _approval(guarded.rid)
-    with pytest.raises(HTTPException) as e:
+    with pytest.raises(HTTPException) as e:  # no dry run of the run's rows waits for a load
         await guarded.call(OTHER)
-    assert e.value.status_code == 409 and "approval by a second user" in e.value.detail and guarded.opened == []
-    guarded.state["approval"] = _approval(guarded.rid, decision="approved", decided_by=OTHER)
-    with pytest.raises(HTTPException) as e:
-        await guarded.call(OTHER)
+    assert e.value.status_code == 409 and "No dry run" in e.value.detail
+    with pytest.raises(HTTPException) as e:  # the dry run is not approved
+        await guarded.call(OTHER, prev=prev)
+    assert e.value.status_code == 409 and guarded.queued == []
+    rows_wb = {**_wb(b"", by=APPROVER), "sha256": sha, "name": "Cleaned records"}
+    guarded.state["approval"] = _approval(guarded.rid, {**rows_wb, "by": OTHER, "decided_by": OTHER})
+    with pytest.raises(HTTPException) as e:  # the approver cannot start it
+        await guarded.call(OTHER, prev=prev)
     assert e.value.status_code == 403
-    # an approved workbook on the run changes nothing for the cleaned tables
-    guarded.state["approval"] = _approval(guarded.rid, _wb(b"other"), decision="approved", decided_by=APPROVER)
-    out = await guarded.call(OTHER)
-    assert out["source"] == "run" and [r["status"] for r in out["results"]] == ["written"]
+    guarded.state["approval"] = _approval(guarded.rid, rows_wb)
+    out = await guarded.call(OTHER, prev=prev)
+    assert out["status"] == "queued" and guarded.queued[0]["sha"] == sha
+    assert guarded.queued[0]["options"]["source"] == "run" and guarded.opened == []
+    got = guarded.send(doc)
+    assert got["source"] == "run" and [r["status"] for r in got["results"]] == ["written"]
+    assert got["rows_sha256"] == sha and got["status"] == "completed"
+
+
+def test_the_worker_checks_the_approval_again_before_it_sends(guarded, monkeypatch):
+    """The gate runs again in the worker: an approval that no longer names this payload (a newer dry run, another
+    approval) refuses the job before the target is opened, and nothing is written."""
+    from api.services import live_write_gate as gate
+
+    dry = guarded.work("t", guarded.rid, None, {}, "dry")
+    doc = dry.pop("_payload")
+    guarded.opened.clear()
+    guarded.queued.append({"sha": dry["rows_sha256"], "starter": OTHER, "options": {"path": "function_module",
+                                                                                     "source": "run"}})
+    monkeypatch.setattr(gate, "load_approval", lambda s, t, run, sha=None: gate.Approval(
+        "approved", "approver", "0" * 64, {"tgt": "x"}))
+    with pytest.raises(gate.LiveWriteRefused) as e:
+        guarded.send(doc)
+    assert e.value.status == 409 and guarded.opened == [] and _zload(guarded.conn) == []
 
 
 @pytest.mark.anyio
@@ -180,12 +232,17 @@ async def test_the_dry_run_keeps_the_workbook_sha_and_counts(monkeypatch):
     monkeypatch.setattr(route, "_audit", _noop)
     a = _filled_for(rid, A_ROWS)
     db = _Db()
+    kept: list = []
+    monkeypatch.setattr(route, "_keep_payload", lambda *a: kept.append(a))
     out = await route.staging_filled_dry_run(rid, _req(PREP), UploadFile(io.BytesIO(a[0]), filename="a.xlsx"),
-                                             None, db, SimpleNamespace(id=uuid.uuid4()), "x", None, None)
+                                             None, db, SimpleNamespace(id=uuid.uuid4()), "x", None, None,
+                                             "function_module", None)
     rec = out["workbook"]
     assert rec["sha256"] == hashlib.sha256(a[0]).hexdigest() and rec["name"] == "a.xlsx" and rec["by"] == PREP
     assert rec["tables"] == {out["checks"][0]["table"]: 2} and rec["ok"] and rec["checks_failed"] == 0
     assert any("SET staging_filled" in q for q, _ in db.sql) and _zload(conn) == []
+    # the bytes are kept as the load's payload under the sha256 the approver approves
+    assert [(k[2], k[3]) for k in kept] == [(a[0], rec["sha256"])]
     # the same bytes checked again keep their first upload time; other bytes get a new one
     again = route._workbook_record(a[0], "a.xlsx", PREP, out, {"sha256": rec["sha256"], "at": "2026-12-31T00:00:00+00:00"})
     assert again["at"] == "2026-12-31T00:00:00+00:00"

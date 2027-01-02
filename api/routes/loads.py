@@ -16,8 +16,8 @@ POST /api/v1/runs/{run_id}/load/{destination}/reconcile        read the approved
 GET  /api/v1/runs/{run_id}/load/{destination}/reconciliations  the destination's reconciliations of the run
 POST /api/v1/runs/{run_id}/load/{destination}/undo             the undo stage: where it runs, or why there is none
 
-A stage the destination delegates (the SuccessFactors move, the staging and BAPI loads, the EWM file) answers 409
-with the route that runs it; a stage that does not apply answers 422 with the reason. The per-destination routes
+A stage the destination delegates (the SuccessFactors move, the staging dry run and reconcile, the BAPI load, the EWM
+file) answers 409 with the route that runs it; a stage that does not apply answers 422 with the reason. The per-destination routes
 (api/routes/s4_load.py, cloud_load.py, fieldglass_load.py) are kept as deprecated aliases of this family; their
 handlers call the same functions below.
 """
@@ -84,6 +84,11 @@ class LoadIn(BaseModel):
                                           description="the approved payload the dry run stored")
     changeset_size: int = Field(default=1, ge=1, le=100, description="OData: records per atomic change set")
     batch_format: Literal["multipart", "json"] = Field(default="multipart", description="OData V4 batch format")
+    # the Migration Cockpit staging load (destination ``staging``): its payload is named by records_sha256 only
+    path: Literal["hana_sql", "function_module"] = Field(default="hana_sql", description="staging: the live path")
+    migration_object: Optional[str] = Field(default=None, max_length=120, description="staging: the Cockpit object")
+    pack: Optional[str] = Field(default=None, max_length=120, description="staging: the move slice's mapping pack")
+    move_object: Optional[str] = Field(default=None, max_length=120, description="staging: the pack's object")
 
 
 class ReconcileIn(BaseModel):
@@ -219,25 +224,33 @@ def enqueue(tenant_id: str, run_id: Any, dest: dst.Destination, records: Optiona
             starter: Optional[str]) -> dict:
     """Record the load job and hand it to the worker. The records, when sent, must hash to ``sha`` (the approved
     payload) and are kept under it when the dry run did not keep them; the worker reads them from there."""
-    from api.services import jobs as registry
     from api.services.migration import load_ledger as ledger
-    from workers.celery_app import celery_app
     with _session(tenant_id) as s:
         _dest_for_run(s, tenant_id, run_id, dest)
         if records is not None:
             dst._need_records(records)
             if dest.hash(records) != sha:
                 raise dst.LoadRefused(409, "The records sent are not the approved records.")
-            if ledger.payload(s, tenant_id, sha) is None:
+            if not ledger.stored(s, tenant_id, sha):
                 ledger.put_payload(s, tenant_id, run_id, dest.name, records, sha, starter)
-        elif ledger.payload(s, tenant_id, sha) is None:
+        elif not ledger.stored(s, tenant_id, sha):
             raise dst.LoadRefused(409, "No stored records have this sha256: run the dry run on the records first.")
-        try:
-            job = ledger.enqueue_job(s, tenant_id, run_id, dest.name, sha, options, starter)
-        except ledger.JobBusy:
-            raise dst.LoadRefused(409, "Another load of this run into this destination is queued or running; "
-                                       "nothing was sent. Wait for it to finish.") from None
-        s.commit()
+        return queue(s, tenant_id, run_id, dest, sha, options, starter)
+
+
+def queue(s: Any, tenant_id: str, run_id: Any, dest: dst.Destination, sha: str, options: dict,
+          starter: Optional[str]) -> dict:
+    """The queued job of an approved payload Meridian holds under ``sha``: recorded (one active job per run and
+    destination), committed, registered for the screens' SSE stream, then sent to the worker."""
+    from api.services import jobs as registry
+    from api.services.migration import load_ledger as ledger
+    from workers.celery_app import celery_app
+    try:
+        job = ledger.enqueue_job(s, tenant_id, run_id, dest.name, sha, options, starter)
+    except ledger.JobBusy:
+        raise dst.LoadRefused(409, "Another load of this run into this destination is queued or running; "
+                                   "nothing was sent. Wait for it to finish.") from None
+    s.commit()
     registry.start_job(tenant_id, job["job_id"], "load", f"Load into {dest.label}", status="queued",
                        run_id=str(run_id), destination=dest.name, started_by=starter)
     celery_app.send_task("workers.tasks.run_destination_load.run_destination_load", args=[tenant_id, job["job_id"]])
@@ -356,13 +369,21 @@ async def load_start(run_id: uuid.UUID, destination: DestinationName, body: Load
     if body.records is not None and body.records_sha256 and body.records_sha256 != sha:
         raise dst.LoadRefused(409, "The records do not hash to records_sha256.")
     await _set_rls(db, tenant.id)
-    options = {"changeset_size": body.changeset_size, "batch_format": body.batch_format} \
-        if isinstance(dest, dst.S4HanaCloud) else {}
+    if isinstance(dest, dst.CockpitStaging):  # its payload is the dry run's rows or workbook, named by sha256
+        from api.routes import staging_load as stl
+        if body.records is not None:
+            raise dst.LoadRefused(422, "A staging load names the approved rows or workbook by records_sha256 (the "
+                                       "dry run's rows_sha256, or the workbook's sha256).")
+        out = await stl.start(db, tenant, request, run_id, sha, body.path, body.migration_object, {}, body.pack,
+                              body.move_object)
+    else:
+        options = {"changeset_size": body.changeset_size, "batch_format": body.batch_format} \
+            if isinstance(dest, dst.S4HanaCloud) else {}
 
-    def work(t: str, rid: Any, recs: Optional[Records], starter: Optional[str]) -> dict:
-        return enqueue(t, rid, dest, recs, sha, options, starter)
-    out = await start_load(db, tenant, request, run_id, dest, sha, work, body.records, approval=_load_approval,
-                           user=current_user_id, audit=_audit, audit_extra=options)
+        def work(t: str, rid: Any, recs: Optional[Records], starter: Optional[str]) -> dict:
+            return enqueue(t, rid, dest, recs, sha, options, starter)
+        out = await start_load(db, tenant, request, run_id, dest, sha, work, body.records, approval=_load_approval,
+                               user=current_user_id, audit=_audit, audit_extra=options)
     if out["status"] == "skipped":
         return {"job_id": "", "run_id": str(run_id), "destination": destination, "status": "skipped",
                 "records_sha256": sha, "error": "sandbox"}

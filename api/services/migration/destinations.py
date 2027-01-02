@@ -82,6 +82,9 @@ NO_TARGET_MAP = NotApplicable("No shipped target map: the records arrive in SAP'
                               "destination's collection template, which is the target shape.")
 
 
+NOT_STORED = "The approved records of this load are not stored; run the dry run and the approval again."
+
+
 def _need_records(records: dict) -> None:
     if sum(len(v) for v in records.values()) > MAX_RECORDS:
         raise LoadRefused(413, f"At most {MAX_RECORDS} records per call.")
@@ -207,6 +210,11 @@ class Destination:
         """The destination's reconcile on a connected target (read only): the sap_reconcile.Plan shape."""
         raise NotImplementedError
 
+    def load_job(self, s: Any, tenant_id: str, job: dict) -> dict:
+        """The worker's send of a queued load job (workers/tasks/run_destination_load.py): the approved payload read
+        by its sha256 (load_payloads), then the destination's load, which passes the live-write gate again."""
+        raise NotImplementedError
+
     reconcile_source: ClassVar[str] = ""
 
     def reconcile_run(self, s: Any, tenant_id: str, run_id: Any, sent: Optional[dict], by: Optional[str]) -> dict:
@@ -300,17 +308,19 @@ class CockpitStaging(Destination):
     gate_kind = "staging_load"
     rules_source = "abap"
     rules = _rules_stage("abap", "the DDIC, the bundle overlaid with the latest snapshot (sap/ddic_target_rules.py)")
-    # the load of each staging path (the route's ``path``); a real load runs in the request under the gate's lock
+    audit_action = "staging_load"
+    # the load of each staging path (the route's ``path``); a real load runs in the worker (load_job)
     paths: ClassVar[dict[str, Delegated]] = {
         "cockpit_file": Delegated("api.routes.staging_load.staging_cockpit_file",
                                   "POST /api/v1/migration/runs/{id}/staging/template/cockpit-file: the approved "
                                   "workbook as the Cockpit's own template file, uploaded in the Cockpit by a person"),
         "hana_sql": Delegated("api.services.migration.staging_hana.HanaSqlWriter",
-                              "POST /api/v1/migration/runs/{id}/staging/load with path hana_sql: INSERTs into the "
-                              "remote SAP HANA staging schema in one transaction (KBA 3588725)"),
+                              "POST /api/v1/runs/{id}/load/staging/load with path hana_sql: a worker job that INSERTs "
+                              "into the remote SAP HANA staging schema in one transaction (KBA 3588725)"),
         "function_module": Delegated("api.services.migration.staging_load.load",
-                                     "POST /api/v1/migration/runs/{id}/staging/load with path function_module: the "
-                                     "customer's legacy staging function module (refused under released and classic)"),
+                                     "POST /api/v1/runs/{id}/load/staging/load with path function_module: a worker "
+                                     "job that calls the customer's legacy staging function module (refused under "
+                                     "released and classic)"),
     }
 
     extract = EXTRACT_RUN
@@ -322,10 +332,23 @@ class CockpitStaging(Destination):
                         "GET /api/v1/migration/runs/{id}/staging (and POST .../staging/filled for a workbook)")
     approve = Delegated("api.routes.migration.decide_load_approval",
                         "the run's four-eyes decision, or the filled workbook's bytes")
-    load = Delegated("api.routes.staging_load.staging_load",
-                     "POST /api/v1/migration/runs/{id}/staging/load and .../staging/filled/load on path hana_sql or "
-                     "function_module (each written table is kept in load_records), or the Cockpit file hand-off "
-                     "(paths)")
+    def load(self, s: Any, tenant_id: str, run_id: Any, payload: bytes, options: dict, starter: Optional[str],
+             job_id: Optional[str] = None) -> dict:
+        """The approved staging payload (the filled workbook's bytes, or the rows' document the dry run kept) sent on
+        its path, hana_sql or function_module, in the worker: api/routes/staging_load.py ``send_job`` validates and
+        test-runs every table, then writes behind the live-write gate (the run's lock, the approval of exactly this
+        payload on the target as it is now) and keeps each table in load_records. The Cockpit file hand-off writes
+        nothing and stays a download (``paths``). The old routes POST /api/v1/migration/runs/{id}/staging/load and
+        .../staging/filled/load queue the same job."""
+        from api.routes.staging_load import send_job
+        return send_job(tenant_id, run_id, payload, options, starter, job_id)
+
+    def load_job(self, s: Any, tenant_id: str, job: dict) -> dict:
+        data = ledger.raw(s, tenant_id, job["records_sha256"])
+        if data is None:
+            raise LoadRefused(409, NOT_STORED)
+        return self.load(s, tenant_id, job["run_id"], data, job["options"], job["started_by"], job["job_id"])
+
     reconcile = Delegated("api.routes.staging_load.staging_reconcile", "POST /api/v1/migration/runs/{id}/staging/reconcile")
     undo = Delegated("api.routes.sap_load_reconcile.draft_undo",
                      "POST /api/v1/sap-loads/staging/{id}/undo: a draft write-back batch, with the records that "
@@ -410,6 +433,12 @@ class _RunLoad(Destination):
         if why:
             raise gate.LiveWriteRefused(409, why, "target")
         return self.send(s, tenant_id, run, source, records, options, starter, self.hash(records), job_id)
+
+    def load_job(self, s: Any, tenant_id: str, job: dict) -> dict:
+        records = ledger.payload(s, tenant_id, job["records_sha256"])
+        if records is None:
+            raise LoadRefused(409, NOT_STORED)
+        return self.load(s, tenant_id, job["run_id"], records, job["options"], job["started_by"], job["job_id"])
 
 
 class S4HanaCloud(_RunLoad):
@@ -831,8 +860,9 @@ def for_system(system_type: Optional[str]) -> list[Destination]:
 
 def run_destination(system_type: Optional[str]) -> Optional[Destination]:
     """The destination a migration run's own target-shaped records load into through the route family: the one of
-    its target's system type whose load is implemented here (S/4HANA Cloud, BTP, Ariba, Concur, Fieldglass)."""
-    return next((d for d in for_system(system_type) if d.implements("load")), None)
+    its target's system type whose dry run and load are implemented here (S/4HANA Cloud, BTP, Ariba, Concur,
+    Fieldglass). The staging load runs here too, on the payload of its own dry run (api/routes/staging_load.py)."""
+    return next((d for d in for_system(system_type) if d.implements("load") and d.implements("dry_run")), None)
 
 
 def rules_for(system_type: Optional[str]) -> Destination:

@@ -6,7 +6,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { t } from "@/lib/v2/i18n";
 import { useFixture, withFixture } from "@/lib/api/v2/fixture";
 import {
-  checkFilledStaging, checkTargetWorkbook, downloadCockpitFile, exportTargetWorkbook, getReconciliationRecords, getStagingDryRun, loadFilledStaging, startStagingLoad, getValueCandidates, getValueMap, saveValueMap,
+  checkFilledStaging, checkTargetWorkbook, downloadCockpitFile, exportTargetWorkbook, getReconciliationRecords, getStagingDryRun, loadFilledStaging, loadStaging, startStagingLoad, getValueCandidates, getValueMap, saveValueMap,
   type MoveCheck, type MoveChoice, type StagingReconcile, type MoveFinding, type MovePrerequisite, type ReconKind, type ReconRecord, type LiveStagingPath, type StagingCheck, type StagingPath, type StagingReport, type StagingResult, type ReconTable, type WorkbookFormat, type WorkbookHeldRow, type WorkbookReport,
 } from "@/lib/api/v2/migration";
 import { errorSentence } from "@/lib/api/v2/client";
@@ -261,11 +261,18 @@ export function StagingLoad({ id, filled = null, migrationObject, move, onLoaded
     onError: (e) => toast(errorSentence(e, t("The Cockpit file could not be built")), "bad"),
   });
   const bad = (e: unknown) => toast(errorSentence(e, t("The staging load failed")), "bad");
+  const moveBody = move?.pack ? { pack: move.pack, move_object: move.object || undefined } : {};
+  // the approved payload the dry run kept: the workbook's bytes, or the run's rows
+  const approvedSha = filled ? dry.data?.workbook?.sha256 : dry.data?.rows_sha256;
   const go = useMutation({
-    mutationFn: (testrun: boolean) => (filled ? loadFilledStaging(id, filled, testrun, migrationObject, move, live)
-      : startStagingLoad(id, { testrun, migration_object: migrationObject, path: live, ...(move?.pack ? { pack: move.pack, move_object: move.object || undefined } : {}) })),
+    // a test run answers at once; the real load is a worker job, polled until it finishes
+    mutationFn: (testrun: boolean) => (testrun
+      ? (filled ? loadFilledStaging(id, filled, true, migrationObject, move, live)
+        : startStagingLoad(id, { testrun: true, migration_object: migrationObject, path: live, ...moveBody }))
+      : loadStaging(id, approvedSha ?? "", { path: live, migration_object: migrationObject, ...moveBody })),
     onSuccess: (r, testrun) => {
-      setLast(r); setAsk(false); toast(testrun ? t("Test run finished") : t("Staging load finished"), "info");
+      setLast(r); setAsk(false);
+      toast(testrun ? t("Test run finished") : r.status === "stopped" ? t("The staging load stopped; see the results below.") : t("Staging load finished"), r.status === "stopped" ? "bad" : "info");
       if (!testrun && r.results?.some((x) => x.status === "written")) onLoaded?.();
       void qc.invalidateQueries({ queryKey: ["load", fx, "staging", id] }); invalidateLoad(qc);
     },
@@ -295,8 +302,9 @@ export function StagingLoad({ id, filled = null, migrationObject, move, onLoaded
           <Button onClick={() => go.mutate(true)} disabled={!can || blocked || go.isPending}>{t("Test run")}</Button>
         </span>
         <span title={why ?? (blocked ? t("Fix the checks below first.") : filled ? t("Needs a second user's approval of this workbook.") : t("Needs a second user's approval of these records."))}>
-          <Button variant="primary" onClick={() => setAsk(true)} disabled={!can || blocked || go.isPending}>{t("Load into staging")}</Button>
+          <Button variant="primary" onClick={() => setAsk(true)} disabled={!can || blocked || go.isPending || !approvedSha}>{t("Load into staging")}</Button>
         </span>
+        {go.isPending && go.variables === false ? <span role="status" className="mx-muted">{t("Loading into staging: the job runs on the server and this page follows it.")}</span> : null}
       </div>
       )}
       <Gate loading={dry.isLoading} error={dry.isError} retry={() => void dry.refetch()} what={t("the staging checks")}>
@@ -369,7 +377,7 @@ export function StagingLoad({ id, filled = null, migrationObject, move, onLoaded
         ) : null}
       </Gate>
       <Confirm open={ask} title={t("Load into staging?")}
-        confirmLabel={t("Load into staging")} cancelLabel={t("Cancel")} onConfirm={() => go.mutate(false)} onCancel={() => setAsk(false)}>
+        confirmLabel={t("Load into staging")} cancelLabel={t("Cancel")} onConfirm={() => { setAsk(false); go.mutate(false); }} onCancel={() => setAsk(false)}>
         {filled ? t("Writes every checked table of the workbook into the target's staging tables after a test run. It needs the approval of this exact file.") : t("Writes every checked table into the target's staging tables after a test run. It needs a second user's approval of these exact records.")}
         {path === "hana_sql" ? ` ${t("All tables go in one transaction: if one fails, none stays.")}` : ` ${t("Legacy path: tables already written stay written if a later one fails.")}`}
       </Confirm>

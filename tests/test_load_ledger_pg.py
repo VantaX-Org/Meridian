@@ -222,3 +222,73 @@ def test_a_second_load_request_is_refused_while_one_is_queued(seeded, monkeypatc
 def task_name() -> str:
     from workers.tasks.run_destination_load import TASK
     return TASK
+
+
+def test_the_staging_load_is_queued_on_its_dry_run_payload_and_the_worker_sends_it(seeded, monkeypatch):
+    """The Migration Cockpit staging load on the shared worker path: the dry run's payload (here a workbook's bytes,
+    kept as base64 and verified on read) is the only thing a job can name; a job for another payload than the run's
+    last dry run, or for one Meridian does not hold, is refused before anything is queued; the worker reads the bytes
+    back by their sha256 and hands them to the staging destination once, and the audit row keeps each table."""
+    import hashlib
+
+    import pandas as pd
+
+    import workers.db as wdb
+    from api.routes import staging_load as stl
+    from api.services import jobs as registry
+    from api.services.migration import destinations as dst
+    from api.services.migration import staging_load as sl
+    from workers.celery_app import celery_app
+    from workers.tasks import run_destination_load as task
+
+    s, tid, rid = seeded
+    wb = b"PK\x03\x04 a workbook, not text \xff\x00"
+    sha = hashlib.sha256(wb).hexdigest()
+    s.execute(text("UPDATE migration_runs SET status = 'analysed', staging_filled = CAST(:j AS jsonb) WHERE id = :r"),
+              {"r": rid, "j": json.dumps({"sha256": sha, "source": "filled", "name": "filled.xlsx",
+                                          "tables": {"/MIG/S_MARA": 2}})})
+    s.commit()
+    monkeypatch.setattr(wdb, "get_sync_engine", lambda: s.get_bind())
+    for f in ("start_job", "update_job", "finish_job"):
+        monkeypatch.setattr(registry, f, lambda *a, **k: None)
+    tasks: list = []
+    monkeypatch.setattr(celery_app, "send_task", lambda name, args: tasks.append((name, args)))
+
+    with pytest.raises(dst.LoadRefused) as e:  # the dry run kept nothing under this sha256 yet, and no file came
+        stl._enqueue(tid, rid, sha, {"path": "hana_sql"}, None, None)
+    assert e.value.status == 409 and "not stored" in e.value.detail and not tasks
+    with pytest.raises(dst.LoadRefused) as e:  # not the run's last dry run
+        stl._enqueue(tid, rid, "0" * 64, {"path": "hana_sql"}, None, (wb, "filled.xlsx"))
+    assert e.value.status == 409 and "last dry run" in e.value.detail and not tasks
+    out = stl._enqueue(tid, rid, sha, {"path": "hana_sql", "migration_object": "Z_MATERIAL"}, None,
+                       (wb, "filled.xlsx"))
+    assert out["status"] == "queued" and tasks == [(task_name(), [tid, out["job_id"]])]
+    assert ledger.raw(s, tid, sha) == wb
+    assert s.execute(text("SELECT body FROM load_payloads WHERE sha256 = :h"), {"h": sha}).scalar().startswith(ledger.RAW)
+    job = ledger.job(s, tid, rid, "staging", out["job_id"])
+    assert job["options"] == {"path": "hana_sql", "migration_object": "Z_MATERIAL", "source": "filled",
+                              "name": "filled.xlsx"}
+
+    sent: list = []
+
+    def send_job(tenant_id, run_id, payload, options, starter, job_id):
+        sent.append((payload, options["source"], job_id))
+        return {"status": "completed", "path": "hana_sql",
+                "results": [{"table": "/MIG/S_MARA", "status": "written", "rows": 2}]}
+    monkeypatch.setattr(stl, "send_job", send_job)
+    assert task.execute(tid, out["job_id"])["status"] == "completed"
+    assert task.execute(tid, out["job_id"])["status"] == "skipped"  # redelivered: nothing sent again
+    assert sent == [(wb, "filled", out["job_id"])]
+    after = s.execute(text("SELECT after_json FROM audit_log WHERE tenant_id = :t AND action = 'staging_load' "
+                           "AND method = 'TASK'"), {"t": tid}).scalar()
+    assert after["results"] == [{"table": "/MIG/S_MARA", "status": "written", "rows": 2, "reason": None}]
+    assert after["path"] == "hana_sql" and after["records_sha256"] == sha
+
+    # the run's rows: their document is text, kept as it is, and reads back to rows that hash the same
+    fields = [sl.StagingField("MATNR", True, "CHAR", 40), sl.StagingField("ERSDA", False, "DATS", 8)]
+    doc = sl.rows_doc([("/MIG/S_MARA", pd.DataFrame({"MATNR": ["M1"], "ERSDA": ["2026-12-31"]}), fields)])
+    ledger.put_raw(s, tid, rid, "staging", doc, hashlib.sha256(doc).hexdigest(), None, 1)
+    assert ledger.raw(s, tid, hashlib.sha256(doc).hexdigest()) == doc
+    frames = sl.rows_frames(doc)
+    assert frames["/MIG/S_MARA"].to_dict(orient="records") == [{"MATNR": "M1", "ERSDA": "20261231"}]
+    assert sl.rows_sha256([("/MIG/S_MARA", frames["/MIG/S_MARA"], fields)]) == hashlib.sha256(doc).hexdigest()

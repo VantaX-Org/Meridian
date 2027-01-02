@@ -254,11 +254,10 @@ def sql_rows(df: pd.DataFrame, cols: list[str], fields: list[StagingField]) -> l
     return [tuple(one(v, f) for v, f in zip(r, fs)) for r in df[cols].itertuples(index=False)]
 
 
-def rows_sha256(tables: list[tuple[str, pd.DataFrame, list[StagingField]]]) -> str:
-    """sha256 of what a load sends: per staging table (sorted), its name, the columns and every row in the form the
-    writer takes (``_cell``). A second user approves this; the gate refuses a load whose rows hash differently. The
-    path (SQL or function module) does not change it: both send these rows, each in its own transport."""
-    import hashlib
+def rows_doc(tables: list[tuple[str, pd.DataFrame, list[StagingField]]]) -> bytes:
+    """What a load sends, as one JSON document: per staging table (sorted), its name, the columns and every row in the
+    form the writer takes (``_cell``). Its sha256 is ``rows_sha256``; a dry run keeps it as the load's payload
+    (load_payloads), and the worker sends the rows read back from it (``rows_frames``)."""
     import json
 
     doc = []
@@ -267,7 +266,24 @@ def rows_sha256(tables: list[tuple[str, pd.DataFrame, list[StagingField]]]) -> s
         cols = [c for c in df.columns if c in by_name]
         doc.append([table, cols, [[_cell(v, by_name[c]) for v, c in zip(r, cols)]
                                   for r in df[cols].itertuples(index=False)]])
-    return hashlib.sha256(json.dumps(doc, ensure_ascii=False, separators=(",", ":")).encode()).hexdigest()
+    return json.dumps(doc, ensure_ascii=False, separators=(",", ":")).encode()
+
+
+def rows_sha256(tables: list[tuple[str, pd.DataFrame, list[StagingField]]]) -> str:
+    """sha256 of what a load sends (``rows_doc``). A second user approves this; the gate refuses a load whose rows
+    hash differently. The path (SQL or function module) does not change it: both send these rows, each in its own
+    transport."""
+    import hashlib
+
+    return hashlib.sha256(rows_doc(tables)).hexdigest()
+
+
+def rows_frames(doc: bytes) -> dict[str, pd.DataFrame]:
+    """The staging tables of a ``rows_doc``, each a frame of its cells as sent. ``_cell`` of a cell is the cell, so
+    the rows hash again to the same ``rows_sha256``."""
+    import json
+
+    return {t: pd.DataFrame(rows, columns=cols, dtype=object) for t, cols, rows in json.loads(doc)}
 
 
 def rows_of(df: pd.DataFrame, cols: list[str], fields: Optional[list[StagingField]] = None) -> list[str]:

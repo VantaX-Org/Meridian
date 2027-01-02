@@ -8,7 +8,8 @@
  *   GET    /migration/runs/{id}/findings        (the field-level gaps, filtered and paged)
  *   GET    /migration/runs/{id}/staging/paths   (the three staging paths for the run's target, the default first)
  *   GET    /migration/runs/{id}/staging         (dry run of the staging load: checks per table, nothing written)
- *   POST   /migration/runs/{id}/staging/load    (test run or load into the target's Migration Cockpit staging tables)
+ *   POST   /migration/runs/{id}/staging/load    (test run into the target's Migration Cockpit staging tables; the real
+ *                                                load goes through the load family: POST /runs/{id}/load/staging/load, a job)
  *   POST   /migration/runs/{id}/staging/target-rules, /staging/template, /staging/filled, /staging/filled/load, /staging/reconcile
  *   POST   /migration/runs/{id}/staging/template/cockpit-file (the approved workbook as the Cockpit's own template file)
  *   GET|PUT|DELETE /systems/{id}/staging-database (the target's remote SAP HANA staging schema, never the password)
@@ -45,6 +46,7 @@ import { v2Download } from "./download";
 import { fixtureActive } from "./fixture";
 import { fixtureWrite } from "./fixtures";
 import { fixtureSniff, fixtureSourceDryRun, fixtureWorkbookReport } from "./fixtures/migration";
+import { loadAndWait } from "./loads";
 
 const P = "/migration";
 
@@ -666,8 +668,12 @@ export const getStagingPaths = (id: string) => v2Get<StagingPaths>(`${run(id)}/s
 /** Dry run: what the staging tables would refuse, checked for the path. Writes nothing; keeps the rows' sha256 for the approver. */
 export const getStagingDryRun = (id: string, migrationObject?: string, move?: MoveChoice, path?: LiveStagingPath) =>
   v2Get<StagingReport>(`${run(id)}/staging`, { ...(migrationObject ? { migration_object: migrationObject } : {}), ...moveParams(move), ...(path ? { path } : {}) });
-/** Test run (testrun true) or the real load into the target's staging tables. */
+/** Test run of the run's rows in the target's staging tables (answered at once). */
 export const startStagingLoad = (id: string, body: { testrun: boolean; migration_object?: string; tables?: Record<string, string>; pack?: string; move_object?: string; path?: LiveStagingPath }) => v2Send<StagingReport>("POST", `${run(id)}/staging/load`, body);
+/** The real load into the staging tables: the approved payload of the dry run (the rows' or the workbook's sha256),
+ * queued for the worker through the load family; resolves with the load's report when the job finishes. */
+export const loadStaging = (id: string, sha256: string, o: { path?: LiveStagingPath; migration_object?: string; pack?: string; move_object?: string }) =>
+  loadAndWait<StagingReport>(id, "staging", { records_sha256: sha256, ...o });
 /** The target's remote SAP HANA staging schema (path hana_sql); the password is never returned. */
 export interface StagingDatabaseOut { id: string; staging_db: StagingDatabase | null; has_password: boolean }
 const stagingDb = (systemId: string) => `/systems/${encodeURIComponent(systemId)}/staging-database`;

@@ -130,11 +130,28 @@ def put_payload(s: Any, tenant_id: str, run_id: Any, destination: str, records: 
                 by: Optional[str]) -> None:
     """Keep the records a dry run checked under their sha256; drop the run's earlier payloads of this destination
     that no approval pinned (a dry run of new records supersedes them)."""
+    put_raw(s, tenant_id, run_id, destination, canonical(records).encode(), sha256, by,
+         sum(len(v) for v in records.values() if isinstance(v, list)))
+
+
+RAW = "base64:"  # a body that is not text: a workbook's bytes (a canonical JSON body starts with { or [)
+
+
+def put_raw(s: Any, tenant_id: str, run_id: Any, destination: str, data: bytes, sha256: str, by: Optional[str],
+            n: int) -> None:
+    """Keep ``data`` under the sha256 of its bytes (``n`` records): a records document (put_payload), the staging
+    rows' document (staging_load.rows_doc) or a filled workbook's bytes (kept as base64)."""
+    import base64
     import hashlib
 
-    body = canonical(records)
-    if hashlib.sha256(body.encode()).hexdigest() != sha256:
+    if hashlib.sha256(data).hexdigest() != sha256:
         raise ValueError("payload does not hash to the sha256 it is stored under")
+    try:
+        body = "" if data.startswith(RAW.encode()) else data.decode("utf-8")
+    except UnicodeDecodeError:
+        body = ""
+    if not body or "\x00" in body:  # Postgres text holds no NUL
+        body = RAW + base64.b64encode(data).decode("ascii")
     p = {"t": str(tenant_id), "r": str(run_id), "d": destination, "h": sha256}
     s.execute(text("DELETE FROM load_payloads WHERE tenant_id = CAST(:t AS uuid) AND run_id = CAST(:r AS uuid) "
                    "AND destination = :d AND approved_at IS NULL AND sha256 <> :h"), p)
@@ -142,20 +159,34 @@ def put_payload(s: Any, tenant_id: str, run_id: Any, destination: str, records: 
         "INSERT INTO load_payloads (tenant_id, sha256, run_id, destination, body, records, created_by) "
         "VALUES (CAST(:t AS uuid), :h, CAST(:r AS uuid), :d, :b, :n, CAST(:u AS uuid)) "
         "ON CONFLICT (tenant_id, sha256) DO NOTHING"),
-        {**p, "b": body, "n": sum(len(v) for v in records.values() if isinstance(v, list)), "u": by})
+        {**p, "b": body, "n": n, "u": by})
 
 
-def payload(s: Any, tenant_id: str, sha256: str) -> Optional[dict]:
-    """The stored records of ``sha256``, verified against it; None when none is stored."""
+def stored(s: Any, tenant_id: str, sha256: str) -> bool:
+    """Whether a payload is kept under ``sha256`` (without reading it)."""
+    return s.execute(text("SELECT 1 FROM load_payloads WHERE tenant_id = CAST(:t AS uuid) AND sha256 = :h"),
+                     {"t": str(tenant_id), "h": sha256}).first() is not None
+
+
+def raw(s: Any, tenant_id: str, sha256: str) -> Optional[bytes]:
+    """The stored bytes of ``sha256``, verified against it; None when none is stored."""
+    import base64
     import hashlib
 
     body = s.execute(text("SELECT body FROM load_payloads WHERE tenant_id = CAST(:t AS uuid) AND sha256 = :h"),
                      {"t": str(tenant_id), "h": sha256}).scalar()
     if body is None:
         return None
-    if hashlib.sha256(body.encode()).hexdigest() != sha256:
+    data = base64.b64decode(body[len(RAW):]) if body.startswith(RAW) else body.encode()
+    if hashlib.sha256(data).hexdigest() != sha256:
         raise ValueError(f"stored payload {sha256[:12]} does not match its sha256")
-    return dict(json.loads(body))
+    return data
+
+
+def payload(s: Any, tenant_id: str, sha256: str) -> Optional[dict]:
+    """The stored records of ``sha256``, verified against it; None when none is stored."""
+    data = raw(s, tenant_id, sha256)
+    return None if data is None else dict(json.loads(data))
 
 
 def _approved(s: Any, tenant_id: str, run_id: Any, sha256: str) -> bool:

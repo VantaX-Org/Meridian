@@ -22148,4 +22148,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "Reset two-step sign-in for {name}?": "Zweistufige Anmeldung für {name} zurücksetzen?",
   "Two-step sign-in reset. Their sessions ended.": "Zweistufige Anmeldung zurückgesetzt. Die Sitzungen der Person wurden beendet.",
   "For a lost phone. Their sessions end, and they set up two-step sign-in again at their next sign-in where it is required.": "Für ein verlorenes Telefon. Die Sitzungen der Person enden, und sie richtet die zweistufige Anmeldung bei der nächsten Anmeldung erneut ein, wo sie verlangt ist.",
+  "The staging load stopped; see the results below.": "Die Staging-Ladung wurde angehalten; die Ergebnisse stehen unten.",
+  "Loading into staging: the job runs on the server and this page follows it.": "In Staging laden: Der Job läuft auf dem Server, und diese Seite verfolgt ihn.",
 };

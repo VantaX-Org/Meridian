@@ -292,7 +292,7 @@ export function stagingDbWrite(method: string, path: string, body: Record<string
 }
 
 function stagingReport(results: unknown[], source: "run" | "filled" = "run") {
-  return { checks: stagingChecks, unmatched: [], ok: stagingChecks.every((c) => c.ok), function: "Z_MIG_STAGE_LOAD", results, source, target_rules: { rules: 1_204, not_run: 3 } };
+  return { checks: stagingChecks, unmatched: [], ok: stagingChecks.every((c) => c.ok), function: "Z_MIG_STAGE_LOAD", results, source, rows_sha256: ROWS_SHA, target_rules: { rules: 1_204, not_run: 3 } };
 }
 const stagingRecon: Record<string, unknown> = {};
 
@@ -695,7 +695,9 @@ const LOAD_FAMILY = /^\/runs\/([^/]+)\/load(?:\/([a-z0-9_]+)\/(.+))?$/;
 const loadDestinations: Record<string, string> = { [S4C]: "s4hana_cloud", [CNQ]: "concur" };
 const loadJobs: Record<string, { job_id: string; run_id: string; destination: string; status: string; result: unknown }> = {};
 // the old route each stage of a destination answers through in fixture mode
-const oldLoadPath = (id: string, dest: string, stage: string): string | null => {
+const oldLoadPath = (id: string, dest: string, stage: string, b: Record<string, unknown> = {}): string | null => {
+  // the staging load names the dry run's payload: the workbook's sha256 loads the workbook, else the run's rows
+  if (dest === "staging") return stage !== "load" ? null : filledChecks[id]?.sha256 === b.records_sha256 ? `/migration/runs/${id}/staging/filled/load` : `/migration/runs/${id}/staging/load`;
   const base = dest === "fieldglass" ? `/migration/runs/${id}/fieldglass` : ["s4hana_cloud", "btp"].includes(dest)
     ? `/migration/runs/${id}/s4-load` : ["ariba", "concur"].includes(dest) ? `/migration/runs/${id}/cloud-load` : null;
   if (!base) return null;
@@ -729,12 +731,12 @@ function loadFamilyWrite(method: string, path: string, b: Record<string, unknown
   const m = LOAD_FAMILY.exec(path);
   if (!m || method !== "POST" || !m[2]) return NONE_MIGRATION;
   const [, id, dest, stage] = m;
-  const old = oldLoadPath(id, dest, stage);
+  const old = oldLoadPath(id, dest, stage, b);
   if (!old) return refuse(`The ${stage} stage of ${dest} runs elsewhere.`, 409);
-  const got = migrationWrite("POST", old, b);
+  const got = migrationWrite("POST", old, dest === "staging" ? { ...b, testrun: old.endsWith("filled/load") ? "false" : false } : b);
   if (stage !== "load") return got;
   // the worker's job, already finished: a fixture has no queue
-  const job = { job_id: `job-${Object.keys(loadJobs).length + 1}`, run_id: id, destination: dest, status: String((got as { status: string }).status), result: got };
+  const job = { job_id: `job-${Object.keys(loadJobs).length + 1}`, run_id: id, destination: dest, status: String((got as { status?: string }).status ?? "completed"), result: got };
   loadJobs[job.job_id] = job;
   return job;
 }

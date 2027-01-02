@@ -47,7 +47,7 @@ the names `successfactors`, `staging`, `bapi`, `ewm_file`, `s4hana_cloud`, `btp`
 For each of the ten stages (`STAGES`) a class sets exactly one of three things:
 
 - a method, when the stage runs in the class itself (dry run, load and reconcile of S/4HANA Cloud, BTP, Ariba,
-  Concur and Fieldglass);
+  Concur and Fieldglass; the load of the Migration Cockpit staging tables);
 - `Delegated(ref, note)`, when the stage is implemented once elsewhere, with `ref` the importable function that does
   it (the analysis run for extract and clean, a mapping pack for the canonical model, the SuccessFactors move, the
   staging and BAPI routes, the target-rules route);
@@ -65,7 +65,8 @@ dry run pick the generator from `rules_for(...).rules_source` (`GENERATORS` and 
 HTTP status and the reason, so the same code answers in a request and in the worker.
 
 The Migration Cockpit staging writer (`api/services/migration/staging_load.py`) is registered as the `staging`
-destination and keeps its own routes; its writer is not changed here.
+destination. Its dry run, reconcile and test run keep their own routes; its load runs in the worker like the others
+(section "ECC and S/4HANA on-premise: Migration Cockpit staging tables").
 
 ### The load ledger, approved payloads and reconciliations
 
@@ -207,8 +208,9 @@ the next request, and its records without an answer are reconciled before anythi
 
 - What it does: sends the records, one ledger row per record (per file for Fieldglass).
 - Code: per destination, below. SuccessFactors and BAPI loads run in resumable Celery workers; S/4HANA Cloud, BTP,
-  Ariba, Concur and Fieldglass loads run in `workers/tasks/run_destination_load.py` (see "Loads run in the worker");
-  the staging load still runs in the HTTP request through `run_in_threadpool`.
+  Ariba, Concur, Fieldglass and the Migration Cockpit staging load (`hana_sql`, `function_module`) run in
+  `workers/tasks/run_destination_load.py` (see "Loads run in the worker"). A staging test run still answers in the
+  request; the `cockpit_file` hand-off writes nothing and stays a download.
 - Guard: the shared guards below, applied at request time and again at send time.
 
 ### 9. Reconcile
@@ -350,13 +352,24 @@ target map as a Python dict; the target YAMLs carry `load_order` but no object l
   `GET /runs/{run_id}/staging`, `POST .../staging/load`, `POST .../staging/filled`, `POST .../staging/filled/load`,
   `POST .../staging/template`, `POST .../staging/template/cockpit-file`, `POST .../staging/target-rules`,
   `POST|GET .../staging/reconcile`, `GET .../staging/move-order`; the target's staging schema:
-  `GET|PUT|DELETE /systems/{id}/staging-database`. `_guarded` applies the gates and `_work` runs validation, a test
-  run of every table, then the write. Every load needs a second user's approval of exactly the rows sent (the dry
-  run's `rows_sha256`, checked again on the rows the worker sends) or of the workbook's bytes. On `hana_sql` a failed
-  table rolls every table back; the function module cannot take back tables already written.
+  `GET|PUT|DELETE /systems/{id}/staging-database` (the PUT asks for a step-up: it sets the credentials Meridian
+  writes to SAP with, and voids earlier approvals). The dry run keeps what it checked as the load's payload in
+  `load_payloads` under the sha256 the approver approves (`_keep_payload`): the rows' document
+  (`staging_load.rows_doc`, whose sha256 is `rows_sha256`) or the filled workbook's bytes. A real load is `POST
+  /runs/{run_id}/load/staging/load` with that sha256 as `records_sha256` and the path; the old `POST .../staging/load`
+  and `.../staging/filled/load` with `testrun` false queue the same job (202, `Location` of the job). The request
+  checks the path, the server flag, the sandbox and four eyes on exactly that payload (`start`, then
+  `loads.start_load`), and `_enqueue` refuses a payload that is not the run's last dry run or that Meridian does not
+  hold. The worker (`CockpitStaging.load_job`, then `send_job`) reads the payload by its sha256, and `_work` runs
+  validation, a test run of every table, then the write inside `live_write_gate.opened` with the run's lock, the
+  approval read again and the rows' hash computed again on what it sends. On `hana_sql` a failed table rolls every
+  table back; the function module cannot take back tables already written. The job ends `completed` when every table
+  was written, else `stopped` with the report; a refusal ends it `refused` with its status.
 - Meridian fills staging tables only. The Cockpit's own steps stay the customer's.
-- Ledger: no per-record table. A load is an `audit_log` row (`action = 'staging_load'`, read back by `_loaded`,
-  `api/routes/staging_load.py:207`) and the result on `migration_runs.staging_reconcile`.
+- Ledger: `load_records`, one row per staging table reached (the writer reports per table), with the path, the
+  payload's sha256 and the job (`_ledger`, read back by `_loaded`); the job in `load_jobs`; an `audit_log` row
+  (`action = 'staging_load'`) at the request and one (method `TASK`) with each table's result from the worker; the
+  reconciliation on `migration_runs.staging_reconcile`.
 
 ### ECC and S/4HANA on-premise: BAPI write-back and create
 
@@ -431,7 +444,7 @@ target map as a Python dict; the target YAMLs carry `load_order` but no object l
 | Destination | Target rules | Target map | Dry run | Approval | Load runs in | Ledger | Reconcile | Undo |
 |---|---|---|---|---|---|---|---|---|
 | SuccessFactors | `sap/sf_target_rules.py` | `targets/successfactors.yaml`, `SF_MOVE_STAGES` | `/move/plans/{id}/preflight`, dry-run move run | `live-approval` on `plan_hash` | Celery, checkpoints | `move_record_status` | `/move/plans/{id}/reconcile` | before-images, undo run with own approval |
-| Staging (ECC, S/4 on-prem) | `sap/ddic_target_rules.py` | `targets/sap_*.yaml`, `move_join` | `GET /runs/{id}/staging`, `/staging/filled` | `load-approval`, run or workbook sha256 | HTTP request | `load_records` per table, `audit_log`, `staging_reconcile` | `/staging/reconcile`, `/sap-loads/staging/{id}/reconcile` | not undoable (`sap_reconcile.STAGING`) |
+| Staging (ECC, S/4 on-prem) | `sap/ddic_target_rules.py` | `targets/sap_*.yaml`, `move_join` | `GET /runs/{id}/staging`, `/staging/filled` | `load-approval`, run or workbook sha256 | Celery job (test run in the request) | `load_records` per table, `load_jobs`, `audit_log`, `staging_reconcile` | `/staging/reconcile`, `/sap-loads/staging/{id}/reconcile` | not undoable (`sap_reconcile.STAGING`) |
 | BAPI write-back | none (field fixes) | `bapi_writeback.OBJECTS` | `/writeback/batches/{id}/check` | batch approval, items hash | Celery | `writeback_run_records` | `/sap-loads/writeback/{id}/reconcile` | draft undo batch |
 | BAPI create | none | `bapi_create` | simulate in the worker | change-request workflow | Celery | `change_requests` | `/sap-loads/change_request/{id}/reconcile` | draft undo batch (deletion or archiving flag) |
 | S/4HANA Cloud, BTP | `sap/s4_target_rules.py` | `targets/s4hana_cloud.yaml`, `btp.yaml` | `/runs/{id}/load/{s4hana_cloud,btp}/dry-run` | `load-approval` on `records_sha256` | Celery job | `load_records` | `/runs/{id}/load/{dest}/reconcile` | none, listed as `NO_UNDO` |
@@ -441,10 +454,10 @@ target map as a Python dict; the target YAMLs carry `load_order` but no object l
 
 ## Known limits
 
-- **The staging load still runs in the request.** The Migration Cockpit staging load runs inside the HTTP request
-  (`run_in_threadpool`) in batches of `BATCH_SIZE = 5000` rows, under the gate's per-run lock. It moves to the worker
-  once the staging writer changes on another branch have merged. It writes one `load_records` row per staging table,
-  not per record, because the writer reports per table; that ledger write never fails a load that already ran.
+- **The staging ledger is per table.** The Migration Cockpit staging load writes one `load_records` row per staging
+  table, not per record, because the writer reports per table; that ledger write never fails a load that already
+  ran. A staging test run still answers in the request (it writes nothing that stays). A dry run made before this
+  change kept no payload: its load is refused until the dry run is run again and approved.
 - **Loads before migration 264 have no stored payload.** Their reconcile takes the caller's records once, only when
   they hash to a payload a second user approved on the run, and keeps them from then on.
 - **The old table names are views for one release.** `s4_load_records`, `cloud_load_records` and
