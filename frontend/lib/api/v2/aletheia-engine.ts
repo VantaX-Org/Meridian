@@ -27,11 +27,21 @@ export interface EngineStatus {
   token_set: boolean;
   tenant: string;
   version: string | null;
+  /** The commit the engine image was built from ("unstamped" for a hand build). */
+  build: string | null;
   licence: EngineLicence | null;
   usage: { counters?: Record<string, number>; events?: number; first_seen?: string | number | null; last_seen?: string | number | null } | null;
+  /** "next": the engine has the routes added after v1.8.0; "1.8.0": it has not; null: unknown (off, or no token). */
+  contract: "next" | "1.8.0" | null;
+  /** Each engine feature Meridian uses that v1.8.0 lacks: true offered, false needs an engine upgrade, null unknown. */
+  features: Record<EngineFeature, boolean | null>;
 }
 
-export type EngineOffReason = "too_few_runs" | "not_configured" | "unreachable" | "no_token" | "licence_invalid" | "engine_error";
+export type EngineFeature = "standing" | "foresight" | "to_learn" | "teach" | "record" | "calibration" | "model_proposals";
+
+/** engine_upgrade_needed: the engine runs v1.8.0 and lacks the route; not_applicable: the engine layer does not fit data quality. */
+export type EngineOffReason = "too_few_runs" | "not_configured" | "unreachable" | "no_token" | "licence_invalid" | "engine_error"
+  | "engine_upgrade_needed" | "not_applicable";
 
 export interface EngineRange { metric: string; mean: number | null; low: number | null; high: number | null; n: number | null; latest: number | null; outside: boolean }
 export interface EngineLink { source: string; target: string; lag: number | null; correlation: number | null }
@@ -77,6 +87,10 @@ export interface Foresight {
     surprises: Surprise[];
     methodology: string[];
     evidence: Evidence;
+    /** Engine main line: the verdict on the retrained world model (bootstrap, adapt with promoted, revert, reuse, restart). */
+    promotion?: { action: string | null; promoted: boolean | null; reason: string | null; version: number | null } | null;
+    /** Engine main line: surprises checked against the series sent; kept ones are facts naming the run. */
+    proposals?: { kept: number; refused: number; refusals: string[] } | null;
   };
 }
 
@@ -165,13 +179,34 @@ export interface ToLearn { term: string; questions: number; unlocks?: number; ex
 export interface FactsToLearn { learn: ToLearn[] }
 
 export interface Fact { fact_id: string; entity: string; attribute: string; value: string | number | boolean | null; source: string; version: number | null; verified_at: string | null }
+/** The engine's backtested record for the class of an answer (engine main line): refused when it has been wrong too often. */
+export interface FactCalibration {
+  class: string; accuracy: number | null; error_rate: number | null; calibrated_confidence: number | null; refused: boolean;
+  track_record: { confirmed: number; falsified: number } | null;
+}
 export interface FactProof {
-  answer: string | null; withheld: boolean; confidence?: number | null; epistemic_coverage?: number | null; basis?: string | null;
+  answer: string | null; withheld: boolean; confidence?: number | null;
+  /** Share of the facts the question needs that the graph holds (ratio 0 to 1), and the gaps. */
+  epistemic_coverage?: { ratio: number; matched: number; required: number; gaps: string[]; state: string } | null;
+  basis?: string[] | null;
   facts_retrieved: Fact[]; shelf_life?: { expected_days: number | null } | null;
+  calibration?: FactCalibration | null;
+  /** Notes on what the engine left out; "withheld: ..." explains an answer it refused to give. */
+  degraded?: string[] | null;
 }
 /** A fact-graph node the search matched: its id, label and kind (entity, attribute, value, source). */
 export interface FactSearch { results: { id: string; label: string | null; kind: string | null }[] }
 
+export interface RecordAnswer { query: string; answer: string | null; status: StandingStatus; since: number | null; revisions: number }
+export interface RecordRetraction { query: string; status: StandingStatus; at: number | null; was: string | null; answer: string | null; moved: string[]; seq: number }
+/** The engine's own record (engine main line): answers it stands behind, what it took back, and its hash-chained ledger. */
+export interface EngineRecord {
+  answers: RecordAnswer[]; retractions: RecordRetraction[];
+  looks: { count: number; first: number | null; last: number | null };
+  ledger: { entries: number; head: string; verified: boolean | null };
+}
+
+export const getEngineRecord = (days = 7) => v2Get<FactGraph<EngineRecord>>("/aletheia/fact-graph/record", { days });
 export const getRecordSends = () => v2Get<FactGraph<RecordSends>>("/aletheia/fact-graph/records");
 export const getStanding = () => v2Get<FactGraph<Standing>>("/aletheia/fact-graph/standing");
 export const getFactForesight = (days = 7) => v2Get<FactGraph<FactForesight>>("/aletheia/fact-graph/foresight", { days });

@@ -71,10 +71,10 @@ def test_engine_off_states(monkeypatch, state, reason) -> None:
     assert out["deterministic"]["available"]  # the deterministic layer is unaffected
 
 
-def test_engine_without_a_known_contract_is_not_called(monkeypatch) -> None:
+def test_engine_reasoning_is_not_applicable_and_not_called(monkeypatch) -> None:
     monkeypatch.setattr(engine, "status", lambda t: {"configured": True, "live": True, "token_set": True, "licence": None})
-    monkeypatch.setattr(engine, "_call", lambda *a, **k: pytest.fail("engine called without a contract"))
-    assert rs.reason("t1", _runs([80, 81, 80, 81, 80, 60]), _rules([0] * 6), {})["engine"]["reason"] == "not_configured"
+    monkeypatch.setattr(engine, "_call", lambda *a, **k: pytest.fail("the engine reasoning has no data-quality measure; it is never called"))
+    assert rs.reason("t1", _runs([80, 81, 80, 81, 80, 60]), _rules([0] * 6), {})["engine"]["reason"] == "not_applicable"
 
 
 def test_aggregates_hold_numbers_only() -> None:
