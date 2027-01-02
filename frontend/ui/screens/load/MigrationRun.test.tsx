@@ -50,6 +50,6 @@ describe("MigrationRun", () => {
     const btn = await screen.findByRole("button", { name: "Load into staging" });
     expect(btn.hasAttribute("disabled")).toBe(true);
     expect(btn.parentElement?.getAttribute("title")).toMatch(/cannot load/);
-    expect(within(document.body).getAllByText("/MIGNOW/S_MARA").length).toBeGreaterThan(0);
+    expect((await within(document.body).findAllByText("/MIGNOW/S_MARA")).length).toBeGreaterThan(0);
   });
 });

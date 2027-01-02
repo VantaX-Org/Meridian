@@ -7,14 +7,15 @@ import { t } from "@/lib/v2/i18n";
 import { useFixture, withFixture } from "@/lib/api/v2/fixture";
 import {
   checkFilledStaging, checkTargetWorkbook, downloadCockpitFile, exportTargetWorkbook, getReconciliationRecords, getStagingDryRun, loadFilledStaging, startStagingLoad, getValueCandidates, getValueMap, saveValueMap,
-  type MoveCheck, type MoveChoice, type MoveFinding, type ReconKind, type ReconRecord, type LiveStagingPath, type StagingCheck, type StagingPath, type StagingReport, type StagingResult, type ReconTable, type WorkbookFormat, type WorkbookHeldRow, type WorkbookReport,
+  type MoveCheck, type MoveChoice, type StagingReconcile, type MoveFinding, type MovePrerequisite, type ReconKind, type ReconRecord, type LiveStagingPath, type StagingCheck, type StagingPath, type StagingReport, type StagingResult, type ReconTable, type WorkbookFormat, type WorkbookHeldRow, type WorkbookReport,
 } from "@/lib/api/v2/migration";
 import { errorSentence } from "@/lib/api/v2/client";
-import { Badge, Button, Confirm, DataTable, EmptyState, ExportMenu, Field, FieldChip, FileDrop, FindingCard, Input, Select, Stepper, StatTile, Toggle, useToast } from "@/ui/kit";
+import { Badge, Button, CitedText, Confirm, DataTable, EmptyState, ExportMenu, Field, FieldChip, FileDrop, FindingCard, Input, Select, Stepper, StatTile, Toggle, useToast } from "@/ui/kit";
 import { sevLabel, sevOf } from "@/ui/screens/work/shared";
 import { useCan } from "@/ui/screens/admin/common";
 import { Gate, humanize } from "./common";
-import { invalidateLoad, useRecon } from "./hooks";
+import { invalidateLoad } from "./hooks";
+import { useMoveText } from "@/lib/v2/i18n/move";
 import { LoadMode, useLoadMode } from "./LoadMode";
 
 /** Source values of one target field that have no target value yet, and the proposals that fill them. */
@@ -231,8 +232,10 @@ const targetCell = (c: StagingCheck): string =>
  * paths (``hana_sql``, ``function_module``) check against the target's staging tables and load after a second user's
  * approval of exactly these rows or this workbook.
  */
-export function StagingLoad({ id, filled = null, migrationObject, move, onLoaded, path = "hana_sql", template = null }: {
+export function StagingLoad({ id, filled = null, migrationObject, move, onLoaded, path = "hana_sql", template = null, staged = null }: {
   id: string; filled?: File | null; migrationObject?: string; move?: MoveChoice; onLoaded?: () => void; path?: StagingPath; template?: File | null;
+  /** The screen's own read-back of the staging tables (Reconcile below), so this card and that one tell the same story. */
+  staged?: StagingReconcile | null;
 }) {
   const fx = useFixture();
   const qc = useQueryClient();
@@ -257,7 +260,6 @@ export function StagingLoad({ id, filled = null, migrationObject, move, onLoaded
     onSuccess: (name) => { toast(t("Saved {name}. Upload it in the Migration Cockpit.", { name }), "good"); onLoaded?.(); },
     onError: (e) => toast(errorSentence(e, t("The Cockpit file could not be built")), "bad"),
   });
-  const recon = useRecon(id);
   const bad = (e: unknown) => toast(errorSentence(e, t("The staging load failed")), "bad");
   const go = useMutation({
     mutationFn: (testrun: boolean) => (filled ? loadFilledStaging(id, filled, testrun, migrationObject, move, live)
@@ -273,7 +275,6 @@ export function StagingLoad({ id, filled = null, migrationObject, move, onLoaded
   const results: StagingResult[] = last?.results ?? [];
   const why = can ? undefined : t("Your role cannot load into the staging tables.");
   const blocked = !rep?.ok;
-  const r = recon.data;
   const written = results.filter((x) => x.status === "written").reduce((n, x) => n + (x.rows ?? 0), 0);
   if (handoff && !(filled && template)) {
     return <EmptyState heading={t("Drop the filled workbook and the Cockpit template")} body={t("The Cockpit file is the project's own template with the approved workbook's rows written in. Both files are needed; nothing is read from SAP.")} />;
@@ -305,7 +306,7 @@ export function StagingLoad({ id, filled = null, migrationObject, move, onLoaded
             <dl className="mx-tiles">
               <StatTile label={t("Tables checked")} value={formatInt(rep.checks.length)} note={`${t("Ready")}: ${formatInt(rep.checks.filter((c) => c.ok).length)}`} />
               <StatTile label={t("Rows written")} value={formatInt(written)} note={results.length ? `${t("Tables")}: ${formatInt(results.length)}` : t("Nothing loaded yet")} />
-              <StatTile label={t("Reconciliation")} value={r?.status === "done" ? formatInt(r.summary.missing ?? 0) : t("n/a")} note={r?.status === "done" ? t("Missing in the target") : t("Run it on the Reconciliation tab")} />
+              <StatTile label={t("Found in staging")} value={staged ? formatInt(staged.summary.found) : t("Not yet")} note={staged ? `${t("Missing")}: ${formatInt(staged.summary.missing)}` : t("Reconcile the load below to read the staging tables back")} />
             </dl>
             <DataTable<StagingCheck>
               label={t("Staging checks")}
@@ -323,17 +324,20 @@ export function StagingLoad({ id, filled = null, migrationObject, move, onLoaded
             {rep.target_rules?.stale ? <p className="mx-muted">{t("The target rules are older than the target's dictionary: generate them again.")}</p> : null}
             {rep.target_rules?.not_run ? <p className="mx-muted">{t("{n, plural, one {# target rule did not run} other {# target rules did not run}}: its check table is not read from the target yet (its configuration sync).", { n: rep.target_rules.not_run })}</p> : null}
             {rep.checks.some((c) => c.target_rules?.length) ? (
-              <DataTable<{ table: string; rule: string; records: number; severity: string }>
+              <>
+              <h3 className="mx-part-h">{t("Target rule findings")}</h3>
+              <DataTable<{ table: string; rule: string; records: number; severity: string; message?: string }>
                 label={t("Target rule findings")}
                 rows={rep.checks.flatMap((c) => (c.target_rules ?? []).map((x) => ({ ...x, table: c.table })))}
                 rowKey={(x) => `${x.table}|${x.rule}`}
                 columns={[
                   { key: "t", label: t("Table"), render: (x) => <FieldChip code={x.table} /> },
-                  { key: "r", label: t("Rule"), render: (x) => <code className="mx-code">{x.rule}</code> },
+                  { key: "r", label: t("Rule"), render: (x) => <FieldChip code={x.rule} description={x.message || undefined} /> },
                   { key: "s", label: t("Blocks the load"), render: (x) => (x.severity === "high" ? t("Yes") : t("No")) },
                   { key: "n", label: t("Records"), align: "end", sort: (x) => x.records, render: (x) => formatInt(x.records) },
                 ]}
               />
+              </>
             ) : null}
             {rep.checks.some((c) => filledIn(c).length) ? (
               <details>
@@ -345,6 +349,8 @@ export function StagingLoad({ id, filled = null, migrationObject, move, onLoaded
             {rep.finish?.rolled_back ? <p role="alert" className="mx-muted">{t("A table failed, so every table of this load was rolled back. Nothing stays in staging.")}</p> : null}
             {rep.move ? <MoveFindings move={rep.move} /> : null}
             {results.length ? (
+              <>
+              <h3 className="mx-part-h">{t("Load results")}</h3>
               <DataTable<StagingResult>
                 label={t("Load results")}
                 rows={results}
@@ -356,6 +362,7 @@ export function StagingLoad({ id, filled = null, migrationObject, move, onLoaded
                   { key: "m", label: t("Messages"), render: (x) => (x.messages ?? []).map((m) => m.message).filter(Boolean).slice(0, 3).join("; ") || (x.reason ? humanize(x.reason) : "") },
                 ]}
               />
+              </>
             ) : null}
             {rep.status === "skipped" ? <EmptyState heading={t("Held back by the sandbox")} body={t("Nothing was written to the target.")} /> : null}
           </>
@@ -378,8 +385,12 @@ const DIMENSION: Record<MoveFinding["dimension"], () => string> = {
   completeness: () => t("Completeness"), validity: () => t("Validity"), consistency: () => t("Consistency"),
   accuracy: () => t("Accuracy"), uniqueness: () => t("Uniqueness"), timeliness: () => t("Timeliness"),
 };
+/** A finding's title in sentence case: the slices write some as a lower-case phrase. */
+const sentence = (s: string) => s.charAt(0).toLocaleUpperCase() + s.slice(1);
+const preNames = (mt: ReturnType<typeof useMoveText>, p: MovePrerequisite) => p.names.map((n, i) => mt(`object.${p.objects[i] ?? ""}`, n)).join(", ");
 function MoveFindings({ move }: { move: MoveCheck }) {
   const fx = useFixture();
+  const mt = useMoveText();
   const c = move.consistency;
   const issues = move.issues;
   return (
@@ -387,25 +398,26 @@ function MoveFindings({ move }: { move: MoveCheck }) {
       {move.missing_prerequisites.length ? (
         <div role="alert" className="mx-muted">
           <p>{t("{n, plural, one {# prerequisite is not loaded into this target yet. Load it first} other {# prerequisites are not loaded into this target yet. Load them first}}, or the Cockpit's Execute fails on the missing records.", { n: move.missing_prerequisites.length })}</p>
-          <ul>{move.missing_prerequisites.map((p) => <li key={p.objects.join("|")}><strong>{p.names.join(", ")}</strong> {p.via}</li>)}</ul>
+          <ul>{move.missing_prerequisites.map((p) => <li key={p.objects.join("|")}><strong>{preNames(mt, p)}</strong>: <CitedText text={mt(p.via_id, p.via)} /></li>)}</ul>
         </div>
       ) : null}
       {c === null ? <p className="mx-muted">{t("The pack's consistency checks run on the run's cleaned tables, not on a filled workbook.")}</p>
         : c.findings.length ? (
           <>
+            <h3 id="mx-move-findings" className="mx-part-h">{t("Consistency findings of the pack")}</h3>
             <p className="mx-muted">{t("{n, plural, one {# consistency check ran} other {# consistency checks ran}} on {rows} rows: {p}% pass.", { n: c.checks ?? 0, rows: formatInt(c.rows_checked), p: c.pass_rate })}</p>
-            <ul className="mx-findings" aria-label={t("Consistency findings of the pack")}>
+            <ul className="mx-findings" aria-labelledby="mx-move-findings">
               {c.findings.map((f) => (
                 <li key={`${f.table}|${f.id}|${f.level}`}>
-                  <FindingCard id={f.id} sev={sevOf(f.severity)} sevLabel={sevLabel(f.severity)} title={f.message}
+                  <FindingCard id={f.id} sev={sevOf(f.severity)} sevLabel={sevLabel(f.severity)} title={sentence(mt(`${f.message_id}.message`, f.message, f.message_vars))}
                     flag={f.level === "error" ? <Badge tone="stop">{t("Blocks the load")}</Badge> : <Badge tone="watch">{t("Warning")}</Badge>}
                     reach={t("{a} of {b} rows fail ({p}% pass)", { a: formatInt(f.failed), b: formatInt(f.checked), p: f.pass_rate })}
                     facts={[
-                      { label: t("Why it matters"), value: f.why_it_matters },
-                      { label: t("Fix"), value: f.fix },
-                      { label: t("Canonical table"), value: <FieldChip code={f.table} /> },
+                      { label: t("Why it matters"), value: <CitedText text={mt(`${f.message_id}.why`, f.why_it_matters)} /> },
+                      { label: t("Fix"), value: <CitedText text={mt(`${f.message_id}.fix`, f.fix)} /> },
+                      { label: t("Canonical table"), value: <span title={f.table}>{f.table_text ? mt(`table.${f.message_id.split(".")[1]}.${f.table}`, f.table_text) : humanize(f.table)}</span> },
                       { label: t("Dimension"), value: DIMENSION[f.dimension]?.() ?? f.dimension },
-                      { label: t("Source"), value: f.source },
+                      { label: t("Source"), value: <span title={f.source}><CitedText text={mt(`${f.message_id}.source`, f.cite)} /></span> },
                     ]}
                     keys={{ label: t("Failing keys"), shown: f.keys.slice(0, KEYS_SHOWN),
                       more: f.keys.length > KEYS_SHOWN ? t("and {n} more", { n: formatInt(f.keys.length - KEYS_SHOWN) }) : undefined }} />

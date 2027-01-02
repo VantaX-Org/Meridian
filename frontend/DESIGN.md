@@ -53,6 +53,11 @@ dark applies when `html[data-theme="dark"]` or when the system is dark and the p
   (`app/fonts.ts`). Sentence case. Never a middle dot (U+00B7) anywhere under `frontend/`; a test fails on it.
 - **Localisation**: every user-visible string goes through `lib/v2/i18n` (`t`, `tn`, `lc`) with English, German and
   Japanese entries; `node scripts/i18n-extract.mjs` must report 0 untranslated, 0 missing, 0 gaps.
+  Text the server sends from its registries (the move slices' pack titles, Migration Cockpit object names, written
+  gaps, load order reasons and consistency findings) is shown by the stable id the API sends beside it, through
+  `lib/v2/i18n/move` (`useMoveText`); a text whose English changed reads in English until it is translated again.
+- **Citations**: a source token such as "[MO] p.70" is never shown bare; `CitedText` reads it out ("SAP Migration
+  Objects guide, p. 70") with the full reference as its title.
 - **Codes show their text**: in any table, every code (rule, field, value, record, plant) shows its description beside it.
 - **Fixture mode**: `?fixture=1` answers every read from `lib/api/v2/fixtures`; tests, recordings and the e2e specs
   run on it.

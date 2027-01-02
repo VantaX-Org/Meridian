@@ -39,6 +39,6 @@ The wordmark is outlined from Public Sans, licensed under the SIL Open Font
 License 1.1 (https://openfontlicense.org). Outlined glyphs and the bundled
 `app/_fonts/PublicSans-*.ttf` stay under that licence.
 
-The UI faces in `app/_fonts` (Manrope and JetBrains Mono variable woff2, from
-Fontsource) are also SIL OFL 1.1; their licences sit beside them as
-`Manrope-OFL.txt` and `JetBrainsMono-OFL.txt`.
+The UI faces in `app/_fonts` (IBM Plex Sans 400, 500 and 600 and IBM Plex Mono
+400, woff2, loaded by `app/fonts.ts`) are also SIL OFL 1.1; their licence sits
+beside them as `IBMPlex-OFL.txt`.

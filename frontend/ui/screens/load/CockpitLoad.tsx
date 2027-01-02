@@ -9,9 +9,10 @@ import { useFixture } from "@/lib/api/v2/fixture";
 import { errorSentence } from "@/lib/api/v2/client";
 import {
   decideLoad, downloadStagingTemplate, draftStagingUndo, generateStagingRules, getLoadApproval, getMappingPacks, getMoveOrder, getStagingReconcile,
-  reconcileStaging, type MappingPackEntry, type MoveOrderObject, type MoveReconcile, type MoveReconcilePart, type StagingReconcile, type StagingRulesOut,
+  reconcileStaging, type MappingPackEntry, type MoveOrderObject, type MovePrerequisite, type MoveReconcile, type MoveReconcilePart, type StagingReconcile, type StagingRulesOut,
 } from "@/lib/api/v2/migration";
-import { Button, Card, DataTable, EmptyState, Field, FieldChip, FileDrop, Input, Select, StatTile, Stepper, useToast } from "@/ui/kit";
+import { Button, Card, CitedText, DataTable, EmptyState, Field, FieldChip, FileDrop, Input, Select, StatTile, Stepper, useToast } from "@/ui/kit";
+import { useMoveText, type moveText } from "@/lib/v2/i18n/move";
 import { Gate, when } from "./common";
 import { invalidateLoad } from "./hooks";
 import { StagingLoad } from "./RunExtras";
@@ -34,11 +35,16 @@ function modelLabel(m: string): string {
   }
 }
 
+/** A Migration Cockpit object's name in the reader's language by its ref (target:key). */
+const objectName = (mt: typeof moveText, ref: string, name: string) => mt(`object.${ref}`, name);
+/** The names of a prerequisite's objects (any one of them carries it), in the reader's language. */
+const preNames = (mt: typeof moveText, p: MovePrerequisite) => p.names.map((n, i) => objectName(mt, p.objects[i] ?? "", n)).join(", ");
+
 /** Packs grouped by their canonical model, in the order the move slices load. */
-function packGroups(packs: MappingPackEntry[]) {
+function packGroups(packs: MappingPackEntry[], mt: typeof moveText) {
   const order = ["business_partner", "material", "finance", "documents", "operations", "hr"];
   const models = [...new Set(packs.map((p) => p.canonical || "hr"))].sort((a, b) => (order.indexOf(a) + 1 || 99) - (order.indexOf(b) + 1 || 99));
-  return models.map((m) => ({ label: modelLabel(m), options: packs.filter((p) => (p.canonical || "hr") === m).map((p) => ({ value: p.pack, label: p.title || p.pack })) }));
+  return models.map((m) => ({ label: modelLabel(m), options: packs.filter((p) => (p.canonical || "hr") === m).map((p) => ({ value: p.pack, label: p.title ? mt(`pack.${p.pack}`, p.title) : p.pack })) }));
 }
 
 /**
@@ -49,15 +55,17 @@ function packGroups(packs: MappingPackEntry[]) {
 function MoveOrderPanel({ id, pack, object }: { id: string; pack: string; object: string }) {
   const fx = useFixture();
   const q = useQuery({ queryKey: ["load", fx, "move-order", id, pack, object], queryFn: () => getMoveOrder(id, pack, object || undefined), retry: false });
+  const mt = useMoveText();
   const d = q.data;
   const loaded = new Set(d?.loaded ?? []);
-  const state = (o: MoveOrderObject) => (loaded.has(o.ref) ? t("Loaded") : o.missing.length ? t("Waiting on {o}", { o: o.missing.map((m) => m.names.join(", ")).join("; ") }) : t("Ready to load"));
+  const state = (o: MoveOrderObject) => (loaded.has(o.ref) ? t("Loaded") : o.missing.length ? t("Waiting on {o}", { o: o.missing.map((m) => preNames(mt, m)).join("; ") }) : t("Ready to load"));
+  const chosen = d?.objects.find((x) => x.ref === d.object);
   return (
     <Gate loading={q.isLoading} error={q.isError} retry={() => void q.refetch()} what={t("the load order")}>
       {d ? (
         <>
           {d.object && d.missing.length ? (
-            <p role="alert" className="mx-muted">{t("{o} needs {n, plural, one {# object} other {# objects}} loaded first: {list}.", { o: d.objects.find((x) => x.ref === d.object)?.name ?? d.object, n: d.missing.length, list: d.missing.map((m) => m.names.join(", ")).join("; ") })}</p>
+            <p role="alert" className="mx-muted">{t("{o} needs {n, plural, one {# object} other {# objects}} loaded first: {list}.", { o: chosen ? objectName(mt, chosen.ref, chosen.name) : d.object, n: d.missing.length, list: d.missing.map((m) => preNames(mt, m)).join("; ") })}</p>
           ) : d.object ? <p className="mx-muted">{t("Every prerequisite of the chosen object is loaded into this target.")}</p> : null}
           {d.objects.length ? (
             <DataTable<MoveOrderObject>
@@ -67,9 +75,9 @@ function MoveOrderPanel({ id, pack, object }: { id: string; pack: string; object
               selected={d.object}
               columns={[
                 { key: "w", label: t("Wave"), align: "end", sort: (o) => o.wave, render: (o) => formatInt(o.wave) },
-                { key: "o", label: t("Migration object"), render: (o) => o.name },
+                { key: "o", label: t("Migration object"), render: (o) => <span title={o.name}>{objectName(mt, o.ref, o.name)}</span> },
                 { key: "s", label: t("Slice"), render: (o) => o.slice },
-                { key: "p", label: t("Needs first"), render: (o) => o.prerequisites.map((p) => p.names.join(", ")).join("; ") || t("Nothing") },
+                { key: "p", label: t("Needs first"), render: (o) => o.prerequisites.map((p) => preNames(mt, p)).join("; ") || t("Nothing") },
                 { key: "l", label: t("In this target"), render: (o) => state(o) },
               ]}
             />
@@ -84,9 +92,11 @@ function MoveOrderPanel({ id, pack, object }: { id: string; pack: string; object
 function MoveReconcileView({ move }: { move: MoveReconcile }) {
   return (
     <>
+      <h3 className="mx-part-h">{t("The target's own tables after the Cockpit's Execute")}</h3>
       <p className="mx-muted">{move.ok ? t("The target's own tables hold what the pack sent.") : t("The target's own tables differ from what the pack sent.")}</p>
       {move.parts.map((p) => (
-        <section key={p.name} aria-label={p.kind === "totals" ? t("Totals read back") : t("Records read back")}>
+        <section key={p.name} className="mx-col" aria-labelledby={`mrv-${p.name}`}>
+          <h3 id={`mrv-${p.name}`} className="mx-part-h">{p.kind === "totals" ? t("Totals read back") : t("Records read back")}</h3>
           <dl className="mx-tiles">
             <StatTile label={p.kind === "totals" ? t("Totals compared") : t("Records compared")} value={formatInt(p.records)} note={`${t("Missing")}: ${formatInt(p.missing)}`} />
             <StatTile label={t("That differ")} value={formatInt(p.differ)} note={p.kind === "totals" ? t("By company code, account or document type, and currency") : t("By the table's key")} />
@@ -184,6 +194,7 @@ export function CockpitLoad({ id }: { id: string }) {
   const qc = useQueryClient();
   const toast = useToast();
   const can = useCan();
+  const mt = useMoveText();
   const [object, setObject] = useState("");
   const [template, setTemplate] = useState<File | null>(null);
   const [filled, setFilled] = useState<File | null>(null);
@@ -241,9 +252,17 @@ export function CockpitLoad({ id }: { id: string }) {
     { id: "recon", label: t("Reconcile"), optional: !required[4], state: stateAt(4) },
   ];
   const gaps = rules?.gaps ?? [];
+  const objName = (key: string) => { const o = objects.find((x) => x.key === key); return o && chosen?.target ? objectName(mt, `${chosen.target}:${o.key}`, o.name) : o?.name ?? key; };
+  // each step jumps to its card, which takes the focus so the keyboard and a screen reader follow
+  const jump = (step: string) => {
+    const el = document.getElementById(`ck-${step}`);
+    if (!el) return;
+    el.scrollIntoView?.({ block: "start", behavior: window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+    el.focus({ preventScroll: true });
+  };
   return (
     <div className="mx-col">
-      <Stepper label={t("Load through the Migration Cockpit")} size="compact" current={current} steps={steps} />
+      <Stepper label={t("Load through the Migration Cockpit")} size="compact" current={current} steps={steps} onStep={jump} jump />
       <Field label={t("Migration object")} hint={t("As the Migration Cockpit names it. Leave it blank for every object of the project.")}>
         <Input value={object} onChange={(e) => setObject(e.target.value)} placeholder={t("Every object")} />
       </Field>
@@ -251,11 +270,11 @@ export function CockpitLoad({ id }: { id: string }) {
         <Field label={t("Mapping pack")} hint={packs.isError ? t("The mapping packs could not be loaded, so the template comes without prefill.") : t("Maps the run's cleaned tables to the target's tables; a move pack also runs its consistency checks.")}>
           <Select aria-label={t("Mapping pack")} value={pack} onChange={(e) => { setPack(e.target.value); setMoveObject(""); }} disabled={packs.isError || packs.isLoading}
             options={[{ value: "", label: packs.isLoading ? t("Loading the packs…") : t("The run's cleaned tables as they are") }]}
-            groups={packGroups(packs.data?.packs ?? [])} />
+            groups={packGroups(packs.data?.packs ?? [], mt)} />
         </Field>
         <Field label={t("Object of the pack")} hint={isMove ? t("Only this object's tables are prefilled and paired with its staging tables.") : t("Choose a move pack to pick one of its objects.")}>
           <Select aria-label={t("Object of the pack")} value={moveObject} onChange={(e) => setMoveObject(e.target.value)} disabled={!isMove}
-            options={[{ value: "", label: t("Every object of the pack") }, ...objects.map((o) => ({ value: o.key, label: o.name }))]} />
+            options={[{ value: "", label: t("Every object of the pack") }, ...objects.map((o) => ({ value: o.key, label: objName(o.key) }))]} />
         </Field>
       </div>
 
@@ -268,7 +287,7 @@ export function CockpitLoad({ id }: { id: string }) {
       {chosen && packGaps.length ? (
         <Card title={t("What this pack does not move")} sub={t("Written gaps of the slice: data that comes from the project's template or is loaded another way")}>
           <ul className="mx-muted">
-            {packGaps.map((g) => <li key={g.key}><FieldChip code={g.key} /> {g.text}</li>)}
+            {packGaps.map((g) => <li key={g.key}><CitedText text={mt(`gap.${chosen.target}.${g.key}`, g.text)} /></li>)}
           </ul>
         </Card>
       ) : null}
@@ -277,10 +296,10 @@ export function CockpitLoad({ id }: { id: string }) {
         <StagingPathChooser id={id} path={path} onPath={(p) => { setPicked(p); setLoaded(false); }} />
       </Card>
 
-      <Card title={t("Target rules")} sub={t("Generated from the target's own dictionary and the object's staging tables; they judge every record before the load")}>
+      <Card id="ck-rules" title={t("Target rules")} sub={t("Generated from the target's own dictionary and the object's staging tables; they judge every record before the load")}>
         <FileDrop accept=".xml,.xlsx,.xls" label={t("The project's Cockpit template (optional)")}
-          status={template ? template.name : t("Drop the template downloaded from the Migration Cockpit, or choose a file. Its Field List marks the mandatory fields.")}
-          onFile={setTemplate} />
+          status={t("Drop the template downloaded from the Migration Cockpit, or choose a file. Its Field List marks the mandatory fields.")}
+          file={template} onFile={setTemplate} />
         <div className="mx-links">
           <Button onClick={() => gen.mutate()} disabled={!can("manage_systems") || gen.isPending}
             title={!can("manage_systems") ? roleReason("manage_systems") : gen.isPending ? t("Reading the target's staging tables.") : t("Reads the target only. Nothing is written.")}>
@@ -300,8 +319,8 @@ export function CockpitLoad({ id }: { id: string }) {
         ) : null}
       </Card>
 
-      <Card title={t("Collection template")} sub={t("The object's layout with help and dropdowns from the target; the run's cleaned records written in")}>
-        <p className="mx-muted">{chosen ? t("Prefilled through {p}{o}.", { p: chosen.title || chosen.pack, o: moveObject ? `: ${objects.find((o) => o.key === moveObject)?.name ?? moveObject}` : "" }) : t("Prefilled with the run's cleaned tables as they are.")}</p>
+      <Card id="ck-template" title={t("Collection template")} sub={t("The object's layout with help and dropdowns from the target; the run's cleaned records written in")}>
+        <p className="mx-muted">{chosen ? t("Prefilled through {p}{o}.", { p: chosen.title ? mt(`pack.${chosen.pack}`, chosen.title) : chosen.pack, o: moveObject ? `: ${objName(moveObject)}` : "" }) : t("Prefilled with the run's cleaned tables as they are.")}</p>
         <div className="mx-links">
           <Button onClick={() => tpl.mutate()} disabled={!can("export") || tpl.isPending}
             title={!can("export") ? roleReason("export") : template ? t("Laid out as the Cockpit template above.") : t("Laid out as the object's staging tables in the target.")}>
@@ -310,10 +329,10 @@ export function CockpitLoad({ id }: { id: string }) {
         </div>
       </Card>
 
-      <Card title={t("Filled workbook")} sub={t("Load the filled collection workbook in place of the run's cleaned tables")}>
+      <Card id="ck-filled" title={t("Filled workbook")} sub={t("Load the filled collection workbook in place of the run's cleaned tables")}>
         <FileDrop accept=".xlsx" label={t("The filled collection workbook")}
-          status={filled ? filled.name : t("Drop the filled workbook of this run here, or choose a file")}
-          onFile={(f) => { setFilled(f); setLoaded(false); }} />
+          status={t("Drop the filled workbook of this run here, or choose a file")}
+          file={filled} onFile={(f) => { setFilled(f); setLoaded(false); }} />
         {filled ? (
           <div className="mx-links">
             <Button onClick={() => setFilled(null)}>{t("Load the run's cleaned tables instead")}</Button>
@@ -331,15 +350,15 @@ export function CockpitLoad({ id }: { id: string }) {
         </Card>
       )}
 
-      <Card title={handoff ? t("Check and hand off") : t("Check and load")}
+      <Card id="ck-load" title={handoff ? t("Check and hand off") : t("Check and load")}
         sub={handoff ? t("Checks the filled workbook against the Cockpit template, then builds the Cockpit's own file from it")
           : filled ? t("{p}: checks and loads the filled workbook", { p: pathName(path) }) : t("{p}: checks and loads the run's cleaned tables", { p: pathName(path) })}>
         <StagingLoad key={path} id={id} filled={filled} migrationObject={mo} move={move} path={path} template={template}
-          onLoaded={() => setLoaded(true)} />
+          onLoaded={() => setLoaded(true)} staged={r} />
         {handoff ? null : <p className="mx-muted">{t("The Cockpit file stays available: choose it above to hand the approved workbook off instead.")}</p>}
       </Card>
 
-      <Card title={t("Reconcile")} sub={isMove ? t("Reads the staging tables back, and the target's own tables after the Cockpit's Execute. Reads only.") : t("Reads the staging tables back by their keys and compares each record with what was sent. Reads only.")}>
+      <Card id="ck-recon" title={t("Reconcile")} sub={isMove ? t("Reads the staging tables back, and the target's own tables after the Cockpit's Execute. Reads only.") : t("Reads the staging tables back by their keys and compares each record with what was sent. Reads only.")}>
         <div className="mx-links">
           <Button onClick={() => rec.mutate()} disabled={!can("apply") || rec.isPending}
             title={!can("apply") ? roleReason("apply") : filled ? t("Compared with the filled workbook.") : t("Compared with the run's cleaned tables.")}>
@@ -362,6 +381,7 @@ export function CockpitLoad({ id }: { id: string }) {
               </dl>
               {Object.entries(r.summary.unreadable_tables ?? {}).map(([tb, why]) => <p key={tb} className="mx-muted"><FieldChip code={tb} description={why} /></p>)}
               {r.undo.reasons.map((why) => <p key={why} className="mx-muted">{why}</p>)}
+              <h3 className="mx-part-h">{t("The staging tables read back")}</h3>
               {r.records.some((x) => x.found === false || x.diff_fields.length) ? (
                 <DataTable<StagingReconcile["records"][number]>
                   label={t("Records missing or different")}

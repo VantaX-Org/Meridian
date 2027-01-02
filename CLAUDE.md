@@ -66,12 +66,12 @@ meridian/
 ├── .github/workflows/               ← CI/CD (build, test, release, deploy)
 │
 ├── api/                             ← FastAPI application
-│   ├── main.py                      ← 174 registered routers + GzipMiddleware
+│   ├── main.py                      ← 175 registered routers + GzipMiddleware
 │   ├── middleware/
 │   │   ├── tenant.py                ← JWT → tenant_id → Postgres RLS
 │   │   ├── licence.py               ← module entitlement enforcement
 │   │   └── cache.py                 ← Redis response caching decorator
-│   ├── routes/                      ← all API endpoints (186 route modules)
+│   ├── routes/                      ← all API endpoints (187 route modules)
 │   │   ├── connectivity.py          ← module-aware extraction, config sync, health
 │   │   ├── spro_config.py           ← SPRO configuration reader
 │   │   ├── config_impact.py         ← feature-level impact analysis
@@ -139,9 +139,9 @@ meridian/
 │   │   └── ...                      ← cleaning, sync, PDF, notifications, etc.
 │   └── scheduler.py                 ← 47 beat tasks inc. health check every 30min
 │
-├── db/                              ← SQLAlchemy schema + Alembic migrations (head 260)
+├── db/                              ← SQLAlchemy schema + Alembic migrations (head 263)
 │   ├── schema.py                    ← all models inc. ConfigImpactResult, ConfigSnapshot, SystemModuleMap
-│   ├── migrations/versions/         ← 224 migration files, one linear chain (head 260; 221 is W3 integration, 222-225 are W4, 226-230 are W5, 231-232 are W6 close-out, 245-250 are the move policies, sources and undo, 251-257 are staging reconcile and the S/4HANA Cloud, Fieldglass, Ariba and Concur load destinations). Every new tenant table gets ENABLE and FORCE ROW LEVEL SECURITY in its own migration
+│   ├── migrations/versions/         ← 227 migration files, one linear chain (head 263; 221 is W3 integration, 222-225 are W4, 226-230 are W5, 231-232 are W6 close-out, 245-250 are the move policies, sources and undo, 251-257 are staging reconcile and the S/4HANA Cloud, Fieldglass, Ariba and Concur load destinations, 258 the SAP interface register, 259 the live-write gate, 260 the sealed JWT secret, 263 the Migration Cockpit staging database). Every new tenant table gets ENABLE and FORCE ROW LEVEL SECURITY in its own migration
 │   └── seeds/config_impact_rules.yaml ← 53 feature impact rules
 │
 ├── llm/provider.py                  ← swappable LLM with request_timeout=120
@@ -156,7 +156,7 @@ meridian/
 ├── cloudflare/                      ← Meridian HQ + licence worker
 ├── scripts/                         ← deploy, update, backup, package, export
 ├── helm/                            ← Kubernetes Helm chart
-└── tests/                           ← 1,115 pytest files (Playwright specs live in frontend/e2e, 41 spec files); tests/conftest.py refuses every network connect except local Postgres, Redis and in-process servers
+└── tests/                           ← 1,124 pytest files (Playwright specs live in frontend/e2e, 41 spec files); tests/conftest.py refuses every network connect except local Postgres, Redis and in-process servers
 ```
 
 ---
@@ -290,8 +290,9 @@ disagree, follow DESIGN.md.
   dark (light is the default). `npm run lint:tokens` rejects raw hex,
   gradients, blur, ad hoc shadows and motion literals outside the token files.
   `frontend/scripts/lint-tokens.allow.txt` is empty. Never add a line to it.
-- **Type**: Geist for UI and numerals (tabular figures), Geist Mono for SAP
-  identifiers only. Sentence case. Words of the trade. Never a middle
+- **Type**: IBM Plex Sans for UI and numerals (tabular figures), IBM Plex Mono
+  for SAP identifiers only, self-hosted from `frontend/app/_fonts` through
+  `frontend/app/fonts.ts`. Sentence case. Words of the trade. Never a middle
   dot (U+00B7) anywhere under `frontend/`; a test fails on it.
 - **Localisation**: every user-visible string goes through `lib/v2/i18n`
   (`t`, `tn`, `lc`) with English, German and Japanese entries in the typed

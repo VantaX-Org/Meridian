@@ -8,8 +8,12 @@ the fix, the rule authority, the source) onto both and returns one shape:
 
     {checks, rows_checked, pass_rate, evaluated: [{id, table, checked, failed}], errors, warnings,
      not_run: [{id, table, reason}],
-     findings: [{id, table, level, message, failed, checked, pass_rate, keys, severity, dimension, why_it_matters,
-                 fix, rule_authority, source, module}]}
+     findings: [{id, table, level, message, message_id, message_vars, failed, checked, pass_rate, keys, severity,
+                 dimension, why_it_matters, fix, rule_authority, source, cite, module, table_text}]}
+
+``table_text`` is the canonical table's description (catalogue id ``table.<model>.<table>``); ``message_id`` names the message, why it matters and fix in the interface's catalogue (``check.<model>.<key>``);
+``message_vars`` fills the placeholders of a message built from values (``{fields}``); ``cite`` is the source as the
+registry writes it ("[MO] p.95"), ``source`` the same with the citation spelled out.
 
 ``keys`` are every failing key (never cut); ``checked`` is the pass rate's denominator: the rule's own count for the
 rule-shaped slices, the rows of the canonical table the check read for the per-key ones (the registry's ``checked``
@@ -58,18 +62,38 @@ def model(name: str) -> dict[str, Any]:
     return registry()["models"].get(name) or {}
 
 
-def entry(name: str, check_id: str) -> dict[str, Any]:
-    """The check's resolved contract: the model's defaults, the entry, its source with citations expanded."""
-    m = model(name)
-    checks = m.get("checks") or {}
-    raw = checks.get(check_id)
-    if raw is None:
-        raw = next((v for k, v in checks.items() if "*" in k and fnmatch.fnmatchcase(check_id, k)), None)
-    if raw is None:
+def registry_key(name: str, check_id: str) -> str:
+    """The registry's key of a check id: the id itself, or the pattern (``DOC-REF-*``) it matches."""
+    checks = model(name).get("checks") or {}
+    if check_id in checks:
+        return check_id
+    key = next((k for k in checks if "*" in k and fnmatch.fnmatchcase(check_id, k)), None)
+    if key is None:
         raise RegistryError(f"{name}.{check_id} is not in {PATH.name}")
-    out = {**(m.get("defaults") or {}), **raw}
-    out["source"] = _cite(str(out.get("source") or ""))
+    return key
+
+
+def message_id(name: str, check_id: str) -> str:
+    """The stable id the interface translates a finding's message, why it matters and fix by
+    (frontend/lib/v2/i18n/move, built by scripts/export_move_text.py): ``check.<model>.<registry key>``."""
+    return f"check.{name}.{registry_key(name, check_id)}"
+
+
+def entry(name: str, check_id: str) -> dict[str, Any]:
+    """The check's resolved contract: the model's defaults, the entry, its source with citations expanded (``cite``
+    keeps it as written, "[MO] p.95", for the interface to render the citation itself)."""
+    m = model(name)
+    out = {**(m.get("defaults") or {}), **(m.get("checks") or {})[registry_key(name, check_id)]}
+    out["cite"] = str(out.get("source") or "")
+    out["source"] = _cite(out["cite"])
     return out
+
+
+def message(name: str, check_id: str, values: Optional[dict[str, str]] = None) -> str:
+    """The registry's English message of a check with its ``{name}`` placeholders filled from ``values``: what the
+    slice writes (tests/test_move_checks.py holds them equal) and what the interface's catalogue translates."""
+    text = str(entry(name, check_id).get("message") or "")
+    return re.sub(r"\{(\w+)\}", lambda m: str((values or {}).get(m.group(1), m.group(0))), text)
 
 
 def module_of(name: str, table: str) -> str:
@@ -77,9 +101,21 @@ def module_of(name: str, table: str) -> str:
     return str((m.get("modules") or {}).get(table) or m["module"])
 
 
+def table_text(name: str, table: str) -> str:
+    """The canonical table's name in words: the lead phrase of its description (canonical_<model>.yaml), short asides
+    left out, before any other parenthesis, colon, sentence or clause break; the catalogue id is ``table.<model>.<table>``."""
+    from api.services.migration import mapping_packs as mp
+
+    text = str(((mp.canonical(name).get("tables") or {}).get(table) or {}).get("description") or "")
+    text = re.sub(r" \(([^()\[]{1,20})\)", "", text)  # a short aside, "Basic (client-level) data", reads without it
+    lead = re.split(r" \(|: |\. |; ", text, maxsplit=1)[0].rstrip(".")
+    return lead.split(", ", 1)[0] if len(lead) > 90 else lead
+
+
 def _meta(name: str, check_id: str, table: str) -> dict[str, Any]:
     e = entry(name, check_id)
-    return {**{f: e.get(f) for f in FIELDS}, "module": module_of(name, table)}
+    return {**{f: e.get(f) for f in FIELDS}, "cite": e["cite"], "module": module_of(name, table),
+            "message_id": message_id(name, check_id), "table_text": table_text(name, table)}
 
 
 def _rows(c: Any, table: str) -> int:
@@ -129,7 +165,8 @@ def shape(name: str, c: Any, got: list[dict], params: Optional[dict] = None,
             r = rows.get(k)
             if r is None:
                 r = rows[k] = {"id": f["check"], "table": f["table"], "level": f["level"], "message": f["message"],
-                               "failed": 0, "keys": [], **_meta(name, f["check"], f["table"])}
+                               "message_vars": dict(f.get("vars") or {}), "failed": 0, "keys": [],
+                               **_meta(name, f["check"], f["table"])}
             r["failed"] += 1
             r["keys"].append("|".join(map(str, f["key"])))
             continue
@@ -139,8 +176,8 @@ def shape(name: str, c: Any, got: list[dict], params: Optional[dict] = None,
         evaluated.append({"id": f["id"], "table": f["table"], "checked": int(f["checked"]), "failed": int(f["failed"])})
         if f["failed"]:
             rows[(f["id"], f["table"], "error")] = {
-                "id": f["id"], "table": f["table"], "level": "error", "message": f["message"], "failed": f["failed"],
-                "keys": list(f["keys"]), "checked": int(f["checked"]), **_meta(name, f["id"], f["table"])}
+                "id": f["id"], "table": f["table"], "level": "error", "message": f["message"],
+                "message_vars": dict(f.get("vars") or {}), "failed": f["failed"], "keys": list(f["keys"]), "checked": int(f["checked"]), **_meta(name, f["id"], f["table"])}
     if any("tables" in v for v in (model(name).get("checks") or {}).values()):  # the per-key slices
         failed_at: dict[tuple, int] = {}
         for r in rows.values():

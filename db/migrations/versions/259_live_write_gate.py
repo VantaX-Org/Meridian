@@ -20,8 +20,7 @@ approved again.
   write to a system whose environment reads as production needs an administrator to have opened that system to
   writes. Migration loads refuse production regardless. Part of the fingerprint.
 
-Revises 257: 258 is reserved for the interface register (feat/cert-interface-register); whichever lands second
-re-points its down_revision.
+Revises 258, the interface register (feat/cert-interface-register), which landed first.
 """
 from collections.abc import Sequence
 

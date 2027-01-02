@@ -15,7 +15,7 @@ Downgrade opens every sealed value back to plain text, so an image from before t
 stops with an error when a sealed value cannot be opened (the key is missing or wrong), rather than leave a value
 an older image would misread.
 
-Revisions 258 and 259 are reserved by other branches; this one follows 257 on this branch.
+This one follows 259 (the live-write gate), after 258 (the interface register).
 
 The key derivation is copied from api/services/crypto.py (_derive_fernet_key, _data_fernets) so this file never
 drifts with a later change there; tests/test_jwt_secret_sealing.py proves both derive the same key.

@@ -35,13 +35,19 @@ class EngineLicence(BaseModel):
 
 
 class EngineStatus(BaseModel):
+    """contract: "next" when the engine has the main-line routes after v1.8.0, "1.8.0" when it answers without them,
+    None when it is off or could not say. features: each main-line feature Meridian uses (engine.NEXT_FEATURES),
+    True when offered, False when the engine needs an upgrade for it, None when unknown."""
     configured: bool
     live: bool
     token_set: bool
     tenant: str
     version: Any = None
+    build: Any = None
     licence: EngineLicence | None = None
     usage: Any = None
+    contract: str | None = None
+    features: dict[str, bool | None] = {}
 
 
 class EngineRange(BaseModel):
@@ -142,6 +148,23 @@ class Surprise(BaseModel):
     severity: str
 
 
+class ModelPromotion(BaseModel):
+    """Engine main line: the promotion gate's verdict on the retrained world model. action bootstrap | adapt | revert |
+    reuse | restart; on adapt, promoted says whether it beat the model before it on held-out error."""
+    action: Any = None
+    promoted: Any = None
+    reason: Any = None
+    version: Any = None
+
+
+class ModelProposals(BaseModel):
+    """Engine main line: surprises checked against the series Meridian sent; kept ones become derived facts naming
+    the run, refused ones say why (the observed value did not match, or it was already kept)."""
+    kept: int
+    refused: int
+    refusals: list[str]
+
+
 class EngineLayer(BaseModel):
     available: bool
     reason: str | None = None
@@ -149,6 +172,8 @@ class EngineLayer(BaseModel):
     surprises: list[Surprise]
     methodology: list[str]
     evidence: Evidence
+    promotion: ModelPromotion | None = None
+    proposals: ModelProposals | None = None
 
 
 class ForesightRun(BaseModel):
@@ -528,6 +553,16 @@ async def fact_graph_chat(request: Request, q: str = Query(..., min_length=1, ma
         return {"lineage": _FACT_LINEAGE, "available": False, "reason": res.get("reason")}
     proof = records.filter_proof(res.get("result") or {}, _allowed(request))
     return {"lineage": _FACT_LINEAGE, "available": True, "withheld": int(bool(proof.get("withheld"))), "result": proof}
+
+
+@router.get("/api/v1/aletheia/fact-graph/record", response_model=FactGraph,
+            dependencies=[Depends(require_permission("view"))])
+async def fact_graph_record(request: Request, days: int = Query(7, ge=1, le=90),
+                            tenant: Tenant = Depends(get_tenant)):
+    """The engine's own record: the answers it stands behind, what it took back and which facts moved, and its
+    hash-chained ledger (entries, head hash). Engine main line; on v1.8.0 the reason is engine_upgrade_needed."""
+    return _scoped(await run_in_threadpool(engine.record, str(tenant.id), days), _allowed(request),
+                   "answers", "retractions")
 
 
 class TeachBody(BaseModel):

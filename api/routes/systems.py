@@ -427,8 +427,7 @@ async def list_systems(
                     WHERE v.metadata->>'system_id' = s.id::text AND {finished_sql('v.status')}) AS last_analysis_at,
                    s.role, s.target_system_id::text, s.token_url, s.extraction_path, s.read_function,
                    s.saprouter, s.snc_mode, s.snc_partnername, s.snc_qop, s.snc_myname,
-                   COALESCE(s.migration_target, false), COALESCE(s.production_writes_allowed, false),
-                   s.interface_policy
+                   COALESCE(s.migration_target, false), COALESCE(s.production_writes_allowed, false), s.interface_policy
             FROM sap_systems s
             WHERE s.tenant_id = :tid
             ORDER BY s.created_at DESC
