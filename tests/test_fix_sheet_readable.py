@@ -84,7 +84,7 @@ def test_rule_yaml_fills_how_to_fix_and_why_when_the_finding_has_none():
     d = _sheet_detail({"check_id": "BEN001", "current_value": "", "module": "benefits"})
     assert d["how_to_fix"] and "USERID" in d["how_to_fix"]
     assert d["why"] and "SAP impact:" in d["why"]
-    assert d["authority"] == "best_practice"
+    assert d["authority"].startswith("Meridian practice: ")  # checks.rule_sources: the rule's source with its reason
     assert _sheet_detail({"check_id": "NO_SUCH_RULE"})["how_to_fix"] is None
 
 

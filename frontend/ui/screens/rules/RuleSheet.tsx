@@ -15,6 +15,7 @@ import { Button, ErrorState, Field, FieldChip, Input, SeverityPill, Skeleton, St
 import type { Severity } from "@/ui/kit/SeverityStrip";
 import { checkId, compactCount, pct, ruleCheck, sevLabel, type RuleArg } from "./format";
 import { useAct, useRuleLibrary } from "./queries";
+import { RuleSourceLine } from "./RuleSourceLine";
 
 /** The library row's quick view: what the rule is, whether it is on, and the way into its page. */
 export function LibraryRuleSheet({ arg }: { arg: RuleArg }) {
@@ -51,6 +52,7 @@ export function RuleSheet({ arg }: { arg: RuleArg }) {
     <div className="mx-rules-form">
       <FieldChip code={id} description={s.definition.message ?? undefined} />
       {s.authority.why_it_matters ? <p>{s.authority.why_it_matters}</p> : null}
+      <RuleSourceLine source={s.authority.source} />
       <dl className="mx-tiles">
         <StatTile label={t("Records failing")} value={compactCount(s.failing_records)} note={t("Records that fail this rule")} />
       </dl>

@@ -21860,6 +21860,20 @@ export const en = {
   "Open the record issues": "Open the record issues",
   "The run names no analysis run of its source, so these findings stay on this dry run and are not in the worklist.": "The run names no analysis run of its source, so these findings stay on this dry run and are not in the worklist.",
   "The findings could not be kept as record issues. Run the dry run again.": "The findings could not be kept as record issues. Run the dry run again.",
+  "values from check table": "values from check table",
+  "values from picklist": "values from picklist",
+  "foreign key to": "foreign key to",
+  "fixed values of domain": "fixed values of domain",
+  "key field of table": "key field of table",
+  "primary key": "primary key",
+  "data type": "data type",
+  "OData property": "OData property",
+  "The OData property is not yet confirmed against a live $metadata document.": "The OData property is not yet confirmed against a live $metadata document.",
+  "Rule source": "Rule source",
+  "SAP citation": "SAP citation",
+  "Meridian practice": "Meridian practice",
+  "No SAP dictionary object or SAP document proves this rule. The reason given is Meridian's own.": "No SAP dictionary object or SAP document proves this rule. The reason given is Meridian's own.",
+  "Citation pending review.": "Citation pending review.",
 } as const satisfies Record<string, string>;
 
 export type MessageKey = keyof typeof en;
