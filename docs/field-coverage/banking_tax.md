@@ -323,7 +323,7 @@ Read: `y` when the current extraction plan pulls the field. Rules: all / enabled
 | Table | Field | Description | Read | Rules | Rule IDs | Gap note |
 |---|---|---|---|---|---|---|
 | TCURC | WAERS | Currency Key | y | 1 / 1 | BKT100 |  |
-| TCURC | ISOCD | ISO currency code | y | 1 / 1 | BKT279 |  |
+| TCURC | ISOCD | ISO currency code | y | 2 / 2 | BKT279, BKT290 |  |
 | TCURC | ALTWR | Alternative key for currencies | y | 1 / 1 | BKT280 |  |
 | TCURC | GDATU | Date until which the currency is valid | y | 1 / 1 | BKT281 |  |
 | TCURC | XPRIMARY | Primary SAP Currency Code for ISO Code | y | 1 / 1 | BKT282 |  |

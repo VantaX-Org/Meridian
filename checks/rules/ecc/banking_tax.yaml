@@ -5123,3 +5123,290 @@ rules:
   fix_map:
     __other__: Re-key the VAT number from the customer's VIES confirmation in XD02 > Control data > VAT Reg. No.
   record_fix_template: 'Customer {KNA1.KUNNR}: VAT number KNA1.STCEG fails the {KNA1.LAND1} check digit.'
+- id: BKT288
+  field: LFA1.LAND1
+  grain: LFA1
+  check_class: format_check
+  format: iso_country
+  severity: high
+  dimension: validity
+  message: Vendor country key (LFA1.LAND1) is not an ISO 3166 code
+  why_it_matters: SAP country keys follow ISO 3166-1 alpha-2 (plus XK for Kosovo). A well-formed but unassigned pair such as
+    'UK' or 'ZZ' passes the shape rule yet drives the wrong tax, address and bank logic.
+  rule_authority: sap_hard_constraint
+  sap_impact: Country-dependent checks (tax number, postal code, bank, withholding) run against the wrong or no country.
+  fix_map:
+    __other__: Correct the country in XK02 > Address using the ISO 3166 alpha-2 code (United Kingdom is GB).
+  record_fix_template: 'Vendor {LFA1.LIFNR}: country {LFA1.LAND1} is not an ISO 3166 code.'
+- id: BKT289
+  field: KNA1.LAND1
+  grain: KNA1
+  check_class: format_check
+  format: iso_country
+  severity: high
+  dimension: validity
+  message: Customer country key (KNA1.LAND1) is not an ISO 3166 code
+  why_it_matters: SAP country keys follow ISO 3166-1 alpha-2 (plus XK for Kosovo). A well-formed but unassigned pair such as
+    'UK' or 'ZZ' passes the shape rule yet drives the wrong tax, address and bank logic.
+  rule_authority: sap_hard_constraint
+  sap_impact: Country-dependent checks (tax number, postal code, bank, withholding) run against the wrong or no country.
+  fix_map:
+    __other__: Correct the country in XD02 > Address using the ISO 3166 alpha-2 code (United Kingdom is GB).
+  record_fix_template: 'Customer {KNA1.KUNNR}: country {KNA1.LAND1} is not an ISO 3166 code.'
+- id: BKT290
+  field: TCURC.ISOCD
+  grain: TCURC
+  check_class: format_check
+  format: iso_currency
+  severity: medium
+  dimension: validity
+  message: Currency ISO code (TCURC.ISOCD) is not an ISO 4217 code
+  why_it_matters: TCURC.ISOCD is the code used on payment files, e-invoices and bank interfaces. A value outside ISO 4217 is
+    rejected downstream.
+  rule_authority: regulatory
+  sap_impact: Payment media and e-invoices carry a currency code the bank or tax authority rejects.
+  fix_map:
+    __other__: Correct the ISO code in OY04 (currency codes).
+  record_fix_template: 'Currency {TCURC.WAERS}: ISO code {TCURC.ISOCD} is not ISO 4217.'
+- id: BKT291
+  field: T006.ISOCODE
+  grain: T006
+  check_class: format_check
+  format: iso_uom
+  severity: low
+  dimension: validity
+  message: Unit of measure ISO code (T006.ISOCODE) is not shaped like a UN/CEFACT code
+  why_it_matters: T006.ISOCODE feeds EDI, e-invoices and customs documents. UN/CEFACT Recommendation 20 codes are 2 or 3 characters
+    of capitals and digits; anything else is rejected by the receiving party. This checks shape only, not membership of the
+    code list.
+  rule_authority: best_practice
+  sap_impact: EDI and e-invoice messages carry a unit code the partner cannot map.
+  fix_map:
+    __other__: Correct the ISO code in CUNI (units of measurement).
+  record_fix_template: 'Unit {T006.MSEHI}: ISO code {T006.ISOCODE} is not a UN/CEFACT code shape.'
+- id: BKT292
+  field: LFA1.STCEG
+  grain: LFA1
+  check_class: format_check
+  format: uk_vat
+  severity: high
+  dimension: validity
+  applies_when:
+    LFA1.LAND1:
+    - GB
+  message: Vendor UK VAT number (LFA1.STCEG) fails its format or check digit
+  why_it_matters: A UK VAT number has a defined format and, where published, a check digit. A value that fails it was mistyped
+    or made up, so tax reporting and partner checks reject it.
+  rule_authority: regulatory
+  sap_impact: UK VAT number on vendor documents is invalid; tax filings and e-invoices can be rejected.
+  fix_map:
+    __other__: Re-key the number from the vendor's tax certificate in XK02 > Control data.
+  record_fix_template: 'Vendor {LFA1.LIFNR}: UK VAT number in LFA1.STCEG fails validation.'
+- id: BKT293
+  field: LFA1.STCD1
+  grain: LFA1
+  check_class: format_check
+  format: za_vat
+  severity: high
+  dimension: validity
+  enabled: false
+  applies_when:
+    LFA1.LAND1:
+    - ZA
+  message: Vendor South African VAT number (LFA1.STCD1) fails its format or check digit
+  why_it_matters: A South African VAT number has a defined format and, where published, a check digit. A value that fails it
+    was mistyped or made up, so tax reporting and partner checks reject it.
+  rule_authority: regulatory
+  sap_impact: South African VAT number on vendor documents is invalid; tax filings and e-invoices can be rejected.
+  fix_map:
+    __other__: Re-key the number from the vendor's tax certificate in XK02 > Control data.
+  record_fix_template: 'Vendor {LFA1.LIFNR}: South African VAT number in LFA1.STCD1 fails validation.'
+- id: BKT294
+  field: LFA1.STCD1
+  grain: LFA1
+  check_class: format_check
+  format: us_ein
+  severity: high
+  dimension: validity
+  enabled: false
+  applies_when:
+    LFA1.LAND1:
+    - US
+  message: Vendor US EIN (LFA1.STCD1) fails its format or check digit
+  why_it_matters: A US EIN has a defined format and, where published, a check digit. A value that fails it was mistyped or made
+    up, so tax reporting and partner checks reject it.
+  rule_authority: regulatory
+  sap_impact: US EIN on vendor documents is invalid; tax filings and e-invoices can be rejected.
+  fix_map:
+    __other__: Re-key the number from the vendor's tax certificate in XK02 > Control data.
+  record_fix_template: 'Vendor {LFA1.LIFNR}: US EIN in LFA1.STCD1 fails validation.'
+- id: BKT295
+  field: LFA1.STCD1
+  grain: LFA1
+  check_class: format_check
+  format: in_gstin
+  severity: high
+  dimension: validity
+  enabled: false
+  applies_when:
+    LFA1.LAND1:
+    - IN
+  message: Vendor Indian GSTIN (LFA1.STCD1) fails its format or check digit
+  why_it_matters: A Indian GSTIN has a defined format and, where published, a check digit. A value that fails it was mistyped
+    or made up, so tax reporting and partner checks reject it.
+  rule_authority: regulatory
+  sap_impact: Indian GSTIN on vendor documents is invalid; tax filings and e-invoices can be rejected.
+  fix_map:
+    __other__: Re-key the number from the vendor's tax certificate in XK02 > Control data.
+  record_fix_template: 'Vendor {LFA1.LIFNR}: Indian GSTIN in LFA1.STCD1 fails validation.'
+- id: BKT296
+  field: LFA1.STCD1
+  grain: LFA1
+  check_class: format_check
+  format: au_abn
+  severity: high
+  dimension: validity
+  enabled: false
+  applies_when:
+    LFA1.LAND1:
+    - AU
+  message: Vendor Australian ABN (LFA1.STCD1) fails its format or check digit
+  why_it_matters: A Australian ABN has a defined format and, where published, a check digit. A value that fails it was mistyped
+    or made up, so tax reporting and partner checks reject it.
+  rule_authority: regulatory
+  sap_impact: Australian ABN on vendor documents is invalid; tax filings and e-invoices can be rejected.
+  fix_map:
+    __other__: Re-key the number from the vendor's tax certificate in XK02 > Control data.
+  record_fix_template: 'Vendor {LFA1.LIFNR}: Australian ABN in LFA1.STCD1 fails validation.'
+- id: BKT297
+  field: LFA1.STCD1
+  grain: LFA1
+  check_class: format_check
+  format: br_cnpj
+  severity: high
+  dimension: validity
+  enabled: false
+  applies_when:
+    LFA1.LAND1:
+    - BR
+  message: Vendor Brazilian CNPJ (LFA1.STCD1) fails its format or check digit
+  why_it_matters: A Brazilian CNPJ has a defined format and, where published, a check digit. A value that fails it was mistyped
+    or made up, so tax reporting and partner checks reject it.
+  rule_authority: regulatory
+  sap_impact: Brazilian CNPJ on vendor documents is invalid; tax filings and e-invoices can be rejected.
+  fix_map:
+    __other__: Re-key the number from the vendor's tax certificate in XK02 > Control data.
+  record_fix_template: 'Vendor {LFA1.LIFNR}: Brazilian CNPJ in LFA1.STCD1 fails validation.'
+- id: BKT298
+  field: KNA1.STCEG
+  grain: KNA1
+  check_class: format_check
+  format: uk_vat
+  severity: high
+  dimension: validity
+  applies_when:
+    KNA1.LAND1:
+    - GB
+  message: Customer UK VAT number (KNA1.STCEG) fails its format or check digit
+  why_it_matters: A UK VAT number has a defined format and, where published, a check digit. A value that fails it was mistyped
+    or made up, so tax reporting and partner checks reject it.
+  rule_authority: regulatory
+  sap_impact: UK VAT number on customer documents is invalid; tax filings and e-invoices can be rejected.
+  fix_map:
+    __other__: Re-key the number from the customer's tax certificate in XD02 > Control data.
+  record_fix_template: 'Customer {KNA1.KUNNR}: UK VAT number in KNA1.STCEG fails validation.'
+- id: BKT299
+  field: KNA1.STCD1
+  grain: KNA1
+  check_class: format_check
+  format: za_vat
+  severity: high
+  dimension: validity
+  enabled: false
+  applies_when:
+    KNA1.LAND1:
+    - ZA
+  message: Customer South African VAT number (KNA1.STCD1) fails its format or check digit
+  why_it_matters: A South African VAT number has a defined format and, where published, a check digit. A value that fails it
+    was mistyped or made up, so tax reporting and partner checks reject it.
+  rule_authority: regulatory
+  sap_impact: South African VAT number on customer documents is invalid; tax filings and e-invoices can be rejected.
+  fix_map:
+    __other__: Re-key the number from the customer's tax certificate in XD02 > Control data.
+  record_fix_template: 'Customer {KNA1.KUNNR}: South African VAT number in KNA1.STCD1 fails validation.'
+- id: BKT300
+  field: KNA1.STCD1
+  grain: KNA1
+  check_class: format_check
+  format: us_ein
+  severity: high
+  dimension: validity
+  enabled: false
+  applies_when:
+    KNA1.LAND1:
+    - US
+  message: Customer US EIN (KNA1.STCD1) fails its format or check digit
+  why_it_matters: A US EIN has a defined format and, where published, a check digit. A value that fails it was mistyped or made
+    up, so tax reporting and partner checks reject it.
+  rule_authority: regulatory
+  sap_impact: US EIN on customer documents is invalid; tax filings and e-invoices can be rejected.
+  fix_map:
+    __other__: Re-key the number from the customer's tax certificate in XD02 > Control data.
+  record_fix_template: 'Customer {KNA1.KUNNR}: US EIN in KNA1.STCD1 fails validation.'
+- id: BKT301
+  field: KNA1.STCD1
+  grain: KNA1
+  check_class: format_check
+  format: in_gstin
+  severity: high
+  dimension: validity
+  enabled: false
+  applies_when:
+    KNA1.LAND1:
+    - IN
+  message: Customer Indian GSTIN (KNA1.STCD1) fails its format or check digit
+  why_it_matters: A Indian GSTIN has a defined format and, where published, a check digit. A value that fails it was mistyped
+    or made up, so tax reporting and partner checks reject it.
+  rule_authority: regulatory
+  sap_impact: Indian GSTIN on customer documents is invalid; tax filings and e-invoices can be rejected.
+  fix_map:
+    __other__: Re-key the number from the customer's tax certificate in XD02 > Control data.
+  record_fix_template: 'Customer {KNA1.KUNNR}: Indian GSTIN in KNA1.STCD1 fails validation.'
+- id: BKT302
+  field: KNA1.STCD1
+  grain: KNA1
+  check_class: format_check
+  format: au_abn
+  severity: high
+  dimension: validity
+  enabled: false
+  applies_when:
+    KNA1.LAND1:
+    - AU
+  message: Customer Australian ABN (KNA1.STCD1) fails its format or check digit
+  why_it_matters: A Australian ABN has a defined format and, where published, a check digit. A value that fails it was mistyped
+    or made up, so tax reporting and partner checks reject it.
+  rule_authority: regulatory
+  sap_impact: Australian ABN on customer documents is invalid; tax filings and e-invoices can be rejected.
+  fix_map:
+    __other__: Re-key the number from the customer's tax certificate in XD02 > Control data.
+  record_fix_template: 'Customer {KNA1.KUNNR}: Australian ABN in KNA1.STCD1 fails validation.'
+- id: BKT303
+  field: KNA1.STCD1
+  grain: KNA1
+  check_class: format_check
+  format: br_cnpj
+  severity: high
+  dimension: validity
+  enabled: false
+  applies_when:
+    KNA1.LAND1:
+    - BR
+  message: Customer Brazilian CNPJ (KNA1.STCD1) fails its format or check digit
+  why_it_matters: A Brazilian CNPJ has a defined format and, where published, a check digit. A value that fails it was mistyped
+    or made up, so tax reporting and partner checks reject it.
+  rule_authority: regulatory
+  sap_impact: Brazilian CNPJ on customer documents is invalid; tax filings and e-invoices can be rejected.
+  fix_map:
+    __other__: Re-key the number from the customer's tax certificate in XD02 > Control data.
+  record_fix_template: 'Customer {KNA1.KUNNR}: Brazilian CNPJ in KNA1.STCD1 fails validation.'

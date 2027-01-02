@@ -513,6 +513,8 @@ def valid_eu_vat(s: str) -> bool:
     return rule(rest) if rule else bool(re.fullmatch(r"[A-Z0-9]{2,12}", rest))
 
 
+from checks.enrichment.validators import FORMATS as ENRICHMENT_FORMATS  # noqa: E402
+
 VALIDATORS = {
     "iban": valid_iban,
     "gtin": valid_gtin,
@@ -553,6 +555,7 @@ VALIDATORS = {
     "pl_nip": valid_pl_nip,
     "cn_uscc": valid_cn_uscc,
     "eu_vat": valid_eu_vat,
+    **ENRICHMENT_FORMATS,  # uk_vat, za_vat, us_ein, in_gstin, au_abn, br_cnpj, bic, lei, e164, iso_*
 }
 
 
@@ -569,6 +572,8 @@ VALIDATOR_KINDS: dict[str, tuple[str, ...]] = {
     "cz_rc": ("national_id",), "th_pid": ("national_id",), "hr_oib": ("national_id", "tax_id"),
     "bg_egn": ("national_id",), "fr_siren": ("tax_id",), "fr_siret": ("tax_id",), "de_ustid": ("tax_id",),
     "pl_nip": ("tax_id",), "cn_uscc": ("tax_id",),
+    "uk_vat": ("tax_id",), "za_vat": ("tax_id",), "us_ein": ("tax_id",), "in_gstin": ("tax_id",),
+    "au_abn": ("tax_id",), "br_cnpj": ("tax_id",),
 }
 
 # Countries whose bank accounts are IBANs, so valid_iban checks them. Deliberately only the countries certain to be
