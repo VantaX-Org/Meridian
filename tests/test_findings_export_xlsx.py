@@ -72,12 +72,13 @@ def test_export_findings_builds_real_workbook() -> None:
     headers = [c.value for c in ws[1]]
     assert headers == [
         "Object", "Check", "Problem", "Field description", "SAP field", "Severity", "Dimension", "Failing records",
-        "Records checked", "Pass rate", "Possible values", "Cost at risk", "How to fix",
+        "Records checked", "Pass rate", "Possible values", "Cost at risk", "How to fix", "Basis",
         "ID", "Module", "Type", "Impact score", "Baseline", "Created",
     ]
     assert ws.cell(row=2, column=4).value == "Base unit of measure"
     assert ws.cell(row=2, column=5).value == "MARA-MEINS"
     assert ws.cell(row=2, column=11).value == "EA (each), KG (kilogram)"
+    assert ws.cell(row=2, column=headers.index("Basis") + 1).value in (None, "")  # MM-001 is not a shipped rule
     pass_rate_cell = ws.cell(row=2, column=headers.index("Pass rate") + 1).value
     assert abs(pass_rate_cell - 0.955) < 1e-6
     created_cell = ws.cell(row=2, column=headers.index("Created") + 1).value
@@ -101,3 +102,19 @@ def test_finding_field_prefers_the_checked_field() -> None:
     assert finding_field(SimpleNamespace(details={"field_checked": "LAND1"}, rule_context={"field": "x"})) == "LAND1"
     assert finding_field(SimpleNamespace(details=None, rule_context={"field": "MATKL"})) == "MATKL"
     assert finding_field(SimpleNamespace(details={}, rule_context=None)) is None
+
+
+def test_export_basis_names_the_rule_source() -> None:
+    """S7: a shipped rule's row says where the rule comes from (checks.rule_sources)."""
+    finding = SimpleNamespace(
+        id=uuid.uuid4(), module="material_master", check_id="MM001", finding_type="data_quality",
+        severity="critical", dimension="completeness", rule_context={"message": "Material number is missing"},
+        affected_count=1, total_count=10, pass_rate=90.0, cost_at_risk=None, impact_score=None,
+        details={"field_checked": "MARA.MATNR"}, remediation_text=None, created_at=datetime(2026, 3, 1, tzinfo=timezone.utc))
+    db = AsyncMock()
+    db.execute = AsyncMock(side_effect=[MagicMock(), MagicMock(scalars=lambda: MagicMock(all=lambda: [finding]))])
+    response = asyncio.run(export_findings(version_id=str(uuid.uuid4()), db=db,
+                                           tenant=SimpleNamespace(id=uuid.uuid4(), name="t")))
+    ws = openpyxl.load_workbook(io.BytesIO(response.body))["Findings"]
+    headers = [c.value for c in ws[1]]
+    assert ws.cell(row=2, column=headers.index("Basis") + 1).value == "SAP dictionary: MARA.MATNR: key field of table MARA"

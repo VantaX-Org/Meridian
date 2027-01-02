@@ -21991,6 +21991,20 @@ export const en = {
   "The target's own tables after the Cockpit's Execute": "The target's own tables after the Cockpit's Execute",
   "The staging tables read back": "The staging tables read back",
   "Reconcile the load below to read the staging tables back": "Reconcile the load below to read the staging tables back",
+  "values from check table": "values from check table",
+  "values from picklist": "values from picklist",
+  "foreign key to": "foreign key to",
+  "fixed values of domain": "fixed values of domain",
+  "key field of table": "key field of table",
+  "primary key": "primary key",
+  "data type": "data type",
+  "OData property": "OData property",
+  "The OData property is not yet confirmed against a live $metadata document.": "The OData property is not yet confirmed against a live $metadata document.",
+  "Rule source": "Rule source",
+  "SAP citation": "SAP citation",
+  "Meridian practice": "Meridian practice",
+  "No SAP dictionary object or SAP document proves this rule. The reason given is Meridian's own.": "No SAP dictionary object or SAP document proves this rule. The reason given is Meridian's own.",
+  "Citation pending review.": "Citation pending review.",
 } as const satisfies Record<string, string>;
 
 export type MessageKey = keyof typeof en;
