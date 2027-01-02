@@ -34,6 +34,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from sap.rule_text import keyed, msg
 from sap.s4_catalogue import loadability
 from sap.sf_target_rules import _NUMBER, _type_pattern
 
@@ -73,7 +74,8 @@ def _rule(family: str, s: str, module: str, prop: str, check_class: str, message
     part, severity, dimension = FAMILIES[family]
     return {"id": f"{PREFIX}-{part}-{s}-{prop}", "module": module, "set": s, "field": f"{s}.{prop}",
             "check_class": check_class, "severity": severity, "dimension": dimension, "message": message,
-            "source": source, "rule_authority": AUTHORITY, "generated": True, "family": family, **body}
+            "source": source, "rule_authority": AUTHORITY, "generated": True, "family": family, **keyed(message),
+            **body}
 
 
 def generate(cat: dict) -> dict:
@@ -100,36 +102,36 @@ def generate(cat: dict) -> dict:
             if lo["required"]:
                 why = ("key" if v["key"] else "InsertRestrictions/RequiredProperties"
                        if p in (meta.get("required") or []) else "Common.FieldControl Mandatory")
-                add("required", p, "null_check", f"{s}.{p} is required on insert by the destination and blank",
+                add("required", p, "null_check", msg("{field} is required on insert by the destination and blank", field=f"{s}.{p}"),
                     f"{doc}.{p}: {why}")
             if not (lo["creatable"] or lo["updatable"]):
                 why = ("Core.Computed" if v["computed"] else "Common.FieldControl ReadOnly"
                        if v["field_control"] == "read_only" else "neither insertable nor updatable")
-                add("read_only", p, "regex_check", f"{s}.{p} is set by the destination; a value sent is not loaded",
+                add("read_only", p, "regex_check", msg("{field} is set by the destination; a value sent is not loaded", field=f"{s}.{p}"),
                     f"{doc}.{p}: {why}", pattern=_NEVER)
                 continue
             if v["field_control"] == "dynamic":
                 gaps.append(f"field control {s}.{p}: dynamic (a path); mandatory or read-only per record is judged "
                             f"by the destination only")
             if v["type"] == "Edm.String" and v.get("max_length"):
-                add("max_length", p, "regex_check", f"{s}.{p} is longer than {v['max_length']} characters",
+                add("max_length", p, "regex_check", msg("{field} is longer than {n} characters", field=f"{s}.{p}", n=v["max_length"]),
                     f"{doc}.{p}: MaxLength={v['max_length']}", pattern=rf"^[\s\S]{{0,{v['max_length']}}}\Z")
             if v.get("enum"):
-                add("enum", p, "domain_value_check", f"{s}.{p} is not a member of {v['type']}",
+                add("enum", p, "domain_value_check", msg("{field} is not a member of {type}", field=f"{s}.{p}", type=v["type"]),
                     f"{doc}.{p}: EnumType {v['type']}", allowed_values=list(v["enum"]))
             elif pat := _pattern(v):
-                add("type", p, "regex_check", f"{s}.{p} is not a valid {v['type']}{pat[1]}",
+                add("type", p, "regex_check", msg("{field} is not a valid {type}", field=f"{s}.{p}", type=f"{v['type']}{pat[1]}"),
                     f"{doc}.{p}: Type={v['type']}{pat[1]}", pattern=pat[0])
             vl = v.get("value_list")
             if vl and vl.get("collection") and vl.get("property"):
                 ref = f"{vl['collection']}.{vl['property']}"
-                add("value_list", p, "in_force_check", f"{s}.{p} is not a value of {ref} in the destination",
+                add("value_list", p, "in_force_check", msg("{field} is not a value of {ref} in the destination", field=f"{s}.{p}", ref=ref),
                     f"{doc}.{p}: Common.ValueList{'WithFixedValues' if vl['fixed'] else ''} -> {ref}",
                     reference_set=ref)
             elif vl:
                 gaps.append(f"value_list {s}.{p}: the document names no value list collection and property for it")
         if keys:
-            add("key_unique", keys[0], "uniqueness_check", f"Two {s} records share the key {', '.join(keys)}",
+            add("key_unique", keys[0], "uniqueness_check", msg("Two {table} records share the key {keys}", table=s, keys=", ".join(keys)),
                 f"{doc} Key: {', '.join(keys)}", fields=[f"{s}.{k}" for k in keys])
     return {"rules": rules, "gaps": sorted(set(gaps))}
 

@@ -56,6 +56,10 @@ dark applies when `html[data-theme="dark"]` or when the system is dark and the p
   Text the server sends from its registries (the move slices' pack titles, Migration Cockpit object names, written
   gaps, load order reasons and consistency findings) is shown by the stable id the API sends beside it, through
   `lib/v2/i18n/move` (`useMoveText`); a text whose English changed reads in English until it is translated again.
+  A generated target rule's message (and the dry-run finding that carries it) comes with `message_key` and
+  `message_params` (`sap/rule_text.py`) and is shown through `ruleText` (`lib/v2/rule-text.ts`) from the same catalogues;
+  `tests/test_rule_text_catalogue.py` holds every key the server writes in English, German and Japanese. Server text
+  names no citation inline and no internal id: the source sits in its own field and `CitedText` reads it out.
 - **Citations**: a source token such as "[MO] p.70" is never shown bare; `CitedText` reads it out ("SAP Migration
   Objects guide, p. 70") with the full reference as its title.
 - **Codes show their text**: in any table, every code (rule, field, value, record, plant) shows its description beside it.

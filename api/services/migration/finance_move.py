@@ -44,9 +44,10 @@ AMOUNTS = ("WRBTR", "DMBTR", "DMBE2", "DMBE3")
 
 # Written gaps: what Meridian cannot name from a verifiable source, so does not ship.
 GAPS = {
-    "house_bank": "No file or staging Cockpit object for house banks and house bank accounts in [MO]'s list; only "
-                  "the direct-transfer objects FI-GL House bank and FI-GL Bank account (ECC sources). T012/T012K rows "
-                  "are checked and read back, and are loaded by direct transfer or in the target.",
+    "house_bank": "[MO] lists no file or staging Cockpit object for house banks "
+                  "and house bank accounts, only the direct-transfer objects FI-GL House bank and FI-GL Bank "
+                  "account, for ECC sources. T012/T012K rows are checked and read back, and are loaded by direct "
+                  "transfer or in the target.",
     "profit_centre_text": "CEPCT is not in Meridian's DDIC bundle: the profit centre text the Profit center object "
                           "requires ([MO] p.185) comes from the project's template.",
     "gl_balance_source": "GLT0 and FAGLFLEXT are not in Meridian's DDIC bundle: G/L balances come from the project's "
@@ -120,27 +121,25 @@ def net_due_date(baseline: str, net_days: Any = "", days_2: Any = "", days_1: An
 # ── consistency ─────────────────────────────────────────────────────────────
 
 CHECKS = {
-    "text_without_master": "a text or company code row of a master the model does not hold",
-    "asset_row_without_master": "an asset allocation, depreciation area or value row of an asset the model lacks",
+    "text_without_master": "A text or company code row belongs to a master record that is not in the load",
+    "asset_row_without_master": "An asset allocation, depreciation area or value row belongs to an asset that is not in the load",
     "value_without_area": "asset values of a depreciation area the asset has no terms for",
-    "acquisition_negative": "the acquisition value must be positive ([MO] p.95)",
-    "depreciation_positive": "depreciation values must be negative ([MO] p.95)",
-    "depreciation_exceeds_acquisition": "depreciation larger than the acquisition value ([MO] p.95)",
-    "acquisition_differs_from_leading_area": "the acquisition value differs from the leading area's (warning)",
-    "cost_centre_without_profit_centre": "the cost centre's profit centre is not in the model ([MO] p.130)",
-    "profit_centre_text_missing": "the Profit center object requires the profit centre text ([MO] p.185)",
-    "house_bank_account_without_bank": "a house bank account of a house bank the model lacks",
+    "acquisition_negative": "The acquisition value is not positive",
+    "depreciation_positive": "A depreciation value is not negative",
+    "depreciation_exceeds_acquisition": "The depreciation is larger than the acquisition value",
+    "acquisition_differs_from_leading_area": "The acquisition value differs from the leading depreciation area's",
+    "cost_centre_without_profit_centre": "The cost centre's profit centre is not in the load",
+    "profit_centre_text_missing": "The profit centre has no text, which the Profit center object requires",
+    "house_bank_account_without_bank": "A house bank account belongs to a house bank that is not in the load",
     "item_account_missing": "an open item or balance on an account the company code level does not hold",
     "not_a_reconciliation_account": "an AR/AP item posts to an account that is not a reconciliation account of its type",
     "gl_item_not_open_item_managed": "a G/L open item on an account without open item management",
     "amount_invalid": "an amount that is not a number, or a debit/credit indicator other than S or H",
     "due_date_missing": "an AR/AP open item without a baseline date for the due date",
-    "balance_from_items": "a balance row of an account whose balance the open items build (warning: keep it out of "
-                          "the balance file; [MO] p.112 out of scope 5)",
+    "balance_from_items": "This account's balance is built from its open items, so its balance row must stay out of the balance file",
     "items_off_balance": "the account's open items do not add up to its balance",
-    "asset_balance_in_gl": "a G/L balance on an asset balance sheet account ([MO] p.111: never in the balance file)",
-    "not_balanced": "debit and credit differ per company code: the migration clearing accounts would not total zero "
-                    "([MO] p.180)",
+    "asset_balance_in_gl": "A G/L balance is on an asset balance sheet account; asset balances never go in the balance file",
+    "not_balanced": "Debit and credit differ in a company code, so the migration clearing accounts would not total zero",
 }
 
 

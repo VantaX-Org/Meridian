@@ -1,13 +1,14 @@
 "use client";
 
 import { useCrumbs } from "@/ui/screens/flow";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
 import { useFixture, withFixture } from "@/lib/api/v2/fixture";
 import { testSystemConnection } from "@/lib/api/v2/runs";
 import { runKeys, useSystemsExtended } from "@/lib/v2/runs-queries";
 import { t, useInterfaceLang } from "@/lib/v2/i18n";
-import { Button, EmptyState, ErrorState, PageHeader, Skeleton, Tabs, useAletheiaScope, useTab, useToast } from "@/ui/kit";
+import { Button, EmptyState, ErrorState, PageHeader, Skeleton, TabPanel, Tabs, useAletheiaScope, useTab, useToast } from "@/ui/kit";
 import { ConfigTab } from "./ConfigTab";
 import { ConnectionTab } from "./ConnectionTab";
 import { CustomTab } from "./CustomTab";
@@ -19,8 +20,14 @@ import { PilotTab } from "./PilotTab";
 import { ReferenceTab } from "./ReferenceTab";
 import { Health, envLabel, errMsg, typeLabel, when } from "./shared";
 import { ProductionWrites } from "./ProductionWrites";
+import { SystemSection } from "./SystemSection";
+import "./systems.css";
 
-const TABS = ["extractions", "connection", "interfaces", "design", "config", "pilot", "reference", "custom"] as const;
+/** In the order of the job: how Meridian reaches the system, what was read, what it holds, then the checks measured on it. */
+const TABS = ["connection", "extractions", "config", "pilot"] as const;
+type Tab = (typeof TABS)[number];
+/** The eight tabs before the regroup: an old `?tab=` link opens the tab that holds it and jumps to its section. */
+export const OLD_TABS: Record<string, Tab> = { interfaces: "connection", design: "config", custom: "config", reference: "pilot" };
 
 export function System({ id }: { id: string }) {
   const crumbs = useCrumbs();
@@ -30,9 +37,17 @@ export function System({ id }: { id: string }) {
   const q = useSystemsExtended();
   const qc = useQueryClient();
   const toast = useToast();
-  const [tab, setTab] = useTab(TABS, "extractions");
+  const raw = useSearchParams().get("tab") ?? "";
+  const [tab, setTab] = useTab(TABS, OLD_TABS[raw] ?? "extractions");
   const [busy, setBusy] = useState(false);
   const sys = q.data?.find((s) => s.id === id);
+  const jump = sys && OLD_TABS[raw] ? raw : null;
+  useEffect(() => {
+    if (!jump) return;
+    const el = document.getElementById(`system-section-${jump}`);
+    el?.scrollIntoView?.({ block: "start" });
+    el?.focus({ preventScroll: true });
+  }, [jump]);
 
   useAletheiaScope({
     key: `system-${id}`,
@@ -55,9 +70,10 @@ export function System({ id }: { id: string }) {
       await qc.invalidateQueries({ queryKey: runKeys.systems(fx) });
     } catch (e) { toast(errMsg(e), "bad"); } finally { setBusy(false); }
   };
-  const label: Record<(typeof TABS)[number], string> = {
-    extractions: t("Extractions"), connection: t("Connection"), interfaces: t("SAP interfaces"), design: t("Design"), config: t("Configuration"), pilot: t("Pilot"), reference: t("Reference files"), custom: t("Custom objects"),
+  const label: Record<Tab, string> = {
+    connection: t("Connection"), extractions: t("Extractions"), config: t("Configuration"), pilot: t("Checks and pilot"),
   };
+  const sf = sys.system_type === "successfactors";
   return (
     <>
       <PageHeader crumbs={crumbs("systems",sys.name)}
@@ -70,17 +86,23 @@ export function System({ id }: { id: string }) {
         </>}
       />
       <ProductionWrites s={sys} full />
-      <Tabs idBase="system" label={t("System sections")} items={TABS.map((x) => ({ id: x, label: label[x] }))} value={tab} onChange={(id) => setTab(id as typeof tab)} />
-      <div role="tabpanel" id={`system-panel-${tab}`} aria-labelledby={`system-tab-${tab}`}>
+      <Tabs idBase="system" label={t("System sections")} items={TABS.map((x) => ({ id: x, label: label[x] }))} value={tab} onChange={(id) => setTab(id as Tab)} />
+      <TabPanel idBase="system" value={tab} className="sy-panel">
+        {tab === "connection" ? <>
+          <SystemSection id="connection" title={t("Connection settings")}><ConnectionTab s={sys} />{sf ? <OverridesCard id={id} /> : null}</SystemSection>
+          <SystemSection id="interfaces" title={t("SAP interfaces")}><InterfacesTab id={id} /></SystemSection>
+        </> : null}
         {tab === "extractions" ? <ExtractionsTab id={id} source={sys.role !== "target"} /> : null}
-        {tab === "connection" ? <><ConnectionTab s={sys} />{sys.system_type === "successfactors" ? <OverridesCard id={id} /> : null}</> : null}
-        {tab === "interfaces" ? <InterfacesTab id={id} /> : null}
-        {tab === "design" ? <DesignTab id={id} /> : null}
-        {tab === "config" ? <ConfigTab id={id} sf={sys.system_type === "successfactors"} /> : null}
-        {tab === "pilot" ? <PilotTab id={id} /> : null}
-        {tab === "reference" ? <ReferenceTab id={id} /> : null}
-        {tab === "custom" ? <CustomTab id={id} /> : null}
-      </div>
+        {tab === "config" ? <>
+          <SystemSection id="config" title={t("Customising")}><ConfigTab id={id} sf={sf} /></SystemSection>
+          <SystemSection id="design" title={t("Source design")}><DesignTab id={id} /></SystemSection>
+          <SystemSection id="custom" title={t("Custom objects")}><CustomTab id={id} /></SystemSection>
+        </> : null}
+        {tab === "pilot" ? <>
+          <SystemSection id="reference" title={t("Reference files")}><ReferenceTab id={id} /></SystemSection>
+          <SystemSection id="pilot" title={t("Pilot")}><PilotTab id={id} /></SystemSection>
+        </> : null}
+      </TabPanel>
     </>
   );
 }

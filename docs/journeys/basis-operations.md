@@ -45,7 +45,7 @@ token URL). Rotating the secret in the cloud tenant is outside Meridian.
 |---|---|---|---|
 | 3.1 | `/` | A row under **Authorisation errors** | The job or connection test that was refused |
 | 3.2 | SAP, SU53 and PFCG (leaves Meridian) | Read the failed check; add the table to the role from `docs/sap/authorisation-role-template.md` (S_TABU_NAM, or S_TABU_DIS) | The role grants read on the table |
-| 3.3 | `/s/{id}?tab=configuration` or the system inspector | **Load again**, or **Extract** | The table reads |
+| 3.3 | `/s/{id}?tab=config` or the system inspector | **Load again**, or **Extract** | The table reads |
 
 **Decision**: grant the table, or change the reader. If the team refuses `RFC_READ_TABLE`, set **Table reader** to
 `/BODS/RFC_READ_TABLE2`, `BBP_RFC_READ_TABLE` or **Find the first available**, or the **Extraction path** to **ODP,

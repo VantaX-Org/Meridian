@@ -78,7 +78,7 @@
             { "screen": "Landscape", "href": "/", "text": "Read your system tasks: extract again, run analysis, extract a system never read." },
             { "screen": "ECC production", "href": "/s/a1b2c3d4-0001-4000-8000-000000000001", "text": "Open the system and test the connection." },
             { "screen": "System inspector", "href": "/s/a1b2c3d4-0001-4000-8000-000000000001?open=system%3Aa1b2c3d4-0001-4000-8000-000000000001", "text": "Choose objects, run a dry run, then extract or extract changes only." },
-            { "screen": "Schedules", "href": "/s/a1b2c3d4-0001-4000-8000-000000000001?tab=schedules", "text": "Add a schedule in Changes only mode for routine runs." },
+            { "screen": "Schedules", "href": "/s/a1b2c3d4-0001-4000-8000-000000000001?tab=extractions", "text": "Add a schedule in Changes only mode for routine runs." },
             { "screen": "Runs", "href": "/runs?view=jobs", "text": "Watch the jobs and open a failed one to retry it." }
           ]
         },

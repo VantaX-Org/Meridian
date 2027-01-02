@@ -29,7 +29,7 @@ export interface FgConnector {
 }
 export interface FgCatalogue { connectors: FgConnector[]; gaps: string[]; catalogue_hash: string }
 export interface FgRules { rules: number; by_family: Record<string, number>; gaps: string[]; metadata_hash: string }
-export interface FgFinding { rule: string; severity: string; message: string }
+export interface FgFinding { rule: string; severity: string; message: string; message_key?: string | null; message_params?: Record<string, string> | null; message_texts?: string[] | null; }
 export interface FgDryRun {
   sets: Record<string, { records: number; error?: string; errors?: number; warnings?: number; unknown_columns?: string[]; duplicate_keys?: number }>;
   records: Record<string, Record<string, FgFinding[]>>;
