@@ -100,7 +100,9 @@ def _report(rid, owner, status, approver, total="100", cur="USD", policy="P1"):
 
 
 def _entry(eid, rid, etype="MEALS", amount="50", cur="USD", rate="1", posted=None, image="true",
-           receipt="true", required="true", personal="false", billable="false", date="2026-01-01"):
+           receipt="true", required="true", personal="false", billable="false", date=None):
+    # a recent date by default: CNE034 flags entries older than a year, so a fixed date ages out
+    date = date or (pd.Timestamp.today() - pd.Timedelta(days=30)).strftime("%Y-%m-%d")
     return {"ENTRY_ID": eid, "REPORT_ID": rid, "EXPENSE_TYPE_CODE": etype, "TRANSACTION_DATE": date,
             "TRANSACTION_AMOUNT": amount, "TRANSACTION_CURRENCY_CODE": cur, "EXCHANGE_RATE": rate,
             "POSTED_AMOUNT": posted or amount, "HAS_IMAGE": image, "RECEIPT_RECEIVED": receipt,

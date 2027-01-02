@@ -18,6 +18,7 @@ META = ["id", "field", "check_class", "severity", "dimension", "message", "why_i
         "rule_authority", "sap_impact", "fix_map", "record_fix_template"]
 OLD = (pd.Timestamp.today() - pd.Timedelta(days=900)).strftime("%Y%m%d")
 STALE = (pd.Timestamp.today() - pd.Timedelta(days=500)).strftime("%Y%m%d")
+RECENT = (pd.Timestamp.today() - pd.Timedelta(days=30)).strftime("%Y%m%d")  # inside every freshness window
 FUTURE = (pd.Timestamp.today() + pd.Timedelta(days=90)).strftime("%Y%m%d")
 
 
@@ -56,7 +57,7 @@ def _prps(pspnr, posid, up="", down="", **kw):
 def _aufk(aufnr, **kw):
     d = {"AUFNR": aufnr, "AUART": "0100", "AUTYP": "01", "KTEXT": "Order " + aufnr, "BUKRS": "1000", "KOKRS": "1000",
          "PRCTR": "PC1", "KOSTV": "CC1", "PSPEL": "", "LOEKZ": "", "ASTKZ": "", "PHAS1": "X", "PHAS2": "", "PHAS3": "",
-         "IDAT1": "20250101", "IDAT2": "", "IDAT3": "", "PDAT1": "", "PDAT2": "", "PDAT3": "", "STDAT": "20260101",
+         "IDAT1": "20250101", "IDAT2": "", "IDAT3": "", "PDAT1": "", "PDAT2": "", "PDAT3": "", "STDAT": RECENT,
          "ERDAT": "20250101", "AEDAT": "20250301", "OBJNR": "OR" + aufnr}
     d.update(kw)
     return {f"AUFK.{k}": v for k, v in d.items()}
