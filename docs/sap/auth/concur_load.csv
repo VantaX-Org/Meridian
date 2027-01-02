@@ -1,0 +1,7 @@
+system_type,role,kind,name,field,values,scope,interfaces,required,released_ok,status,source,note
+concur,load,scope,identity.user.core.read,,,,concur.identity_v4,yes,yes,cited,https://developer.concur.com/api-reference/profile/v4.identity.html,
+concur,load,scope,identity.user.ids.read,,,,concur.identity_v4,yes,yes,cited,https://developer.concur.com/api-reference/profile/v4.identity.html,
+concur,load,scope,user.provision.write,,,,concur.user_provisioning_v4,yes,yes,cited,https://developer.concur.com/api-reference/user-provisioning/v4.user-provisioning.html,"""Provision a user."""
+concur,load,scope,user.provision.read,,,,concur.user_provisioning_v4,yes,yes,cited,https://developer.concur.com/api-reference/user-provisioning/v4.user-provisioning.html,"""Request status of a provisioning request."""
+concur,load,scope,(List Item v4 scope not found),,,,concur.list_item_v4,yes,yes,unverified,,
+concur,load,setup,An SAP Concur application (client id and secret) authorised by the company for the scopes above,,,,concur.oauth.token,yes,yes,unverified,,

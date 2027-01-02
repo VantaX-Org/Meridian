@@ -1,0 +1,2 @@
+system_type,role,kind,name,field,values,scope,interfaces,required,released_ok,status,source,note
+ariba,read,setup,An approved SAP Ariba Developer Portal application for each API read,,,,ariba.extraction,yes,no,unverified,,The extraction paths themselves are unverified (sap/interfaces.yaml).

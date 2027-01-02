@@ -156,7 +156,13 @@ meridian/
 ├── cloudflare/                      ← Meridian HQ + licence worker
 ├── scripts/                         ← deploy, update, backup, package, export
 ├── helm/                            ← Kubernetes Helm chart
+<<<<<<< HEAD
 └── tests/                           ← 1,124 pytest files (Playwright specs live in frontend/e2e, 41 spec files); tests/conftest.py refuses every network connect except local Postgres, Redis and in-process servers
+||||||| c2fd6a7ba
+└── tests/                           ← 1,123 pytest files (Playwright specs live in frontend/e2e, 41 spec files); tests/conftest.py refuses every network connect except local Postgres, Redis and in-process servers
+=======
+└── tests/                           ← 1,125 pytest files (Playwright specs live in frontend/e2e, 41 spec files); tests/conftest.py refuses every network connect except local Postgres, Redis and in-process servers
+>>>>>>> origin/feat/cert-auth-evidence
 ```
 
 ---

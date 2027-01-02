@@ -1,0 +1,240 @@
+{
+  "counts": {
+    "outside_gate": 0,
+    "write_sites": 16
+  },
+  "generated_by": "python3 scripts/certification_pack.py proof",
+  "policies": [
+    "bapi_fix",
+    "batch_writeback",
+    "change_request",
+    "cloud_load",
+    "fieldglass_upload",
+    "golden_record",
+    "instance_move",
+    "s4_load",
+    "staging_load",
+    "staging_testrun",
+    "staging_workbook"
+  ],
+  "policy_checks": {
+    "bapi_fix": {
+      "binds_content": true,
+      "four_eyes": true,
+      "migration_load": false,
+      "off_status": 409,
+      "refuse_production": false,
+      "sandbox_kind": "bapi"
+    },
+    "batch_writeback": {
+      "binds_content": true,
+      "four_eyes": true,
+      "migration_load": false,
+      "off_status": 409,
+      "refuse_production": false,
+      "sandbox_kind": "bapi"
+    },
+    "change_request": {
+      "binds_content": true,
+      "four_eyes": true,
+      "migration_load": false,
+      "off_status": 409,
+      "refuse_production": false,
+      "sandbox_kind": "change_request"
+    },
+    "cloud_load": {
+      "binds_content": true,
+      "four_eyes": true,
+      "migration_load": true,
+      "off_status": 403,
+      "refuse_production": true,
+      "sandbox_kind": "cloud_load"
+    },
+    "fieldglass_upload": {
+      "binds_content": true,
+      "four_eyes": true,
+      "migration_load": true,
+      "off_status": 403,
+      "refuse_production": true,
+      "sandbox_kind": "fieldglass_upload"
+    },
+    "golden_record": {
+      "binds_content": true,
+      "four_eyes": true,
+      "migration_load": false,
+      "off_status": 409,
+      "refuse_production": false,
+      "sandbox_kind": "golden_record"
+    },
+    "instance_move": {
+      "binds_content": true,
+      "four_eyes": true,
+      "migration_load": true,
+      "off_status": 403,
+      "refuse_production": false,
+      "sandbox_kind": "instance_move"
+    },
+    "s4_load": {
+      "binds_content": true,
+      "four_eyes": true,
+      "migration_load": true,
+      "off_status": 403,
+      "refuse_production": true,
+      "sandbox_kind": "s4_load"
+    },
+    "staging_load": {
+      "binds_content": false,
+      "four_eyes": true,
+      "migration_load": true,
+      "off_status": 403,
+      "refuse_production": true,
+      "sandbox_kind": "staging"
+    },
+    "staging_testrun": {
+      "binds_content": false,
+      "four_eyes": false,
+      "migration_load": true,
+      "off_status": 403,
+      "refuse_production": true,
+      "sandbox_kind": "staging"
+    },
+    "staging_workbook": {
+      "binds_content": true,
+      "four_eyes": true,
+      "migration_load": true,
+      "off_status": 403,
+      "refuse_production": true,
+      "sandbox_kind": "staging"
+    }
+  },
+  "proved_by": [
+    "tests/test_live_write_gate_coverage.py",
+    "tests/test_live_write_gate.py"
+  ],
+  "senders": [
+    "api.routes.writeback.apply_records",
+    "api.services.change_requests.run_in_sap",
+    "api.services.golden_writeback.write_target",
+    "api.services.migration.instance_move.load",
+    "api.services.migration.sf_module_api._insert_goal",
+    "api.services.migration.sf_module_api._upsert_group",
+    "api.services.migration.sf_module_api.send",
+    "api.services.migration.staging_load.FunctionModuleWriter.write"
+  ],
+  "sites": [
+    {
+      "file": "api/routes/cloud_load.py",
+      "function": "api.routes.cloud_load._load_work",
+      "reached_through": "live_write_gate.opened",
+      "target": "<module>.load"
+    },
+    {
+      "file": "api/routes/fieldglass_load.py",
+      "function": "api.routes.fieldglass_load._upload_work",
+      "reached_through": "live_write_gate.opened",
+      "target": "sap.fieldglass.upload"
+    },
+    {
+      "file": "api/routes/s4_load.py",
+      "function": "api.routes.s4_load._load_work",
+      "reached_through": "live_write_gate.opened",
+      "target": "sap.s4_load.load"
+    },
+    {
+      "file": "api/routes/writeback.py",
+      "function": "api.routes.writeback.apply_records",
+      "reached_through": "sender api.routes.writeback.apply_records",
+      "target": "sap.bapi_writeback.write_record"
+    },
+    {
+      "file": "api/services/change_requests.py",
+      "function": "api.services.change_requests.run_in_sap",
+      "reached_through": "sender api.services.change_requests.run_in_sap",
+      "target": "sap.bapi_create.create"
+    },
+    {
+      "file": "api/services/change_requests.py",
+      "function": "api.services.change_requests.run_in_sap",
+      "reached_through": "sender api.services.change_requests.run_in_sap",
+      "target": "sap.bapi_writeback.write_record"
+    },
+    {
+      "file": "api/services/golden_writeback.py",
+      "function": "api.services.golden_writeback.write_target",
+      "reached_through": "sender api.services.golden_writeback.write_target",
+      "target": "<connector>.update_entity"
+    },
+    {
+      "file": "api/services/golden_writeback.py",
+      "function": "api.services.golden_writeback.write_target",
+      "reached_through": "sender api.services.golden_writeback.write_target",
+      "target": "sap.bapi_writeback.write_record"
+    },
+    {
+      "file": "api/services/migration/instance_move.py",
+      "function": "api.services.migration.instance_move.load.send",
+      "reached_through": "sender api.services.migration.instance_move.load",
+      "target": "<connector>.delete"
+    },
+    {
+      "file": "api/services/migration/instance_move.py",
+      "function": "api.services.migration.instance_move.load.send",
+      "reached_through": "sender api.services.migration.instance_move.load",
+      "target": "<connector>.upsert"
+    },
+    {
+      "file": "api/services/migration/sf_module_api.py",
+      "function": "api.services.migration.sf_module_api._insert_goal",
+      "reached_through": "sender api.services.migration.sf_module_api._insert_goal",
+      "target": "<connector>.insert"
+    },
+    {
+      "file": "api/services/migration/sf_module_api.py",
+      "function": "api.services.migration.sf_module_api._upsert_group",
+      "reached_through": "sender api.services.migration.sf_module_api._upsert_group",
+      "target": "<connector>.upsert"
+    },
+    {
+      "file": "api/services/migration/sf_module_api.py",
+      "function": "api.services.migration.sf_module_api.send",
+      "reached_through": "sender api.services.migration.sf_module_api.send",
+      "target": "<connector>.call_action"
+    },
+    {
+      "file": "api/services/migration/sf_module_api.py",
+      "function": "api.services.migration.sf_module_api.send",
+      "reached_through": "sender api.services.migration.sf_module_api.send",
+      "target": "<connector>.call_function"
+    },
+    {
+      "file": "api/services/migration/staging_load.py",
+      "function": "api.services.migration.staging_load.FunctionModuleWriter.write",
+      "reached_through": "sender api.services.migration.staging_load.FunctionModuleWriter.write",
+      "target": "api.services.migration.staging_load.load"
+    },
+    {
+      "file": "workers/tasks/run_batch_writeback.py",
+      "function": "workers.tasks.run_batch_writeback.run",
+      "reached_through": "live_write_gate.opened",
+      "target": "sap.bapi_writeback.write_record"
+    }
+  ],
+  "write_surface": [
+    "api.services.migration.staging_load.load",
+    "sap.ariba_load.load",
+    "sap.bapi_create.create",
+    "sap.bapi_writeback.write_record",
+    "sap.concur_load.load",
+    "sap.concur_load.load_list_items",
+    "sap.concur_load.load_users",
+    "sap.fieldglass.upload",
+    "sap.s4_load.load",
+    "sap.s4_load.send_batch",
+    "sap.s4hana_cloud.S4HanaCloudConnector.update_entity",
+    "sap.successfactors.SuccessFactorsConnector.call_action",
+    "sap.successfactors.SuccessFactorsConnector.call_function",
+    "sap.successfactors.SuccessFactorsConnector.delete",
+    "sap.successfactors.SuccessFactorsConnector.insert",
+    "sap.successfactors.SuccessFactorsConnector.upsert"
+  ]
+}

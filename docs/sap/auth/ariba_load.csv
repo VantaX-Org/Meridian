@@ -1,0 +1,2 @@
+system_type,role,kind,name,field,values,scope,interfaces,required,released_ok,status,source,note
+ariba,load,setup,"An application on the SAP Ariba Developer Portal for the Supplier Data API with Pagination, approved by SAP Ariba, with its application key, OAuth client id and secret; every URL carries the realm",,,,ariba.supplier_data_pagination_v4,yes,yes,cited,https://help.sap.com/doc/63527aca54584ec19ae53a5b28d4b8f1/cloud/en-US/6e56c0b1fd1c49eb8e87befeae6c4ff2.pdf,"""Only applications approved by the SAP Ariba APIs administration can execute OAuth authentication."""
