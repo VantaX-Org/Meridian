@@ -44,14 +44,14 @@ from sqlalchemy import text
 
 logger = logging.getLogger("meridian.workflow")
 
-OBJECT_KINDS: tuple[str, ...] = ("fix_batch", "change_request", "merge")
+OBJECT_KINDS: tuple[str, ...] = ("fix_batch", "change_request", "merge", "fix_draft")
 ASSIGNEE_RULES: tuple[str, ...] = ("role", "users", "data_owner", "manager")
 OPS: tuple[str, ...] = ("eq", "ne", "gt", "gte", "lt", "lte", "in", "not_in", "contains", "contains_any", "exists",
                         "not_exists")
 # The facts a condition may test, per object (built by the routes: api/routes/remediation.py batch_facts and
 # api/services/change_requests.py facts).
 FACTS: dict[str, str] = {
-    "object_kind": "fix_batch or change_request",
+    "object_kind": "fix_batch, change_request, merge or fix_draft",
     "kind": "change requests: create, change or mass_change",
     "object": "change requests: material, customer, vendor or business_partner",
     "modules": "the Meridian objects touched (material_master, business_partner, ...)",
@@ -200,6 +200,9 @@ DEFAULTS: dict[str, tuple[str, str, dict]] = {
                        {"steps": [_FOUR_EYES], "notify_requester": True, "distinct_approvers": True}),
     "merge": ("default-merge", "Four-eyes approval of risky merges",
               {"steps": [_FOUR_EYES], "notify_requester": True, "distinct_approvers": True}),
+    # an Aletheia fix draft (api/services/fix_drafter.py): whoever asked for the draft never approves it
+    "fix_draft": ("default-fix-draft", "Four-eyes approval of fix drafts",
+                  {"steps": [_FOUR_EYES], "notify_requester": True, "distinct_approvers": True}),
 }
 
 
@@ -434,6 +437,8 @@ def link_of(kind: str, object_id: str) -> str:
         return f"/requests?open=request:{object_id}"
     if kind == "merge":
         return f"/mdm/match/{object_id}"
+    if kind == "fix_draft":
+        return "/rules?view=fix-drafts"
     return link_for("batch" if kind == "fix_batch" else kind, str(object_id))
 
 

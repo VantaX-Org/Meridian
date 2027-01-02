@@ -879,6 +879,114 @@ async def s4_readiness(
     return S4Readiness(version_id=str(vid) if vid else None, **rollup([dict(r) for r in rows]))
 
 
+class IntelOrigin(BaseModel):
+    origin: Optional[str] = None  # migration | interface | dialog | unknown
+    tcode: Optional[str] = None
+    share: Optional[float] = None
+    share_low: Optional[float] = None
+    share_high: Optional[float] = None
+    analysed: int = 0
+    total: int = 0
+
+
+class IntelRootCause(BaseModel):
+    kind: str  # config | data | data_and_config | origin | structural | unknown
+    confidence: Optional[str] = None
+    basis: Optional[str] = None  # config_inventory | change_documents | move_registry
+    detail: dict[str, Any] = {}
+    origin: Optional[IntelOrigin] = None
+    source_edits: int = 0  # records changed in SAP after a decision on them (open source_edit reviews)
+    unknown_reason: Optional[str] = None
+
+
+class IntelFeature(BaseModel):
+    feature: Optional[str] = None
+    system: Optional[str] = None
+    impact: Optional[str] = None  # full_block | degraded | cosmetic
+    l1: Optional[str] = None
+    transactions: list[str] = []
+
+
+class IntelScore(BaseModel):
+    before: Optional[float] = None
+    after: Optional[float] = None
+    delta: Optional[float] = None
+    breaches_cleared: list[str] = []
+    verdict_before: Optional[str] = None
+    verdict_after: Optional[str] = None
+    gates_opened: int = 0
+
+
+class IntelImpact(BaseModel):
+    features: list[IntelFeature] = []
+    score: Optional[IntelScore] = None
+    downstream: list[str] = []
+    blocks_load: bool = False
+    unknown_reason: Optional[str] = None
+
+
+class IntelGroup(BaseModel):
+    predictor: str
+    words: Optional[str] = None
+    target_table: Optional[str] = None
+    target_field: Optional[str] = None
+    records: int = 0
+    severity: Optional[str] = None
+    message: Optional[dict[str, Any]] = None
+    learned_from_log: bool = False
+    precision: Optional[float] = None
+
+
+class IntelPrediction(BaseModel):
+    state: str  # will_fail | no_failure_predicted | no_shadow_load | unreadable
+    run_id: Optional[str] = None
+    records: Optional[int] = None
+    of: Optional[int] = None
+    groups: list[IntelGroup] = []
+
+
+class IntelFix(BaseModel):
+    status: Optional[str] = None  # pending | approved | rejected | engine | derivable | not_drafted | none
+    source: Optional[str] = None
+    kind: Optional[str] = None
+    basis: Optional[dict[str, Any]] = None
+    steps: list[dict[str, Any]] = []
+    verification: Optional[dict[str, Any]] = None
+    confidence: Optional[str] = None
+    instruction: Optional[str] = None
+    workflow_status: Optional[str] = None
+    reason: Optional[str] = None
+
+
+class FindingIntel(BaseModel):
+    version_id: str
+    check_id: str
+    module: str
+    finding_type: str
+    root_cause: IntelRootCause
+    impact: IntelImpact
+    prediction: IntelPrediction
+    fix: IntelFix
+
+
+@router.get("/findings/intel", response_model=FindingIntel,
+            dependencies=[Depends(require_permission("view", scope=scope_from_path))])
+async def finding_intel(
+    version_id: uuid.UUID = Query(..., description="The analysis run holding the finding"),
+    check_id: str = Query(..., min_length=1, max_length=200, description="Rule id, or move:<model>:<check>:<table>"),
+    db: AsyncSession = Depends(get_db),
+    tenant: Tenant = Depends(get_tenant),
+):
+    """What the finding card says beyond the finding: root cause, impact, predicted load failure and the fix draft,
+    each read from what Meridian stored, or unknown with the reason (api/services/finding_intel.py)."""
+    from api.services import finding_intel as fi
+    await db.execute(text("SELECT set_config('app.tenant_id', :tid, false)"), {"tid": str(tenant.id)})
+    out = await fi.card(db, str(tenant.id), str(version_id), check_id)
+    if out is None:
+        raise HTTPException(status_code=404, detail="No such finding in this run.")
+    return out
+
+
 @router.get("/findings/{finding_id}/report-context", dependencies=[Depends(require_permission("view", scope=scope_from_path))])
 async def get_finding_report_context(
     finding_id: str,

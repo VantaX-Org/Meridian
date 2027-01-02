@@ -8,8 +8,9 @@ import { getGroups, postAcceptAll, postSetValue } from "@/lib/api/v2/work";
 import { isDenied } from "@/lib/v2/denied";
 import { whole } from "@/lib/v2/format";
 import { t, useInterfaceLang } from "@/lib/v2/i18n";
-import { Button, Confirm, DeniedState, EmptyState, ErrorState, Field, FieldChip, FindingCard, Input, PageHeader, Skeleton, useAletheia } from "@/ui/kit";
+import { Button, Confirm, DeniedState, EmptyState, ErrorState, Field, FieldChip, Input, PageHeader, Skeleton, useAletheia } from "@/ui/kit";
 import { useCrumbs } from "@/ui/screens/flow";
+import { IntelFindingCard } from "@/ui/screens/work/findingIntel";
 import { fieldText, groupHint, sevLabel, sevOf, useDo } from "@/ui/screens/work/shared";
 import "./mobile.css";
 
@@ -44,7 +45,7 @@ export function MobileFinding({ id }: { id: string }) {
     <div className="mx-m" data-testid="mobile-finding">
       <PageHeader crumbs={crumbs("work", f.business_name || f.check_id || id)} title={f.business_name || f.remediation_text || f.check_id} />
       <section aria-label={t("Finding")}>
-        <FindingCard id={f.check_id} sev={sevOf(f.severity)} sevLabel={sevLabel(f.severity)} title={f.business_name || f.remediation_text || f.check_id}
+        <IntelFindingCard versionId={f.version_id || null} checkId={f.check_id} id={f.check_id} sev={sevOf(f.severity)} sevLabel={sevLabel(f.severity)} title={f.business_name || f.remediation_text || f.check_id}
           reach={`${t("{a} of {b} records fail this rule", { a: whole(f.affected_count), b: whole(f.total_count ?? 0) })}${reach === null ? "" : ` (${reach}%)`}`}
           facts={[{ label: t("Field"), value: field ? <FieldChip code={field} description={fieldText(field)} /> : null }, { label: t("Fix"), value: f.remediation_text }]} />
       </section>

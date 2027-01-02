@@ -10,11 +10,13 @@ import { describeField } from "@/lib/v2/sap-fields";
 import { approveLearned, dryRunDraft, mineFixes, publishDraft, rejectLearned, type RuleDraft } from "@/lib/api/v2/object";
 import { deleteDraft } from "@/lib/api/v2/rulelib";
 import { approveProposedRule, rejectProposedRule } from "@/lib/api/v2/match-rules";
-import { approveFix, rejectFix } from "@/lib/api/v2/fix-drafts";
+import { approveFix, approveFixes, rejectFix, startFixBulk } from "@/lib/api/v2/fix-drafts";
+import { fixKindText, noFixText, valuesFrom } from "@/ui/screens/work/findingIntel";
 import { applyPolicyPack, clearPolicyGate, setPolicyGate, unapplyPolicyPack, type PolicyClass, type PolicySeverity } from "@/lib/api/v2/step10";
 import { ActionMenu, Button, Card, Chip, Confirm, DataTable, EmptyState, ErrorState, Field, FieldChip, Select, SeverityPill, Skeleton, StatTile, YamlView, useSheet, type Column } from "@/ui/kit";
 import type { Severity } from "@/ui/kit/SeverityStrip";
 import { compactCount, pct, sevLabel } from "./format";
+import { whole } from "@/lib/v2/format";
 import { DraftReview } from "./DraftReview";
 import { LearnedReview } from "./LearnedReview";
 import { GateCell } from "./GateChip";
@@ -23,7 +25,7 @@ import { useGate } from "./gateQueries";
 import { TIP_REVIEW_FIRST } from "./gateText";
 import { reviewOf409 } from "@/lib/api/v2/rule-gate";
 import { useCan } from "@/ui/screens/admin/common";
-import { useAccuracy, useAct, useAllDrafts, useCoverage, useFixCoverage, useFixDrafts, useLearnedAll, usePacks, useProposed, useRuleCoverageMatrix, useRuleHitHistory, useRuleNames, useScenarios } from "./queries";
+import { useAccuracy, useAct, useAllDrafts, useCoverage, useFixBulk, useFixCoverage, useFixDrafts, useLearnedAll, usePacks, useProposed, useRuleCoverageMatrix, useRuleHitHistory, useRuleNames, useScenarios } from "./queries";
 import { DIMENSIONS } from "@/lib/api/v2/types";
 import { PackEvidence } from "./PackEvidence";
 import { FixQuality } from "./FixQuality";
@@ -402,34 +404,93 @@ export function PacksView() {
   );
 }
 
-/** Fix recipes Aletheia drafted for rules; a person approves or rejects each. */
+/** Fixes for failing rules and move checks: coverage per object, a bulk drafting run, and the drafts, each verified on
+ * the failing records and decided by a second person (four eyes). Approved steps act as the rule's auto_fix; nothing
+ * reaches SAP except through the load's live-write gate. */
 export function FixDraftsView({ fixture }: { fixture: boolean }) {
   const q = useFixDrafts();
-  const cov = useFixCoverage().data?.modules ?? [];
+  const covQ = useFixCoverage();
+  const bulk = useFixBulk();
+  const cov = covQ.data?.modules ?? [];
   const ok = useAct((id: string) => approveFix(id), () => t("Fix approved"));
   const no = useAct((id: string) => rejectFix(id), () => t("Fix rejected"));
+  const many = useAct((ids: string[]) => approveFixes(ids), () => t("Approvals sent. Drafts you asked for yourself stay waiting for a second person."));
+  const start = useAct(() => startFixBulk(), () => t("Drafting started. Drafts appear here as each object finishes."));
   const author = useCan()("manage_rules");
+  const [keys, setKeys] = useState<string[]>([]);
   const rows = q.data?.drafts ?? [];
+  const total = cov.reduce((a, c) => ({ rules: a.rules + c.rules, explicit: a.explicit + (c.explicit ?? 0), implicit: a.implicit + (c.implicit ?? 0), derived: a.derived + (c.derived ?? 0), executable: a.executable + (c.executable ?? c.with_fix) }),
+    { rules: 0, explicit: 0, implicit: 0, derived: 0, executable: 0 });
+  const share = (n: number) => (total.rules ? n / total.rules : 0);
+  const pctOf = (n: number, d: number) => (d ? `${Math.round((n / d) * 1000) / 10}%` : "0%");
+  const topReason = (c: (typeof cov)[number]) => Object.entries(c.no_fix ?? {}).sort((a, b) => b[1] - a[1])[0];
+  const run = bulk.data;
+  const sums = (run?.modules ?? []).reduce((a, m) => ({ failing: a.failing + m.failing, drafted: a.drafted + m.drafted, instructions: a.instructions + m.instructions, decided: a.decided + m.decided }), { failing: 0, drafted: 0, instructions: 0, decided: 0 });
+  const verified = (d: (typeof rows)[number]) => d.verification ? t("{fixed} of {failing} fixed, {broken} broken", { fixed: whole(d.verification.fixed), failing: whole(d.verification.failing), broken: whole(d.verification.broken) }) : d.kind === "instruction" ? t("A person carries it out") : "";
   return (
     <div className="mx-col">
-      <dl className="mx-tiles">
-        {cov.map((c) => <StatTile key={c.module} label={mod(c.module)} value={`${c.with_fix} / ${c.rules}`} note={t("rules with a drafted fix")} bar={c.rules ? c.with_fix / c.rules : 0} />)}
-      </dl>
+      <Load q={covQ}>
+        {cov.length ? (
+          <>
+            <dl className="mx-tiles">
+              <StatTile label={t("Rules with an executable fix")} value={pctOf(total.executable, total.rules)} note={t("{n} of {of} rules", { n: whole(total.executable), of: whole(total.rules) })} bar={share(total.executable)} />
+              <StatTile label={t("Their own fix")} value={whole(total.explicit)} note={t("authored on the rule")} bar={share(total.explicit)} />
+              <StatTile label={t("Derived as the rule runs")} value={whole(total.implicit)} note={t("value list, domain, check table, pattern")} bar={share(total.implicit)} />
+              <StatTile label={t("Derived from the rule's source")} value={whole(total.derived)} note={t("target keys, SAP date; runs once approved")} bar={share(total.derived)} />
+            </dl>
+            <DataTable
+              label={t("Fix coverage by object")}
+              height={280}
+              rows={cov}
+              rowKey={(c) => c.module}
+              columns={[
+                { key: "m", label: t("Object"), render: (c: (typeof cov)[number]) => mod(c.module), sort: (c) => c.module },
+                { key: "r", label: t("Rules"), render: (c) => whole(c.rules), sort: (c) => c.rules },
+                { key: "o", label: t("Own fix"), render: (c) => whole(c.explicit ?? 0), sort: (c) => c.explicit ?? 0 },
+                { key: "i", label: t("As the rule runs"), render: (c) => whole(c.implicit ?? 0), sort: (c) => c.implicit ?? 0 },
+                { key: "d", label: t("From the source"), render: (c) => whole(c.derived ?? 0), sort: (c) => c.derived ?? 0 },
+                { key: "e", label: t("Executable"), render: (c) => pctOf(c.executable ?? c.with_fix, c.rules), sort: (c) => (c.rules ? (c.executable ?? c.with_fix) / c.rules : 0) },
+                { key: "n", label: t("Most common reason for none"), render: (c) => { const r = topReason(c); return r ? t("{reason} ({n})", { reason: noFixText(r[0]), n: whole(r[1]) }) : ""; } },
+              ]}
+            />
+          </>
+        ) : <EmptyState heading={t("No rules loaded")} body={t("Coverage shows once rule packs are loaded.")} />}
+      </Load>
+      <Card title={t("Draft fixes for every failing rule")} sub={t("Drafts a fix for each failing rule and move check of the latest run per object. Each fix is checked by running the rule again on the fixed records before it is shown. A second person approves it.")}
+        action={<Button variant="primary" disabled={!author || start.isPending || run?.status === "queued"} title={!author ? roleReason("manage_rules") : run?.status === "queued" ? t("A drafting run is already under way.") : undefined} onClick={() => start.mutate(undefined)}>{t("Draft fixes")}</Button>}>
+        <Load q={bulk}>
+          {!run || run.status === "none" ? <p className="mx-muted">{t("No drafting run yet.")}</p>
+            : run.status === "queued" ? <p className="mx-muted" role="status">{t("Drafting is under way.")}</p>
+            : (
+              <p className="mx-muted">
+                {run.status === "timed_out" ? t("The last run stopped at its time limit; objects it reached are kept.") : t("Last run finished.")}{" "}
+                {t("{failing} failing rules and checks: {drafted} verified drafts, {instructions} instructions, {decided} already decided.", { failing: whole(sums.failing), drafted: whole(sums.drafted), instructions: whole(sums.instructions), decided: whole(sums.decided) })}
+              </p>
+            )}
+        </Load>
+      </Card>
       <FixQuality />
       <Load q={q}>
         {rows.length ? (
           <DataTable
+            selection="multi"
+            selectedKeys={keys}
+            onSelectedKeys={setKeys}
+            bulkActions={author ? [{ id: "approve", label: t("Approve the chosen drafts"), run: (ks) => { many.mutate(ks.slice(0, 500)); setKeys([]); } }] : []}
             columns={[
               { key: "r", label: t("Rule"), render: (d: (typeof rows)[number]) => <FieldChip code={d.rule_id} description={d.rule_text ?? undefined} />, sort: (d) => d.rule_id },
-              { key: "f", label: t("Field"), render: (d) => field(d.field) },
+              { key: "f", label: t("Field"), render: (d) => (d.field ? field(d.field) : "") },
               { key: "m", label: t("Object"), render: (d) => (d.module ? mod(d.module) : "") },
-              { key: "s", label: t("Status"), render: (d) => (d.status === "approved" ? t("Approved") : d.status === "rejected" ? t("Rejected") : t("Waiting")), sort: (d) => d.status },
-              { key: "c", label: t("Confidence"), render: (d) => d.confidence ?? "" },
+              { key: "k", label: t("How"), render: (d) => (d.kind === "instruction" && d.instruction ? <>{fixKindText(d.kind)}: {d.instruction}</> : fixKindText(d.kind) || (d.source === "llm" ? t("Drafted by the model from the shape") : t("Reshaped by the engine"))) },
+              { key: "b", label: t("Values from"), render: (d) => (valuesFrom(d.basis) ? <FieldChip code={valuesFrom(d.basis) ?? ""} /> : "") },
+              { key: "v", label: t("Verified"), render: verified },
+              { key: "s", label: t("Status"), render: (d) => (d.status === "approved" ? t("Approved") : d.status === "rejected" ? t("Rejected") : d.status === "none" ? noFixText(d.reason) : t("Waiting for a second person")), sort: (d) => d.status },
+              { key: "c", label: t("Confidence"), render: (d) => (d.confidence === "high" ? t("High") : d.confidence === "medium" ? t("Medium") : d.confidence === "low" ? t("Low") : "") },
               { key: "a", label: t("Actions"), render: (d) => (
                 <span className="mx-rules-row">
-                  <Button variant="ghost" href={withFixture(`/r/${encodeURIComponent(d.rule_id)}`, fixture)}>{t("Open the rule")}</Button>
-                  <Button variant="secondary" disabled={!author || d.status === "approved" || ok.isPending} title={ok.isPending ? t("Wait for the last action to finish.") : !author ? roleReason("manage_rules") : d.status === "approved" ? t("Already approved.") : undefined} onClick={() => ok.mutate(d.rule_id)}>{t("Approve")}</Button>
-                  <Button variant="ghost" disabled={!author || d.status === "rejected" || no.isPending} title={no.isPending ? t("Wait for the last action to finish.") : !author ? roleReason("manage_rules") : d.status === "rejected" ? t("Already rejected.") : undefined} onClick={() => no.mutate(d.rule_id)}>{t("Reject")}</Button>
+                  {d.rule_id.startsWith("move:") ? null : <Button variant="ghost" href={withFixture(`/r/${encodeURIComponent(d.rule_id)}`, fixture)}>{t("Open the rule")}</Button>}
+                  <Button variant="secondary" disabled={!author || d.status !== "pending" || ok.isPending} title={ok.isPending ? t("Wait for the last action to finish.") : !author ? roleReason("manage_rules") : d.status === "approved" ? t("Already approved.") : undefined} onClick={() => ok.mutate(d.rule_id)}>{t("Approve")}</Button>
+                  <Button variant="ghost" disabled={!author || d.status !== "pending" || no.isPending} title={no.isPending ? t("Wait for the last action to finish.") : !author ? roleReason("manage_rules") : d.status === "rejected" ? t("Already rejected.") : undefined} onClick={() => no.mutate(d.rule_id)}>{t("Reject")}</Button>
                 </span>
               ) },
             ]}
@@ -437,7 +498,7 @@ export function FixDraftsView({ fixture }: { fixture: boolean }) {
             rowKey={(d) => d.rule_id}
             label={t("Fix drafts")}
           />
-        ) : <EmptyState heading={t("No fix drafts")} body={t("Open a rule and draft a fix from its Fix tab.")} />}
+        ) : <EmptyState heading={t("No fix drafts")} body={t("Draft fixes for every failing rule above, or open a rule and draft one from its Fix tab.")} />}
       </Load>
     </div>
   );

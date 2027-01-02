@@ -1,5 +1,5 @@
 /** Findings fixture, shaped like api/routes/findings.py, work.py (search) and runs.py (cause clusters). Built from the work groups so both screens agree. */
-import type { FindingRow, FindingsAggregate, FindingsView } from "../findings";
+import type { FindingIntel, FindingRow, FindingsAggregate, FindingsView } from "../findings";
 import { workGroups, workRecords } from "./work-fixture";
 
 export const NONE_FINDINGS = Symbol("not a findings path");
@@ -39,6 +39,7 @@ export function findingsRead(path: string, params: Params = {}): unknown {
     const out: FindingsAggregate = { total: f.length, affected_records: f.reduce((n, r) => n + r.affected_count, 0), severity };
     return out;
   }
+  if (path === "/findings/intel") return intel(String(params.version_id ?? ""), String(params.check_id ?? ""));
   if (path === "/saved-views") return { views };
   if (path === "/work/search") {
     const q = String(params.q ?? "").toLowerCase();
@@ -112,4 +113,30 @@ export function findingsWrite(method: string, path: string, body: Record<string,
     return undefined;
   }
   return NONE_FINDINGS;
+}
+
+/** The card's intelligence: a move check reads its structural cause and the registry's fix, no shadow load yet; a rule
+ * reads the change-document origin, the impact model, a predicted load failure learned from past logs and a verified
+ * derived draft. No record names a person. */
+export function intel(versionId: string, checkId: string): FindingIntel {
+  if (checkId.startsWith("move:")) {
+    const [, model, check, table] = checkId.split(":");
+    return {
+      version_id: versionId, check_id: checkId, module: "material_master", finding_type: "move",
+      root_cause: { kind: "structural", confidence: "high", basis: "move_registry", detail: { message_id: `check.${model}.${check}`, message: "a plant view of a material with no basic data", table }, origin: null, source_edits: 0, unknown_reason: null },
+      impact: { features: [], score: { before: 71.4, after: 74.9, delta: 3.5, breaches_cleared: [], verdict_before: "at-risk", verdict_after: "at-risk", gates_opened: 0 }, downstream: ["mm_purchasing", "sd_sales_orders"], blocks_load: true, unknown_reason: null },
+      prediction: { state: "no_shadow_load", run_id: null, records: null, of: null, groups: [] },
+      fix: { status: "pending", source: "registry", kind: "instruction", basis: { kind: "registry", object: `${model}.${table}`, target: "[MO] p.95" }, steps: [], verification: null, confidence: null, instruction: "Load the material's basic data first, or drop the plant view.", workflow_status: null, reason: null },
+    };
+  }
+  return {
+    version_id: versionId, check_id: checkId, module: "material_master", finding_type: "rule",
+    root_cause: { kind: "origin", confidence: "medium", basis: "change_documents", detail: {}, origin: { origin: "interface", tcode: "BAPI_MATERIAL_SAVEDATA", share: 82.5, share_low: 79.1, share_high: 85.4, analysed: 500, total: 1840 }, source_edits: 3, unknown_reason: null },
+    impact: {
+      features: [{ feature: "Procurement", system: "SAP ECC", impact: "full_block", l1: "procure_to_pay", transactions: ["ME21N", "ME51N"] }, { feature: "Inventory valuation", system: "SAP ECC", impact: "degraded", l1: "record_to_report", transactions: [] }],
+      score: { before: 71.4, after: 78.2, delta: 6.8, breaches_cleared: [checkId], verdict_before: "at-risk", verdict_after: "at-risk", gates_opened: 1 }, downstream: ["mm_purchasing"], blocks_load: true, unknown_reason: null,
+    },
+    prediction: { state: "will_fail", run_id: "mr-demo-1", records: 412, of: 1840, groups: [{ predictor: "SL-CT", words: "Value not in the target's check table", target_table: "MARA", target_field: "MTART", records: 412, severity: "high", message: { class: "M3", number: "305", text: null, support: 0.93 }, learned_from_log: true, precision: 0.91 }] },
+    fix: { status: "pending", source: "derived", kind: "snap_check_table", basis: { kind: "snap_check_table", object: "MARA.MTART", target: "T134.MTART" }, steps: [{ op: "snap_source" }], verification: { failing: 1840, fixed: 1790, broken: 0 }, confidence: "high", instruction: null, workflow_status: null, reason: null },
+  };
 }

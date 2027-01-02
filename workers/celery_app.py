@@ -152,6 +152,7 @@ import workers.tasks.change_requests  # noqa: F401 — approved master data chan
 import workers.tasks.handoff_notices  # noqa: F401 — the emails of hand-off notices (batch waiting, approved, ...)
 import workers.tasks.verify_batches  # noqa: F401 — the next run's verdict on each fix batch it covered
 import workers.tasks.fix_mining  # learned rules from stewards' fixes (beat)
+import workers.tasks.fix_drafts_bulk  # noqa: F401 — verified fix drafts for every failing rule and move check (on request)
 import workers.tasks.digests  # noqa: F401 — scheduled digests and executive mailouts (beat)
 import workers.tasks.aletheia_records  # noqa: F401 — a run's records to the self-hosted engine sidecar
 import workers.tasks.academy  # noqa: F401 — Academy daily job: expiries, reminders, lapsed exams

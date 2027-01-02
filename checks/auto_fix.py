@@ -40,6 +40,10 @@ OPS: dict[str, dict[str, tuple[type | tuple, bool]]] = {
     # the one allowed code equal to the value ignoring case and surrounding space,
     # else (digits only) ignoring SAP leading zeros (ALPHA conversion)
     "snap": {"values": (list, True)},
+    # snap onto the value list the rule itself is judged against, resolved when the rule runs: the destination's
+    # check-table or picklist rows, the domain's fixed values (DD07L) or the keys the target table holds
+    # (api/services/fix_derive.py). A draft stores the op, never the list.
+    "snap_source": {},
     # the first safe reshaping (case, inner spaces, separators, zero padding) matching the pattern
     "conform": {"pattern": (str, True)},
     # fill a blank with the value its peers sharing the determinant almost always hold
@@ -49,6 +53,7 @@ OPS: dict[str, dict[str, tuple[type | tuple, bool]]] = {
 # impute_peer floors, the same as house-rule mining (checks/house_rules.py): a dependency proposes a value
 # only when it holds for at least 95% of the peers overall and inside the record's own group, and the
 # group has at least 200 peers. At 99% and above on both the proposal is rated high, otherwise medium.
+SOURCE_CLASSES = ("domain_value_check", "referential_check", "exists_check")  # the rules snap_source can serve
 PEER_MIN_CONFIDENCE = 0.95
 PEER_MIN_SUPPORT = 200
 PEER_HIGH = 0.99
@@ -68,12 +73,43 @@ _SF_DATE = re.compile(r"^/Date\((-?\d+)(?:[+-]\d+)?\)/$")
 def _spec(rule: dict) -> Optional[dict]:
     """The rule's auto_fix, with legacy fix_value desugared; None when it has neither."""
     if rule.get("auto_fix"):
-        return rule["auto_fix"]
+        return _resolve_sources(rule["auto_fix"], rule)
     fv = rule.get("fix_value")
     if fv is None:
         return _domain_snap(rule) or _regex_conform(rule) or _equal_copy(rule)
     step = {"op": "map", "values": fv} if isinstance(fv, dict) else {"op": "set", "value": fv}
     return {"steps": [step], "confidence": LEGACY_CONFIDENCE}
+
+
+def source_values(rule: dict) -> Optional[list[str]]:
+    """The values a value-list or existence rule is judged against as it runs, or None when it holds none: the live
+    check-table or picklist rows, the rule's list, the domain's fixed values, or (exists_check, one field, not
+    negated) the keys the target table holds."""
+    if rule.get("check_class") == "exists_check":
+        target = rule.get("_target_values")
+        if target is None or rule.get("negate") or len(rule.get("fields") or [rule.get("field")]) != 1:
+            return None
+        # ponytail: the target's keys as Python strings; a native snap if a target passes a few million keys
+        return [str(v) for v in target.to_pylist() if v] if hasattr(target, "to_pylist") else [str(v) for v in target if v]
+    live = rule.get("_live_reference")
+    if live is not None:
+        return [str(v) for v in live]
+    if rule.get("check_class") == "referential_check":
+        return None if rule.get("multi_value") == "chars" else [str(v) for v in rule.get("reference_values") or []] or None
+    vals = rule.get("allowed_values") or rule.get("_ddic_fixed")
+    return [str(v) for v in vals] if vals else None
+
+
+def _resolve_sources(spec: dict, rule: dict) -> dict:
+    """``spec`` with each ``snap_source`` step turned into a ``snap`` over ``source_values(rule)``; a step that finds no
+    list stays ``snap_source`` and proposes nothing."""
+    steps = spec.get("steps")
+    if not isinstance(steps, list) or not any(isinstance(s, dict) and s.get("op") == "snap_source" for s in steps):
+        return spec
+    vals = source_values(rule)
+    snap = {"op": "snap", "values": sorted({v.strip() for v in vals})} if vals else None
+    return {**spec, "steps": [snap if snap and isinstance(s, dict) and s.get("op") == "snap_source" else s
+                              for s in steps]}
 
 
 def _domain_snap(rule: dict) -> Optional[dict]:
@@ -225,6 +261,8 @@ def validate_auto_fix(rule: dict) -> list[str]:
                 re.compile(step["pattern"])
             except re.error as e:
                 errors.append(f"{where}: bad pattern: {e}")
+        if step["op"] == "snap_source" and rule.get("check_class") not in SOURCE_CLASSES:
+            errors.append(f"{where}: snap_source needs a value-list or existence rule ({', '.join(SOURCE_CLASSES)})")
         if step["op"] == "copy" and isinstance(step.get("from"), str) and not _COLUMN.match(step["from"]):
             errors.append(f"{where}: copy.from must be TABLE.FIELD")
         if step["op"] == "impute_peer":
@@ -355,6 +393,8 @@ def _apply(step: dict, v: str, record: dict, refs: dict) -> Optional[str]:
         return gtin_check_digit(v)
     if op == "conform":
         return _conform(step["pattern"], v)
+    if op == "snap_source":
+        return None  # the rule held no value list when it ran: nothing to snap onto
     if op == "snap":
         exact, zero = _snap_index(step)
         key = v.strip().casefold()

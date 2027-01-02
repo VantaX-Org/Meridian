@@ -153,7 +153,7 @@ and the gaps still open, are in [docs/load/gaps.md](docs/load/gaps.md).
 | API | FastAPI (Python 3.12) + LangGraph |
 | Check engine | Pandas (default) or Polars (optional, 10-100x faster) |
 | Background jobs | Celery + Redis (47 beat tasks, all with timeouts) |
-| Database | PostgreSQL 16 + Alembic (226 migration files, head 260) + row-level security enabled on every tenant table, forced on all but one |
+| Database | PostgreSQL 16 + Alembic (227 migration files, head 266) + row-level security enabled on every tenant table, forced on all but one |
 | Object storage | Garage (S3-compatible, AGPL, shipped unmodified) |
 | Local LLM | Ollama (qwen3.5:9b, request_timeout=120) |
 | Frontend | Next.js, TypeScript: one map, one canvas and one inspector (frontend/README.md); English, German, Japanese |

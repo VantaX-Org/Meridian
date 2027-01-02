@@ -33,6 +33,7 @@ person; `auto_fix` computes it.
 | `lookup` | `table`, `match: {LOOKUP_FIELD: REC.COL}`, `value` | the reference table's `value` field for the one matching row (none or several matches: no proposal) |
 | `date_format` | `to` (strftime) | parses SAP, ISO, dotted, slashed and SuccessFactors `/Date(ms)/` dates |
 | `gtin_check_digit` | none | GTIN/EAN with its GS1 check digit recomputed |
+| `snap_source` | none | snaps a case, spacing or leading-zero variant onto the one value of the rule's own source, read as the rule runs: the live check table or picklist, the rule's list, the domain's fixed values, or (an `exists_check` on one field) the keys the target table holds. Only for `domain_value_check`, `referential_check` and `exists_check` rules. No source loaded, or no single match: no proposal. The values are never stored in the fix |
 
 A step that returns nothing (unmapped value, unparsable date, absent lookup)
 or blanks a non-blank value stops the pipeline: no proposal. A result equal to
@@ -42,6 +43,20 @@ The legacy `fix_value` (a value or a map) is shorthand for one `set` / `map`
 step with confidence `medium`. A rule has `auto_fix` or `fix_value`, never both.
 An unknown op, parameter or key is a validation error
 (`tests/checks/test_auto_fix_schema.py` validates every shipped rule).
+
+## Fix drafts
+
+`api/services/fix_derive.py` sorts every rule by what can fix it, from its type and its source
+(`checks/rule_sources.generated.json`): its own fix, a fix the engine derives as the rule runs (value list, domain,
+check table, pattern, equal-field copy), a fix derived from its source (`snap_source` onto the target's keys,
+`date_format` to `%Y%m%d` for a DATS field), or none with a reason code (a blank needs a person, a duplicate needs a
+merge, and so on). `POST /api/v1/aletheia/fix-drafts/bulk` drafts a fix for every failing rule and move check of the
+latest run per object: derived candidates first, then the engine's reshaping candidates, and the model
+(`llm/gate.py`, aggregate shapes only) last and only when asked. Each candidate is kept only if the rule, run again
+on the fixed records, passes for at least one failing record and breaks no passing one. A move check's draft is the
+registry's instruction, with no executable steps. Drafts are decided through the `fix_draft` workflow (four eyes:
+whoever asked for a draft cannot decide it); an approved draft acts as the rule's `auto_fix` and reaches SAP only
+through the load and its live-write gate. Coverage by object and kind: `GET /api/v1/aletheia/fix-drafts/coverage`.
 
 ## Where proposals go
 

@@ -14,6 +14,8 @@ import { useFixture, withFixture } from "@/lib/api/v2/fixture";
 import { Button, Card, DataTable, EmptyState, ErrorState, ExportMenu, FieldChip, Skeleton } from "@/ui/kit";
 import { Gate, useQ } from "../people/common";
 import { WhereFrom } from "./WhereFrom";
+import { IntelFindingCard } from "./findingIntel";
+import { sevLabel, sevOf } from "./shared";
 
 const applies = (a: Applicability): string =>
   ({ applies: t("Applies"), does_not_apply: t("Does not apply"), applies_by_default: t("Applies by default"), not_available: t("Not available") })[a] ?? a;
@@ -28,6 +30,9 @@ export function FindingDepth({ f }: { f: FindingRow }) {
           ? <>{t("Rule revision {n} on stored data {digest}", { n: f.rule_revision ?? t("n/a"), digest: f.snapshot_id.slice(0, 12) })}{" "}<Button variant="ghost" href={withFixture(`/run/${encodeURIComponent(f.version_id)}`, fx)} title={t("Open the stored data of this run")}>{t("Stored data")}</Button></>
           : <>{f.rule_revision != null ? t("Rule revision {n}", { n: f.rule_revision }) : null}{f.rule_revision != null ? ". " : ""}{t("Stored data not sealed")}</>}
       </p>
+      <IntelFindingCard versionId={f.version_id || null} checkId={f.check_id} id={f.check_id} sev={sevOf(f.severity)} sevLabel={sevLabel(f.severity)}
+        title={f.business_name || f.remediation_text || f.check_id}
+        reach={t("{a} of {b} records fail this rule", { a: whole(f.affected_count), b: whole(f.total_count ?? 0) })} />
       <FailingRecords f={f} />
       <RuleApplies f={f} />
       <ConfigContext f={f} />
