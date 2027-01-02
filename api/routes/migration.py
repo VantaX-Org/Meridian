@@ -29,6 +29,7 @@ from api.services.branded_xlsx import ColumnSpec, SheetSpec, build_workbook, con
 from api.services.migration.export import approved_fixes as _approved_fixes
 from api.services.migration.post_load import NO_TARGET_ANALYSIS
 from api.services.rbac import Scope, current_user_id, require_permission, require_scope, scope_from_path, write_audit
+from api.services.step_up import require_step_up
 from api.middleware.licence import licensed_module
 
 logger = logging.getLogger("meridian.migration")
@@ -937,7 +938,10 @@ async def decide_load_approval(
 ):
     """Four-eyes decision on a load, held on the server. The preparer can never decide; one decision per run. With
     ``workbook_sha256`` the decision is on the run's last dry-run filled workbook, those exact bytes: the user who
-    sent that workbook can never decide it, and one decision per workbook."""
+    sent that workbook can never decide it, and one decision per workbook. An approval needs a step-up of the person
+    within five minutes (api/services/step_up.py); a rejection never does."""
+    if body.decision == "approved":
+        await require_step_up(request)
     await _set_rls(db, tenant.id)
     cur = await _load_approval(db, tenant, run_id)
     me = current_user_id(request)

@@ -109,6 +109,9 @@ VIEWER_MUTATION_OK = {
     "stewardship_template.apply_template", "data_collection.submit_values",
     "auth.login", "auth.refresh", "auth.change_password", "auth.logout", "auth.accept_invite",
     "auth.invite_preview", "auth.forgot_password", "auth.reset_password",
+    # Two-step sign-in on the caller's own account, each behind the password or a code (api/routes/auth_mfa.py).
+    "auth_mfa.mfa_verify", "auth_mfa.mfa_enrol_start", "auth_mfa.mfa_enrol_confirm", "auth_mfa.mfa_recovery_codes",
+    "auth_mfa.mfa_disable", "auth_mfa.step_up",
     # Read-only computations behind POST (no INSERT/UPDATE in the service; they only need a body).
     "key_forecasts.validate", "normalisation.preview",
     # Load preparation checks (SF load L2, L3, L11): validate a mapping pack, sniff or dry-run an uploaded file,

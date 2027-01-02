@@ -160,7 +160,8 @@ def reseal(encrypted: str, jwt_secret: str) -> str | None:
     return keys[0].encrypt(plain.encode()).decode() if plain else None
 
 
-# (column, key) of every value sealed by this module: tenants.llm_config (llm_settings.py), tenants.sso_config (auth_oidc.py)
+# (column, key) of every value sealed by this module: tenants.llm_config (llm_settings.py), tenants.sso_config (auth_oidc.py);
+# reseal_all also re-seals users.mfa_secret and users.mfa_pending_secret (auth_mfa.py)
 SEALED = (("llm_config", "api_key_encrypted"), ("sso_config", "client_secret_encrypted"))
 
 
@@ -190,6 +191,17 @@ def reseal_all(engine) -> int:  # type: ignore[no-untyped-def]
                 if new:
                     conn.execute(text(f"UPDATE tenants SET {col} = jsonb_set({col}, CAST(:p AS text[]), to_jsonb(CAST(:v AS text))) "
                                       "WHERE id = CAST(:t AS uuid)"), {"p": "{" + key + "}", "v": new, "t": r["id"]})
+                    n += 1
+            # Two-step sign-in secrets (users.mfa_secret, mfa_pending_secret; api/routes/auth_mfa.py), per tenant (RLS).
+            conn.execute(text("SELECT set_config('app.tenant_id', :t, true)"), {"t": r["id"]})
+            for uid, col, val in conn.execute(text(
+                    "SELECT id::text, 'mfa_secret', mfa_secret FROM users WHERE tenant_id = CAST(:t AS uuid) "
+                    "AND mfa_secret IS NOT NULL UNION ALL SELECT id::text, 'mfa_pending_secret', mfa_pending_secret "
+                    "FROM users WHERE tenant_id = CAST(:t AS uuid) AND mfa_pending_secret IS NOT NULL"),
+                    {"t": r["id"]}).fetchall():
+                new = reseal(val, plain)
+                if new:
+                    conn.execute(text(f"UPDATE users SET {col} = :v WHERE id = CAST(:u AS uuid)"), {"v": new, "u": uid})
                     n += 1
             if plain and not _on_key(stored, current):
                 conn.execute(text("UPDATE tenants SET jwt_secret = :s WHERE id = CAST(:t AS uuid)"),

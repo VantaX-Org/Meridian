@@ -12,6 +12,8 @@ declare module "axios" {
     requestAccess?: boolean;
     /** Set on the one retry of an idempotent GET, so it is never retried twice. */
     retried?: boolean;
+    /** Set on the one repeat of a request after the person confirmed a step-up, so it is never asked twice. */
+    steppedUp?: boolean;
   }
 }
 
@@ -122,14 +124,16 @@ export function clearBrowserSession(): void {
   }
 }
 
-// A sliding session: the cookie lives 24h and POST /auth/refresh renews it (up to the server's absolute limit), so
-// an active page never meets the expiry. At most one refresh per window; it goes through plain axios so its own
-// failure never loops back through these interceptors.
-const REFRESH_EVERY_MS = 30 * 60 * 1000;
+// An idle session ends on the server (30 minutes by default, the tenant may set less; the absolute limit is 12 hours
+// at most). The person's own activity keeps it alive: a click, a key, a scroll or a touch renews it through
+// POST /auth/refresh at most once a minute. Background polling and open streams never do, so a page left alone signs
+// out. The refresh goes through plain axios so its own failure never loops back through these interceptors.
+export const ACTIVITY_REFRESH_MS = 60 * 1000;
 let lastRefresh = 0;
 
-function maybeRefresh(url: string): void {
-  if (url.includes("/api/v1/auth/") || !hasSessionMarker() || Date.now() - lastRefresh < REFRESH_EVERY_MS) return;
+/** Renew the session for the person's activity, at most once per ACTIVITY_REFRESH_MS, and only when signed in. */
+export function refreshForActivity(): void {
+  if (!hasSessionMarker() || Date.now() - lastRefresh < ACTIVITY_REFRESH_MS) return;
   lastRefresh = Date.now();
   const csrf = csrfToken();
   axios.post("/api/v1/auth/refresh", null, { headers: csrf ? { "X-CSRF-Token": csrf } : {} }).catch(() => {
@@ -137,10 +141,50 @@ function maybeRefresh(url: string): void {
   });
 }
 
+const ACTIVITY_EVENTS = ["pointerdown", "keydown", "wheel", "touchstart"] as const;
+
+/** Listen for the person's activity on this page; returns the unsubscribe. The signed-in shell calls it once. */
+export function watchActivity(): () => void {
+  ACTIVITY_EVENTS.forEach((e) => window.addEventListener(e, refreshForActivity, { passive: true, capture: true }));
+  return () => ACTIVITY_EVENTS.forEach((e) => window.removeEventListener(e, refreshForActivity, { capture: true }));
+}
+
 /** Test hook: forget when the session was last refreshed. */
 export function resetRefreshClock(): void {
   lastRefresh = 0;
 }
+
+/**
+ * Step-up: a live-write approval (and a few other sensitive changes) answers 401 with `X-Meridian-Step-Up: required`
+ * when the person has not typed their password or code in the last five minutes (api/services/step_up.py). That is
+ * not an ended session: the interceptor asks the step-up sheet (ui/kit/mfa/StepUpHost.tsx, the one asker), and when
+ * the person confirms, sends the same request once more. Several requests waiting at once share one sheet.
+ */
+export const STEP_UP_HEADER = "x-meridian-step-up";
+let stepUpAsker: (() => Promise<boolean>) | null = null;
+let stepUpPending: Promise<boolean> | null = null;
+
+/** Register the one step-up sheet; returns the unregister. */
+export function onStepUpRequired(asker: () => Promise<boolean>): () => void {
+  stepUpAsker = asker;
+  return () => { if (stepUpAsker === asker) stepUpAsker = null; };
+}
+
+/** Whether a response asks for a step-up rather than a new sign-in. */
+export function stepUpRequired(status: number | undefined, headers: unknown): boolean {
+  if (status !== 401 || !headers || typeof headers !== "object") return false;
+  const h = headers as { get?: (k: string) => unknown } & Record<string, unknown>;
+  const v = typeof h.get === "function" ? h.get(STEP_UP_HEADER) : h[STEP_UP_HEADER];
+  return String(v ?? "").toLowerCase() === "required";
+}
+
+function askStepUp(): Promise<boolean> {
+  if (!stepUpAsker) return Promise.resolve(false);
+  stepUpPending ??= stepUpAsker().catch(() => false).finally(() => { stepUpPending = null; });
+  return stepUpPending;
+}
+
+const DRAFT_TTL_MS = 30 * 60 * 1000;
 
 /** Where an edit lost to an expired session is kept until the user signs in again in this tab. */
 export const DRAFT_KEY = "mn_unsaved_draft";
@@ -173,7 +217,7 @@ export function readDraft(): UnsavedDraft | null {
   try {
     const raw = sessionStorage.getItem(DRAFT_KEY);
     const d = raw ? (JSON.parse(raw) as UnsavedDraft) : null;
-    return d && Date.now() - d.at < REFRESH_EVERY_MS ? d : null;
+    return d && Date.now() - d.at < DRAFT_TTL_MS ? d : null;
   } catch {
     return null;
   }
@@ -211,7 +255,6 @@ function instrument(client: AxiosInstance): AxiosInstance {
       }
     }
     if (typeof window === "undefined") return config;
-    maybeRefresh(String(config.url ?? ""));
     // The session cookie rides along by itself (same origin); a mutating request also proves it came from this page.
     if (!SAFE_METHODS.has((config.method ?? "get").toLowerCase())) {
       const csrf = csrfToken();
@@ -228,6 +271,12 @@ function instrument(client: AxiosInstance): AxiosInstance {
         return client.request({ ...error.config, retried: true });
       }
       if (typeof window !== "undefined" && error.response) {
+        // A step-up, not an ended session: confirm it is you, then send the same request once more.
+        if (stepUpRequired(error.response.status, error.response.headers) && error.config && !error.config.steppedUp) {
+          if (await askStepUp()) return client.request({ ...error.config, steppedUp: true });
+          return Promise.reject(error);
+        }
+        if (stepUpRequired(error.response.status, error.response.headers)) return Promise.reject(error);
         // a 401 from the login call means wrong credentials, not an expired session: let the form show it
         // the user comes back to the same page after signing in, and an edit in flight is kept for this tab
         // a 401 on a signed-out page (accept an invitation, reset a password) is expected: stay and let the page work

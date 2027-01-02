@@ -24,6 +24,7 @@ from api.services.migration import move_policy as mpol
 from api.services.migration import reconcile as rc
 from api.services.rate_limiter import rate_limit
 from api.services.rbac import current_user_id, require_permission, require_scope, scope_from_path, write_audit
+from api.services.step_up import require_step_up
 from api.server_error import refused_as_http
 
 router = APIRouter(prefix="/api/v1/migration/move", tags=["migration"], dependencies=[Depends(licensed_module())])
@@ -399,8 +400,11 @@ async def _bound(db, tenant, plan: dict) -> str:
 @refused_as_http
 async def _require_live_gates(db, request, tenant, plan: dict, approval_hash: Optional[str] = None) -> None:
     """A live run writes to the target: it needs the `apply` permission, the live write-back flag, a non-sandbox
-    tenant and a second user's approval of this plan's current pre-flight (same gates as the staging load)."""
+    tenant and a second user's approval of this plan's current pre-flight (same gates as the staging load), and a
+    step-up of the person within five minutes (api/services/step_up.py)."""
     from api.services import live_write_gate as gate
+
+    await require_step_up(request)
 
     await require_scope(request, db, tenant, "apply", scope_from_path(request))
     if await gate.admit(db, tenant.id, "instance_move", str(plan["id"])):
@@ -434,11 +438,13 @@ async def get_live_approval(plan_id: uuid.UUID, db: AsyncSession = Depends(get_d
 async def decide_live_approval(plan_id: uuid.UUID, body: ApprovalBody, request: Request,
                                db: AsyncSession = Depends(get_db), tenant: Tenant = Depends(get_tenant)) -> dict:
     """Four-eyes decision on a live move of this plan as pre-flighted now. The user who prepared the plan can
-    never decide it; one decision per plan and pre-flight."""
+    never decide it; one decision per plan and pre-flight. An approval needs a step-up within five minutes."""
     from sqlalchemy.exc import IntegrityError
 
     from api.routes.migration import check_load_decision
 
+    if body.decision == "approved":
+        await require_step_up(request)
     await _rls(db, tenant)
     plan = await _one(db, "SELECT * FROM move_plans WHERE id = :i", i=str(plan_id))
     me = current_user_id(request)
@@ -724,11 +730,14 @@ async def get_undo_approval(recon_id: uuid.UUID, db: AsyncSession = Depends(get_
 @router.post("/reconciliations/{recon_id}/undo-approval", dependencies=[Depends(require_permission("approve", scope=scope_from_path))])
 async def decide_undo_approval(recon_id: uuid.UUID, body: ApprovalBody, request: Request,
                                db: AsyncSession = Depends(get_db), tenant: Tenant = Depends(get_tenant)) -> dict:
-    """Four-eyes decision on undoing a load as this reconciliation planned it. Its requester can never decide it."""
+    """Four-eyes decision on undoing a load as this reconciliation planned it. Its requester can never decide it. An
+    approval needs a step-up within five minutes."""
     from sqlalchemy.exc import IntegrityError
 
     from api.routes.migration import check_load_decision
 
+    if body.decision == "approved":
+        await require_step_up(request)
     await _rls(db, tenant)
     row, plan, h = await _recon_undo(db, recon_id)
     me = current_user_id(request)

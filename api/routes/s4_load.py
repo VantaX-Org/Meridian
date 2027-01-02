@@ -46,6 +46,7 @@ from api.middleware.licence import licensed_module
 from api.routes.migration import _audit, _load_approval, _set_rls
 from api.routes.staging_load import StagingReconcileOut
 from api.services.rbac import current_user_id, require_permission, scope_from_path
+from api.services.step_up import require_step_up
 from sap.s4_target_rules import is_s4_cloud
 from api.server_error import refused_as_http
 
@@ -257,7 +258,8 @@ async def s4_load_dry_run(run_id: uuid.UUID, body: S4Records, request: Request, 
 @refused_as_http
 async def s4_load_live(run_id: uuid.UUID, body: S4LoadIn, request: Request, db: AsyncSession = Depends(get_db),
                        tenant: Tenant = Depends(get_tenant),
-                       _role: str = Depends(require_permission("apply", scope=scope_from_path))) -> dict:
+                       _role: str = Depends(require_permission("apply", scope=scope_from_path)),
+                       _step_up: None = Depends(require_step_up)) -> dict:
     """Send the records to the run's S/4HANA Cloud target. Every guard of the module docstring applies; the
     approval names these exact records."""
     from api.services import live_write_gate as gate

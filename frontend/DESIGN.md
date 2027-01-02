@@ -250,6 +250,36 @@ Token requests for the shell owner: the mock keeps the Setup tab strip in the ap
 - Mobile (p34): at 720px and below the shell shows the bottom `.mx-tabbar`; Home stacks to one column and the primary action stays reachable. Aletheia opens as a sheet.
 - Controls are 44px high, body text is 14px and the page gutter is 32px at desktop width.
 
+## Two-step sign-in, step-up and sessions
+
+- The second step of sign-in is a page, not a sheet: after a right password the sign-in page swaps its form for one
+  code field in the same `AuthFrame` (title "Two-step sign-in"). The field is `CodeForm` from `ui/kit/mfa`:
+  `autocomplete="one-time-code"` and a numeric keypad for the six digits, a link below to switch to a recovery code
+  (ten letters and digits, a hyphen allowed), and "Use a different account" to go back. A challenge that ran out
+  (five minutes) returns to the password form with a sentence saying so; a wrong code clears the field and keeps
+  the person on the code.
+- Setting it up is `MfaEnrol`, three numbered steps shown as a list with `aria-current="step"`: the password again;
+  the QR code beside the key typed in groups of four with Copy; the ten recovery codes with Copy, Download and the
+  checkbox "I have kept my recovery codes" that enables Done. The key and the codes are said to be shown only now,
+  and the key leaves the page once the first code is accepted. On Me it opens in a `Sheet`; for an account that must
+  have it and does not, it is the whole page in the same place the forced password change uses.
+- The QR code (`QrCode`) is one SVG path, dark `--mx-stage` modules on `--mx-stage-text` with the four-module quiet
+  zone, in both themes: authenticator apps read an inverted code badly, so this is the one drawing that does not
+  follow the theme. It is `role="img"` with a label naming the account, and the key beside it is the text
+  equivalent.
+- Step-up is a `Sheet` titled "Confirm it is you", mounted once in the shell (`StepUpHost`). The API client opens it
+  when an approval of a live write answers 401 with `X-Meridian-Step-Up: required`, then sends the same request once
+  more after the person confirms; Cancel leaves the action failed in place with nothing sent. The sheet asks for the
+  code when two-step sign-in is on, the password when it is off, and for a single sign-on session offers one button
+  to the identity provider. It says the confirmation lasts five minutes. Loading is a `Skeleton`, a failed status
+  read is an `ErrorState` with Try again.
+- Admin, Sign in has a Sessions card: idle time (5 to 30 minutes), the absolute limit (1 to 12 hours) and the switch
+  "Everyone with a password needs two-step sign-in". The copy under it says administrators always need it and single
+  sign-on gets the step from the identity provider. Read-only roles see the values disabled with the reason in the
+  title, and no Save.
+- A session stays alive on the person's own activity (a click, a key, a scroll, a touch), renewed at most once a
+  minute; background polling never renews it, so an unattended page signs out at the idle limit.
+
 ## Production writes (live-write gate)
 
 - `ui/screens/systems/ProductionWrites.tsx` holds the three parts. `ProductionWrites` shows, on every production system

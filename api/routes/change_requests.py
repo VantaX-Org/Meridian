@@ -26,6 +26,7 @@ from api.routes.record_issues import _rls
 from api.services import change_requests as crs
 from api.services import policy_packs, workflow
 from api.services.rbac import current_user_id, current_user_label, require_permission
+from api.services.step_up import require_step_up
 
 router = APIRouter(prefix="/api/v1/change-requests", tags=["change-requests"])
 logger = logging.getLogger("meridian.change_requests")
@@ -395,6 +396,8 @@ async def decide_request(request_id: uuid.UUID, body: DecideBody, request: Reque
     """Approve or reject the step waiting (or ``task_id``). A rejection says why."""
     from api.routes.workflows import _caller_actions
 
+    if body.decision == "approve":  # an approval may send the request to SAP; a rejection never does
+        await require_step_up(request)
     actions = await _caller_actions(request, db, tenant, role)
     return await decide(db, tenant, request, str(request_id), str(body.task_id) if body.task_id else None,
                         body.decision, body.comment, actions)
@@ -426,7 +429,8 @@ async def cancel_request(request_id: uuid.UUID, body: CancelBody, request: Reque
     return RequestOut(**out)
 
 
-@router.post("/{request_id}/retry", response_model=RequestOut, dependencies=[Depends(require_permission("mdm.write"))])
+@router.post("/{request_id}/retry", response_model=RequestOut,
+             dependencies=[Depends(require_permission("mdm.write")), Depends(require_step_up)])
 async def retry_request(request_id: uuid.UUID, body: RetryBody, request: Request,
                         db: AsyncSession = Depends(get_db), tenant: Tenant = Depends(get_tenant)) -> RequestOut:
     """Send a failed request (or one whose worker was never queued) to SAP again. One whose last attempt reached the

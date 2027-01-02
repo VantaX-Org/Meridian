@@ -55,6 +55,7 @@ from api.middleware.licence import licensed_module
 from api.routes.migration import _audit, _load_approval, _read_workbook, _set_rls
 from api.routes.sap_load_reconcile import ReconcileOut
 from api.services.rbac import current_user_id, require_permission, scope_from_path
+from api.services.step_up import require_step_up
 from api.server_error import refused_as_http
 
 router = APIRouter(prefix="/api/v1/migration", tags=["migration"], dependencies=[Depends(licensed_module())])
@@ -481,8 +482,12 @@ async def _guarded(db: AsyncSession, tenant: Tenant, request: Request, run_id: u
                    filled: Optional[tuple[bytes, str]] = None, pack: Optional[str] = None,
                    move_object: Optional[str] = None) -> dict:
     """A test run or load behind every guard: the server flag, the load function, the sandbox and, for a real load,
-    the run's four-eyes approval; then the worker, which adds check_safety, the PRD refusal and auth_preflight."""
+    the run's four-eyes approval; then the worker, which adds check_safety, the PRD refusal and auth_preflight.
+    A real load also needs a step-up of the person within five minutes (api/services/step_up.py)."""
     from api.config import settings
+
+    if not testrun:
+        await require_step_up(request)
     from api.services import live_write_gate as gate
 
     await _set_rls(db, tenant.id)

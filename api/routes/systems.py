@@ -20,6 +20,7 @@ from api.deps import Tenant, get_db, get_tenant
 from api.services import attention, run_schedules
 from api.services.config_pairing import enqueue_config_load, pair_error
 from api.services.rbac import Scope, _as_uuid, current_user_label, require_permission, require_scope, scope_from_path
+from api.services.step_up import require_step_up
 from api.services.version_status import finished_sql
 from sap.base import rfc_route_params
 from sap.interface_register import default_policy
@@ -715,8 +716,12 @@ async def set_production_writes(
     """Open or close a production system to writes from Meridian (write-back, golden records, change requests and
     instance moves; migration loads never write to production). The live-write gate refuses a write to a production
     system that is not open, and the setting is part of the system's fingerprint: changing it voids every approval
-    given before (api/services/live_write_gate.py)."""
+    given before (api/services/live_write_gate.py). Opening one needs a step-up of the person within five minutes
+    (api/services/step_up.py); closing one never does."""
     from api.services.rbac import write_audit
+
+    if body.enabled:
+        await require_step_up(request)
 
     try:
         uuid.UUID(system_id)
