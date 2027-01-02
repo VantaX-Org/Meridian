@@ -21313,6 +21313,11 @@ export const en = {
   "Showing {n} of {total} runs. Search or show more.": "Showing {n} of {total} runs. Search or show more.",
   "Show more runs": "Show more runs",
   "A different user from the one who placed the hold must release it.": "A different user from the one who placed the hold must release it.",
+  "A CSV of country, postcode, city and region. Loading a country replaces that country only.": "A CSV of country, postcode, city and region. Loading a country replaces that country only.",
+  "Columns: country, postcode, city, region. City and region are optional.": "Columns: country, postcode, city, region. City and region are optional.",
+  "Loaded {when}.": "Loaded {when}.",
+  "Rows per country": "Rows per country",
+  "Addresses in other countries are not judged.": "Addresses in other countries are not judged.",
 } as const satisfies Record<string, string>;
 
 export type MessageKey = keyof typeof en;

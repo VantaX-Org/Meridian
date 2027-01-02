@@ -594,12 +594,37 @@ async def trends(system_id: uuid.UUID, object: Optional[str] = None, all_series:
 _REF_COUNTRY = r"^[A-Z0-9]{2,3}$"
 _REF_POSTCODE = r"^[A-Z0-9][A-Z0-9 \-]{0,9}$"
 _REF_MAX_ROWS = 2_000_000
+# A stored list is one jsonb value (Postgres caps one at 256 MB). Countries loaded one file at a time add up, so the
+# merged list, not just the upload, is held under this size.
+_REF_MAX_BYTES = 200 * 1024 * 1024
+_REF_MAX_BYTES = 64 * 1024 * 1024
+# accepted header names per column of the postal code CSV (ours, then SAP's KNA1/LFA1 and ADRC names)
+_POSTAL_HEADER = ({"country", "land1"}, {"postcode", "postal_code", "pstlz", "post_code1"},
+                  {"city", "locality", "ort01", "city1"}, {"region", "regio", "state"})
+
+
+class ReferenceCountry(BaseModel):
+    country: str
+    records: int
+    loaded_at: Optional[str] = None
 
 
 class ReferenceSummary(BaseModel):
     kind: str
     records: int
     countries: list[str]
+    loaded_at: Optional[str] = None
+    by_country: list[ReferenceCountry] = []
+
+
+async def _reference_body(request: Request, layout: str) -> str:
+    raw = await request.body()
+    if len(raw) > _REF_MAX_BYTES:  # never cut a file: half a list would condemn every address past the cut
+        raise HTTPException(413, f"The file is larger than {_REF_MAX_BYTES // (1024 * 1024)} MB. Split it by country.")
+    try:
+        return raw.decode("utf-8-sig")
+    except UnicodeDecodeError:
+        raise HTTPException(400, f"The file must be UTF-8 text (CSV: {layout}).")
 
 
 @router.post("/{system_id}/reference/postal-codes", response_model=ReferenceSummary,
@@ -607,27 +632,29 @@ class ReferenceSummary(BaseModel):
 async def upload_postal_codes(system_id: uuid.UUID, request: Request, db: AsyncSession = Depends(get_db),
                               tenant: Tenant = Depends(get_tenant)):
     """Official postal codes as CSV (country,postcode[,city[,region]] — SAP country key, SAP region
-    code). Every partner address in a listed country is then checked against the list (PX- rules);
+    code; a header row is optional and, when present, must name those columns in that order).
+    Every partner address in a listed country is then checked against the list (PX- rules);
     with city or region columns, the address's city and region must also be one the list gives for
-    its postal code (PC- / PR- rules). A postal code may appear on several rows, one per city."""
+    its postal code (PC- / PR- rules). A postal code may appear on several rows, one per city.
+    An upload replaces the rows of the countries it contains and keeps every other country's."""
     import csv
     import io
     import re
 
-    raw = (await request.body())[: 64 * 1024 * 1024]
-    try:
-        text_body = raw.decode("utf-8-sig")
-    except UnicodeDecodeError:
-        raise HTTPException(400, "The file must be UTF-8 text (CSV: country,postcode).")
+    layout = "country,postcode[,city[,region]]"
+    text_body = await _reference_body(request, layout)
     rows, bad = set(), 0
     for i, rec in enumerate(csv.reader(io.StringIO(text_body))):
         if len(rec) < 2:
             continue
         country, postcode = rec[0].strip().upper(), rec[1].strip().upper()
+        if i == 0 and not re.fullmatch(_REF_COUNTRY, country):  # a header row: it must name the columns in order
+            names = [c.strip().lower() for c in rec]
+            if len(names) > len(_POSTAL_HEADER) or any(n not in ok for n, ok in zip(names, _POSTAL_HEADER)):
+                raise HTTPException(400, f"The header must be {layout}; found: {','.join(names)[:120]}.")
+            continue
         city = " ".join(rec[2].split())[:40] if len(rec) > 2 else ""
         region = rec[3].strip().upper()[:3] if len(rec) > 3 else ""
-        if i == 0 and country in ("COUNTRY", "LAND1"):
-            continue  # header
         if re.fullmatch(_REF_COUNTRY, country) and re.fullmatch(_REF_POSTCODE, postcode) \
                 and not city.startswith(("=", "+", "-", "@")) and not region.startswith(("=", "+", "-", "@")):
             rows.add((country, postcode, city, region))  # free-text city/region: no formula injection
@@ -636,12 +663,14 @@ async def upload_postal_codes(system_id: uuid.UUID, request: Request, db: AsyncS
         if len(rows) > _REF_MAX_ROWS:
             raise HTTPException(413, f"More than {_REF_MAX_ROWS:,} postal codes.")
     if not rows:
-        raise HTTPException(400, "No valid rows (expected CSV columns: country,postcode).")
+        raise HTTPException(400, f"No valid rows (expected CSV columns: {layout}).")
     if bad > len(rows):
-        raise HTTPException(400, f"{bad} rows are not 'country,postcode' — check the file layout.")
-    await _store_reference(db, tenant, system_id, "REF_POSTAL",
-                           [{"COUNTRY": c, "POSTCODE": p, "CITY": ci, "REGION": rg} for c, p, ci, rg in sorted(rows)])
-    return ReferenceSummary(kind="postal-codes", records=len(rows), countries=sorted({r[0] for r in rows}))
+        raise HTTPException(400, f"{bad} rows are not '{layout}' — check the file layout.")
+    countries = sorted({r[0] for r in rows})
+    return await _store_reference(
+        db, tenant, system_id, "REF_POSTAL",
+        [{"COUNTRY": c, "POSTCODE": p, "CITY": ci, "REGION": rg} for c, p, ci, rg in sorted(rows)],
+        request=request, replace_countries=countries, bad_rows=bad)
 
 
 _BIC_RE = r"^[A-Z]{4}[A-Z]{2}[A-Z0-9]{2}([A-Z0-9]{3})?$"
@@ -653,16 +682,12 @@ async def upload_bic_directory(system_id: uuid.UUID, request: Request, db: Async
                                tenant: Tenant = Depends(get_tenant)):
     """The customer's licensed SWIFT BIC directory as CSV (first column: BIC; BIC8 is read as
     the head office, BIC8 + 'XXX'). Every bank's BIC in a covered country is then checked
-    against it (BX-BNKA)."""
+    against it (BX-BNKA). An upload replaces the whole directory."""
     import csv
     import io
     import re
 
-    raw = (await request.body())[: 64 * 1024 * 1024]
-    try:
-        text_body = raw.decode("utf-8-sig")
-    except UnicodeDecodeError:
-        raise HTTPException(400, "The file must be UTF-8 text (CSV, first column: BIC).")
+    text_body = await _reference_body(request, "first column: BIC")
     bics, bad = set(), 0
     for i, rec in enumerate(csv.reader(io.StringIO(text_body))):
         if not rec or not rec[0].strip():
@@ -680,42 +705,94 @@ async def upload_bic_directory(system_id: uuid.UUID, request: Request, db: Async
         raise HTTPException(400, "No valid BICs (expected CSV, first column: BIC).")
     if bad > len(bics):
         raise HTTPException(400, f"{bad} rows are not a BIC — check the file layout.")
-    await _store_reference(db, tenant, system_id, "REF_BIC", [{"BIC": b, "COUNTRY": b[4:6]} for b in sorted(bics)])
-    return ReferenceSummary(kind="bic", records=len(bics), countries=sorted({b[4:6] for b in bics}))
+    return await _store_reference(db, tenant, system_id, "REF_BIC",
+                                  [{"BIC": b, "COUNTRY": b[4:6]} for b in sorted(bics)], request=request, bad_rows=bad)
 
 
 async def _store_reference(db: AsyncSession, tenant: Tenant, system_id: uuid.UUID, table: str,
-                           data: list[dict]) -> None:
-    import json
+                           data: list[dict], *, request: Request, replace_countries: Optional[list[str]] = None,
+                           bad_rows: int = 0) -> ReferenceSummary:
+    """Store an uploaded list and audit it. With ``replace_countries`` only those countries' rows are replaced and
+    every other country's rows stay; without, the whole list is replaced. Each row carries its load time (LOADED)."""
+    from datetime import datetime, timezone
 
     await _rls(db, tenant)
-    exists = (await db.execute(text("SELECT 1 FROM sap_systems WHERE id = :sid"), {"sid": str(system_id)})).scalar()
+    exists = (await db.execute(text("SELECT 1 FROM sap_systems WHERE id = :sid AND tenant_id = :tid"),
+                               {"sid": str(system_id), "tid": str(tenant.id)})).scalar()
     if not exists:
         raise HTTPException(404, "System not found")
-    await db.execute(text("""
+    loaded = datetime.now(timezone.utc).isoformat(timespec="seconds")
+    data = [{**r, "LOADED": loaded} for r in data]
+    payload = json.dumps(data)
+    kept_rows, kept_bytes = (await db.execute(text(
+        "SELECT count(*), coalesce(sum(octet_length(e::text)), 0) FROM config_snapshots c, "
+        "jsonb_array_elements(c.config_data) e WHERE c.tenant_id = :tid AND c.system_id = :sid "
+        "AND c.module = 'reference' AND c.config_table = :tbl "
+        "AND (CAST(:all AS boolean) IS FALSE AND NOT (e->>'COUNTRY' = ANY(CAST(:keep_out AS text[]))))"),
+        {"tid": str(tenant.id), "sid": str(system_id), "tbl": table, "all": not replace_countries,
+         "keep_out": replace_countries or []})).one()
+    if kept_rows + len(data) > _REF_MAX_ROWS or kept_bytes + len(payload) > _REF_MAX_BYTES:
+        raise HTTPException(413, f"With the countries already loaded this list would hold {kept_rows + len(data):,} "
+                                 f"rows ({(kept_bytes + len(payload)) // (1024 * 1024)} MB). The limit is "
+                                 f"{_REF_MAX_ROWS:,} rows and {_REF_MAX_BYTES // (1024 * 1024)} MB: delete countries "
+                                 "you no longer need, or load this list for a different system.")
+    keep = ("(SELECT coalesce(jsonb_agg(e), '[]'::jsonb) FROM jsonb_array_elements(config_snapshots.config_data) e "
+            "WHERE NOT (e->>'COUNTRY' = ANY(CAST(:keep_out AS text[])))) || " if replace_countries else "")
+    before = (await db.execute(text(
+        "SELECT record_count FROM config_snapshots WHERE tenant_id = :tid AND system_id = :sid "
+        "AND module = 'reference' AND config_table = :tbl"),
+        {"tid": str(tenant.id), "sid": str(system_id), "tbl": table})).scalar()
+    total = (await db.execute(text(f"""
         INSERT INTO config_snapshots (id, tenant_id, system_id, module, config_table, config_data,
                                       record_count, source, synced_at)
         VALUES (gen_random_uuid(), :tid, :sid, 'reference', :tbl, CAST(:data AS jsonb), :cnt,
                 'reference', now())
         ON CONFLICT (tenant_id, system_id, module, config_table)
-        DO UPDATE SET config_data = CAST(:data AS jsonb), record_count = :cnt, source = 'reference', synced_at = now()
-    """), {"tid": str(tenant.id), "sid": str(system_id), "tbl": table, "data": json.dumps(data), "cnt": len(data)})
+        DO UPDATE SET config_data = {keep}EXCLUDED.config_data, source = 'reference', synced_at = now()
+        RETURNING jsonb_array_length(config_data)
+    """), {"tid": str(tenant.id), "sid": str(system_id), "tbl": table, "data": payload, "cnt": len(data),
+           "keep_out": replace_countries or []})).scalar()
+    await db.execute(text("UPDATE config_snapshots SET record_count = :n WHERE tenant_id = :tid AND system_id = :sid "
+                          "AND module = 'reference' AND config_table = :tbl"),
+                     {"n": total, "tid": str(tenant.id), "sid": str(system_id), "tbl": table})
+    kind = _REFERENCE_KINDS.get(table, table)
+    await write_audit(db, tenant.id, request, "reference_list.upload", "reference_list", f"{system_id}:{kind}",
+                      None if before is None else {"records": before},
+                      {"kind": kind, "system_id": str(system_id), "loaded": len(data), "rejected": bad_rows,
+                       "records": total, "replaced_countries": replace_countries or "all"})
+    summary = _summary_out((await db.execute(text(_SUMMARY_SQL.format(only="AND config_table = :tbl")),
+                                             {"tid": str(tenant.id), "sid": str(system_id), "tbl": table})).fetchone())
     await db.commit()
+    return summary
+
+
+_REFERENCE_KINDS = {"REF_POSTAL": "postal-codes", "REF_BIC": "bic"}
+_SUMMARY_SQL = """
+    SELECT config_table, record_count, synced_at,
+           (SELECT jsonb_agg(jsonb_build_object('country', c, 'records', n, 'loaded_at', l) ORDER BY c)
+              FROM (SELECT e->>'COUNTRY' AS c, count(*) AS n, max(e->>'LOADED') AS l
+                      FROM jsonb_array_elements(config_data) e GROUP BY 1) x) AS by_country
+      FROM config_snapshots WHERE tenant_id = :tid AND system_id = :sid AND source = 'reference' {only}
+     ORDER BY config_table
+"""
+
+
+def _summary_out(r: Any) -> ReferenceSummary:
+    synced = r[2].isoformat(timespec="seconds") if r[2] else None
+    per = [ReferenceCountry(country=x["country"], records=x["records"], loaded_at=x["loaded_at"])
+           for x in (r[3] or []) if x.get("country")]
+    return ReferenceSummary(kind=_REFERENCE_KINDS.get(r[0], r[0]), records=r[1] or 0,
+                            countries=[x.country for x in per], loaded_at=synced, by_country=per)
 
 
 @router.get("/{system_id}/reference", response_model=list[ReferenceSummary],
             dependencies=[Depends(require_permission("view"))])
 async def reference_lists(system_id: uuid.UUID, db: AsyncSession = Depends(get_db),
                           tenant: Tenant = Depends(get_tenant)):
+    """Each loaded reference list with its row count, load time, and per country the rows and when they were loaded."""
     await _rls(db, tenant)
-    rows = (await db.execute(text("""
-        SELECT config_table, record_count,
-               (SELECT array_agg(DISTINCT e->>'COUNTRY') FROM jsonb_array_elements(config_data) e) AS countries
-          FROM config_snapshots WHERE system_id = :sid AND source = 'reference' ORDER BY config_table
-    """), {"sid": str(system_id)})).fetchall()
-    kinds = {"REF_POSTAL": "postal-codes", "REF_BIC": "bic"}
-    return [ReferenceSummary(kind=kinds.get(r[0], r[0]), records=r[1] or 0, countries=sorted(r[2] or []))
-            for r in rows]
+    rows = (await db.execute(text(_SUMMARY_SQL.format(only="")), {"tid": str(tenant.id), "sid": str(system_id)})).fetchall()
+    return [_summary_out(r) for r in rows]
 
 
 _REFERENCE_TABLES = {"postal-codes": "REF_POSTAL", "bic": "REF_BIC", "REF_POSTAL": "REF_POSTAL", "REF_BIC": "REF_BIC"}
@@ -737,7 +814,7 @@ async def delete_reference_list(system_id: uuid.UUID, name: str, request: Reques
         {"t": str(tenant.id), "s": str(system_id), "tbl": table})).fetchone()
     if row is None:
         raise HTTPException(404, "Reference list not found")
-    kind = "postal-codes" if table == "REF_POSTAL" else "bic"
+    kind = _REFERENCE_KINDS[table]
     users = [r[0] for r in (await db.execute(text(
         "SELECT name FROM rules WHERE tenant_id = :t AND enabled AND (conditions::text ILIKE :a OR conditions::text ILIKE :b) "
         "UNION SELECT rule_id FROM rule_versions WHERE tenant_id = :t AND state = 'active' "

@@ -176,17 +176,27 @@ export async function analyseVersion(versionId: string): Promise<{ status: strin
   return (await apiClient.post(`/api/v1/versions/${versionId}/analyse`)).data;
 }
 
+export interface ReferenceCountry {
+  country: string;
+  records: number;
+  loaded_at: string | null;
+}
+
 export interface ReferenceList {
   kind: string;
   records: number;
   countries: string[];
+  /** When the list last changed. */
+  loaded_at?: string | null;
+  /** Rows and load time per country; a postal code upload replaces only the countries it contains. */
+  by_country?: ReferenceCountry[];
 }
 
 export async function getReferenceLists(id: string): Promise<ReferenceList[]> {
   return (await apiClient.get(`${base(id)}/reference`)).data;
 }
 
-/** CSV with columns country,postcode (SAP country key). Replaces the system's current list. */
+/** CSV with columns country,postcode[,city[,region]] (SAP country key). Replaces the rows of the countries it contains. */
 export async function uploadPostalCodes(id: string, csv: File): Promise<ReferenceList> {
   return (
     await apiClient.post(`${base(id)}/reference/postal-codes`, await csv.text(), {
