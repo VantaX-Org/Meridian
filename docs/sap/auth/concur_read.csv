@@ -1,0 +1,5 @@
+system_type,role,kind,name,field,values,scope,interfaces,required,released_ok,status,source,note
+concur,read,scope,(scope of the deprecated Users v3.0 API not found),,,,concur.users_v3,yes,no,unverified,,SAP Concur deprecated Users v3.0 on 10 Nov 2022 (register source); move to Identity v4.
+concur,read,scope,(scope of the legacy Request v3.0 API not found),,,,concur.request_v3,yes,no,unverified,,
+concur,read,scope,EXPRPT,,,,concur.expense_v3,yes,yes,unverified,,"The legacy Expense v3.0 scope, named in community answers only."
+concur,read,setup,An SAP Concur application (client id and secret) authorised by the company for the scopes above,,,,concur.oauth.token,yes,yes,unverified,,

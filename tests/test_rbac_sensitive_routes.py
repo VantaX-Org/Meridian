@@ -54,6 +54,7 @@ SENSITIVE: list[tuple[str, str, str]] = [
     ("POST", "/api/v1/admin/config-bundle/import", "manage_settings"),
     ("POST", "/api/v1/admin/subject-requests/export", "manage_settings"),
     ("POST", "/api/v1/rules/bulk/import", "manage_rules"),
+    ("POST", "/api/v1/evidence/certification-pack", "manage_settings"),
     # data imports and exports
     ("POST", "/api/v1/upload", "upload"),
     ("POST", "/api/v1/work/import", "propose"),
@@ -230,7 +231,7 @@ TENANT_B = uuid.uuid4()
 
 
 def _app(monkeypatch: pytest.MonkeyPatch, tenant: list[uuid.UUID]) -> TestClient:
-    from api.routes import (admin_tools, api_keys, auth_oidc, cloud_load, ewm_load, fieldglass_load, grid_export,
+    from api.routes import (admin_tools, api_keys, auth_oidc, cloud_load, evidence, ewm_load, fieldglass_load, grid_export,
                             licence, mapping_packs, report_library, retention, roles, sandbox, scim_admin,
                             staging_load, stewardship, subject_requests, upload, users, work)
 
@@ -245,7 +246,7 @@ def _app(monkeypatch: pytest.MonkeyPatch, tenant: list[uuid.UUID]) -> TestClient
                    sandbox.router, scim_admin.router, retention.router, admin_tools.router, upload.router,
                    work.router, grid_export.router, report_library.router, stewardship.router, subject_requests.router,
                    ewm_load.router, fieldglass_load.router, cloud_load.router, staging_load.router,
-                   mapping_packs.router):
+                   mapping_packs.router, evidence.router):
         app.include_router(router)
 
     async def _db():

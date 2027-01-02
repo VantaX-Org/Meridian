@@ -13,6 +13,7 @@ notes:
   "382318": {kind: SAP Note, cited_by: meridian, subject: "RFC_READ_TABLE not released for customer use (interface register; quoted from secondary sources only)"}
   "447805": {kind: SAP Note, cited_by: sap_ddic, subject: "BSIS and BSAS commitment item field: 'do not use field', per the DDIC field text"}
   "555352": {kind: SAP Note, cited_by: sap_ddic, subject: "Structured payment notes search, per the domain INTAG_EB fixed value text"}
+  "1481950": {kind: SAP Note, cited_by: meridian, subject: "S_TABU_NAM checked when S_TABU_DIS fails (authorisation catalogue; title not checked)"}
   "2080829": {kind: KBA, cited_by: meridian, subject: "SuccessFactors incremental import skips only rows with errors (gaps register)"}
   "2163074": {kind: KBA, cited_by: meridian, subject: "Import and Export Data for MDF objects and foundation objects (SuccessFactors)"}
   "2215682": {kind: KBA, cited_by: meridian, subject: "List of SAP SuccessFactors API servers"}
@@ -34,6 +35,7 @@ notes:
   "2884164": {kind: KBA, cited_by: meridian, subject: "Migration Cockpit objects for EWM"}
   "2931079": {kind: KBA, cited_by: meridian, subject: "SuccessFactors Learning import and API"}
   "2949184": {kind: KBA, cited_by: meridian, subject: "SuccessFactors emergency contacts cannot be deleted by import"}
+  "3239495": {kind: KBA, cited_by: meridian, subject: "SuccessFactors OAuth IdP token endpoint deprecated; prefer SAML bearer with the customer's own key (authorisation catalogue)"}
   "3244236": {kind: KBA, cited_by: meridian, subject: "Migration Cockpit staging: database connection and IP allow-list"}
   "3255746": {kind: SAP Note, cited_by: meridian, subject: "Restriction on customer and third-party use of the ODP RFC modules (RODPS_REPL)"}
   "3472362": {kind: KBA, cited_by: meridian, subject: "EWM migration objects not available for the staging-table approach"}

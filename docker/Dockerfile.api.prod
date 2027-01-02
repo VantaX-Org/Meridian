@@ -46,6 +46,15 @@ COPY templates/ templates/
 COPY frontend/docs/guide/ docs/guide/
 # the guide's recordings (the help panel plays them; the API serves them)
 COPY frontend/docs/help-videos/ docs/help-videos/
+# the static parts of the SAP certification evidence pack (api/services/certification_pack.py: STATIC, AUDITS,
+# AUTH_DOC, AUTH_DIR; tests/sap/test_certification_pack.py checks this list against the service)
+COPY docs/sap/certification/ docs/sap/certification/
+COPY docs/sap/authorisations.md docs/sap/authorisations.md
+COPY docs/sap/auth/ docs/sap/auth/
+COPY docs/load/architecture.md docs/load/architecture.md
+COPY docs/diligence/sbom/ docs/diligence/sbom/
+COPY docs/diligence/generated/ docs/diligence/generated/
+COPY THIRD_PARTY_NOTICES.md THIRD_PARTY_NOTICES.md
 
 # Compile all Python source to .pyc bytecode beside the source (-b), so the
 # sourceless loader finds module.pyc and package __init__.pyc once the .py is
