@@ -24,6 +24,7 @@ from api.services.branded_xlsx import (
 )
 from api.services.rbac import current_user_id, require_permission, scope_from_path
 from api.services.tenant_seed import rule_catalogue
+from checks import rule_sources
 from db.schema import Finding, Report
 
 router = APIRouter(prefix="/api/v1", tags=["findings"])
@@ -604,6 +605,8 @@ async def list_findings(
                 "s4_impact": (f.details or {}).get("s4_impact"),
                 "remediation_text": f.remediation_text,
                 "rule_context": f.rule_context,
+                # where the rule comes from: an SAP citation, a dictionary proof or Meridian practice (checks.rule_sources)
+                "source": rule_sources.payload(f.check_id, (f.rule_context or {}).get("why_it_matters")),
                 "value_fix_map": f.value_fix_map,
                 "record_fixes": f.record_fixes,
                 "cost_at_risk": float(f.cost_at_risk) if f.cost_at_risk is not None else None,
@@ -643,6 +646,7 @@ _EXPORT_COLUMNS = [
     ColumnSpec("possible_values", "Possible values"),
     ColumnSpec("cost_at_risk", "Cost at risk", kind="money"),
     ColumnSpec("remediation_text", "How to fix"),
+    ColumnSpec("basis", "Basis"),
     ColumnSpec("id", "ID", kind="mono", muted=True),
     ColumnSpec("module", "Module", muted=True),
     ColumnSpec("finding_type", "Type", muted=True),
@@ -744,6 +748,8 @@ async def export_findings(
             "impact_score": float(f.impact_score) if f.impact_score is not None else None,
             "baseline": (f.details or {}).get("baseline", "live_config"),
             "remediation_text": f.remediation_text,
+            "basis": rule_sources.describe(rule_sources.source_of(f.check_id),
+                                           (f.rule_context or {}).get("why_it_matters")) or "",
             "created_at": f.created_at,
         }
         for f in findings
