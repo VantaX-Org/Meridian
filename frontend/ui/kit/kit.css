@@ -1013,3 +1013,16 @@ html:has(.mx-dock) { scroll-padding-block-end: 5.5rem; }
 .mx-root .mx-textspan { overflow-wrap: anywhere; }
 .mx-root .mx-textspan-rest { color: var(--mx-ink-3); }
 .mx-root .mx-textspan-mark { color: var(--mx-ink); background: var(--mx-watch-soft); padding: 0 var(--mx-s1); border-radius: var(--mx-r-chip); font-weight: var(--mx-w-label); }
+/* FindingCard: one finding in the one shape (severity, id, what fails, reach, the contract's facts, keys). */
+.mx-root .mx-findings { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--mx-s3); }
+.mx-root .mx-finding { display: grid; gap: var(--mx-s2); padding: var(--mx-s3); background: var(--mx-surface); border: 1px solid var(--mx-border); border-radius: var(--mx-r-card); min-inline-size: 0; }
+.mx-root .mx-finding-h { display: flex; flex-wrap: wrap; align-items: center; gap: var(--mx-s2); }
+.mx-root .mx-finding-id { font-family: var(--mx-font-mono); font-size: var(--mx-fs-small); color: var(--mx-ink-2); overflow-wrap: anywhere; }
+.mx-root .mx-finding-t { margin: 0; font-weight: var(--mx-w-label); overflow-wrap: anywhere; }
+.mx-root .mx-finding-d { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: var(--mx-s1) var(--mx-s3); margin: 0; }
+.mx-root .mx-finding-d > div { display: contents; }
+.mx-root .mx-finding-d dt { color: var(--mx-ink-3); font-size: var(--mx-fs-small); line-height: var(--mx-lh-small); }
+.mx-root .mx-finding-d dd { margin: 0; overflow-wrap: anywhere; }
+.mx-root .mx-finding-k { margin: 0; min-inline-size: 0; }
+.mx-root .mx-finding-a { display: flex; flex-wrap: wrap; gap: var(--mx-s2); }
+@media (max-width: 640px) { .mx-root .mx-finding-d { grid-template-columns: minmax(0, 1fr); } }

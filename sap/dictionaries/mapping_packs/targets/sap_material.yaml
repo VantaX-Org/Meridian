@@ -123,3 +123,16 @@ entities:
     from: material_characteristic
     ddic: [AUSP, CABN]       # ATNAM is the characteristic name (CABN.ATNAM); the destination resolves its own ATINN
     fields: {OBJEK: material, KLART: class_type, ATNAM: char_name, ATZHL: value_seq, ATWRT: value, ATFLV: value_from, ATFLB: value_to, ATAWE: unit}
+
+# The Migration Cockpit objects of this target map (api/services/migration/move_join reads them): object key ->
+#   name      the object's name as the header above cites it (the project names the object id; Meridian reads its
+#             staging structures from the destination, staging_load.discover)
+#   entities  the entities of this map the object's staging tables pair with
+#   category  rows of one document or task list type only: rows holding `field` by its value, rows of another
+#             entity of the object by the `header` row's `key`
+#   needs     the prerequisites a task list type has of its own (target:key), where the types share tables
+#   carries   the other slices' load order nodes ({slice}:{node}) this object carries
+#   source    where SAP names the object: [MO] and its page (the header above), or that it was not re-read
+slice: M2
+objects:
+  product: {source: "[MO] the list of the release in use; not re-read offline for this slice", name: Product, entities: [MARA, MAKT, MARM, MEAN, MARC, MARD, MVKE, MBEW, MLAN, MLGN, KSSK, AUSP], carries: ['material:MARC']}

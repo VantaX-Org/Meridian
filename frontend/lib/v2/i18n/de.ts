@@ -21854,4 +21854,11 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "First keys": "Erste Schlüssel",
   "The pack's consistency checks pass.": "Die Konsistenzprüfungen des Pakets bestehen.",
   "{n, plural, one {# consistency check did not run} other {# consistency checks did not run}}: it needs keys the move or the target has not given yet.": "{n, plural, one {# Konsistenzprüfung lief nicht} other {# Konsistenzprüfungen liefen nicht}}: Sie braucht Schlüssel, die der Umzug oder das Ziel noch nicht geliefert hat.",
+  "{n, plural, one {# consistency check ran} other {# consistency checks ran}} on {rows} rows: {p}% pass.": "{n, plural, one {# Konsistenzprüfung lief} other {# Konsistenzprüfungen liefen}} über {rows} Zeilen: {p} % bestehen.",
+  "{a} of {b} rows fail ({p}% pass)": "{a} von {b} Zeilen fallen durch ({p} % bestehen)",
+  "Failing keys": "Fehlerhafte Schlüssel",
+  "{n, plural, one {# failing record is} other {# failing records are}} kept as record issues of the source run, in the worklist and the readiness forecast.": "{n, plural, one {# fehlerhafter Datensatz wird} other {# fehlerhafte Datensätze werden}} als Datensatzprobleme des Quelllaufs geführt, in der Arbeitsliste und in der Bereitschaftsprognose.",
+  "Open the record issues": "Die Datensatzprobleme öffnen",
+  "The run names no analysis run of its source, so these findings stay on this dry run and are not in the worklist.": "Der Lauf nennt keinen Analyselauf seiner Quelle; diese Befunde bleiben daher bei diesem Probelauf und stehen nicht in der Arbeitsliste.",
+  "The findings could not be kept as record issues. Run the dry run again.": "Die Befunde konnten nicht als Datensatzprobleme geführt werden. Führen Sie den Probelauf erneut aus.",
 };

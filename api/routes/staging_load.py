@@ -70,6 +70,81 @@ class StagingLoadIn(BaseModel):
     testrun: bool = True
 
 
+class MovePrerequisiteOut(BaseModel):
+    objects: list[str] = Field(description="target:key of the objects any one of which carries the prerequisite")
+    names: list[str] = Field(description="Their Migration Cockpit object names")
+    entity: str
+    via: str
+
+
+class MoveFindingOut(BaseModel):
+    """One move consistency finding in the finding contract every rule finding carries
+    (sap/dictionaries/migration/move_checks.yaml, api/services/migration/move_checks.py)."""
+    id: str = Field(description="The check id of the slice")
+    table: str = Field(description="The canonical table the failing keys are in")
+    level: str = Field(description="error (blocks the load) or warning")
+    message: str
+    failed: int = Field(description="Failing keys (or rows, for the rule-shaped slices)")
+    checked: int = Field(description="Rows checked: the pass rate's denominator")
+    pass_rate: float = Field(description="Percent of rows passing, never 100 while one fails")
+    keys: list[str] = Field(description="Every failing key, fields joined by |")
+    severity: str
+    dimension: str = Field(description="DAMA dimension")
+    why_it_matters: str
+    fix: str
+    rule_authority: str
+    source: str = Field(description="Where SAP, the DDIC or Meridian practice states the check")
+    module: str = Field(description="The Meridian object the finding counts against")
+
+
+class MoveEvaluatedOut(BaseModel):
+    id: str
+    table: str
+    checked: int
+    failed: int
+
+
+class MoveNotRunOut(BaseModel):
+    id: str
+    table: str
+    reason: str
+
+
+class MoveConsistencyOut(BaseModel):
+    checks: Optional[int] = Field(None, description="(check, table) pairs that ran; null when none ran")
+    rows_checked: int
+    pass_rate: float
+    evaluated: list[MoveEvaluatedOut]
+    errors: int
+    warnings: int
+    not_run: list[MoveNotRunOut]
+    findings: list[MoveFindingOut]
+
+
+class MoveIssuesOut(BaseModel):
+    """What the dry run kept as record issues of the run's source analysis run (api/services/migration/move_issues)."""
+    status: str = Field(description="written, skipped (reason) or failed (reason)")
+    reason: Optional[str] = None
+    version_id: Optional[str] = None
+    scope: Optional[str] = None
+    checks: Optional[int] = None
+    failing_records: Optional[int] = None
+    created: Optional[int] = None
+    reopened: Optional[int] = None
+    resolved: Optional[int] = None
+
+
+class MoveCheckOut(BaseModel):
+    """A move slice's part of a staging dry run, test run or load."""
+    pack: str
+    target: str
+    object: Optional[str] = None
+    consistency: Optional[MoveConsistencyOut] = None
+    consistency_source: str
+    missing_prerequisites: list[MovePrerequisiteOut]
+    issues: Optional[MoveIssuesOut] = None
+
+
 class StagingReportOut(BaseModel):
     """A test run or load of the staging tables, or ``{status: skipped, reason: sandbox}`` when the sandbox holds it
     back; served with exclude_unset so neither shape gains keys. Tables and checks stay open-ended."""
@@ -83,6 +158,7 @@ class StagingReportOut(BaseModel):
     reason: Optional[str] = None
     target_rules: Optional[dict[str, Any]] = None
     source: Optional[str] = None
+    move: Optional[MoveCheckOut] = None
 
 
 class MoveReconcileRowOut(BaseModel):
@@ -120,13 +196,6 @@ class StagingReconcileOut(ReconcileOut):
     at: str
     move: Optional[MoveReconcileOut] = None
     move_note: Optional[str] = None
-
-
-class MovePrerequisiteOut(BaseModel):
-    objects: list[str] = Field(description="target:key of the objects any one of which carries the prerequisite")
-    names: list[str] = Field(description="Their Migration Cockpit object names")
-    entity: str
-    via: str
 
 
 class MoveObjectOut(BaseModel):
@@ -235,7 +304,8 @@ def _move_checks(s, tenant_id: str, run, pack_id: str, move_object: Optional[str
     """The move slice's part of a dry run: the pack's consistency checks on its canonical model, made from the run's
     cleaned tables with the target's configuration rows (move_join.findings), and the prerequisites the chosen
     object misses in the target's staging loads so far (move_join.object_order). A filled workbook holds target
-    rows, not the source tables the pack reads: its consistency is not run (``consistency`` null)."""
+    rows, not the source tables the pack reads: its consistency is not run (``consistency`` null). The findings
+    become record issues of the run's source analysis run (move_issues: worklist, readiness forecast, Aletheia)."""
     from api.services.migration import mapping_packs as mp
     from api.services.migration import move_join as mj
     from api.services.migration.export import load_run_tables
@@ -251,8 +321,11 @@ def _move_checks(s, tenant_id: str, run, pack_id: str, move_object: Optional[str
         cons = mj.findings(pack, res["canonical"], config)
     order = mj.object_order(pack, _loaded(s, tenant_id, run.dest_system_id))
     missing: list[dict] = next((o["missing"] for o in (order or {}).get("objects", []) if o["ref"] == ref), [])
+    from api.services.migration import move_issues
+
     return {"pack": pack_id, "target": mj.target_of(pack), "object": ref, "consistency": cons,
-            "consistency_source": "filled" if filled else "run", "missing_prerequisites": missing}
+            "consistency_source": "filled" if filled else "run", "missing_prerequisites": missing,
+            "issues": move_issues.store(tenant_id, run, mp.model_of(pack), pack_id, cons)}
 
 
 def _work(tenant_id: str, run_id: uuid.UUID, migration_object: Optional[str], chosen: dict[str, str],
@@ -363,7 +436,7 @@ def _store_log(tenant_id: str, run_id: uuid.UUID, results: list[dict]) -> None:
         logging.getLogger("meridian.shadow_load").warning("staging load messages not stored", exc_info=True)
 
 
-@router.get("/runs/{run_id}/staging")
+@router.get("/runs/{run_id}/staging", response_model=StagingReportOut, response_model_exclude_unset=True)
 async def staging_dry_run(
     run_id: uuid.UUID,
     migration_object: Optional[str] = Query(None, max_length=120),
@@ -373,9 +446,10 @@ async def staging_dry_run(
     pack: Optional[str] = Query(None, max_length=120),
     move_object: Optional[str] = Query(None, max_length=120),
 ):
-    """Dry run: reads the staging metadata from the target and validates the run's load tables. Writes nothing.
-    With a move slice's ``pack``, its consistency checks run too (``move``), and with ``move_object`` the
-    prerequisites that object still misses are listed."""
+    """Dry run: reads the staging metadata from the target and validates the run's load tables. Writes nothing to
+    the target. With a move slice's ``pack``, its consistency checks run too (``move``) and their findings become
+    record issues of the run's source (``move.issues``); with ``move_object`` the prerequisites that object still
+    misses are listed."""
     await _set_rls(db, tenant.id)
     return await run_in_threadpool(_work, str(tenant.id), run_id, migration_object, {}, "dry", None, pack, move_object)
 
@@ -425,7 +499,7 @@ async def _guarded(db: AsyncSession, tenant: Tenant, request: Request, run_id: u
     return out
 
 
-@router.post("/runs/{run_id}/staging/load")
+@router.post("/runs/{run_id}/staging/load", response_model=StagingReportOut, response_model_exclude_unset=True)
 async def staging_load(
     run_id: uuid.UUID,
     body: StagingLoadIn,
@@ -459,7 +533,7 @@ def _workbook_record(data: bytes, name: str, by: Optional[str], out: dict, prev:
             "target_warnings": sum(int(c.get("target_warnings") or 0) for c in checks)}
 
 
-@router.post("/runs/{run_id}/staging/filled")
+@router.post("/runs/{run_id}/staging/filled", response_model=StagingReportOut, response_model_exclude_unset=True)
 async def staging_filled_dry_run(
     run_id: uuid.UUID,
     request: Request,

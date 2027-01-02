@@ -609,3 +609,11 @@ tables:
       down: {type: string, sap: PRHI.DOWN}
       left: {type: string, sap: PRHI.LEFT}
       right: {type: string, sap: PRHI.RIGHT}
+
+# Hooks: what the model runs besides its mapping, as module:function of api/services/migration (mapping_packs.hook;
+# nothing outside that package is called). ``post_canonical`` {call, report}: run on the canonical model after the
+# source pack's maps, derives and defaults, with the pack's parameters; its result goes into the report under
+# ``report``. ``consistency``: the model's checks before a load, one signature (canonical, params, config) -> findings,
+# each described in sap/dictionaries/migration/move_checks.yaml (move_join.findings, move_checks.shape).
+hooks:
+  consistency: operations_move:consistency

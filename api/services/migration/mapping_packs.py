@@ -85,6 +85,20 @@ def canonical(name: str = "hr") -> dict:
     return yaml.safe_load((ROOT / f"canonical_{name}.yaml").read_text())
 
 
+HOOK_PACKAGE = "api.services.migration"
+
+
+def hook(ref: str) -> Any:
+    """A hook a canonical model declares (``hooks``: module:function of api/services/migration); nothing outside that
+    package is importable this way."""
+    import importlib
+
+    mod, _, fn = ref.partition(":")
+    if not re.fullmatch(r"[a-z_]+", mod) or not re.fullmatch(r"[a-z_]+", fn):
+        raise PackError(f"not a hook of {HOOK_PACKAGE}: {ref}")
+    return getattr(importlib.import_module(f"{HOOK_PACKAGE}.{mod}"), fn)
+
+
 def model_of(pack: dict) -> str:
     """The canonical model a pack maps into (``canonical``, default ``hr``)."""
     return str(pack.get("canonical") or "hr")
@@ -858,10 +872,9 @@ def to_canonical(pack: dict, sources: dict[str, pd.DataFrame], templates: Option
         for k, n in _defaults(c, {**(target_defaults or {}), **(pack.get("defaults") or {})}).items():
             report["defaulted"][k] = report["defaulted"].get(k, 0) + n
     report["history"].update(history_split.finish(c, pack))
-    if c.name == "documents":  # open documents only, derived over several tables (slice M4)
-        from api.services.migration.documents_move import open_documents
-
-        report["open"] = open_documents(c, params)
+    post = (canonical(c.name).get("hooks") or {}).get("post_canonical")
+    if post:  # a model's own derivation over several tables (documents: open documents only, slice M4)
+        report[post["report"]] = hook(post["call"])(c, params)
     report["unmapped_values"] = c.unmapped_values
     report["rows"] = {t: len(df) for t, df in c.data.items()}
     return c, report
@@ -1195,7 +1208,7 @@ def consistency(c: Canonical, config: Optional[dict[str, list[dict]]] = None,
                 rules: Optional[list[dict]] = None) -> list[dict]:
     """The canonical model's ``consistency`` rules (canonical_business_partner.yaml: CVI links, the partner number the
     destination's number assignment gives, roles, names) on the canonical tables: [{id, table, message, checked,
-    failed, keys}], ``keys`` the first 20 failing record keys, no other value. A ``config`` rule whose configuration
+    failed, keys}], ``keys`` every failing record key, no other value. A ``config`` rule whose configuration
     rows are not given is not run (``checked`` 0, ``not_run``)."""
     out = []
     for r in rules if rules is not None else canonical(c.name).get("consistency") or []:
@@ -1216,8 +1229,15 @@ def consistency(c: Canonical, config: Optional[dict[str, list[dict]]] = None,
             df = _joined(df, _strings(pd.DataFrame(rows)), cf["match"], "cfg_", cf.get("where"), inner=True)
         bad = df[_eval(df, r["fail_when"], {}).astype(bool)] if len(df) else df
         res.update(checked=len(df), failed=len(bad),
-                   keys=["|".join(str(v) for v in row) for row in bad[keys].drop_duplicates().values.tolist()[:20]])
+                   keys=["|".join(str(v) for v in row) for row in bad[keys].drop_duplicates().values.tolist()])
     return out
+
+
+def move_consistency(c: Canonical, params: Optional[dict] = None,
+                     config: Optional[dict[str, list[dict]]] = None) -> list[dict]:
+    """The business partner model's consistency hook (canonical_business_partner.yaml ``hooks``), in the one hook
+    signature (canonical, params, config): its ``consistency`` rules; the model takes no parameters."""
+    return consistency(c, config)
 
 
 def _match_key(rec: dict, keys: list[str], dates: list[str]) -> tuple:
