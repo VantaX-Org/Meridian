@@ -12,7 +12,7 @@ from __future__ import annotations
 
 import logging
 from datetime import datetime, timezone
-from typing import Optional
+from typing import Any, Optional
 
 from celery.exceptions import SoftTimeLimitExceeded
 from sqlalchemy import text
@@ -93,10 +93,13 @@ def process(engine, tid: str, cr_id: str, attempt: int = 0, max_retries: int = M
                                    "AND tenant_id = CAST(:t AS uuid)"), {"p": phase, "i": cr_id, "t": tid})
                     p.commit()
 
-            def connect():
+            def connect(write: dict) -> Any:
+                """Logged on with the write credential the gate hands over, never the extraction user."""
+                from api.services.write_credential import rfc_params
+
                 c = get_connector().__enter__()  # the connector itself, as the with block gave it
                 try:
-                    c.connect(params)
+                    c.connect(rfc_params(write))
                 except BaseException:
                     c.close()
                     raise

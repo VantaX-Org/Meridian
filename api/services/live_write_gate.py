@@ -15,14 +15,16 @@ enters this module twice:
   2. the sandbox hold (api/services/sandbox.py), recorded as a skipped delivery;
   3. the target, read from sap_systems now: refused when its kind's policy refuses production and its environment
      reads as production (``is_production``: PRD, PROD, Production, live, any case), and, for a migration load, when
-     it is the source system or not flagged as a migration target (``check_safety``);
+     it is the source system or not flagged as a migration target (``check_safety``); and refused when it has no
+     write credential (system_write_credentials, api/services/write_credential.py: a separate SAP user for writes,
+     never the extraction user; for SQL into the staging schema, its staging user), code ``credential``;
   4. four eyes (``approval_refusal``): an approved decision by a user other than the one starting the write, on this
      content (the sha256 the approver saw) and this target as it was when approved (``fingerprint``: the system id,
-     type, environment and every endpoint field). A target edited after the approval voids it;
+     type, environment, every endpoint field and the write user's name). A target edited after the approval voids it;
   5. a per-subject lock (``run_lock``, a Postgres advisory lock on a connection of its own), so two loads of the same
      run, plan, request or batch never send at the same time;
-  6. the connection and one authentication ping (``auth_preflight``), never retried: a wrong password tried again
-     locks the SAP user.
+  6. the connection, logged on with the write credential (opened only now), and one authentication ping
+     (``auth_preflight``), never retried: a wrong password tried again locks the SAP user.
 
 Refusals raise ``LiveWriteRefused`` (an HTTP status and the reason), never ``HTTPException``: a worker records the
 reason on its run, and a route maps it to the HTTP answer with the same status and detail (the ``refused_as_http``
@@ -81,9 +83,14 @@ FINGERPRINT_FIELDS = ("id", "system_type", "environment", "host", "client", "sys
 # The Migration Cockpit's staging schema (sap_systems.staging_db: host, port, user, schema, TLS; never the password)
 # joins the fingerprint only when one is set, so a system without one keeps the fingerprint it had before.
 STAGING_DB_FIELDS = ("host", "port", "user", "schema", "encrypt", "validate_certificate")
-_SYSTEM_SQL = ("SELECT id, name, system_type, environment, host, client, sysnr, saprouter, base_url, company_id, "
-               "token_url, auth_type, username, migration_target, production_writes_allowed, staging_db FROM sap_systems "
-               "WHERE id = CAST(:s AS uuid) AND tenant_id = CAST(:t AS uuid)")
+# The write credential (system_write_credentials, api/services/write_credential.py) joins it by its user names only,
+# and only when one is set: rotating its password keeps approvals, naming another write user voids them.
+_SYSTEM_SQL = ("SELECT s.id, s.name, s.system_type, s.environment, s.host, s.client, s.sysnr, s.saprouter, s.base_url, "
+               "s.company_id, s.token_url, s.auth_type, s.username, s.migration_target, s.production_writes_allowed, "
+               "s.staging_db, w.id IS NOT NULL AS write_credential, w.username AS write_username, "
+               "w.staging_user AS write_staging_user FROM sap_systems s "
+               "LEFT JOIN system_write_credentials w ON w.system_id = s.id AND w.tenant_id = s.tenant_id "
+               "WHERE s.id = CAST(:s AS uuid) AND s.tenant_id = CAST(:t AS uuid)")
 
 
 class LiveWriteRefused(Exception):
@@ -190,6 +197,9 @@ def fingerprint(system: dict) -> str:
     stg = system.get("staging_db") or {}
     if stg.get("host"):
         doc["staging_db"] = {k: str(stg.get(k, "")).strip().lower() for k in STAGING_DB_FIELDS}
+    if system.get("write_credential"):
+        doc["write"] = {"username": str(system.get("write_username") or "").strip(),
+                        "staging_user": str(system.get("write_staging_user") or "").strip()}
     return hashlib.sha256(json.dumps(doc, sort_keys=True).encode()).hexdigest()
 
 
@@ -413,8 +423,10 @@ def _close(conn: Any) -> None:
 
 def check(session: Any, kind: str, tenant_id: str, *, target_id: Any, subject: str,
           source: Optional[dict] = None, approval: Optional[Approval] = None, starter: Optional[str] = None,
-          content_sha256: Optional[str] = None) -> dict:
+          content_sha256: Optional[str] = None, credential: str = "sap") -> dict:
     """Steps 1 to 4 of the module docstring on data read now; returns the target row. Raises LiveWriteRefused."""
+    from api.services import write_credential as wc
+
     from api.services.sandbox import held_back_sync
 
     policy = POLICIES[kind]
@@ -429,6 +441,10 @@ def check(session: Any, kind: str, tenant_id: str, *, target_id: Any, subject: s
     why = _target_refusal(policy, source, target)
     if why:
         raise LiveWriteRefused(409, why, "target")
+    if not target.get("write_credential"):
+        raise LiveWriteRefused(409, wc.NO_WRITE_CREDENTIAL, "credential")
+    if credential == "staging" and not (target.get("write_staging_user") or "").strip():
+        raise LiveWriteRefused(409, wc.NO_STAGING_WRITE, "credential")
     if policy.four_eyes:
         refused = approval_refusal(approval, starter=starter, content_sha256=content_sha256, target=target,
                                    binds_content=policy.binds_content)
@@ -440,20 +456,25 @@ def check(session: Any, kind: str, tenant_id: str, *, target_id: Any, subject: s
 @contextmanager
 def opened(session: Any, kind: str, tenant_id: str, *, target_id: Any, subject: str,
            source: Optional[dict] = None, approval: Optional[Approval] = None, starter: Optional[str] = None,
-           content_sha256: Optional[str] = None, connect: Optional[Callable[[], Any]] = None,
-           lock_key: Optional[str] = None) -> Iterator[Any]:
+           content_sha256: Optional[str] = None, connect: Optional[Callable[[dict], Any]] = None,
+           lock_key: Optional[str] = None, credential: str = "sap") -> Iterator[Any]:
     """The connected target, after every check of the module docstring has passed; closed and unlocked after the
-    block. ``connect`` builds the connection (default: golden_writeback.connect_system, the extraction dispatch);
-    a connector error it raises passes through for the caller to record. ``lock_key`` defaults to ``subject``."""
-    check(session, kind, tenant_id, target_id=target_id, subject=subject, source=source, approval=approval,
-          starter=starter, content_sha256=content_sha256)
-    with run_lock(session, f"{tenant_id}:{lock_key or subject}", kind.replace("_", " ")):
-        if connect is None:
-            from api.services import golden_writeback
+    block. The connection always logs on with the target's write credential, never the extraction user
+    (``write_credential.write_params``; ``credential="staging"``: the staging schema's write user). ``connect``
+    builds the connection from those parameters (default: the extraction dispatch, connect_sap_system); a connector
+    error it raises passes through for the caller to record. ``lock_key`` defaults to ``subject``."""
+    from api.services import write_credential as wc
 
-            conn = golden_writeback.connect_system(session, tenant_id, str(target_id))
+    check(session, kind, tenant_id, target_id=target_id, subject=subject, source=source, approval=approval,
+          starter=starter, content_sha256=content_sha256, credential=credential)
+    with run_lock(session, f"{tenant_id}:{lock_key or subject}", kind.replace("_", " ")):
+        params = wc.write_params(session, tenant_id, target_id, credential)
+        if connect is None:
+            from api.services.connectivity_manager import connect_sap_system
+
+            conn = connect_sap_system(params["system_type"], params)
         else:
-            conn = connect()
+            conn = connect(params)
         try:
             why = auth_preflight(conn)
             if why:

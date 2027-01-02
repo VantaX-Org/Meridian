@@ -112,7 +112,9 @@ def _load_jwt_secret_for(tenant_id: str) -> str | None:
             db_url = os.environ.get("DATABASE_URL", "").replace("+asyncpg", "")
         if not db_url:
             return None
-        conn = psycopg2.connect(db_url)
+        from db.tls import sync_connect_args
+
+        conn = psycopg2.connect(db_url, **sync_connect_args())
         try:
             cur = conn.cursor()
             cur.execute(JWT_SECRET_SELECT_PG, (tenant_id,))

@@ -7,6 +7,7 @@ from sqlalchemy import engine_from_config, pool, text
 from api.secret_files import load_secret_files
 from db.migration_lock import migration_lock
 from db.schema import Base
+from db.tls import sync_connect_args
 
 config = context.config
 
@@ -51,6 +52,7 @@ def run_migrations_online() -> None:
         config.get_section(config.config_ini_section, {}),
         prefix="sqlalchemy.",
         poolclass=pool.NullPool,
+        connect_args=sync_connect_args(),  # MERIDIAN_DB_SSLMODE (db/tls.py)
     )
 
     # The api entrypoint and update.sh both migrate; the second run waits here, then no-ops.

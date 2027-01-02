@@ -42,7 +42,9 @@ def create_initial_tenant() -> None:
         print("DATABASE_URL_SYNC not set — skipping tenant creation")
         return
 
-    engine = create_engine(db_url)
+    from db.tls import sync_connect_args
+
+    engine = create_engine(db_url, connect_args=sync_connect_args())
     with Session(engine) as session:
         count = session.execute(select(Tenant)).scalars().first()
         if count is not None:

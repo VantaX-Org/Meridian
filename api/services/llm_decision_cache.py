@@ -28,6 +28,8 @@ from sqlalchemy import create_engine, text
 from sqlalchemy.engine import Engine
 from sqlalchemy.orm import Session
 
+from db.tls import sync_connect_args
+
 logger = logging.getLogger("meridian.llm_decision_cache")
 
 # Module-level engine cache — CLAUDE.md forbids per-call engine creation. At
@@ -47,6 +49,7 @@ def _sync_engine() -> Engine:
             max_overflow=5,
             pool_recycle=1800,
             pool_pre_ping=True,
+            connect_args=sync_connect_args(),
         )
     return _engine
 

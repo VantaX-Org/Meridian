@@ -33,9 +33,11 @@ from openpyxl.cell import WriteOnlyCell
 from openpyxl.cell.cell import ILLEGAL_CHARACTERS_RE
 from python_calamine import CalamineError, CalamineWorkbook, PasswordError, WorksheetNotFound, XmlError, ZipError
 
-MAX_UNPACKED_BYTES = 500 * 1024 * 1024
+from api.config import settings
+
+MAX_UNPACKED_BYTES = settings.upload_zip_max_unpacked_mb * 1024 * 1024  # MERIDIAN_UPLOAD_ZIP_MAX_UNPACKED_MB
 MAX_MEMBERS = 200
-MAX_ZIP_ENTRIES = 1000  # a real workbook holds tens of parts; thousands is a zip bomb
+MAX_ZIP_ENTRIES = settings.upload_zip_max_entries  # the guard's entry limit (api/services/zip_guard.py)
 MAX_XML_ROWS = 1_048_576
 MAX_XML_COLUMNS = 16_384
 MAX_XML_CELLS = 20_000_000
@@ -172,18 +174,23 @@ def _archive(z: zipfile.ZipFile, name: str, budget: list[int]) -> Source:
 _TOO_LARGE = "This workbook is too large once unpacked."
 
 
-def _check_budget(z: zipfile.ZipFile, left: list[int]) -> None:
-    """Refuse before anything is unpacked. ``file_size`` is the declared size, and zipfile never reads past it."""
-    infos = z.infolist()
-    if len(infos) > MAX_ZIP_ENTRIES:
-        raise WorkbookError(f"This file holds more than {MAX_ZIP_ENTRIES} parts.")
-    left[0] -= sum(i.file_size for i in infos)
-    if left[0] < 0:
-        raise WorkbookError(_TOO_LARGE)
+def _check_budget(z: zipfile.ZipFile, left: list[int], allow_nested: bool = False) -> None:
+    """Refuse before anything is unpacked: the shared upload guard (api/services/zip_guard.py) on the archive's
+    bytes, its size counted against ``left`` (shared by an archive and its members)."""
+    from api.services import zip_guard
+
+    fp = z.fp
+    if fp is None:
+        raise WorkbookError(_DAMAGED)
+    fp.seek(0)
+    try:
+        zip_guard.check(fp.read(), allow_nested=allow_nested, budget=left)
+    except zip_guard.ZipRejected as e:
+        raise WorkbookError(_TOO_LARGE if str(e) == zip_guard.TOO_LARGE else str(e)) from e
 
 
 def check_zip_budget(data: bytes) -> None:
-    """Decompression-bomb guard for a zip-based workbook read outside read_source: WorkbookError when too large,
+    """Decompression-bomb guard for a zip-based workbook read outside read_source: WorkbookError when refused,
     zipfile.BadZipFile when it is not a zip at all."""
     with zipfile.ZipFile(io.BytesIO(data)) as z:
         _check_budget(z, [MAX_UNPACKED_BYTES])
@@ -193,7 +200,8 @@ def _zip(data: bytes, name: str, budget: Optional[list[int]], max_rows: Optional
     left = [MAX_UNPACKED_BYTES] if budget is None else budget
     try:
         with zipfile.ZipFile(io.BytesIO(data)) as z:
-            _check_budget(z, left)
+            # an archive of workbooks (one level) may hold workbooks, which are zips themselves
+            _check_budget(z, left, allow_nested=budget is None and "xl/workbook.xml" not in z.namelist())
             names = set(z.namelist())
             if "xl/workbook.xml" in names:
                 return _openpyxl(data, name, max_rows)

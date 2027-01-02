@@ -314,13 +314,14 @@ async def _read_upload(file: UploadFile) -> tuple[bytes, str]:
         raise HTTPException(status_code=413, detail=f"The log is over the {settings.load_log_max_mb} MB limit.")
     try:
         _validate_magic_bytes(data, "csv" if ext in ("tsv", "txt") else ext)
-        if ext == "xlsx":
-            from api.services.migration.workbook_formats import WorkbookError, check_zip_budget
+        from api.services import zip_guard
 
-            try:
-                check_zip_budget(data)
-            except WorkbookError as e:
+        try:  # pandas opens any zip as xlsx: guard every zip, refuse a .xlsx that is none
+            zip_guard.check(data) if ext == "xlsx" else zip_guard.check_if_zip(data)
+        except zip_guard.ZipRejected as e:
+            if e.status == 413:
                 raise HTTPException(status_code=413, detail=str(e)[:300]) from e
+            raise HTTPException(status_code=400, detail=str(e)[:300]) from e
     except HTTPException as e:
         if e.status_code == 413:
             raise

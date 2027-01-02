@@ -15,7 +15,7 @@ SRC = {"id": "00000000-0000-0000-0000-00000000000a", "host": "src", "client": "1
 TGT = {"id": "00000000-0000-0000-0000-00000000000b", "system_type": "s4hana_cloud", "environment": "QAS",
        "base_url": "https://t.example/", "company_id": "", "host": None, "client": None, "sysnr": None,
        "saprouter": None, "token_url": "https://t.example/oauth/token", "auth_type": "oauth2", "username": "LOADER",
-       "migration_target": True}
+       "migration_target": True, "write_credential": True, "write_username": "WRITER", "write_staging_user": None}
 
 
 def _approval(target=TGT, by="approver", sha="abc", decision="approved", **kw):
@@ -87,7 +87,7 @@ def test_four_eyes_binds_the_approver_the_content_and_the_target():
 @pytest.fixture
 def world(monkeypatch):
     """The gate on fakes: live write-back on, no sandbox, the target row as the test sets it."""
-    state = {"target": dict(TGT), "sandbox": False, "locked": set(), "connected": [], "closed": []}
+    state = {"target": dict(TGT), "sandbox": False, "locked": set(), "connected": [], "closed": [], "params": []}
     monkeypatch.setattr(settings, "live_writeback_enabled", True)
     monkeypatch.setattr("api.services.sandbox.held_back_sync", lambda *a, **k: state["sandbox"])
     monkeypatch.setattr(gate, "target_row", lambda s, t, sid: state["target"])
@@ -102,6 +102,12 @@ def world(monkeypatch):
         finally:
             state["locked"].discard(key)
     monkeypatch.setattr(gate, "run_lock", lock)
+
+    def write_params(session, tenant_id, system_id, credential="sap"):
+        state["params"].append(credential)
+        return {"system_type": "s4hana_cloud", "user": "WRITER", "username": "WRITER", "client_id": "write-client",
+                "credential": credential}
+    monkeypatch.setattr("api.services.write_credential.write_params", write_params)
     return state
 
 
@@ -123,7 +129,8 @@ class _Conn:
 
 def _open(state, kind="s4_load", approval=None, ok=True, **kw):
     args = dict(target_id=TGT["id"], subject="run-1", source=SRC, approval=approval or _approval(),
-                starter="starter", content_sha256="abc", connect=lambda: state["connected"].append(1) or _Conn(state, ok))
+                starter="starter", content_sha256="abc",
+                connect=lambda p: state["connected"].append(p) or _Conn(state, ok))
     return gate.opened(_Session(), kind, "tenant", **{**args, **kw})
 
 
@@ -139,7 +146,40 @@ def _refused(state, **kw):
 def test_a_clean_write_opens_pings_and_closes(world):
     with _open(world) as conn:
         assert conn.ping()
-    assert world["connected"] == [1] and len(world["closed"]) == 1 and not world["locked"]
+    assert len(world["connected"]) == 1 and len(world["closed"]) == 1 and not world["locked"]
+    # the connection is built from the write credential, never the extraction user
+    assert world["connected"][0]["user"] == "WRITER" and world["params"] == ["sap"]
+
+
+def test_every_kind_is_refused_without_a_write_credential(world):
+    from api.services import write_credential as wc
+
+    world["target"] = {**TGT, "write_credential": False, "write_username": None}
+    for kind in gate.POLICIES:
+        approval = _approval(target=world["target"])
+        e = _refused(world, kind=kind, approval=approval)
+        assert (e.status, e.code, e.detail) == (409, "credential", wc.NO_WRITE_CREDENTIAL), kind
+    assert world["params"] == []  # the credential is never opened for a refused write
+
+
+def test_sql_into_the_staging_schema_needs_the_staging_write_user(world):
+    from api.services import write_credential as wc
+
+    for kind in ("staging_testrun", "staging_load"):
+        e = _refused(world, kind=kind, credential="staging", approval=_approval())
+        assert (e.code, e.detail) == ("credential", wc.NO_STAGING_WRITE)
+    world["target"] = {**TGT, "write_staging_user": "STG_WRITER"}
+    with _open(world, kind="staging_load", credential="staging", approval=_approval(target=world["target"])):
+        pass
+    assert world["params"] == ["staging"] and world["connected"][-1]["credential"] == "staging"
+
+
+def test_the_fingerprint_binds_the_write_user_name_only_when_one_is_set():
+    without = {k: v for k, v in TGT.items() if not k.startswith("write_")}
+    assert gate.fingerprint({**without, "write_credential": False, "write_username": None}) == gate.fingerprint(without)
+    assert gate.fingerprint(TGT) != gate.fingerprint(without)
+    assert gate.fingerprint({**TGT, "write_username": "OTHER"}) != gate.fingerprint(TGT)
+    assert gate.fingerprint({**TGT, "write_staging_user": "STG"}) != gate.fingerprint(TGT)
 
 
 def test_the_switch_is_read_at_send_time(world, monkeypatch):

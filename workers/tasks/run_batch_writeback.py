@@ -241,10 +241,13 @@ def run(session: Any, tenant_id: str, run_id: str, enqueue: Callable[[float], No
                                       "with the export", "ids": [str(r[0]) for r in recs], "t": tenant_id})
                 session.commit()
                 continue
-            def connect(params: Any = params) -> Any:
+            def connect(write: dict) -> Any:
+                """Logged on with the write credential the gate hands over, never the extraction user."""
+                from api.services.write_credential import rfc_params
+
                 c = get_connector().__enter__()  # the connector itself, as the with block gave it
                 try:
-                    c.connect(params)
+                    c.connect(rfc_params(write))
                 except BaseException:
                     c.close()
                     raise

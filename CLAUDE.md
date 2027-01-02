@@ -139,9 +139,9 @@ meridian/
 │   │   └── ...                      ← cleaning, sync, PDF, notifications, etc.
 │   └── scheduler.py                 ← 47 beat tasks inc. health check every 30min
 │
-├── db/                              ← SQLAlchemy schema + Alembic migrations (head 266)
+├── db/                              ← SQLAlchemy schema + Alembic migrations (head 268)
 │   ├── schema.py                    ← all models inc. ConfigImpactResult, ConfigSnapshot, SystemModuleMap
-│   ├── migrations/versions/         ← 230 migration files, one linear chain (head 266; 221 is W3 integration, 222-225 are W4, 226-230 are W5, 231-232 are W6 close-out, 245-250 are the move policies, sources and undo, 251-257 are staging reconcile and the S/4HANA Cloud, Fieldglass, Ariba and Concur load destinations, 258 the SAP interface register, 259 the live-write gate, 260 the sealed JWT secret, 261 two-step sign-in and session limits, 263 the Migration Cockpit staging database, 264 the load contract ledger, payloads, reconciliations and jobs, 266 the fix draft workflow kind). Every new tenant table gets ENABLE and FORCE ROW LEVEL SECURITY in its own migration
+│   ├── migrations/versions/         ← 231 migration files, one linear chain (head 268; 221 is W3 integration, 222-225 are W4, 226-230 are W5, 231-232 are W6 close-out, 245-250 are the move policies, sources and undo, 251-257 are staging reconcile and the S/4HANA Cloud, Fieldglass, Ariba and Concur load destinations, 258 the SAP interface register, 259 the live-write gate, 260 the sealed JWT secret, 261 two-step sign-in and session limits, 263 the Migration Cockpit staging database, 264 the load contract ledger, payloads, reconciliations and jobs, 266 the fix draft workflow kind). Every new tenant table gets ENABLE and FORCE ROW LEVEL SECURITY in its own migration
 │   └── seeds/config_impact_rules.yaml ← 53 feature impact rules
 │
 ├── llm/provider.py                  ← swappable LLM with request_timeout=120
@@ -156,7 +156,7 @@ meridian/
 ├── cloudflare/                      ← Meridian HQ + licence worker
 ├── scripts/                         ← deploy, update, backup, package, export
 ├── helm/                            ← Kubernetes Helm chart
-└── tests/                           ← 1,140 pytest files (Playwright specs live in frontend/e2e, 41 spec files); tests/conftest.py refuses every network connect except local Postgres, Redis and in-process servers
+└── tests/                           ← 1,144 pytest files (Playwright specs live in frontend/e2e, 41 spec files); tests/conftest.py refuses every network connect except local Postgres, Redis and in-process servers
 ```
 
 ---

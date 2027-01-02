@@ -133,6 +133,8 @@ jobs:
           NEXT_PUBLIC_AUTH_MODE=local
           CREDENTIAL_MASTER_KEY=smoke_credential_master_key_change_in_real_deploy
           ENV
+          # the secrets meridian-deploy.sh and update.sh add to every install (Redis password, data key)
+          bash scripts/ensure-secrets.sh smoke/.env
 
       - name: Boot the stack
         working-directory: smoke

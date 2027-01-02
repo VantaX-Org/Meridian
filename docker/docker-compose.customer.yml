@@ -21,6 +21,11 @@ x-hardening: &hardening
   read_only: true
   cap_drop: [ALL]
   security_opt: ["no-new-privileges:true"]
+  # A fork bomb or thread leak stops at the service's own process limit (threads count too), and open files are
+  # bounded. A busier service raises pids_limit below. No nproc ulimit: it counts per uid across the host.
+  pids_limit: 512
+  ulimits:
+    nofile: {soft: 65536, hard: 65536}
 
 # Each service is given only the variables it reads, never the whole .env (no env_file anywhere). A key with no
 # value takes its value from .env, and stays unset in the container when .env has none, exactly as env_file did.
@@ -76,6 +81,7 @@ x-app-config: &app-config
   LOG_LEVEL:
   MERIDIAN_ALLOW_RLS_BYPASS_ROLE:
   MERIDIAN_API_INTERNAL_URL:
+  MERIDIAN_ARIBA_RUNTIME_PATHS:
   MERIDIAN_APP_URL:
   MERIDIAN_ATTR_AUTO_CONFIDENCE:
   MERIDIAN_ATTR_CLASS_TYPES:
@@ -230,6 +236,9 @@ x-app-config: &app-config
   MERIDIAN_TRIAGE_LLM:
   MERIDIAN_UPDATER_URL:
   MERIDIAN_UPDATE_WINDOW:
+  MERIDIAN_UPLOAD_ZIP_MAX_ENTRIES:
+  MERIDIAN_UPLOAD_ZIP_MAX_RATIO:
+  MERIDIAN_UPLOAD_ZIP_MAX_UNPACKED_MB:
   MERIDIAN_VERSION:
   MERIDIAN_WORKER_DB_MAX_OVERFLOW:
   MERIDIAN_WORKER_DB_POOL_SIZE:
@@ -290,6 +299,11 @@ x-app-connections: &app-connections
   DATABASE_URL_SYNC_FILE:
   REDIS_URL:
   REDIS_URL_FILE:
+  # TLS to Postgres (db/tls.py, docs/ops/database-tls.md): unset keeps today's plain connection on meridian-net
+  MERIDIAN_DB_SSLMODE:
+  MERIDIAN_DB_SSLROOTCERT:
+  MERIDIAN_DB_SSLCERT:
+  MERIDIAN_DB_SSLKEY:
 x-app-keys: &app-keys
   CREDENTIAL_MASTER_KEY:
   CREDENTIAL_MASTER_KEY_FILE:
@@ -384,6 +398,10 @@ services:
       DATABASE_URL_SYNC_FILE:
       MERIDIAN_APP_PASSWORD:
       MERIDIAN_APP_PASSWORD_FILE:
+      MERIDIAN_DB_SSLMODE:
+      MERIDIAN_DB_SSLROOTCERT:
+      MERIDIAN_DB_SSLCERT:
+      MERIDIAN_DB_SSLKEY:
       # migration 260 seals tenants.jwt_secret with the data key
       MERIDIAN_DATA_KEY:
       MERIDIAN_DATA_KEY_FILE:
@@ -426,6 +444,7 @@ services:
 
   api:
     <<: *hardening
+    pids_limit: 2048  # uvicorn workers, each with its thread pool and DuckDB threads
     logging: *default-logging
     image: ghcr.io/vantax-org/meridian-api:${MERIDIAN_VERSION:-latest}
     extra_hosts:
@@ -477,6 +496,7 @@ services:
 
   worker:
     <<: *hardening
+    pids_limit: 4096  # prefork children, each with DuckDB, BLAS and RFC threads
     logging: *default-logging
     image: ghcr.io/vantax-org/meridian-worker:${MERIDIAN_VERSION:-latest}
     extra_hosts:
@@ -579,6 +599,7 @@ services:
 
   db:
     <<: *hardening
+    pids_limit: 2048  # one backend process per connection, plus parallel workers
     logging: *default-logging
     image: postgres:16-alpine@sha256:0cefaabd882e42bcb2a2f3dc56d3ce4770560ba62fd7f197f1a2e008fd5731ab
     # The image's entrypoint fixes the data directory's owner, then drops to the postgres user; measured as
@@ -674,6 +695,9 @@ services:
     # paths outside /data are not documented here (tests/test_container_hardening.py lists the exception).
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
+    pids_limit: 1024
+    ulimits:
+      nofile: {soft: 65536, hard: 65536}
     environment:
       - ALETHEIA_DEMO=0
       - ALETHEIA_DATA_DIR=/data

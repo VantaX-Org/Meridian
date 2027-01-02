@@ -22,6 +22,7 @@ import { Health, envLabel, errMsg, typeLabel, when } from "./shared";
 import { ProductionWrites } from "./ProductionWrites";
 import { SystemSection } from "./SystemSection";
 import "./systems.css";
+import { WriteCredential } from "./WriteCredential";
 
 /** In the order of the job: how Meridian reaches the system, what was read, what it holds, then the checks measured on it. */
 const TABS = ["connection", "extractions", "config", "pilot"] as const;
@@ -89,7 +90,7 @@ export function System({ id }: { id: string }) {
       <Tabs idBase="system" label={t("System sections")} items={TABS.map((x) => ({ id: x, label: label[x] }))} value={tab} onChange={(id) => setTab(id as Tab)} />
       <TabPanel idBase="system" value={tab} className="sy-panel">
         {tab === "connection" ? <>
-          <SystemSection id="connection" title={t("Connection settings")}><ConnectionTab s={sys} />{sf ? <OverridesCard id={id} /> : null}</SystemSection>
+          <SystemSection id="connection" title={t("Connection settings")}><ConnectionTab s={sys} /><WriteCredential id={id} name={sys.name} />{sf ? <OverridesCard id={id} /> : null}</SystemSection>
           <SystemSection id="interfaces" title={t("SAP interfaces")}><InterfacesTab id={id} /></SystemSection>
         </> : null}
         {tab === "extractions" ? <ExtractionsTab id={id} source={sys.role !== "target"} /> : null}

@@ -59,9 +59,11 @@ def check_urls(urls: list[str], env: str, process: str) -> bool:
     from sqlalchemy import create_engine
     from sqlalchemy.pool import NullPool
 
+    from db.tls import sync_connect_args
+
     ok = True
     for url in dict.fromkeys(sync_url(u) for u in urls if u):
-        eng = create_engine(url, poolclass=NullPool)
+        eng = create_engine(url, poolclass=NullPool, connect_args=sync_connect_args())
         try:
             with eng.connect() as conn:
                 ok = check_role(conn, env, process) and ok

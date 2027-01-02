@@ -17,7 +17,7 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.deps import Tenant, get_db, get_tenant
-from api.services import attention, run_schedules
+from api.services import attention, run_schedules, write_credential
 from api.services.config_pairing import enqueue_config_load, pair_error
 from api.services.rbac import Scope, _as_uuid, current_user_label, require_permission, require_scope, scope_from_path
 from api.services.step_up import require_step_up
@@ -631,6 +631,15 @@ async def update_system(
                  "WHERE id = :sid AND tenant_id = :tid AND health_status = 'auth_failed'"),
             {"sid": system_id, "tid": str(tenant.id)},
         )
+    if changed:  # a new endpoint never receives the stored write credential either: it is set again for it
+        from api.services.rbac import write_audit
+
+        gone = (await db.execute(text("DELETE FROM system_write_credentials WHERE system_id = CAST(:sid AS uuid) "
+                                      "AND tenant_id = :tid RETURNING username"),
+                                 {"sid": system_id, "tid": str(tenant.id)})).fetchone()
+        if gone:
+            await write_audit(db, tenant.id, request, "write_credential", "sap_system", system_id,
+                              {"username": gone[0]}, {"removed": "endpoint changed: " + ", ".join(changed)})
 
     await db.commit()
 
@@ -910,6 +919,214 @@ async def get_production_writes(
                                  production_writes_allowed=bool(found[1]), changes=changes)
 
 
+class WriteCredentialBody(BaseModel):
+    """The separate SAP user Meridian writes with (api/services/write_credential.py). A secret left out keeps the
+    stored one (rotate a password alone); a new user name needs its password typed again. ``staging_user`` empty
+    removes the staging part."""
+    username: Optional[str] = Field(None, max_length=256, description="The SAP write user (RFC, basic, SAML API user)")
+    password: Optional[str] = Field(None, min_length=1, max_length=1024)
+    client_id: Optional[str] = Field(None, min_length=1, max_length=1024)
+    client_secret: Optional[str] = Field(None, min_length=1, max_length=4096)
+    private_key: Optional[str] = Field(None, min_length=1, max_length=16384)
+    api_key: Optional[str] = Field(None, min_length=1, max_length=1024)
+    staging_user: Optional[str] = Field(None, max_length=256, description="The staging schema's write user")
+    staging_password: Optional[str] = Field(None, min_length=1, max_length=1024)
+
+
+class WriteCredentialOut(BaseModel):
+    id: str
+    set: bool  # a write credential is stored: live writes to this system may go
+    username: Optional[str] = None
+    staging_user: Optional[str] = None
+    stored: list[str]  # the secrets stored (names only, never a value)
+    needs_username: bool  # this system's connection logs on as a named user
+    needed: list[str]  # the secrets this system's connection sends
+    staging: bool  # the system has a Migration Cockpit staging schema, so a staging write user applies
+    read_username: Optional[str] = None  # the extraction user, which the write user must differ from
+    set_by: Optional[str] = None
+    rotated_at: Optional[str] = None
+
+
+_WC_SECRETS = write_credential.SECRET_KEYS + (write_credential.STAGING_SECRET,)
+_WC_FIELD = {"password": "password", "client_id": "client ID", "client_secret": "client secret",
+             "private_key": "private key", "api_key": "API key", "staging_password": "staging user's password"}
+
+
+async def _write_credential_state(db: AsyncSession, tenant: Tenant, system_id: str) -> tuple[Any, Optional[dict]]:
+    """(the system row, its write credential row or None); 404 when the tenant has no such system."""
+    if not _as_uuid(system_id):
+        raise HTTPException(status_code=404, detail="System not found")
+    await db.execute(text(f"SET app.tenant_id = '{str(tenant.id)}'"))
+    p = {"sid": system_id, "tid": str(tenant.id)}
+    sysrow = (await db.execute(text(
+        "SELECT system_type, auth_type, username, client_id_encrypted, staging_db FROM sap_systems "
+        "WHERE id = CAST(:sid AS uuid) AND tenant_id = :tid"), p)).mappings().first()
+    if not sysrow:
+        raise HTTPException(status_code=404, detail="System not found")
+    row = (await db.execute(text(
+        "SELECT username, staging_user, secret_sealed, set_by_email, rotated_at FROM system_write_credentials "
+        "WHERE system_id = CAST(:sid AS uuid) AND tenant_id = :tid"), p)).mappings().first()
+    return sysrow, dict(row) if row else None
+
+
+def _write_credential_out(system_id: str, sysrow: Any, row: Optional[dict], stored: list[str]) -> WriteCredentialOut:
+    st, auth = sysrow["system_type"], sysrow["auth_type"]
+    return WriteCredentialOut(
+        id=system_id, set=row is not None, username=(row or {}).get("username") or None,
+        staging_user=(row or {}).get("staging_user") or None, stored=stored,
+        needs_username=write_credential.needs_username(st, auth), needed=list(write_credential.needed_secrets(st, auth)),
+        staging=bool((sysrow["staging_db"] or {}).get("host")), read_username=sysrow["username"],
+        set_by=(row or {}).get("set_by_email"),
+        rotated_at=row["rotated_at"].isoformat() if row and row.get("rotated_at") else None)
+
+
+@router.get("/systems/{system_id}/write-credential", response_model=WriteCredentialOut)
+async def get_write_credential(
+    system_id: str,
+    db: AsyncSession = Depends(get_db),
+    tenant: Tenant = Depends(get_tenant),
+    _role: str = Depends(require_permission("view", scope=scope_from_path)),
+) -> WriteCredentialOut:
+    """Whether the system has its separate SAP write credential, the write user's name, which secrets are stored
+    (names only) and who set it when. Without one, every live write to the system is refused."""
+    from api.services.crypto import tenant_jwt_secret
+
+    sysrow, row = await _write_credential_state(db, tenant, system_id)
+    opened = write_credential.open_sealed(row["secret_sealed"], await tenant_jwt_secret(db, tenant.id)) if row else {}
+    return _write_credential_out(system_id, sysrow, row, sorted(k for k in _WC_SECRETS if (opened or {}).get(k)))
+
+
+@router.put("/systems/{system_id}/write-credential", response_model=WriteCredentialOut)
+async def set_write_credential(
+    system_id: str,
+    body: WriteCredentialBody,
+    request: Request,
+    db: AsyncSession = Depends(get_db),
+    tenant: Tenant = Depends(get_tenant),
+    role: str = Depends(require_permission("manage_systems", scope=scope_from_path)),
+    _step_up: None = Depends(require_step_up),
+) -> WriteCredentialOut:
+    """Set or rotate the system's SAP write credential: a second technical user, with the write and load roles of
+    docs/sap/authorisations.md, that every live write logs on with (api/services/live_write_gate.py); extraction
+    keeps the read credential. It must be a different user (or OAuth client) from the extraction one. The secrets
+    are sealed with MERIDIAN_DATA_KEY and never returned. Needs a step-up within five minutes. A different write
+    user name voids the approvals given before (it is part of the target's fingerprint); a new password does not."""
+    from api.services.credential_store import decrypt_password
+    from api.services.crypto import tenant_jwt_secret
+    from api.services.rbac import current_user_id, current_user_label, write_audit
+
+    sysrow, row = await _write_credential_state(db, tenant, system_id)
+    st, auth = sysrow["system_type"], sysrow["auth_type"]
+    jwt_plain = await tenant_jwt_secret(db, tenant.id)
+    old: dict[str, str] = {}
+    if row:
+        opened = write_credential.open_sealed(row["secret_sealed"], jwt_plain)
+        old = opened or {}  # unreadable (another data key): every secret is typed again below
+    old_user = (row or {}).get("username") or ""
+    user = (body.username if body.username is not None else old_user).strip()
+    typed = {k: v for k in _WC_SECRETS if (v := getattr(body, k))}
+    if row and user.lower() != old_user.strip().lower():
+        old = {k: v for k, v in old.items() if k == write_credential.STAGING_SECRET}  # a new user brings its secrets
+    secrets = {**old, **typed}
+    needs_user = write_credential.needs_username(st, auth)
+    if needs_user and not user:
+        raise HTTPException(status_code=422, detail="Give the SAP write user's name.")
+    missing = [k for k in write_credential.needed_secrets(st, auth) if not secrets.get(k)]
+    if missing:
+        raise HTTPException(status_code=422, detail="Type the write user's " + ", ".join(_WC_FIELD[k] for k in missing)
+                                                    + ".")
+    read_user = (sysrow["username"] or "").strip()
+    if needs_user and read_user and user.lower() == read_user.lower():
+        raise HTTPException(status_code=422, detail=(
+            f"The write user must be a different SAP user from the extraction user {read_user}: the extraction user "
+            "has the read role only and never changes data."))
+    if secrets.get("client_id") and sysrow["client_id_encrypted"]:
+        try:
+            same = decrypt_password(str(tenant.id), sysrow["client_id_encrypted"]).strip() == secrets["client_id"].strip()
+        except Exception:  # noqa: BLE001 - an unreadable read client id cannot be the same client
+            same = False
+        if same:
+            raise HTTPException(status_code=422, detail="The write client ID must be a different OAuth client from "
+                                                        "the one extraction uses.")
+    staging_user = (body.staging_user if body.staging_user is not None else (row or {}).get("staging_user") or "").strip()
+    if not staging_user:
+        secrets.pop(write_credential.STAGING_SECRET, None)
+    else:
+        stg = sysrow["staging_db"] or {}
+        if not stg.get("host"):
+            raise HTTPException(status_code=422, detail="The system has no staging schema: set it under Staging "
+                                                        "database first, or leave the staging write user empty.")
+        if staging_user.lower() != ((row or {}).get("staging_user") or "").strip().lower() and \
+                "staging_password" not in typed:
+            raise HTTPException(status_code=422, detail="Type the staging write user's password.")
+        if not secrets.get(write_credential.STAGING_SECRET):
+            raise HTTPException(status_code=422, detail="Type the staging write user's password.")
+        if staging_user.lower() == str(stg.get("user") or "").strip().lower():
+            raise HTTPException(status_code=422, detail=(
+                "The staging write user must be a different database user from the one dry runs read the staging "
+                "schema with."))
+    sealed = write_credential.seal(secrets, jwt_plain)
+    await db.execute(text("""
+        INSERT INTO system_write_credentials (tenant_id, system_id, username, staging_user, secret_sealed, set_by,
+                                              set_by_email)
+        VALUES (:tid, CAST(:sid AS uuid), :u, :su, :sec, CAST(:by AS uuid), :email)
+        ON CONFLICT (system_id) DO UPDATE SET username = :u, staging_user = :su, secret_sealed = :sec,
+            set_by = CAST(:by AS uuid), set_by_email = :email, rotated_at = now()"""),
+        {"tid": str(tenant.id), "sid": system_id, "u": user, "su": staging_user or None, "sec": sealed,
+         "by": _as_uuid(current_user_id(request) or ""), "email": current_user_label()})
+    stored = sorted(k for k in _WC_SECRETS if secrets.get(k))
+    await write_audit(db, tenant.id, request, "write_credential", "sap_system", system_id,
+                      {"username": old_user or None, "staging_user": (row or {}).get("staging_user")} if row else None,
+                      {"username": user or None, "staging_user": staging_user or None, "stored": stored,
+                       "rotated": sorted(typed)})
+    await db.commit()
+    _, row = await _write_credential_state(db, tenant, system_id)
+    return _write_credential_out(system_id, sysrow, row, stored)
+
+
+@router.delete("/systems/{system_id}/write-credential", response_model=WriteCredentialOut)
+async def clear_write_credential(
+    system_id: str,
+    request: Request,
+    db: AsyncSession = Depends(get_db),
+    tenant: Tenant = Depends(get_tenant),
+    role: str = Depends(require_permission("manage_systems", scope=scope_from_path)),
+) -> WriteCredentialOut:
+    """Remove the system's write credential: every live write to it is refused from now on. Needs no step-up, like
+    closing a production system."""
+    from api.services.rbac import write_audit
+
+    sysrow, row = await _write_credential_state(db, tenant, system_id)
+    if row:
+        await db.execute(text("DELETE FROM system_write_credentials WHERE system_id = CAST(:sid AS uuid) "
+                              "AND tenant_id = :tid"), {"sid": system_id, "tid": str(tenant.id)})
+        await write_audit(db, tenant.id, request, "write_credential", "sap_system", system_id,
+                          {"username": row["username"] or None, "staging_user": row["staging_user"]}, None)
+        await db.commit()
+    return _write_credential_out(system_id, sysrow, None, [])
+
+
+@router.post("/systems/{system_id}/write-credential/test", response_model=TestConnectionResponse)
+async def test_write_credential(
+    system_id: str,
+    db: AsyncSession = Depends(get_db),
+    tenant: Tenant = Depends(get_tenant),
+    role: str = Depends(require_permission("manage_systems", scope=scope_from_path)),
+) -> TestConnectionResponse:
+    """Log on to the system with its write credential and ping: nothing is written. Proves the write user exists and
+    its password or client is right before an approved write needs it."""
+    from api.services.live_write_gate import LiveWriteRefused
+
+    await _write_credential_state(db, tenant, system_id)
+    tid = str(tenant.id)
+    try:
+        params = await db.run_sync(lambda s: write_credential.write_params(s, tid, system_id))
+    except LiveWriteRefused as e:
+        return TestConnectionResponse(connected=False, message=e.detail)
+    return await _run_connection_test(params["system_type"], params,
+                                      [params[k] for k in write_credential.SECRET_KEYS if params.get(k) and k != "client_id"])
+
+
 @router.delete("/systems/{system_id}")
 async def delete_system(
     system_id: str,
@@ -1137,13 +1354,7 @@ def _endpoint_changes(stored: dict, body: BaseModel) -> list[str]:
     return changed
 
 
-def _needed_secrets(system_type: str, auth_type: Optional[str]) -> tuple[str, ...]:
-    """The secrets a connection of this type and auth sends."""
-    if system_type in RFC_SYSTEM_TYPES or auth_type == "basic":
-        return ("password",)
-    if system_type == "successfactors" and auth_type in ("oauth2_saml", "oauth2_saml_idp"):
-        return ("client_id", "private_key")
-    return ("client_id", "client_secret", "api_key") if system_type == "ariba" else ("client_id", "client_secret")
+_needed_secrets = write_credential.needed_secrets  # the secrets a connection of this type and auth sends
 
 
 def _missing_secrets(stored: dict, system_type: str, auth_type: Optional[str], credentials: dict[str, str]) -> list[str]:

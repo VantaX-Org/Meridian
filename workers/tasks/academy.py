@@ -12,6 +12,7 @@ from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 from sqlalchemy.orm import Session
 
 from api.services import academy as ac
+from db.tls import async_connect_args
 from workers.celery_app import celery_app
 from workers.db import get_sync_engine
 
@@ -86,7 +87,7 @@ async def _run() -> dict:
     sync = get_sync_engine()
     with Session(sync) as s:
         tenant_ids = [str(r[0]) for r in s.execute(text("SELECT id FROM tenants"))]
-    engine = create_async_engine(_async_url(), pool_pre_ping=True)
+    engine = create_async_engine(_async_url(), pool_pre_ping=True, connect_args=async_connect_args())
     maker = async_sessionmaker(engine, expire_on_commit=False)
     out = {}
     try:

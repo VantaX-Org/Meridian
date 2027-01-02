@@ -185,6 +185,18 @@ function RefusalNote({ code, systemId }: { code: ProductionRefusalCode; systemId
   // With the target known, the link opens the sheet on the system itself; otherwise the Systems list, where every
   // production system shows its state.
   const href = withFixture(systemId ? `/s/${encodeURIComponent(systemId)}?open=${PRODUCTION_WRITES_SHEET}:${encodeURIComponent(systemId)}` : "/s", fx);
+  if (code === "write_credential_missing") {
+    const wcHref = withFixture(systemId ? `/s/${encodeURIComponent(systemId)}?tab=connection#write-credential` : "/s", fx);
+    return (
+      <div className="sy-refusal" data-testid="production-refusal" role="note">
+        <FieldChip code={code} description={t("No write credential for the target")} />
+        <p>{t("Nothing was sent. Meridian writes to SAP only with a separate write user, and the target has none yet.")}</p>
+        {manage
+          ? <p><Button variant="secondary" href={wcHref}>{t("Set the write credential on Systems")}</Button></p>
+          : <p className="mx-muted">{t("Ask a person who manages systems to set the write credential of the target.")}</p>}
+      </div>
+    );
+  }
   return (
     <div className="sy-refusal" data-testid="production-refusal" role="note">
       <FieldChip code={code} description={code === "production_not_opened" ? t("Production system not open to writes") : t("Migration loads never write to production")} />

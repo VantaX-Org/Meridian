@@ -12,6 +12,7 @@ from api.config import settings
 from tests.route_auth import patch_tenant
 from tests.test_vendor_writeback import BPC, CVI_TABLES, LIFNR, VendorRFC
 from tests.test_writeback_batch_route_pg import _call, _drop, seal_approval, send_and_drive
+from tests.write_credential_fixture import add_write_credential
 
 pytestmark = pytest.mark.skipif(not os.getenv("MERIDIAN_TEST_DB_URL"), reason="requires MERIDIAN_TEST_DB_URL")
 
@@ -29,6 +30,7 @@ def ap_batch():
                        "VALUES (:s, :t, 'ECC', 'ecc', 'sap-host', '100', '00')"), {"s": sid, "t": tid})
         c.execute(text("INSERT INTO system_credentials (id, system_id, encrypted_password) "
                        "VALUES (gen_random_uuid(), :s, 'enc')"), {"s": sid})
+        add_write_credential(c, tid, sid)
         c.execute(text("INSERT INTO remediation_batches (id, tenant_id, name, status, created_by, approved_by) "
                        "VALUES (:b, :t, 'Vendor names', 'approved', gen_random_uuid(), gen_random_uuid())"),
                   {"b": bid, "t": tid})

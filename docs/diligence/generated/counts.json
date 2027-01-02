@@ -13,7 +13,7 @@
       "LocalAuthMiddleware"
     ],
     "route_modules": 189,
-    "service_modules": 335
+    "service_modules": 338
   },
   "celery_beat_entries": 47,
   "code_size": {
@@ -22,36 +22,36 @@
       "lines": 2278
     },
     "api": {
-      "files": 552,
-      "lines": 182823
+      "files": 555,
+      "lines": 183444
     },
     "checks": {
       "files": 65,
       "lines": 12145
     },
     "db": {
-      "files": 245,
-      "lines": 26060
+      "files": 247,
+      "lines": 26197
     },
     "frontend (ts, tsx)": {
-      "files": 1703,
-      "lines": 211332
+      "files": 1708,
+      "lines": 212132
     },
     "llm": {
       "files": 3,
       "lines": 668
     },
     "sap": {
-      "files": 54,
-      "lines": 25403
+      "files": 55,
+      "lines": 25481
     },
     "scripts": {
       "files": 39,
-      "lines": 9335
+      "lines": 9344
     },
     "tests (py)": {
-      "files": 1177,
-      "lines": 170517
+      "files": 1185,
+      "lines": 171606
     },
     "updater": {
       "files": 1,
@@ -59,7 +59,7 @@
     },
     "workers": {
       "files": 103,
-      "lines": 21230
+      "lines": 21246
     }
   },
   "frontend": {
@@ -67,22 +67,22 @@
     "react": "19.2.3"
   },
   "migrations": {
-    "files": 230,
+    "files": 231,
     "head": [
-      "266"
+      "268"
     ],
-    "newest_file": "266_fix_draft_workflow.py"
+    "newest_file": "268_system_write_credentials.py"
   },
   "openapi": {
     "by_method": {
-      "delete": 57,
-      "get": 697,
+      "delete": 58,
+      "get": 698,
       "patch": 27,
-      "post": 427,
-      "put": 81
+      "post": 428,
+      "put": 82
     },
-    "operations": 1289,
-    "paths": 1126,
+    "operations": 1293,
+    "paths": 1128,
     "scim_operations": 17
   },
   "rbac": {
@@ -141,7 +141,7 @@
   },
   "rls": {
     "alembic_head": [
-      "266"
+      "268"
     ],
     "rls_tables": [
       "academy_assignments",
@@ -397,6 +397,7 @@
       "system_overrides",
       "system_pairs",
       "system_update_log",
+      "system_write_credentials",
       "table_profiles",
       "target_templates",
       "tenant_settings",
@@ -434,8 +435,8 @@
       "z_object_registry",
       "z_object_rules"
     ],
-    "tables": 298,
-    "tables_with_tenant_id": 286,
+    "tables": 299,
+    "tables_with_tenant_id": 287,
     "tables_without_tenant_id": [
       [
         "academy_course_versions",
@@ -486,12 +487,12 @@
         false
       ]
     ],
-    "tenant_tables_rls_enabled": 286,
-    "tenant_tables_rls_forced": 285,
+    "tenant_tables_rls_enabled": 287,
+    "tenant_tables_rls_forced": 286,
     "tenant_tables_rls_not_forced": [
       "audit_chain_head"
     ],
-    "tenant_tables_with_policy": 286,
+    "tenant_tables_with_policy": 287,
     "tenant_tables_without_rls": []
   },
   "rules": {
@@ -613,24 +614,24 @@
       "v2-journeys.spec.ts",
       "work.spec.ts"
     ],
-    "playwright_tests_declared (static count of test( calls)": 264,
-    "pytest_collect_summary": "39551/39577 tests collected (26 deselected) in 129.97s (0:02:09)",
-    "pytest_files": 1137,
-    "pytest_files_postgres (_pg.py)": 235,
-    "pytest_items_collected": 39551,
-    "pytest_items_in_postgres_files": 1203,
+    "playwright_tests_declared (static count of test( calls)": 265,
+    "pytest_collect_summary": "39744/39770 tests collected (26 deselected) in 132.72s (0:02:12)",
+    "pytest_files": 1144,
+    "pytest_files_postgres (_pg.py)": 236,
+    "pytest_items_collected": 39744,
+    "pytest_items_in_postgres_files": 1210,
     "pytest_items_per_directory": {
-      "tests (top level)": 11615,
+      "tests (top level)": 11807,
       "tests/agents": 42,
       "tests/checks": 27451,
       "tests/db": 9,
       "tests/golden": 35,
       "tests/perf": 4,
       "tests/process_discovery": 132,
-      "tests/sap": 186,
+      "tests/sap": 187,
       "tests/services": 67,
       "tests/workers": 10
     },
-    "vitest_files": 589
+    "vitest_files": 591
   }
 }

@@ -45,6 +45,9 @@ services:
     cap_drop: [ALL]
     cap_add: [CHOWN, DAC_OVERRIDE, FOWNER]
     security_opt: ["no-new-privileges:true"]
+    pids_limit: 512
+    ulimits:
+      nofile: {soft: 65536, hard: 65536}
     tmpfs:
       - /tmp
     environment:

@@ -144,15 +144,58 @@ export const setProductionWrites = (id: string, enabled: boolean): Promise<{ id:
  */
 export const GATE_PRODUCTION_NOT_OPENED = "The target is a production system and no administrator has opened it to writes from Meridian (Systems, production writes); nothing was sent.";
 export const GATE_PRODUCTION = "The target is a production system; Meridian fills staging tables in non-production systems only.";
-/** The refusal code for a production target: `production_not_opened` (an administrator can open the system) or
- *  `production_refused` (a migration load, never allowed); null for any other text. */
-export type ProductionRefusalCode = "production_not_opened" | "production_refused";
+/** The gate's refusals of a target without a write credential (api/services/write_credential.py NO_WRITE_CREDENTIAL
+ *  and NO_STAGING_WRITE), verbatim, held to the backend by the same test. */
+export const GATE_NO_WRITE_CREDENTIAL = "The target system has no write credential: Meridian writes to SAP only with a separate write user, never with the extraction user. An administrator sets it on the system page (Systems, write credential); nothing was sent.";
+export const GATE_NO_STAGING_WRITE = "The target system's write credential has no staging schema user: SQL into the Migration Cockpit's staging schema uses a separate write user of its own. An administrator sets it on the system page (Systems, write credential); nothing was sent.";
+/** The refusal code for a target the gate refused: `production_not_opened` (an administrator can open the system),
+ *  `production_refused` (a migration load, never allowed) or `write_credential_missing` (an administrator sets the
+ *  write credential); null for any other text. */
+export type ProductionRefusalCode = "production_not_opened" | "production_refused" | "write_credential_missing";
 export function productionRefusal(text: string | null | undefined): ProductionRefusalCode | null {
   if (!text) return null;
   if (text.includes(GATE_PRODUCTION_NOT_OPENED)) return "production_not_opened";
   if (text.includes(GATE_PRODUCTION)) return "production_refused";
+  if (text.includes(GATE_NO_WRITE_CREDENTIAL) || text.includes(GATE_NO_STAGING_WRITE)) return "write_credential_missing";
   return null;
 }
+
+/* ---- the separate SAP write credential of a system (api/routes/systems.py write-credential) ---- */
+
+/** The secrets a write credential holds; their values are never returned. */
+export type WriteSecret = "password" | "client_id" | "client_secret" | "private_key" | "api_key" | "staging_password";
+/** GET /systems/{id}/write-credential. */
+export interface WriteCredentialState {
+  id: string;
+  /** Stored: live writes to this system may go. Without one every live write is refused. */
+  set: boolean;
+  username: string | null;
+  staging_user: string | null;
+  /** The secrets stored (names only). */
+  stored: WriteSecret[];
+  needs_username: boolean;
+  /** The secrets this system's connection sends. */
+  needed: WriteSecret[];
+  /** The system has a Migration Cockpit staging schema. */
+  staging: boolean;
+  /** The extraction user, which the write user must differ from. */
+  read_username: string | null;
+  set_by: string | null;
+  rotated_at: string | null;
+}
+/** PUT body: a secret left out keeps the stored one; a new user name needs its secrets typed again. */
+export type WriteCredentialBody = { username?: string; staging_user?: string } & Partial<Record<WriteSecret, string>>;
+export const getWriteCredential = (id: string): Promise<WriteCredentialState> =>
+  v2Get<WriteCredentialState>(`/systems/${encodeURIComponent(id)}/write-credential`);
+/** PUT (manage systems, step-up, audited). */
+export const setWriteCredential = (id: string, body: WriteCredentialBody): Promise<WriteCredentialState> =>
+  v2Send<WriteCredentialState>("PUT", `/systems/${encodeURIComponent(id)}/write-credential`, body);
+/** DELETE (manage systems, audited): every live write to the system is refused afterwards. */
+export const clearWriteCredential = (id: string): Promise<WriteCredentialState> =>
+  v2Send<WriteCredentialState>("DELETE", `/systems/${encodeURIComponent(id)}/write-credential`);
+/** POST .../test: logs on with the write credential and pings; nothing is written. */
+export const testWriteCredential = (id: string): Promise<TestConnectionResponse> =>
+  v2Send<TestConnectionResponse>("POST", `/systems/${encodeURIComponent(id)}/write-credential/test`);
 
 /** DELETE /systems/{id}: the credentials and schedules go with it; extracted runs and findings stay. */
 export const deleteSystem = (id: string): Promise<void> => v2Send<void>("DELETE", `/systems/${encodeURIComponent(id)}`);

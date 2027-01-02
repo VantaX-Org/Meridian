@@ -104,12 +104,18 @@ grep -q 'restore_release' <(sed -n '/^auto_rollback()/,/^}/p' "$SCRIPT") \
     && pass "auto_rollback restores the running release" \
     || fail "auto_rollback does not restore the release it replaced"
 
+# The recreate lives in restart_app(): that function must still force it, and its call in the update flow (the
+# last one, after the function definitions and the rollback paths) must come after the pin.
+grep -q '^    dc up -d .*--force-recreate' <(sed -n '/^restart_app()/,/^}/p' "$SCRIPT") \
+    && pass "restart_app recreates the containers" \
+    || fail "restart_app no longer runs 'dc up --force-recreate'"
+
 PIN=$(grep -n '^pin_release$' "$SCRIPT" | cut -d: -f1)
-UP=$(grep -n '^dc up -d --force-recreate' "$SCRIPT" | head -1 | cut -d: -f1)
+UP=$(grep -n '^restart_app$' "$SCRIPT" | tail -1 | cut -d: -f1)
 if [[ -n "$PIN" && -n "$UP" && "$PIN" -lt "$UP" ]]; then
     pass "the release is pinned before the stack is recreated"
 else
-    fail "pin_release must run before 'dc up --force-recreate' (pin line ${PIN:-none}, up line ${UP:-none})"
+    fail "pin_release must run before restart_app (pin line ${PIN:-none}, restart line ${UP:-none})"
 fi
 
 echo

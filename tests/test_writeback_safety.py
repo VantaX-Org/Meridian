@@ -159,6 +159,11 @@ class FakeDB:
         pass
 
 
+def _target(sid):  # type: ignore[no-untyped-def]
+    """The target as the gate reads it: registered, with its write credential."""
+    return {"id": str(sid), "write_credential": True, "write_username": "MERIDIAN_WRITE"}
+
+
 def _row(**kw) -> dict:
     snap = [FIX]
     row = {"id": str(uuid.uuid4()), "finding_id": uuid.uuid4(), "system_id": uuid.uuid4(), "record_fixes": snap,
@@ -167,7 +172,7 @@ def _row(**kw) -> dict:
     row.update(kw)
     # the system as it was at submit (api/services/live_write_gate.py): the fixture's target_row answers it unchanged
     from api.services.live_write_gate import fingerprint
-    row.setdefault("bound_targets", {str(row["system_id"]): fingerprint({"id": str(row["system_id"])})})
+    row.setdefault("bound_targets", {str(row["system_id"]): fingerprint(_target(row["system_id"]))})
     return row
 
 
@@ -187,7 +192,7 @@ def sap(monkeypatch):
         return False
 
     monkeypatch.setattr(sandbox, "held_back", no_hold)
-    seen = SimpleNamespace(systems=[], applied=[])
+    seen = SimpleNamespace(systems=[], applied=[], logons=[])
 
     async def params(db, tid, system_id):
         seen.systems.append(system_id)
@@ -201,7 +206,7 @@ def sap(monkeypatch):
             return False
 
         def connect(self, p):
-            pass
+            seen.logons.append(p.user)
 
         def ping(self):
             return True
@@ -217,8 +222,12 @@ def sap(monkeypatch):
     monkeypatch.setattr(wdb, "get_sync_engine", lambda: None)
     monkeypatch.setattr(wdb, "tenant_session", lambda e, t: contextlib.nullcontext(SimpleNamespace(commit=lambda: None)))
     monkeypatch.setattr(sandbox, "held_back_sync", lambda *a, **k: False)
-    monkeypatch.setattr(gate, "target_row", lambda s, t, sid: {"id": str(sid)})
+    monkeypatch.setattr(gate, "target_row", lambda s, t, sid: _target(sid))
     monkeypatch.setattr(gate, "run_lock", lambda *a, **k: contextlib.nullcontext())
+    # the write logs on with the system's write credential, never the extraction user of _system_params
+    monkeypatch.setattr("api.services.write_credential.write_params", lambda s, t, sid, credential="sap": {
+        "system_type": "ecc", "host": "h", "client": "100", "sysnr": "00", "user": "MERIDIAN_WRITE",
+        "username": "MERIDIAN_WRITE", "password": "write-secret"})
 
     def apply(conn, module, by_record, based_on=None):
         seen.applied.append((by_record, based_on))
@@ -237,6 +246,7 @@ def test_approval_runs_the_frozen_snapshot_against_its_system(sap):
     assert out.applied == 1 and row["status"] == "approved" and row["approved_by"] == "bob"
     assert sap.systems == [str(row["system_id"])]
     assert sap.applied == [({MAT_KEY: {"MARC.PLIFZ": 12}}, {MAT_KEY: {"MARC.PLIFZ": "0"}})]
+    assert sap.logons == ["MERIDIAN_WRITE"]  # the write user, not the extraction user
 
 
 def test_a_system_changed_since_submit_blocks_the_approval_and_sends_nothing(sap):

@@ -152,3 +152,18 @@ def test_successfactors_permissions_cover_every_entity_read_or_written():
 def test_s_rfc_names_the_function_group_from_sap_files_where_they_have_one():
     r = next(r for r in auth.rows_for("ecc", "read") if r.name == "S_RFC" and r.interfaces == "RFC_READ_TABLE")
     assert f"{RFC_NAME} SDTX" in r.note  # SAP's classification file gives RFC_READ_TABLE's group
+
+
+def test_a_read_role_never_carries_a_change_activity_and_each_role_names_its_credential():
+    """The read role is the extraction user's (the read credential); write and load go to the separate write
+    credential (api/services/write_credential.py). A read line with ACTVT 01, 02 or 06 would let the read user
+    change data."""
+    from sap import authorisations as auth
+
+    bad = [(st, r.name, r.values) for (st, role), rows in auth.templates().items() if role == "read" for r in rows
+           if r.kind == "object" and r.field == "ACTVT"
+           and {v.strip() for v in r.values.split(",")} & auth.CHANGE_ACTIVITIES]
+    assert bad == []
+    assert set(auth.ROLE_CREDENTIAL) == set(auth.ROLES)
+    assert "read credential" in auth.ROLE_CREDENTIAL["read"]
+    assert all("write credential" in auth.ROLE_CREDENTIAL[r] for r in ("write", "load"))

@@ -383,6 +383,13 @@ _TITLES = {"ecc": "SAP ECC", "s4hana_onprem": "SAP S/4HANA (on premise, private 
            "concur": "SAP Concur", "ariba": "SAP Ariba", "fieldglass": "SAP Fieldglass", "btp": "SAP BTP"}
 _ROLE_TEXT = {"read": "extraction and analysis, no change", "write": "live write-back of approved corrections",
               "load": "migration load into a destination"}
+# The credential Meridian logs on with for each role (api/services/write_credential.py): the read user never writes,
+# and every live write goes through the live-write gate with the system's write credential.
+ROLE_CREDENTIAL = {"read": "read credential (the system's connection)",
+                   "write": "write credential (Systems, write credential)",
+                   "load": "write credential (Systems, write credential)"}
+# ABAP activities that change data (ACTVT 01 create, 02 change, 06 delete): never in a read role
+CHANGE_ACTIVITIES = frozenset({"01", "02", "06"})
 
 
 def _cell(s: str) -> str:
@@ -405,11 +412,17 @@ def render_markdown(tpl: dict[tuple[str, str], list[Row]], cat: Optional[Catalog
         "and the authorisation catalogue (`sap/authorisations.yaml`). Do not edit by hand: `--check` fails when this "
         "file or a role file under `docs/sap/auth/` no longer matches the code.",
         "",
-        "Each system type has up to three technical users, one per role, so a read user can never change data:",
+        "Each system type has up to three roles, and Meridian holds two credentials per system, so a read user can "
+        "never change data. The read role goes to the extraction user of the system's connection. The write and load "
+        "roles go to a second, separate technical user, the system's write credential (set on the system page under "
+        "Write credential, sealed with the deployment data key); every live write logs on with it through the "
+        "live-write gate, and a system without one is refused every live write. The write user may hold both write and "
+        "load roles; it must not be the extraction user. No read role line carries a change activity (ACTVT 01, 02 or "
+        "06); tests/sap/test_authorisations.py holds the templates to this.",
         "",
-        "| Role | What it is for |",
-        "|---|---|",
-        *[f"| `{r}` | {_ROLE_TEXT[r]} |" for r in ROLES],
+        "| Role | What it is for | Meridian logs on with |",
+        "|---|---|---|",
+        *[f"| `{r}` | {_ROLE_TEXT[r]} | {ROLE_CREDENTIAL[r]} |" for r in ROLES],
         "",
         "Every line has a status. **cited**: a public SAP page documents it (the source column; the note says when "
         "only a search-engine extract of that page could be read). **meridian**: the line states what Meridian's "

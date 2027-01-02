@@ -47,6 +47,11 @@ def step_at(now: float | None = None) -> int:
     return int((time.time() if now is None else now) // STEP_SECONDS)
 
 
+def code_at(secret_b32: str, now: float | None = None) -> str:
+    """The code an authenticator app shows for the secret at ``now``."""
+    return hotp(_key(secret_b32), step_at(now))
+
+
 def verify(secret_b32: str, code: str, *, last_step: int | None = None, now: float | None = None) -> int | None:
     """The step ``code`` is valid for (current step, or one either side), or None. A step at or before
     ``last_step`` is refused: the caller stores the returned step so the same code never works twice."""

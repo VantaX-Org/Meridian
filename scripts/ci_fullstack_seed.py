@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Prepare a live stack for the full-stack e2e (.github/workflows/fullstack-e2e.yml).
 
-Signs in as the default administrator, replaces the public default password, registers an ECC system with no
+Signs in as the default administrator, replaces the public default password, sets up the two-step sign-in every
+administrator must have (with the codes an authenticator app would show), registers an ECC system with no
 reachable SAP, uploads synthetic business partner and material master extracts attached to it
 (tests/fixtures/realistic_sap_data.py, no real data) and waits until the worker has analysed both.
 The role users are made beforehand with scripts/manage_users.py. Environment: SEED_API_URL, ACCEPTANCE_ADMIN_PASSWORD.
@@ -14,6 +15,8 @@ import time
 import httpx
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from api.middleware.local_auth import AUTH_COOKIE  # noqa: E402
+from api.services import totp  # noqa: E402
 from tests.fixtures.realistic_sap_data import (  # noqa: E402
     generate_realistic_business_partner,
     generate_realistic_material_master,
@@ -32,6 +35,12 @@ def main() -> int:
                headers={"Authorization": f"Bearer {r.json()['token']}"})
     r.raise_for_status()
     auth = {"Authorization": f"Bearer {r.json()['token']}"}
+    r = c.post("/auth/mfa/enrol/start", headers=auth, json={"password": NEW_PW})
+    r.raise_for_status()
+    r = c.post("/auth/mfa/enrol/confirm", headers=auth, json={"code": totp.code_at(r.json()["secret"])})
+    r.raise_for_status()
+    # enrolling ends every earlier session; the new one comes as the browser's cookie
+    auth = {"Authorization": f"Bearer {r.cookies[AUTH_COOKIE]}"}
 
     # Object access follows assignment (api/services/object_access.py): the steward works business partner.
     domain = os.environ.get("ACCEPTANCE_DOMAIN", "acceptance.test")

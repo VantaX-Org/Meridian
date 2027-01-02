@@ -494,7 +494,8 @@ def on_decided(session, tid: str, cr: dict, res: dict, actor_id: Optional[str], 
 def target_gateway(session, tid: str, system_id: Optional[str]) -> tuple[str, Any]:
     """(the target's system type, its SAP Gateway connector or None). An S/4HANA on-premise target with a Gateway URL
     creates through SAP's released APIs (sap/bapi_create.create_released); every other target, and one whose Gateway
-    cannot be set up, keeps the RFC connection alone. No request is sent here."""
+    cannot be set up, keeps the RFC connection alone. The Gateway logs on with the write credential. No request is
+    sent here."""
     from api.services.connectivity_manager import ConnectivityManager, connect_onprem_odata
     from sap.base import SAPConnectorError
 
@@ -507,7 +508,15 @@ def target_gateway(session, tid: str, system_id: Optional[str]) -> tuple[str, An
         return "", None
     if row.system_type != "s4hana_onprem" or not getattr(row, "base_url", None):
         return row.system_type, None
-    params = mgr._build_connection_params(row)
+    # a create is a live write: the Gateway logs on with the write credential, like the RFC connection the live-write
+    # gate opened for it (api/services/write_credential.py), never with the extraction user
+    from api.services import write_credential
+    from api.services.live_write_gate import LiveWriteRefused
+
+    try:
+        params = write_credential.write_params(session, tid, str(system_id))
+    except LiveWriteRefused:
+        return row.system_type, None
     try:
         return row.system_type, connect_onprem_odata(params)
     except SAPConnectorError as e:

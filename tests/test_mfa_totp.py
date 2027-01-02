@@ -47,6 +47,7 @@ def test_verify_accepts_one_step_of_drift_and_never_a_used_step() -> None:
     now = 1_800_000_000.0
     step = totp.step_at(now)
     assert totp.verify(secret, totp.hotp(key, step), now=now) == step
+    assert totp.code_at(secret, now) == totp.hotp(key, step)
     assert totp.verify(secret, totp.hotp(key, step - 1), now=now) == step - 1
     assert totp.verify(secret, totp.hotp(key, step + 1), now=now) == step + 1
     assert totp.verify(secret, totp.hotp(key, step - 2), now=now) is None

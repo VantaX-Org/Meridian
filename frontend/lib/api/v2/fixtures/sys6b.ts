@@ -17,7 +17,8 @@ import type { SurvivorshipRule } from "@/lib/api/survivorship";
 import type { ModelRecord } from "@/lib/api/process-designer";
 import type { ModelSummary, ModelVersionRow, ProcessModelDocument, ProcessVariant, L4, L5 } from "@/types/process-model";
 import type { RuleDraft } from "../object";
-import type { OverrideEntry, ProductionWritesChange, ProductionWritesState, SapInterface, SystemInterfaces, SystemOverrides, SystemOverridesBody } from "../sys";
+import type { OverrideEntry, ProductionWritesChange, ProductionWritesState, SapInterface, SystemInterfaces, SystemOverrides, SystemOverridesBody, WriteCredentialState, WriteSecret } from "../sys";
+import { GATE_NO_WRITE_CREDENTIAL } from "../sys";
 import { systemsExtended, profilesOf, objectsOf } from "./runs";
 import { SURVIVORSHIP } from "./mdm";
 import { DRAFTS } from "./object";
@@ -65,6 +66,8 @@ interface State {
   overrides: Map<string, SystemOverrides>;
   /** Openings and closings of a production system to writes, newest first (GET /systems/{id}/production-writes). */
   prodWrites: Map<string, ProductionWritesChange[]>;
+  /** Write credentials set this session, by system id (GET/PUT/DELETE /systems/{id}/write-credential). */
+  writeCreds: Map<string, { username: string; staging_user: string; stored: WriteSecret[]; rotated_at: string }>;
 }
 
 // ECC production was opened for the write-back of a cleaned batch, closed over the year end and opened again;
@@ -97,6 +100,8 @@ function fresh(): State {
     models: new Map(),
     overrides: new Map(),
     prodWrites: new Map(PROD_WRITES_SEED.map(([id, c]) => [id, c.map((x) => ({ ...x }))])),
+    // ECC production writes with its own user; the other systems have none yet, so their live writes are refused.
+    writeCreds: new Map([["a1b2c3d4-0001-4000-8000-000000000001", { username: "MERIDIAN_WRITE", staging_user: "", stored: ["password"], rotated_at: "2026-12-30T07:40:00Z" }]]),
   };
 }
 let st = fresh();
@@ -134,6 +139,17 @@ function allSystems(): SAPSystemExtended[] {
 }
 function withProdWrites(list: SAPSystemExtended[]): SAPSystemExtended[] {
   return list.map((s) => ({ ...s, production_writes_allowed: prodWritesOpen(s.id) }));
+}
+function writeCredFor(id: string): WriteCredentialState {
+  const s = allSystems().find((x) => x.id === id);
+  if (!s) throw detail(404, "System not found");
+  const rfc = ["ecc", "s4hana_onprem", "ewm"].includes(s.system_type);
+  const auth: string = s.auth_type ?? "";
+  const saml = s.system_type === "successfactors" && (auth === "oauth2_saml" || auth === "oauth2_saml_idp");
+  const needed: WriteSecret[] = rfc || auth === "basic" ? ["password"] : saml ? ["client_id", "private_key"] : s.system_type === "ariba" ? ["client_id", "client_secret", "api_key"] : ["client_id", "client_secret"];
+  const w = st.writeCreds.get(id);
+  return { id, set: !!w, username: w?.username || null, staging_user: w?.staging_user || null, stored: w ? [...w.stored] : [], needs_username: rfc || auth === "basic" || saml, needed,
+    staging: false, read_username: s.username ?? null, set_by: w ? "admin@example.test" : null, rotated_at: w?.rotated_at ?? null };
 }
 const isProd = (env: string | null | undefined): boolean => /^\s*(prd|prod|production|live|productive|prod[-_ ]?system)\s*$/i.test(env ?? "");
 
@@ -489,6 +505,8 @@ export function sys6bRead(path: string, params: Params): unknown {
     if (!s) throw detail(404, "System not found");
     return { id: s.id, environment: s.environment, production: isProd(s.environment), production_writes_allowed: prodWritesOpen(s.id), changes: (st.prodWrites.get(s.id) ?? []).map((c) => ({ ...c })) } satisfies ProductionWritesState;
   }
+  const wcr = /^\/systems\/([^/]+)\/write-credential$/.exec(path);
+  if (wcr) return writeCredFor(decodeURIComponent(wcr[1]));
   const itf = /^\/systems\/([^/]+)\/interfaces$/.exec(path);
   if (itf) return interfacesFor(decodeURIComponent(itf[1]));
   const sov = /^\/systems\/([^/]+)\/overrides$/.exec(path);
@@ -683,6 +701,28 @@ export function sys6bWrite(method: string, path: string, body: unknown): unknown
     const on = b.enabled === true;
     st.prodWrites.set(id, [{ enabled: on, actor: "admin@example.test", at: iso() }, ...(st.prodWrites.get(id) ?? [])].slice(0, 20));
     return { id, production_writes_allowed: on };
+  }
+  const wct = /^\/systems\/([^/]+)\/write-credential\/test$/.exec(path);
+  if (method === "POST" && wct) {
+    const w = writeCredFor(decodeURIComponent(wct[1]));
+    return w.set ? { connected: true, message: `Signed on as ${w.username ?? "the write client"}.` } : { connected: false, message: GATE_NO_WRITE_CREDENTIAL };
+  }
+  const wcw = /^\/systems\/([^/]+)\/write-credential$/.exec(path);
+  if (wcw && (method === "PUT" || method === "DELETE")) {
+    const id = decodeURIComponent(wcw[1]);
+    const cur = writeCredFor(id);
+    if (method === "DELETE") { st.writeCreds.delete(id); return writeCredFor(id); }
+    const user = String(b.username ?? cur.username ?? "").trim();
+    if (cur.needs_username && !user) throw detail(422, "Give the SAP write user's name.");
+    if (cur.needs_username && cur.read_username && user.toLowerCase() === cur.read_username.toLowerCase())
+      throw detail(422, `The write user must be a different SAP user from the extraction user ${cur.read_username}: the extraction user has the read role only and never changes data.`);
+    const keep = cur.set && user.toLowerCase() === (cur.username ?? "").toLowerCase() ? cur.stored : [];
+    const typed = (["password", "client_id", "client_secret", "private_key", "api_key", "staging_password"] as const).filter((k) => typeof b[k] === "string" && b[k]);
+    const stored = [...new Set([...keep, ...typed])];
+    const missing = cur.needed.filter((k) => !stored.includes(k));
+    if (missing.length) throw detail(422, `Type the write user's ${missing.join(", ").replace(/_/g, " ")}.`);
+    st.writeCreds.set(id, { username: user, staging_user: String(b.staging_user ?? cur.staging_user ?? "").trim(), stored, rotated_at: iso() });
+    return writeCredFor(id);
   }
   const sy = /^\/systems\/([^/]+)\/sync$/.exec(path);
   if (method === "POST" && sy) {

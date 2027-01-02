@@ -17,6 +17,7 @@ from tests.route_auth import patch_tenant
 from api.routes.writeback import fixes_sha256
 from tests.test_bapi_writeback import FakeRFC
 from tests.test_writeback_safety import ReadRFC
+from tests.write_credential_fixture import add_write_credential
 
 pytestmark = pytest.mark.skipif(not os.getenv("MERIDIAN_TEST_DB_URL"), reason="requires MERIDIAN_TEST_DB_URL")
 
@@ -46,6 +47,7 @@ def finding():
                        "VALUES (:s, :t, 'ECC', 'ecc', 'sap-host', '100', '00')"), {"s": sid, "t": tid})
         c.execute(text("INSERT INTO system_credentials (id, system_id, encrypted_password) "
                        "VALUES (gen_random_uuid(), :s, 'enc')"), {"s": sid})
+        add_write_credential(c, tid, sid)
     yield tid, fid, sid
     with engine.begin() as c:
         c.execute(text("SELECT set_config('app.tenant_id', :t, true)"), {"t": tid})

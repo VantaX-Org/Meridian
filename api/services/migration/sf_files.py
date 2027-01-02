@@ -281,7 +281,11 @@ def zip_files(rows: list[dict], data: bytes, props: Iterable[str], put: Callable
     ``<prop>@ref`` (the file, base64 as SF sends it, stored once under ``prefix`` + its sha256) and
     ``<prop>@bytes``. Returns the issues, one per cell that names no file in the zip or a file over ``max_bytes``
     (checked on the zip's own size entry before anything is read). ``rows`` change in place."""
+    from api.services import zip_guard
+
     issues: list[dict] = []
+    # attachments are stored as they are, never opened, so an attachment that is itself a zip or docx is allowed
+    zip_guard.check(data, allow_nested=True)
     with zipfile.ZipFile(io.BytesIO(data)) as zf:
         members = {i.filename: i for i in zf.infolist() if not i.is_dir()}
         for n, row in enumerate(rows):

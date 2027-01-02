@@ -287,14 +287,21 @@ def _worker(monkeypatch, system_type, env="QAS", fail_on=None, approved=True):
     systems = {"src": {"id": "src", "host": "h1", "client": "100", "sysnr": "00"},
                "tgt": {"id": "tgt", "system_type": system_type, "base_url": "https://my.s4hana.example",
                        "migration_target": True, "environment": env,
-                       "staging_db": {"host": "hc.example", "port": 443, "user": "MIG", "schema": SCHEMA}}}
+                       "staging_db": {"host": "hc.example", "port": 443, "user": "MIG", "schema": SCHEMA},
+                       "write_credential": True, "write_username": "MERIDIAN_WRITE", "write_staging_user": "MIG_WRITE"}}
     session = _Session(systems)
     fake = FakeHana(fail_on)
+    fake.logons = []
     monkeypatch.setattr(wdb, "get_sync_engine", lambda: None)
     monkeypatch.setattr(wdb, "tenant_session", lambda e, t: contextlib.nullcontext(session))
     monkeypatch.setattr(ex, "load_run_tables", lambda s, run: ({"MARA": GOOD}, None))
     monkeypatch.setattr(gw, "connect_system", lambda *a: pytest.fail("the SQL path needs no RFC or OData connection"))
-    monkeypatch.setattr(route, "_hana", lambda s, t, sid: sh.HanaStaging(fake, SCHEMA))
+    # dry runs read with the staging schema's own user; a test run or load logs on with the staging write user
+    monkeypatch.setattr(route, "_hana", lambda s, t, sid, write=None: fake.logons.append(
+        write["staging_user"] if write else "MIG") or sh.HanaStaging(fake, SCHEMA))
+    monkeypatch.setattr("api.services.write_credential.write_params", lambda s, t, sid, credential="sap": (
+        {"staging_user": "MIG_WRITE", "staging_password": "w"} if credential == "staging"
+        else pytest.fail("the SQL path uses the staging write user only")))
     monkeypatch.setattr(settings, "live_writeback_enabled", True)
     monkeypatch.setattr("api.services.sandbox.held_back_sync", lambda *a, **k: False)
     monkeypatch.setattr(gate, "target_row", lambda s, t, sid: systems.get(str(sid)))
@@ -320,6 +327,7 @@ def test_discover_validate_load_on_the_staging_schema(monkeypatch, system_type):
     assert [r["status"] for r in out["results"]] == ["written"] and out["finish"]["committed"]
     assert len(fake.committed) == 2 and fake.closed
     assert fake.statements[before][0] == "SELECT 1 FROM DUMMY"  # the gate's preflight before anything else
+    assert fake.logons[0] == "MIG" and fake.logons[-1] == "MIG_WRITE"
 
 
 def test_a_load_whose_rows_differ_from_the_approved_sends_nothing(monkeypatch):

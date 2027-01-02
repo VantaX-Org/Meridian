@@ -511,19 +511,22 @@ def _live_refusal(session: Session, tenant_id: str, plan: dict, run: dict) -> Op
 
 
 def _connector(session: Session, tenant_id: str, system_id: Any):  # type: ignore[no-untyped-def]
-    """``_connect`` for the live-write gate: the connector, or a refusal with the reason (never retried)."""
+    """``connect`` for the live-write gate: the connector logged on with the write credential the gate hands over
+    (never the extraction user), or a refusal with the reason (never retried)."""
+    from api.services.connectivity_manager import connect_sap_system
     from api.services.live_write_gate import LiveWriteRefused
 
-    def connect() -> Any:
-        conn, why = _connect(session, tenant_id, system_id)
-        if why:
-            raise LiveWriteRefused(502, why, "connect")
-        return conn
+    def connect(write: dict) -> Any:
+        try:
+            return connect_sap_system(write["system_type"], write)
+        except Exception:  # noqa: BLE001 - the message can carry the credential
+            log.warning("instance move: target %s refused the connection", system_id)
+            raise LiveWriteRefused(502, im.UNREACHABLE, "connect") from None
     return connect
 
 
 # a refusal before anything reached the target (the run is refused); the rest are failures of the target
-_REFUSED_CODES = ("off", "sandbox", "target", "approval", "busy")
+_REFUSED_CODES = ("off", "sandbox", "target", "credential", "approval", "busy")
 
 
 @celery_app.task(name="workers.tasks.run_instance_move.run_move", **_WRITE_OPTS)
