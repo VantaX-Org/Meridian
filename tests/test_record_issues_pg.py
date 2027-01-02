@@ -495,18 +495,20 @@ def test_postal_code_reference_upload_feeds_the_rules(app_engine):
             assert r.status_code == 403  # managing a system's reference data is an admin action
             r = await c.post(f"/api/v1/systems/{sid}/reference/postal-codes", content=csv.encode(),
                              headers={"X-User-Role": "admin"})
-            assert r.status_code == 200 and r.json() == {"kind": "postal-codes", "records": 3,
-                                                         "countries": ["GB", "ZA"]}  # formula row rejected
+            assert r.status_code == 200 and {k: r.json()[k] for k in ("kind", "records", "countries")} == {
+                "kind": "postal-codes", "records": 3, "countries": ["GB", "ZA"]}  # formula row rejected
             bics = "BIC\nSBZAZAJJ\nfirnzajj903\nNOT-A-BIC\n"
             r = await c.post(f"/api/v1/systems/{sid}/reference/bic", content=bics.encode(),
                              headers={"X-User-Role": "analyst"})
             assert r.status_code == 403
             r = await c.post(f"/api/v1/systems/{sid}/reference/bic", content=bics.encode(),
                              headers={"X-User-Role": "admin"})
-            assert r.status_code == 200 and r.json() == {"kind": "bic", "records": 2, "countries": ["ZA"]}
+            assert r.status_code == 200 and r.json()["records"] == 2 and r.json()["countries"] == ["ZA"]
             lists = (await c.get(f"/api/v1/systems/{sid}/reference", headers={"X-User-Role": "analyst"})).json()
-            assert lists == [{"kind": "bic", "records": 2, "countries": ["ZA"]},
-                             {"kind": "postal-codes", "records": 3, "countries": ["GB", "ZA"]}]
+            assert [(x["kind"], x["records"], x["countries"]) for x in lists] == [
+                ("bic", 2, ["ZA"]), ("postal-codes", 3, ["GB", "ZA"])]
+            assert [(c["country"], c["records"]) for c in lists[1]["by_country"]] == [("GB", 1), ("ZA", 2)]
+            assert all(c["loaded_at"] for c in lists[1]["by_country"]) and lists[0]["loaded_at"]
 
     async def main():
         try:

@@ -14,6 +14,7 @@ import type { MigrationWave } from "@/types/api";
 import type { Preferences } from "@/lib/preferences";
 import type { RunSchedule, ScheduleCreate } from "@/lib/api/v2/admin";
 import type { LegalHold } from "@/lib/api/retention";
+import type { ReferenceList } from "@/lib/api/system-objects";
 import type { RebuildOut } from "@/lib/api/v2/reports";
 
 interface Profile { id: string; system_id: string; domain: string; tables: string[]; schedule_cron: string | null; active: boolean; last_run_at: string | null; next_run_at: string | null; extraction_mode: "full" | "delta" }
@@ -89,7 +90,7 @@ interface State {
   retention: { policy: Record<string, unknown>; enforcement: Record<string, unknown> };
   holds: LegalHold[];
   mappings: FieldMapping[];
-  reference: Record<string, { kind: string; records: number; countries: string[] }[]>;
+  reference: Record<string, ReferenceList[]>;
   audit: AuditEntry[];
   channels: AlertChannel[];
   thresholds: Record<string, unknown>;
@@ -287,7 +288,8 @@ function build(): State {
       { id: "hold-2", scope: "tenant", version_id: null, reason: "Audit request from the regulator", placed_by: "admin@example.com", placed_at: ago(60), released_by: "admin@example.com", released_at: ago(30), release_reason: "Audit closed" },
     ],
     mappings,
-    reference: { [SYS_ECC]: [{ kind: "postal-codes", records: 48210, countries: ["ZA", "DE", "GB"] }], [SYS_S4]: [] },
+    reference: { [SYS_ECC]: [{ kind: "postal-codes", records: 48210, countries: ["DE", "GB", "ZA"], loaded_at: NOW, by_country: [
+      { country: "DE", records: 28140, loaded_at: NOW }, { country: "GB", records: 15720, loaded_at: NOW }, { country: "ZA", records: 4350, loaded_at: NOW }] }], [SYS_S4]: [] },
     audit,
     channels,
     thresholds: { critical_threshold: 1, high_threshold: 10, dqs_drop_threshold: 5, module_floors: { material_master: 75, accounts_payable: 80 }, readiness_dqs_threshold: 75 },
@@ -1147,10 +1149,17 @@ export function adminFixtureWrite(method: string, path: string, body: unknown, p
     const id = decodeURIComponent(refUp[1]);
     const lines = text(body).split(/\r?\n/).filter((l) => l.trim());
     const rows = lines.slice(1);
-    const countries = [...new Set(rows.map((l) => l.split(",")[0].trim().toUpperCase()).filter((c) => /^[A-Z]{2}$/.test(c)))];
-    const list = { kind: refUp[2], records: rows.length, countries: refUp[2] === "bic" ? [] : countries };
+    const loaded = new Date().toISOString();
+    const counts = new Map<string, number>();
+    for (const l of rows) { const c = l.split(",")[0].trim().toUpperCase(); if (/^[A-Z]{2}$/.test(c)) counts.set(c, (counts.get(c) ?? 0) + 1); }
+    const prev = refUp[2] === "postal-codes" ? (s.reference[id] ?? []).find((r) => r.kind === refUp[2])?.by_country ?? [] : [];
+    const by_country = [...prev.filter((c) => !counts.has(c.country)), ...[...counts].map(([country, records]) => ({ country, records, loaded_at: loaded }))]
+      .sort((a, b) => a.country.localeCompare(b.country));
+    const list: ReferenceList = refUp[2] === "bic"
+      ? { kind: "bic", records: rows.length, countries: [], loaded_at: loaded, by_country: [] }
+      : { kind: refUp[2], records: by_country.reduce((n, c) => n + c.records, 0), countries: by_country.map((c) => c.country), loaded_at: loaded, by_country };
     s.reference[id] = [...(s.reference[id] ?? []).filter((r) => r.kind !== refUp[2]), list];
-    return list;
+    return clone(list);
   }
   if (refUp && method === "DELETE") {
     const id = decodeURIComponent(refUp[1]);

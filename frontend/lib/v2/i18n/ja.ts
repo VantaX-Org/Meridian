@@ -21314,4 +21314,9 @@ export const ja: Readonly<Record<MessageKey, string>> = {
   "Showing {n} of {total} runs. Search or show more.": "{total} 件中 {n} 件の実行を表示中。検索するか、さらに表示してください。",
   "Show more runs": "さらに実行を表示",
   "A different user from the one who placed the hold must release it.": "ホールドの解除は、設定したユーザーとは別のユーザーが行う必要があります。",
+  "A CSV of country, postcode, city and region. Loading a country replaces that country only.": "国、郵便番号、市区町村、地域の CSV。国を読み込むと、その国だけが置き換えられます。",
+  "Columns: country, postcode, city, region. City and region are optional.": "列: 国、郵便番号、市区町村、地域。市区町村と地域は任意です。",
+  "Loaded {when}.": "{when} に読み込み。",
+  "Rows per country": "国別の行数",
+  "Addresses in other countries are not judged.": "その他の国の住所は判定されません。",
 };

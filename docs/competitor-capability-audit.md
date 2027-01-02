@@ -39,7 +39,7 @@ TAL = Qlik Talend Data Quality.
 | 13 | Match clustering (transitive groups) | TRI, INF, TAL | partial | have | Transitive groups over open pairs (in-system) and open plus merged pairs (across systems): api/routes/merge_explain.py:590 `cross_system_clusters`, route :674 `/match-scores/clusters`; each group carries its weakest link and the member pairs never compared (second pass) |
 | 14 | Survivorship | MDG, TAL, INF | have | have | api/services/survivorship.py:108 `apply_most_recent` and siblings; api/services/golden_record_engine.py:140 `trusted_winner` |
 | 15 | Standardisation | INF, TRI, IS | have | have | api/services/standardisers.py:9 `title_case`, :37 `legal_suffix` |
-| 16 | Address verification against postal reference data | INF, TRI, ATA | partial | partial | Postcode format per country only: checks/types/country_format_check.py:12. No street or locality reference file |
+| 16 | Address verification against postal reference data | INF, TRI, ATA | partial | have | Postcode, city and region against the customer's own postal reference file, loaded on site per country: upload api/routes/system_objects.py:629 `upload_postal_codes` (replaces only the countries in the file, audited, :709 `_store_reference`), list per country with load time :774 `reference_lists`; rules PX- (postcode unknown for its country), PC- (city does not match the postcode), PR- (region does not match the postcode) generated for KNA1, LFA1, ADRC and PA0006 at checks/country_rules.py:153, :168, evaluated at checks/types/country_format_check.py:34; countries without a list are skipped. Storage under forced tenant RLS (migration 237). Street-level verification is not covered |
 | 17 | ISO and SAP reference code lists | ATA, TAL | have | have | api/services/reference_data.py:69 `by_id` |
 | 18 | Tax number and IBAN checksums | INF (IBAN); VAT checksum not documented for any listed product | partial | have | IBAN checks/types/format_check.py:19 `valid_iban`; EU VAT checksums for 15 member states checks/types/format_check.py:506 `valid_eu_vat` (this PR); rules BKT286 and BKT287 in checks/rules/ecc/banking_tax.yaml |
 | 19 | Third-party data enrichment (firmographics, geocodes) | ATA, TRI | missing | missing | None |
@@ -57,7 +57,8 @@ TAL = Qlik Talend Data Quality.
 | 31 | Real-time validation at entry (firewall) | MDG, INF | have | have | api/routes/dq_firewall.py:463 `/validate` |
 | 32 | Numeric distribution drift (quantiles) | COL partial | missing | have | Decile cuts and bin counts in the sync baseline: workers/tasks/ai_sync_quality.py:152 `build_baseline`; PSI per numeric column :190 `_numeric_shift` (second pass) |
 
-Totals now: 29 have, 2 partial, 1 missing (32 capabilities).
+Totals now: 30 have, 1 partial, 1 missing (32 capabilities).
+Totals after the second pass: 29 have, 2 partial, 1 missing.
 Totals after the first pass: 26 have, 5 partial, 1 missing.
 Totals before this branch: 21 have, 8 partial, 3 missing.
 
@@ -126,18 +127,48 @@ workers/tasks/run_sync.py refreshes them once on the next sync.
 Tests: tests/test_match_cross_system.py (chained cluster, in-system cluster route),
 tests/test_sync_quality_schema_drift.py.
 
+## Address verification (third pass)
+
+Date: 2027-01-02. Author: NXT Meridian.
+
+Row 16 was listed as partial, but the checks against a postal reference file already existed:
+the upload route, the PX-, PC- and PR- rules and the Reference tab of each system. This pass
+closes what was missing around them:
+
+- An upload replaces only the countries in the file. A customer can load one country at a time
+  without losing the others. Before, every upload replaced the whole list.
+- The list shows rows and load time per country (GET `/api/v1/systems/{id}/reference`,
+  `by_country`).
+- A header row, when present, must name country, postcode, city and region in that order (SAP
+  names LAND1, PSTLZ, ORT01, REGIO and POST_CODE1 are accepted). Other layouts are refused
+  before anything is stored. A file over 64 MB is refused whole; it used to be cut at 64 MB.
+- Every upload writes an audit row (`reference_list.upload`, rows loaded and rejected, countries
+  replaced).
+- The upload checks that the system belongs to the caller's tenant.
+- Migration 237 forces RLS on `config_snapshots`, where the lists live, with the standard
+  `tenant_isolation` policy (USING and WITH CHECK, no rows without a tenant).
+- The Reference tab shows an error with a retry when the read fails. Before, it showed the
+  empty state, which read as "no list loaded".
+
+No SAP field was added. The rules cover the address fields the repository already maps:
+KNA1 and LFA1 PSTLZ, ORT01, REGIO; ADRC POST_CODE1, CITY1, REGION; PA0006 PSTLZ, ORT01, STATE
+(checks/country_rules.py:39).
+
+Tests: tests/test_postal_reference_upload.py, tests/test_postal_reference_pg.py,
+tests/checks/test_country_rules.py, frontend/ui/screens/systems/ReferenceTab.test.tsx.
+
 ## Open gaps, ranked by effect on SAP data quality
 
-1. Address verification (row 16). Only postcode format is checked. Street, city and postcode
-   consistency needs a licensed postal reference file per country. That is an external data
-   dependency, so it was not built here.
-3. VAT checksums for the remaining member states (row 18). ES, IE, CZ, SK, HU, LT, LV, EE, CY, MT,
+1. VAT checksums for the remaining member states (row 18). ES, IE, CZ, SK, HU, LT, LV, EE, CY, MT,
    RO and BG get a shape check only. Their algorithms were not added because they could not be
    verified against published examples in this pass. No algorithm was guessed.
-4. Relationship discovery (row 4). Referential checks run on known SAP relations. Inference of
+2. Relationship discovery (row 4). Referential checks run on known SAP relations. Inference of
    undocumented links (for example Z-table keys) is not built. The SAP dictionary already holds
    check tables, so the value is lower than on non-SAP sources.
-5. Third-party enrichment (row 19). Needs an external data provider and a licence decision.
+3. Third-party enrichment (row 19). Needs an external data provider and a licence decision.
+4. Street-level address verification (row 16, beyond postcode, city and region). It needs a
+   street directory per country, which is licensed data much larger than a postal code list.
+   Meridian ships no licensed reference data, so it waits for a customer who holds one.
 
 ## Sources
 
