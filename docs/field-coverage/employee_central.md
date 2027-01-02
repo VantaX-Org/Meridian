@@ -241,19 +241,19 @@ Read: `y` when the current extraction plan pulls the field. Rules: all / enabled
 | EMPJOBHIST | START_DATE | Record effective start | y | 17 / 17 | EC1281, EC1314, EC202, EC203, EC206, EC207 +11 more |  |
 | EMPJOBHIST | SEQ_NUMBER | Sequence on the same start date | y | 6 / 6 | EC202, EC240, EC246, EC247, EC378, EC641 |  |
 | EMPJOBHIST | END_DATE | Record effective end | y | 27 / 27 | EC1007, EC202, EC203, EC259, EC271, EC359 +21 more |  |
-| EMPJOBHIST | EVENT |  | y | 3 / 3 | EC205, EC241, EC386 |  |
+| EMPJOBHIST | EVENT |  | y | 4 / 4 | EC205, EC241, EC386, HCM001 |  |
 | EMPJOBHIST | EVENT_REASON |  | y | 4 / 4 | EC205, EC258, EC411, EC438 |  |
 | EMPJOBHIST | STATUS |  | y | 52 / 51 | DXR56be2fb1, EC1281, EC1314, EC204, EC242, EC243 +46 more |  |
-| EMPJOBHIST | COMPANY |  | y | 4 / 4 | EC242, EC256, EC359, EC400 |  |
+| EMPJOBHIST | COMPANY |  | y | 5 / 5 | EC242, EC256, EC359, EC400, HCM003 |  |
 | EMPJOBHIST | POSITION |  | y | 3 / 3 | EC257, EC366, EC405 |  |
 | EMPJOBHIST | MANAGER_ID |  | y | 7 / 7 | EC208, EC248, EC249, EC367, EC387, EC404 +1 more |  |
 | EMPJOBHIST | BUSINESS_UNIT |  | y | 3 / 3 | EC250, EC360, EC406 |  |
 | EMPJOBHIST | DIVISION |  | y | 3 / 3 | EC251, EC361, EC407 |  |
 | EMPJOBHIST | DEPARTMENT |  | y | 4 / 4 | EC243, EC252, EC362, EC401 |  |
 | EMPJOBHIST | LOCATION |  | y | 3 / 3 | EC253, EC363, EC409 |  |
-| EMPJOBHIST | COST_CENTER |  | y | 4 / 4 | EC254, EC364, EC403, EC408 |  |
+| EMPJOBHIST | COST_CENTER |  | y | 5 / 5 | EC254, EC364, EC403, EC408, HCM008 |  |
 | EMPJOBHIST | JOB_CODE |  | y | 4 / 4 | EC244, EC255, EC365, EC402 |  |
-| EMPJOBHIST | EMPLOYEE_CLASS |  | y | 4 / 3 | DXRbbfb73e6, EC266, EC368, EC436 |  |
+| EMPJOBHIST | EMPLOYEE_CLASS |  | y | 5 / 4 | DXRbbfb73e6, EC266, EC368, EC436, HCM006 |  |
 | EMPJOBHIST | EMPLOYMENT_TYPE |  | y | 4 / 3 | DXR94be1cdf, EC245, EC369, EC383 |  |
 | EMPJOBHIST | PAY_GRADE |  | y | 3 / 2 | DXR3765dc3b, EC410, EC642 |  |
 | EMPJOBHIST | PAY_GROUP |  | y | 3 / 2 | DXR3270a79b, EC265, EC370 |  |
@@ -262,7 +262,7 @@ Read: `y` when the current extraction plan pulls the field. Rules: all / enabled
 | EMPJOBHIST | TIMEZONE |  | y | 3 / 3 | EC270, EC373, EC396 |  |
 | EMPJOBHIST | COUNTRY_OF_COMPANY |  | y | 19 / 19 | EC1001, EC1003, EC384, EC385, EC971, EC973 +13 more |  |
 | EMPJOBHIST | IS_FULLTIME |  | y | 4 / 4 | EC263, EC264, EC430, EC437 |  |
-| EMPJOBHIST | WORK_SCHEDULE |  | y | 3 / 3 | EC267, EC374, EC389 |  |
+| EMPJOBHIST | WORK_SCHEDULE |  | y | 4 / 4 | EC267, EC374, EC389, HCM024 |  |
 | EMPJOBHIST | HOLIDAY_CALENDAR |  | y | 3 / 3 | EC268, EC375, EC389 |  |
 | EMPJOBHIST | TIME_TYPE_PROFILE |  | y | 3 / 3 | EC269, EC376, EC389 |  |
 | EMPJOBHIST | LAST_MODIFIED | Job info last modified | y | 1 / 1 | EC947 |  |
@@ -396,20 +396,20 @@ Read: `y` when the current extraction plan pulls the field. Rules: all / enabled
 
 | Table | Field | Description | Read | Rules | Rule IDs | Gap note |
 |---|---|---|---|---|---|---|
-| PERINFO | IS_CURRENT | true on the record in force today (end date 9999-12-31, else the latest start on or before today); history rows are false | y | 1 / 1 | EC1022 |  |
+| PERINFO | IS_CURRENT | true on the record in force today (end date 9999-12-31, else the latest start on or before today); history rows are false | y | 4 / 4 | EC1022, HCM020, HCM021, HCM030 |  |
 | PERINFO | PERSON_ID | Person ID | y | 12 / 12 | EC152, EC234, EC358, EC442, EC446, EC449 +6 more |  |
-| PERINFO | FIRSTNAME | First name | y | 8 / 8 | EC003, EC083, EC084, EC127, EC128, EC129 +2 more |  |
-| PERINFO | LASTNAME | Last name | y | 8 / 8 | EC004, EC083, EC084, EC130, EC131, EC132 +2 more |  |
+| PERINFO | FIRSTNAME | First name | y | 10 / 10 | EC003, EC083, EC084, EC127, EC128, EC129 +4 more |  |
+| PERINFO | LASTNAME | Last name | y | 10 / 10 | EC004, EC083, EC084, EC130, EC131, EC132 +4 more |  |
 | PERINFO | MIDDLENAME | Middle name | y | 3 / 3 | EC608, EC609, EC612 |  |
 | PERINFO | PREFERRED_NAME | Preferred name | y | 3 / 3 | EC610, EC611, EC613 |  |
 | PERINFO | SALUTATION | Salutation | y | 2 / 2 | EC054, EC135 |  |
 | PERINFO | GENDER | Gender | y | 35 / 35 | EC021, EC119, EC1297, EC1298, EC135, EC147 +29 more |  |
 | PERINFO | MARITAL_STATUS | Marital status | y | 1 / 1 | EC055 |  |
 | PERINFO | NATIONALITY | Nationality | y | 9 / 9 | EC036, EC052, EC1304, EC1308, EC1309, EC1310 +3 more |  |
-| PERINFO | DATE_OF_BIRTH | Date of birth | y | 31 / 31 | EC022, EC059, EC079, EC080, EC083, EC084 +25 more |  |
-| PERINFO | NATIONAL_ID | National ID (primary) | y | 110 / 110 | EC037, EC062, EC087, EC088, EC089, EC090 +104 more |  |
+| PERINFO | DATE_OF_BIRTH | Date of birth | y | 33 / 33 | EC022, EC059, EC079, EC080, EC083, EC084 +27 more |  |
+| PERINFO | NATIONAL_ID | National ID (primary) | y | 112 / 112 | EC037, EC062, EC087, EC088, EC089, EC090 +106 more |  |
 | PERINFO | NATIONAL_ID_COUNTRY | Country that issued the national ID | y | 108 / 108 | EC087, EC088, EC089, EC090, EC091, EC092 +102 more |  |
-| PERINFO | NATIONAL_ID_CARD_TYPE | National ID card type | y | 1 / 1 | EC640 |  |
+| PERINFO | NATIONAL_ID_CARD_TYPE | National ID card type | y | 2 / 2 | EC640, HCM030 |  |
 | PERINFO | COUNTRY_OF_BIRTH | Country of birth | y | 3 / 2 | DXR8d590558, EC126, EC607 |  |
 | PERINFO | DATE_OF_DEATH | Date of death | y | 4 / 4 | EC123, EC124, EC125, EC600 |  |
 | PERINFO | SECOND_NATIONALITY | Second nationality | y | 7 / 6 | DXR2445425d, EC1308, EC1309, EC1310, EC1311, EC605 +1 more |  |
@@ -497,7 +497,7 @@ Read: `y` when the current extraction plan pulls the field. Rules: all / enabled
 | PEREMAIL | IS_CURRENT | true on the record in force today (end date 9999-12-31, else the latest start on or before today); history rows are false | y | 1 / 1 | EC1020 |  |
 | PEREMAIL | PERSON_ID |  | y | 7 / 7 | EC151, EC152, EC463, EC464, EC465, EC466 +1 more |  |
 | PEREMAIL | EMAIL_TYPE | E-mail type | y | 5 / 5 | EC019, EC045, EC061, EC466, EC469 |  |
-| PEREMAIL | EMAIL_ADDRESS | E-mail address | y | 12 / 12 | EC017, EC018, EC061, EC149, EC150, EC463 +6 more |  |
+| PEREMAIL | EMAIL_ADDRESS | E-mail address | y | 13 / 13 | EC017, EC018, EC061, EC149, EC150, EC463 +7 more |  |
 | PEREMAIL | IS_PRIMARY | Primary e-mail flag | y | 3 / 3 | EC151, EC152, EC470 |  |
 
 ### PERPHONE
@@ -598,7 +598,7 @@ Read: `y` when the current extraction plan pulls the field. Rules: all / enabled
 | PAYMENTINFO | BANK_COUNTRY |  | y | 6 / 6 | EC220, EC222, EC223, EC224, EC225, EC228 |  |
 | PAYMENTINFO | BANK |  | y | 1 / 1 | EC226 |  |
 | PAYMENTINFO | BIC | SWIFT/BIC | y | 1 / 1 | EC221 |  |
-| PAYMENTINFO | IBAN |  | y | 5 / 5 | EC219, EC220, EC226, EC638, EC769 |  |
+| PAYMENTINFO | IBAN |  | y | 6 / 6 | EC219, EC220, EC226, EC638, EC769, HCM027 |  |
 | PAYMENTINFO | ACCOUNT_NUMBER |  | y | 3 / 3 | EC226, EC638, EC769 |  |
 | PAYMENTINFO | ROUTING_NUMBER | Routing / sort code / BSB / branch code | y | 4 / 4 | EC222, EC223, EC224, EC225 |  |
 | PAYMENTINFO | ACCOUNT_OWNER |  | y | 1 / 1 | EC227 |  |

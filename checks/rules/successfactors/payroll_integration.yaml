@@ -403,6 +403,8 @@ rules:
       - op: upper
       confidence: high
   - id: HPY001
+    enabled: false
+    disabled_reason: "Duplicates an existing Employee Central rule on the SuccessFactors entity. (FTE range) or has no SF counterpart (hours per payroll period)."
     field: PA0008.BSGRD
     check_class: cross_field_check
     grain: PA0008
@@ -418,9 +420,9 @@ rules:
     record_fix_template: 'Employee {PA0008.PERNR} ({PA0008.BEGDA}-{PA0008.ENDDA}): capacity utilisation level is not between
       0 and 100.'
   - id: HPY002
-    field: PA0008.TRFAR
+    field: COMPINFO.PAY_SCALE_TYPE
     check_class: null_check
-    grain: PA0008
+    grain: COMPINFO
     severity: medium
     dimension: completeness
     message: Pay scale type is missing
@@ -428,13 +430,13 @@ rules:
     rule_authority: sap_hard_constraint
     sap_impact: Indirectly valuated wage types get no amount.
     fix_map:
-      __blank__: Maintain pay scale type in the infotype record (PA30, infotype 0008).
-    record_fix_template: 'Employee {PA0008.PERNR} ({PA0008.BEGDA}-{PA0008.ENDDA}): pay scale type is missing.'
+      __blank__: Maintain pay scale type in the infotype record (Admin Center > Import and Export Data).
+    record_fix_template: 'Employee {COMPINFO.USERID}: pay scale type is missing.'
   - id: HPY003
-    field: PA0008.WAERS
+    field: COMPINFO.CURRENCY
     check_class: cross_field_check
-    grain: PA0008
-    fail_when: '`PA0008.WAERS`.isna() & (`PA0008.BET01` > 0)'
+    grain: COMPINFO
+    fail_when: '`COMPINFO.CURRENCY`.isna() & (`COMPINFO.SALARY` > 0)'
     severity: high
     dimension: completeness
     message: Basic pay has an amount but no currency
@@ -442,9 +444,11 @@ rules:
     rule_authority: sap_hard_constraint
     sap_impact: Payroll cannot valuate the wage type.
     fix_map:
-      __other__: Maintain the currency (PA30, infotype 0008).
-    record_fix_template: 'Employee {PA0008.PERNR} ({PA0008.BEGDA}-{PA0008.ENDDA}): basic pay has an amount but no currency.'
+      __other__: Maintain the currency (Admin Center > Import and Export Data).
+    record_fix_template: 'Employee {COMPINFO.USERID}: basic pay has an amount but no currency.'
   - id: HPY004
+    enabled: false
+    disabled_reason: "Checks an ECC configuration table (T5xx) that has no SuccessFactors canonical equivalent; picklist validation is covered by the EC and Foundation rules."
     field: PA0008.TRFAR
     check_class: referential_check
     grain: PA0008
@@ -461,6 +465,8 @@ rules:
     record_fix_template: 'Employee {PA0008.PERNR} ({PA0008.BEGDA}-{PA0008.ENDDA}): pay scale type is not defined in configuration
       (T510A).'
   - id: HPY005
+    enabled: false
+    disabled_reason: "Checks an ECC configuration table (T5xx) that has no SuccessFactors canonical equivalent; picklist validation is covered by the EC and Foundation rules."
     field: PA0008.LGA01
     check_class: referential_check
     grain: PA0008
@@ -477,6 +483,8 @@ rules:
     record_fix_template: 'Employee {PA0008.PERNR} ({PA0008.BEGDA}-{PA0008.ENDDA}): basic pay wage type is not defined in configuration
       (T512Z).'
   - id: HPY006
+    enabled: false
+    disabled_reason: "PA0014 recurring pay has no entity in the SuccessFactors canonical dictionary (EmpPayCompRecurring is not extracted); rule disabled until that entity is added with verified fields."
     field: PA0014.LGART
     check_class: null_check
     grain: PA0014
@@ -491,9 +499,9 @@ rules:
     record_fix_template: 'Employee {PA0014.PERNR} ({PA0014.BEGDA}-{PA0014.ENDDA}): wage type of the recurring payment/deduction
       is missing.'
   - id: HPY007
-    field: PA0015.LGART
+    field: PAYCOMPNONREC.PAY_COMPONENT
     check_class: null_check
-    grain: PA0015
+    grain: PAYCOMPNONREC
     severity: high
     dimension: completeness
     message: Wage type of the additional payment is missing
@@ -501,9 +509,11 @@ rules:
     rule_authority: sap_hard_constraint
     sap_impact: The record is ignored by payroll.
     fix_map:
-      __blank__: Maintain wage type of the additional payment in the infotype record (PA30, infotype 0015).
-    record_fix_template: 'Employee {PA0015.PERNR} ({PA0015.BEGDA}-{PA0015.ENDDA}): wage type of the additional payment is missing.'
+      __blank__: Maintain wage type of the additional payment in the infotype record (Admin Center > Import and Export Data).
+    record_fix_template: 'Employee {PAYCOMPNONREC.USERID}: wage type of the additional payment is missing.'
   - id: HPY008
+    enabled: false
+    disabled_reason: "PA0014 recurring pay has no entity in the SuccessFactors canonical dictionary (EmpPayCompRecurring is not extracted); rule disabled until that entity is added with verified fields."
     field: PA0014.WAERS
     check_class: cross_field_check
     grain: PA0014
@@ -518,10 +528,10 @@ rules:
       __other__: Maintain the currency (PA30, infotype 0014).
     record_fix_template: 'Employee {PA0014.PERNR} ({PA0014.BEGDA}-{PA0014.ENDDA}): recurring payment has an amount but no currency.'
   - id: HPY009
-    field: PA0015.WAERS
+    field: PAYCOMPNONREC.CURRENCY
     check_class: cross_field_check
-    grain: PA0015
-    fail_when: '`PA0015.WAERS`.isna() & (`PA0015.BETRG` > 0)'
+    grain: PAYCOMPNONREC
+    fail_when: '`PAYCOMPNONREC.CURRENCY`.isna() & (`PAYCOMPNONREC.VALUE` > 0)'
     severity: high
     dimension: completeness
     message: Additional payment has an amount but no currency
@@ -529,9 +539,11 @@ rules:
     rule_authority: sap_hard_constraint
     sap_impact: Payroll cannot valuate the wage type.
     fix_map:
-      __other__: Maintain the currency (PA30, infotype 0015).
-    record_fix_template: 'Employee {PA0015.PERNR} ({PA0015.BEGDA}-{PA0015.ENDDA}): additional payment has an amount but no currency.'
+      __other__: Maintain the currency (Admin Center > Import and Export Data).
+    record_fix_template: 'Employee {PAYCOMPNONREC.USERID}: additional payment has an amount but no currency.'
   - id: HPY010
+    enabled: false
+    disabled_reason: "Checks an ECC configuration table (T5xx) that has no SuccessFactors canonical equivalent; picklist validation is covered by the EC and Foundation rules."
     field: PA0014.LGART
     check_class: referential_check
     grain: PA0014
@@ -548,6 +560,8 @@ rules:
     record_fix_template: 'Employee {PA0014.PERNR} ({PA0014.BEGDA}-{PA0014.ENDDA}): recurring wage type is not defined in configuration
       (T512Z).'
   - id: HPY011
+    enabled: false
+    disabled_reason: "Checks an ECC configuration table (T5xx) that has no SuccessFactors canonical equivalent; picklist validation is covered by the EC and Foundation rules."
     field: PA0015.LGART
     check_class: referential_check
     grain: PA0015
@@ -564,6 +578,8 @@ rules:
     record_fix_template: 'Employee {PA0015.PERNR} ({PA0015.BEGDA}-{PA0015.ENDDA}): additional-payment wage type is not defined
       in configuration (T512Z).'
   - id: HPY012
+    enabled: false
+    disabled_reason: "Reads the ECC payroll cluster directory HRPY_RGDIR; the SF PayResult entity has no for-period, in-period, void or out-of-sequence fields; rule disabled rather than mapped."
     field: HRPY_RGDIR.FPBEG
     check_class: cross_field_check
     grain: HRPY_RGDIR
@@ -578,12 +594,9 @@ rules:
       __other__: 'Raise an SAP incident: payroll directories are never edited.'
     record_fix_template: 'Payroll result {HRPY_RGDIR.PERNR}/{HRPY_RGDIR.SEQNR}: period {HRPY_RGDIR.FPBEG}-{HRPY_RGDIR.FPEND}.'
   - id: HPY013
-    field: HRPY_RGDIR.PAYDT
+    field: PAYRESULT.PAY_DATE
     check_class: null_check
-    grain: HRPY_RGDIR
-    applies_when:
-      HRPY_RGDIR.VOID:
-        blank: true
+    grain: PAYRESULT
     severity: medium
     dimension: completeness
     message: Payroll result has no payment date
@@ -592,8 +605,10 @@ rules:
     sap_impact: Bank transfer and tax reporting date are unknown.
     fix_map:
       __blank__: Re-run payroll for the period, or raise an SAP incident.
-    record_fix_template: 'Payroll result {HRPY_RGDIR.PERNR}/{HRPY_RGDIR.SEQNR}: no payment date.'
+    record_fix_template: 'Payroll result {PAYRESULT.USERID}/{HRPY_RGDIR.SEQNR}: no payment date.'
   - id: HPY014
+    enabled: false
+    disabled_reason: "Reads the ECC payroll cluster directory HRPY_RGDIR; the SF PayResult entity has no for-period, in-period, void or out-of-sequence fields; rule disabled rather than mapped."
     field: HRPY_RGDIR.FPPER
     check_class: uniqueness_check
     grain: HRPY_RGDIR
@@ -619,6 +634,8 @@ rules:
       __other__: Check the payroll log (PC_PAYRESULT); reverse the duplicate result (PU01) and recover the overpayment.
     record_fix_template: 'Employee {HRPY_RGDIR.PERNR}: period {HRPY_RGDIR.FPPER} (in {HRPY_RGDIR.INPER}) has two current results.'
   - id: HPY015
+    enabled: false
+    disabled_reason: "Reads a Meridian ECC payroll extract (ZMERIDIAN_PAYRT) or PA0003 control record with no SuccessFactors canonical equivalent; rule disabled."
     field: ZMERIDIAN_PAYRT.BETRG
     check_class: cross_field_check
     grain: ZMERIDIAN_PAYRT
@@ -638,6 +655,8 @@ rules:
     record_fix_template: 'Employee {ZMERIDIAN_PAYRT.PERNR} result {ZMERIDIAN_PAYRT.SEQNR} (period {ZMERIDIAN_PAYRT.FPPER}):
       /560 = {ZMERIDIAN_PAYRT.BETRG} {ZMERIDIAN_PAYRT.WAERS}.'
   - id: HPY016
+    enabled: false
+    disabled_reason: "Reads a Meridian ECC payroll extract (ZMERIDIAN_PAYRT) or PA0003 control record with no SuccessFactors canonical equivalent; rule disabled."
     field: ZMERIDIAN_PAYRT.BETRG
     check_class: cross_field_check
     grain: ZMERIDIAN_PAYRT
@@ -657,6 +676,8 @@ rules:
     record_fix_template: 'Employee {ZMERIDIAN_PAYRT.PERNR} result {ZMERIDIAN_PAYRT.SEQNR} (period {ZMERIDIAN_PAYRT.FPPER}):
       /101 = {ZMERIDIAN_PAYRT.BETRG} {ZMERIDIAN_PAYRT.WAERS}.'
   - id: HPY017
+    enabled: false
+    disabled_reason: "Reads a Meridian ECC payroll extract (ZMERIDIAN_PAYRT) or PA0003 control record with no SuccessFactors canonical equivalent; rule disabled."
     field: ZMERIDIAN_PAYRT.BETRG
     check_class: cross_field_check
     grain: ZMERIDIAN_PAYRT
@@ -676,6 +697,8 @@ rules:
     record_fix_template: 'Employee {ZMERIDIAN_PAYRT.PERNR} result {ZMERIDIAN_PAYRT.SEQNR} (period {ZMERIDIAN_PAYRT.FPPER}):
       /561 = {ZMERIDIAN_PAYRT.BETRG} {ZMERIDIAN_PAYRT.WAERS}.'
   - id: HPY018
+    enabled: false
+    disabled_reason: "Reads a Meridian ECC payroll extract (ZMERIDIAN_PAYRT) or PA0003 control record with no SuccessFactors canonical equivalent; rule disabled."
     field: ZMERIDIAN_PAYRT.BETRG
     check_class: aggregate_check
     grain: ZMERIDIAN_PAYRT
@@ -766,6 +789,8 @@ rules:
       __other__: Confirm the employee's legal entity and the payroll currency mapping; correct the wrong one.
     record_fix_template: 'Employee {PAYRESULT.USERID}: paid in {PAYRESULT.CURRENCY}, legal entity uses {FOCOMPANY.CURRENCY}.'
   - id: HPY019
+    enabled: false
+    disabled_reason: "Checks an ECC configuration table (T5xx) that has no SuccessFactors canonical equivalent; picklist validation is covered by the EC and Foundation rules."
     field: PA0008.TRFGR
     check_class: exists_check
     grain: PA0008
@@ -793,6 +818,8 @@ rules:
       __other__: Correct the pay scale fields in PA30 infotype 0008 or create the pay scale in T510. Note that T510 is checked without the country grouping.
     record_fix_template: 'Employee {PA0008.PERNR}: pay scale type, area, group and level are not defined in T510. Correct in PA30 infotype 0008.'
   - id: HPY020
+    enabled: false
+    disabled_reason: "Reads ECC infotype 0008/0009 fields (pay scale area/level hierarchy, wage-type slots, subtype) with no one-to-one COMPINFO/PAYMENTINFO field; rule disabled rather than mapped."
     field: PA0008.TRFGB
     check_class: null_check
     grain: PA0008
@@ -811,6 +838,8 @@ rules:
       __blank__: Enter the pay scale area in PA30 infotype 0008.
     record_fix_template: 'Employee {PA0008.PERNR}: has a pay scale group but no pay scale area. Complete in PA30 infotype 0008.'
   - id: HPY021
+    enabled: false
+    disabled_reason: "Reads ECC infotype 0008/0009 fields (pay scale area/level hierarchy, wage-type slots, subtype) with no one-to-one COMPINFO/PAYMENTINFO field; rule disabled rather than mapped."
     field: PA0008.TRFST
     check_class: null_check
     grain: PA0008
@@ -829,6 +858,8 @@ rules:
       __blank__: Enter the pay scale level in PA30 infotype 0008.
     record_fix_template: 'Employee {PA0008.PERNR}: has a pay scale group but no pay scale level. Complete in PA30 infotype 0008.'
   - id: HPY022
+    enabled: false
+    disabled_reason: "Reads ECC infotype 0008/0009 fields (pay scale area/level hierarchy, wage-type slots, subtype) with no one-to-one COMPINFO/PAYMENTINFO field; rule disabled rather than mapped."
     field: PA0008.LGA01
     check_class: cross_field_check
     grain: PA0008
@@ -846,13 +877,10 @@ rules:
       __other__: Enter the wage type in PA30 infotype 0008.
     record_fix_template: 'Employee {PA0008.PERNR}: has a basic pay amount without a wage type. Correct in PA30 infotype 0008.'
   - id: HPY023
-    field: PA0008.ANSAL
+    field: COMPINFO.ANNUAL_SALARY
     check_class: cross_field_check
-    grain: PA0008
-    fail_when: '`PA0008.ANSAL` < 0'
-    applies_when:
-      PA0008.ENDDA:
-      - '99991231'
+    grain: COMPINFO
+    fail_when: '`COMPINFO.ANNUAL_SALARY` < 0'
     severity: high
     dimension: validity
     message: Annual salary is negative
@@ -861,8 +889,10 @@ rules:
     sap_impact: Annual salary reports and compensation planning take a negative base.
     fix_map:
       __other__: Correct the annual salary in PA30 infotype 0008.
-    record_fix_template: 'Employee {PA0008.PERNR}: has a negative annual salary. Correct in PA30 infotype 0008.'
+    record_fix_template: 'Employee {COMPINFO.USERID}: has a negative annual salary. Correct in PA30 infotype 0008.'
   - id: HPY024
+    enabled: false
+    disabled_reason: "Reads ECC infotype 0008/0009 fields (pay scale area/level hierarchy, wage-type slots, subtype) with no one-to-one COMPINFO/PAYMENTINFO field; rule disabled rather than mapped."
     field: PA0008.ANCUR
     check_class: cross_field_check
     grain: PA0008
@@ -886,6 +916,8 @@ rules:
         from: PA0008.WAERS
       confidence: medium
   - id: HPY025
+    enabled: false
+    disabled_reason: "Checks an ECC configuration table (T5xx) that has no SuccessFactors canonical equivalent; picklist validation is covered by the EC and Foundation rules."
     field: PA0008.LGA01
     check_class: exists_check
     grain: PA0008
@@ -910,6 +942,8 @@ rules:
       __other__: Remove the wage type or add it to T512Z for infotype 0008. T512Z is checked without the country grouping.
     record_fix_template: 'Employee {PA0008.PERNR}: uses a wage type that is not permitted for infotype 0008. Correct in PA30.'
   - id: HPY026
+    enabled: false
+    disabled_reason: "Checks an ECC configuration table (T5xx) that has no SuccessFactors canonical equivalent; picklist validation is covered by the EC and Foundation rules."
     field: PA0014.LGART
     check_class: exists_check
     grain: PA0014
@@ -934,6 +968,8 @@ rules:
       __other__: Remove the wage type or add it to T512Z for infotype 0014. T512Z is checked without the country grouping.
     record_fix_template: 'Employee {PA0014.PERNR}: uses a wage type that is not permitted for infotype 0014. Correct in PA30.'
   - id: HPY027
+    enabled: false
+    disabled_reason: "Checks an ECC configuration table (T5xx) that has no SuccessFactors canonical equivalent; picklist validation is covered by the EC and Foundation rules."
     field: PA0015.LGART
     check_class: exists_check
     grain: PA0015
@@ -958,6 +994,8 @@ rules:
       __other__: Remove the wage type or add it to T512Z for infotype 0015. T512Z is checked without the country grouping.
     record_fix_template: 'Employee {PA0015.PERNR}: uses a wage type that is not permitted for infotype 0015. Correct in PA30.'
   - id: HPY028
+    enabled: false
+    disabled_reason: "PA0014 recurring pay has no entity in the SuccessFactors canonical dictionary (EmpPayCompRecurring is not extracted); rule disabled until that entity is added with verified fields."
     field: PA0014.BEGDA
     check_class: interval_check
     grain: PA0014
@@ -976,6 +1014,8 @@ rules:
       __other__: Delimit one of the records in PA30 infotype 0014.
     record_fix_template: 'Employee {PA0014.PERNR}: has overlapping recurring payments for one wage type. Delimit in PA30 infotype 0014.'
   - id: HPY029
+    enabled: false
+    disabled_reason: "Reads the ECC payroll cluster directory HRPY_RGDIR; the SF PayResult entity has no for-period, in-period, void or out-of-sequence fields; rule disabled rather than mapped."
     field: HRPY_RGDIR.VOIDD
     check_class: null_check
     grain: HRPY_RGDIR
@@ -992,6 +1032,8 @@ rules:
       __blank__: Review the result in the payroll cluster directory (PC_PAYRESULT) and correct the void.
     record_fix_template: Payroll result {HRPY_RGDIR.PERNR}/{HRPY_RGDIR.SEQNR} is voided without a void date. Review the result directory.
   - id: HPY030
+    enabled: false
+    disabled_reason: "Reads the ECC payroll cluster directory HRPY_RGDIR; the SF PayResult entity has no for-period, in-period, void or out-of-sequence fields; rule disabled rather than mapped."
     field: HRPY_RGDIR.FPBEG
     check_class: cross_field_check
     grain: HRPY_RGDIR
@@ -1469,6 +1511,8 @@ rules:
       __other__: Delete the orphan record.
     record_fix_template: 'Employee {PAYMENTINFO.USERID}: payment information for a user with no employment. Review.'
   - id: HPY031
+    enabled: false
+    disabled_reason: "Checks an ECC configuration table (T5xx) that has no SuccessFactors canonical equivalent; picklist validation is covered by the EC and Foundation rules."
     field: HRPY_RGDIR.ABKRS
     check_class: exists_check
     target_table: T549A
@@ -1488,6 +1532,8 @@ rules:
       __other__: Restore the payroll area or correct the configuration.
     record_fix_template: 'Employee {HRPY_RGDIR.PERNR} sequence {HRPY_RGDIR.SEQNR}: payroll area {HRPY_RGDIR.ABKRS} is not in T549A. Review.'
   - id: HPY032
+    enabled: false
+    disabled_reason: "Reads the ECC payroll cluster directory HRPY_RGDIR; the SF PayResult entity has no for-period, in-period, void or out-of-sequence fields; rule disabled rather than mapped."
     field: HRPY_RGDIR.FPPER
     check_class: regex_check
     pattern: ^\d{4}(0[1-9]|[1-4]\d|5[0-3])$
@@ -1505,6 +1551,8 @@ rules:
       __other__: Investigate the corrupt directory entry.
     record_fix_template: 'Employee {HRPY_RGDIR.PERNR} sequence {HRPY_RGDIR.SEQNR}: for-period {HRPY_RGDIR.FPPER} is not YYYYPP. Investigate.'
   - id: HPY033
+    enabled: false
+    disabled_reason: "Reads the ECC payroll cluster directory HRPY_RGDIR; the SF PayResult entity has no for-period, in-period, void or out-of-sequence fields; rule disabled rather than mapped."
     field: HRPY_RGDIR.INPER
     check_class: cross_field_check
     fail_when: '`HRPY_RGDIR.INPER` < `HRPY_RGDIR.FPPER`'
@@ -1523,6 +1571,8 @@ rules:
       __other__: Investigate the directory entry.
     record_fix_template: 'Employee {HRPY_RGDIR.PERNR} sequence {HRPY_RGDIR.SEQNR}: in-period {HRPY_RGDIR.INPER} is before for-period {HRPY_RGDIR.FPPER}. Investigate.'
   - id: HPY034
+    enabled: false
+    disabled_reason: "Reads the ECC payroll cluster directory HRPY_RGDIR; the SF PayResult entity has no for-period, in-period, void or out-of-sequence fields; rule disabled rather than mapped."
     field: HRPY_RGDIR.PAYDT
     check_class: cross_field_check
     fail_when: (`HRPY_RGDIR.FPBEG` - `HRPY_RGDIR.PAYDT`).dt.days > 31
@@ -1538,6 +1588,8 @@ rules:
       __other__: Check the pay date in the period control (T549S).
     record_fix_template: 'Employee {HRPY_RGDIR.PERNR} sequence {HRPY_RGDIR.SEQNR}: pay date {HRPY_RGDIR.PAYDT} is more than a month before the period. Check T549S.'
   - id: HPY035
+    enabled: false
+    disabled_reason: "Reads the ECC payroll cluster directory HRPY_RGDIR; the SF PayResult entity has no for-period, in-period, void or out-of-sequence fields; rule disabled rather than mapped."
     field: HRPY_RGDIR.MOLGA
     check_class: null_check
     grain: HRPY_RGDIR
@@ -1552,6 +1604,8 @@ rules:
       __other__: Investigate the directory entry.
     record_fix_template: 'Employee {HRPY_RGDIR.PERNR} sequence {HRPY_RGDIR.SEQNR}: payroll result has no country grouping. Investigate.'
   - id: HPY036
+    enabled: false
+    disabled_reason: "Reads the ECC payroll cluster directory HRPY_RGDIR; the SF PayResult entity has no for-period, in-period, void or out-of-sequence fields; rule disabled rather than mapped."
     field: HRPY_RGDIR.VOIDR
     check_class: null_check
     applies_when:
@@ -1569,6 +1623,8 @@ rules:
       __other__: Maintain the void reason via PUOC.
     record_fix_template: 'Employee {HRPY_RGDIR.PERNR} sequence {HRPY_RGDIR.SEQNR}: voided result has no reason. Maintain the void reason.'
   - id: HPY037
+    enabled: false
+    disabled_reason: "Reads the ECC payroll cluster directory HRPY_RGDIR; the SF PayResult entity has no for-period, in-period, void or out-of-sequence fields; rule disabled rather than mapped."
     field: HRPY_RGDIR.OOSDATE
     check_class: null_check
     applies_when:
@@ -1586,6 +1642,8 @@ rules:
       __other__: Investigate the out-of-sequence result.
     record_fix_template: 'Employee {HRPY_RGDIR.PERNR} sequence {HRPY_RGDIR.SEQNR}: out-of-sequence result has no date. Investigate.'
   - id: HPY038
+    enabled: false
+    disabled_reason: "Checks an ECC configuration table (T5xx) that has no SuccessFactors canonical equivalent; picklist validation is covered by the EC and Foundation rules."
     field: PA0008.WAERS
     check_class: exists_check
     target_table: TCURC
@@ -1605,6 +1663,8 @@ rules:
       __other__: Correct the currency in PA30 infotype 0008.
     record_fix_template: 'Employee {PA0008.PERNR}: basic pay currency {PA0008.WAERS} is not in TCURC. Correct it.'
   - id: HPY039
+    enabled: false
+    disabled_reason: "Checks an ECC configuration table (T5xx) that has no SuccessFactors canonical equivalent; picklist validation is covered by the EC and Foundation rules."
     field: PA0008.TRFGB
     check_class: exists_check
     fields:
@@ -1630,6 +1690,8 @@ rules:
       __other__: Correct the pay scale type or area in PA30 infotype 0008.
     record_fix_template: 'Employee {PA0008.PERNR}: pay scale type {PA0008.TRFAR} with area {PA0008.TRFGB} is not in T510F. Correct it.'
   - id: HPY040
+    enabled: false
+    disabled_reason: "Duplicates an existing Employee Central rule on the SuccessFactors entity. (FTE range) or has no SF counterpart (hours per payroll period)."
     field: PA0008.DIVGV
     check_class: cross_field_check
     fail_when: '`PA0008.DIVGV` <= 0'
@@ -1648,6 +1710,8 @@ rules:
       __other__: Re-derive working hours from infotype 0007 or correct in infotype 0008.
     record_fix_template: 'Employee {PA0008.PERNR}: working hours per period is zero or negative. Correct it.'
   - id: HPY041
+    enabled: false
+    disabled_reason: "Reads ECC infotype 0008/0009 fields (pay scale area/level hierarchy, wage-type slots, subtype) with no one-to-one COMPINFO/PAYMENTINFO field; rule disabled rather than mapped."
     field: PA0008.EIN01
     check_class: cross_field_check
     fail_when: (`PA0008.ANZ01` > 0) & `PA0008.EIN01`.isna()
@@ -1662,6 +1726,8 @@ rules:
       __other__: Maintain the unit in PA30 infotype 0008.
     record_fix_template: 'Employee {PA0008.PERNR}: first wage type has a number but no unit. Maintain it.'
   - id: HPY042
+    enabled: false
+    disabled_reason: "Checks an ECC configuration table (T5xx) that has no SuccessFactors canonical equivalent; picklist validation is covered by the EC and Foundation rules."
     field: PA0009.ZLSCH
     check_class: exists_check
     fields:
@@ -1685,10 +1751,10 @@ rules:
       __other__: Correct the payment method in PA30 infotype 0009.
     record_fix_template: 'Employee {PA0009.PERNR}: payment method {PA0009.ZLSCH} is not defined for the bank country. Correct it.'
   - id: HPY043
-    field: PA0009.SWIFT
+    field: PAYMENTINFO.BIC
     check_class: regex_check
     pattern: ^[A-Z]{6}[A-Z0-9]{2}([A-Z0-9]{3})?$
-    grain: PA0009
+    grain: PAYMENTINFO
     severity: medium
     dimension: validity
     message: SWIFT/BIC code has an invalid format
@@ -1697,7 +1763,7 @@ rules:
     sap_impact: Cross-border payments are rejected.
     fix_map:
       __other__: Correct the SWIFT code in PA30 infotype 0009.
-    record_fix_template: 'Employee {PA0009.PERNR}: SWIFT/BIC has an invalid format. Correct it.'
+    record_fix_template: 'Employee {PAYMENTINFO.USERID}: SWIFT/BIC has an invalid format. Correct it.'
     auto_fix:
       steps:
       - op: regex_replace
@@ -1706,6 +1772,8 @@ rules:
       - op: upper
       confidence: high
   - id: HPY044
+    enabled: false
+    disabled_reason: "Checks an ECC configuration table (T5xx) that has no SuccessFactors canonical equivalent; picklist validation is covered by the EC and Foundation rules."
     field: PA0009.WAERS
     check_class: exists_check
     target_table: TCURC
@@ -1725,10 +1793,10 @@ rules:
       __other__: Correct the currency in PA30 infotype 0009.
     record_fix_template: 'Employee {PA0009.PERNR}: bank details currency {PA0009.WAERS} is not in TCURC. Correct it.'
   - id: HPY045
-    field: PA0009.WAERS
+    field: PAYMENTINFO.CURRENCY
     check_class: cross_field_check
-    fail_when: '`PA0009.WAERS`.isna() & (`PA0009.BETRG` > 0)'
-    grain: PA0009
+    fail_when: '`PAYMENTINFO.CURRENCY`.isna() & (`PAYMENTINFO.AMOUNT` > 0)'
+    grain: PAYMENTINFO
     severity: high
     dimension: completeness
     message: Bank details fixed amount has no currency
@@ -1737,8 +1805,10 @@ rules:
     sap_impact: The fixed amount cannot be paid.
     fix_map:
       __other__: Maintain the currency in PA30 infotype 0009.
-    record_fix_template: 'Employee {PA0009.PERNR}: bank details amount has no currency. Maintain it.'
+    record_fix_template: 'Employee {PAYMENTINFO.USERID}: bank details amount has no currency. Maintain it.'
   - id: HPY046
+    enabled: false
+    disabled_reason: "Reads ECC infotype 0008/0009 fields (pay scale area/level hierarchy, wage-type slots, subtype) with no one-to-one COMPINFO/PAYMENTINFO field; rule disabled rather than mapped."
     field: PA0009.BETRG
     check_class: cross_field_check
     fail_when: (`PA0009.SUBTY` == '0') & (`PA0009.BETRG` > 0)
@@ -1754,6 +1824,8 @@ rules:
       __other__: Move the fixed amount to an other-bank record (subtype 1).
     record_fix_template: 'Employee {PA0009.PERNR}: main bank details have a fixed amount. Move it to subtype 1.'
   - id: HPY047
+    enabled: false
+    disabled_reason: "PA0014 recurring pay has no entity in the SuccessFactors canonical dictionary (EmpPayCompRecurring is not extracted); rule disabled until that entity is added with verified fields."
     field: PA0014.ZEINH
     check_class: cross_field_check
     fail_when: (`PA0014.ANZHL` > 0) & `PA0014.ZEINH`.isna()
@@ -1768,6 +1840,8 @@ rules:
       __other__: Maintain the unit in PA30 infotype 0014.
     record_fix_template: 'Employee {PA0014.PERNR}: recurring payment {PA0014.LGART} has a number but no unit. Maintain it.'
   - id: HPY048
+    enabled: false
+    disabled_reason: "PA0014 recurring pay has no entity in the SuccessFactors canonical dictionary (EmpPayCompRecurring is not extracted); rule disabled until that entity is added with verified fields."
     field: PA0014.BETRG
     check_class: cross_field_check
     fail_when: ((`PA0014.BETRG`.isna()) | (`PA0014.BETRG` == 0)) & ((`PA0014.ANZHL`.isna()) | (`PA0014.ANZHL` == 0)) & `PA0014.INDBW`.isna()
@@ -1775,13 +1849,15 @@ rules:
     severity: medium
     dimension: completeness
     message: Recurring payment has neither amount nor number
-    why_it_matters: Without amount, number or indirect valuation the wage type pays nothing.
+    why_it_matters: Without an amount or a number of units the pay component pays nothing.
     rule_authority: best_practice
     sap_impact: An empty record clutters payroll and may block a correct entry.
     fix_map:
       __other__: Enter the amount or number, or delete the record in PA30 infotype 0014.
     record_fix_template: 'Employee {PA0014.PERNR}: recurring payment {PA0014.LGART} has no amount or number. Complete or delete.'
   - id: HPY049
+    enabled: false
+    disabled_reason: "Checks an ECC configuration table (T5xx) that has no SuccessFactors canonical equivalent; picklist validation is covered by the EC and Foundation rules."
     field: PA0014.WAERS
     check_class: exists_check
     target_table: TCURC
@@ -1801,10 +1877,10 @@ rules:
       __other__: Correct the currency in PA30 infotype 0014.
     record_fix_template: 'Employee {PA0014.PERNR}: recurring payment currency {PA0014.WAERS} is not in TCURC. Correct it.'
   - id: HPY050
-    field: PA0015.ZEINH
+    field: PAYCOMPNONREC.UNIT_OF_MEASURE
     check_class: cross_field_check
-    fail_when: (`PA0015.ANZHL` > 0) & `PA0015.ZEINH`.isna()
-    grain: PA0015
+    fail_when: (`PAYCOMPNONREC.NUMBER_OF_UNITS` > 0) & `PAYCOMPNONREC.UNIT_OF_MEASURE`.isna()
+    grain: PAYCOMPNONREC
     severity: medium
     dimension: completeness
     message: Additional payment has a number but no unit
@@ -1813,22 +1889,24 @@ rules:
     sap_impact: Indirect valuation uses the wrong rate.
     fix_map:
       __other__: Maintain the unit in PA30 infotype 0015.
-    record_fix_template: 'Employee {PA0015.PERNR}: additional payment {PA0015.LGART} has a number but no unit. Maintain it.'
+    record_fix_template: 'Employee {PAYCOMPNONREC.USERID}: additional payment {PA0015.LGART} has a number but no unit. Maintain it.'
   - id: HPY051
-    field: PA0015.BETRG
+    field: PAYCOMPNONREC.VALUE
     check_class: cross_field_check
-    fail_when: ((`PA0015.BETRG`.isna()) | (`PA0015.BETRG` == 0)) & ((`PA0015.ANZHL`.isna()) | (`PA0015.ANZHL` == 0)) & `PA0015.INDBW`.isna()
-    grain: PA0015
+    fail_when: ((`PAYCOMPNONREC.VALUE`.isna()) | (`PAYCOMPNONREC.VALUE` == 0)) & ((`PAYCOMPNONREC.NUMBER_OF_UNITS`.isna()) | (`PAYCOMPNONREC.NUMBER_OF_UNITS` == 0))
+    grain: PAYCOMPNONREC
     severity: medium
     dimension: completeness
     message: Additional payment has neither amount nor number
-    why_it_matters: Without amount, number or indirect valuation the wage type pays nothing.
+    why_it_matters: Without an amount or a number of units the pay component pays nothing.
     rule_authority: best_practice
     sap_impact: An empty record clutters payroll and may block a correct entry.
     fix_map:
-      __other__: Enter the amount or number, or delete the record in PA30 infotype 0015.
-    record_fix_template: 'Employee {PA0015.PERNR}: additional payment {PA0015.LGART} has no amount or number. Complete or delete.'
+      __other__: Enter the amount or number of units, or delete the record in Employee Central.
+    record_fix_template: 'Employee {PAYCOMPNONREC.USERID}: additional payment {PAYCOMPNONREC.PAY_COMPONENT} has no amount or number. Complete or delete.'
   - id: HPY052
+    enabled: false
+    disabled_reason: "Checks an ECC configuration table (T5xx) that has no SuccessFactors canonical equivalent; picklist validation is covered by the EC and Foundation rules."
     field: PA0015.WAERS
     check_class: exists_check
     target_table: TCURC
@@ -1848,6 +1926,8 @@ rules:
       __other__: Correct the currency in PA30 infotype 0015.
     record_fix_template: 'Employee {PA0015.PERNR}: additional payment currency {PA0015.WAERS} is not in TCURC. Correct it.'
   - id: HPY053
+    enabled: false
+    disabled_reason: "PA0014 recurring pay has no entity in the SuccessFactors canonical dictionary (EmpPayCompRecurring is not extracted); rule disabled until that entity is added with verified fields."
     field: PA0014.ZFPER
     check_class: cross_field_check
     fail_when: '`PA0014.ZDATE`.notna() & `PA0014.ZFPER`.notna()'
@@ -1862,6 +1942,8 @@ rules:
       __other__: Keep only one of the two in PA30 infotype 0014.
     record_fix_template: 'Employee {PA0014.PERNR}: recurring payment {PA0014.LGART} has both a first date and a first period. Keep one.'
   - id: HPY054
+    enabled: false
+    disabled_reason: "Checks an ECC configuration table (T5xx) that has no SuccessFactors canonical equivalent; picklist validation is covered by the EC and Foundation rules."
     field: ZMERIDIAN_PAYRT.LGART
     check_class: exists_check
     target_table: T512W
@@ -1878,6 +1960,8 @@ rules:
       __other__: Restore the wage type configuration.
     record_fix_template: 'Employee {ZMERIDIAN_PAYRT.PERNR}: result wage type {ZMERIDIAN_PAYRT.LGART} is not in T512W. Review.'
   - id: HPY055
+    enabled: false
+    disabled_reason: "Reads a Meridian ECC payroll extract (ZMERIDIAN_PAYRT) or PA0003 control record with no SuccessFactors canonical equivalent; rule disabled."
     field: ZMERIDIAN_PAYRT.WAERS
     check_class: cross_field_check
     fail_when: '`ZMERIDIAN_PAYRT.WAERS`.isna() & (`ZMERIDIAN_PAYRT.BETRG` != 0)'
@@ -1892,6 +1976,8 @@ rules:
       __other__: Investigate the payroll result.
     record_fix_template: 'Employee {ZMERIDIAN_PAYRT.PERNR}: result wage type {ZMERIDIAN_PAYRT.LGART} has an amount but no currency. Investigate.'
   - id: HPY056
+    enabled: false
+    disabled_reason: "Reads a Meridian ECC payroll extract (ZMERIDIAN_PAYRT) or PA0003 control record with no SuccessFactors canonical equivalent; rule disabled."
     field: PA0003.KOABR
     check_class: cross_field_check
     fail_when: '`PA0003.KOABR` == ''X'''
@@ -1906,6 +1992,8 @@ rules:
       __other__: Fix the payroll error and run the correction run.
     record_fix_template: 'Employee {PA0003.PERNR}: is flagged for a payroll correction run. Fix the error and rerun.'
   - id: HPY057
+    enabled: false
+    disabled_reason: "Reads a Meridian ECC payroll extract (ZMERIDIAN_PAYRT) or PA0003 control record with no SuccessFactors canonical equivalent; rule disabled."
     field: PA0003.ABRDT
     check_class: cross_field_check
     fail_when: (`PA0003.ABRDT` - @today).dt.days > 62

@@ -8,6 +8,7 @@ generated: true
 rules:
 - id: DXV97b96f9f
   enabled: false
+  disabled_reason: "Derived from the ECC payroll directory HRPY_RGDIR, which has no SuccessFactors canonical equivalent; kept disabled."
   field: HRPY_RGDIR.SRTZA
   check_class: domain_value_check
   severity: medium
@@ -27,6 +28,7 @@ rules:
   record_fix_template: 'HRPY_RGDIR.SRTZA is {actual_value}; expected one of: A, O, P.'
 - id: DXV8c12a6d2
   enabled: false
+  disabled_reason: "Derived from the ECC payroll directory HRPY_RGDIR, which has no SuccessFactors canonical equivalent; kept disabled."
   field: HRPY_RGDIR.PAYTY
   check_class: domain_value_check
   severity: medium
@@ -46,6 +48,7 @@ rules:
   record_fix_template: 'HRPY_RGDIR.PAYTY is {actual_value}; expected one of: A, B, C, S.'
 - id: DXR4c1467b7
   enabled: false
+  disabled_reason: "Derived from the ECC payroll directory HRPY_RGDIR, which has no SuccessFactors canonical equivalent; kept disabled."
   field: HRPY_RGDIR.PERMO
   check_class: referential_check
   severity: high
@@ -63,6 +66,7 @@ rules:
   record_fix_template: HRPY_RGDIR.PERMO points at a check table T549R.PERMO entry that does not exist.
 - id: DXV9f5a058b
   enabled: false
+  disabled_reason: "Derived from the ECC payroll directory HRPY_RGDIR, which has no SuccessFactors canonical equivalent; kept disabled."
   field: HRPY_RGDIR.INPTY
   check_class: domain_value_check
   severity: medium
