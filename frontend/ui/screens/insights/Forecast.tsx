@@ -50,11 +50,25 @@ const GO_LIVE: Record<GoLiveStatus, () => string> = {
   beyond_horizon: () => t("The go-live target is beyond the projection"),
 };
 
+/** What the engine did with its retrained world model (engine main line). */
+const MODEL: Record<string, () => string> = {
+  bootstrap: () => t("This is the first model trained on these runs."),
+  promoted: () => t("The retrained model replaced the one before it: its held-out error was lower."),
+  kept: () => t("The retrained model was not used: the one before it had the lower held-out error."),
+  revert: () => t("The last model change was rolled back."),
+  reuse: () => t("The runs are unchanged, so the model from before was kept."),
+  restart: () => t("The engine restarted, so the model was trained again from the start."),
+};
+const modelKey = (p: { action: string | null; promoted: boolean | null }): string =>
+  p.action === "adapt" ? (p.promoted ? "promoted" : "kept") : p.action ?? "";
+
 const offText = (r: string | null | undefined): string => (
   r === "too_few_runs" ? t("Aletheia needs at least three scored runs.")
     : r === "undated" ? t("The runs have no dates to project from.")
       : r === "not_configured" ? t("The Aletheia engine is not set up for this tenant.")
         : r === "licence_invalid" ? t("The Aletheia engine licence is not valid.")
+        : r === "not_applicable" ? t("The engine reasons over business measures, not data quality, so Meridian's own reasoning answers here.")
+        : r === "engine_upgrade_needed" ? t("This needs a newer Aletheia engine than the one installed.")
           : t("The Aletheia engine could not be reached.")
 );
 
@@ -113,6 +127,12 @@ function ForesightCard({ q }: { q: ReturnType<typeof useQ<Foresight>> }) {
               ? (f.engine.surprises.length ? <AnomalyTable id="engine-surprises" label={t("Runs the engine did not expect")} rows={f.engine.surprises} labels={f.labels} /> : <p className="mx-muted">{t("Every run was in line with the ones before it.")}</p>)
               : <p className="mx-muted">{offText(f.engine.reason)}</p>}
             {f.engine.available ? <EvidenceNote ev={f.engine.evidence} testId="foresight-engine-evidence" /> : null}
+            {f.engine.available && f.engine.proposals ? (
+              <p className="mx-muted" data-testid="foresight-engine-proposals">
+                {t("{kept, plural, one {# surprise was} other {# surprises were}} checked against the runs and kept as facts; {refused} refused.", { kept: f.engine.proposals.kept, refused: f.engine.proposals.refused })}
+                {f.engine.promotion ? ` ${MODEL[modelKey(f.engine.promotion)]?.() ?? ""}` : ""}
+              </p>
+            ) : null}
           </div>
         ) : null}
       </Gate>

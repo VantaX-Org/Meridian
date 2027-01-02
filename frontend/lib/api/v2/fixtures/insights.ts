@@ -7,7 +7,8 @@ export const NONE_INSIGHTS = Symbol("not a cost and causes path");
 
 /** Meridian's own Aletheia engine (api/routes/aletheia_engine.py): live, running unlicensed, still learning. */
 const engineStatus = {
-  configured: true, live: true, token_set: true, tenant: "meridian", version: "1.8.0",
+  configured: true, live: true, token_set: true, tenant: "meridian", version: "1.8.0", build: "fd10775", contract: "1.8.0",
+  features: { standing: false, foresight: false, to_learn: false, teach: false, record: false, calibration: false, model_proposals: false },
   licence: { valid: false, licensed: false, reason: "no license key", deployment: "meridian", expires: null, max_tenants: null },
   usage: { counters: { learn: 14, ingest: 0 }, events: 14, first_seen: "2026-08-10T08:00:00Z", last_seen: "2026-08-24T08:00:00Z" },
 };
@@ -251,11 +252,19 @@ const factRead: Record<string, unknown> = {
     at_risk: [{ query: "Which plant holds most material_master records?", answer: "Plant 1000 (64%)", risk: 0.42 }],
     unrated: [{ query: "How many business_partner records lack a tax number?", watched_days: 2.5 }],
   }),
+  "/aletheia/fact-graph/record": factGraph({
+    answers: [{ query: "Which plant holds most material_master records?", answer: "Plant 1000 (64%)", status: "revised", since: 1787040000, revisions: 1 }],
+    retractions: [{ query: "Which plant holds most material_master records?", status: "revised", at: 1787040000, was: "Plant 1000 (61%)", answer: "Plant 1000 (64%)", moved: ["material_master:MARC.WERKS"], seq: 41 }],
+    looks: { count: 6, first: 1786435200, last: 1787040000 },
+    ledger: { entries: 128, head: "9f2c4a1be07d3c55", verified: null },
+  }),
   "/aletheia/fact-graph/learn": factGraph({ learn: [{ term: "plant", questions: 4, unlocks: 3, example: "Which plant holds most material_master records?" }, { term: "tax number", questions: 2, unlocks: 1, example: "How many business_partner records lack a tax number?" }] }),
 };
 const factProof = {
   answer: "2,904 material_master records have no material type (MARA.MTART), up from 2,530 in Run 11.",
-  withheld: false, confidence: 0.91, epistemic_coverage: 0.86, basis: "graph", shelf_life: { expected_days: 7.4 },
+  withheld: false, confidence: 0.91, basis: ["f-1", "f-2"], shelf_life: { expected_days: 7.4 },
+  epistemic_coverage: { ratio: 0.86, matched: 6, required: 7, gaps: [], state: "partial" },
+  calibration: { class: "count", accuracy: 0.9, error_rate: 0.1, calibrated_confidence: 0.88, refused: false, track_record: { confirmed: 18, falsified: 2 } },
   facts_retrieved: [
     { fact_id: "f-1", entity: "material_master:run v-12", attribute: "MARA.MTART blank", value: 2904, source: "extract", version: 12, verified_at: "2026-08-25T06:42:00Z" },
     { fact_id: "f-2", entity: "material_master:run v-11", attribute: "MARA.MTART blank", value: 2530, source: "extract", version: 11, verified_at: "2026-08-18T06:40:00Z" },

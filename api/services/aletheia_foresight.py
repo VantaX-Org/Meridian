@@ -193,7 +193,8 @@ def foresight(tenant_id: str, runs: list[dict], target: float) -> dict:
                        for r in learned.get("ranges") or [] if r.get("metric") == "composite"), None)
     seen = engine.surprises(tenant_id, runs)
     eng: dict = {"available": bool(seen.get("available")), "reason": seen.get("reason"), "normal": normal,
-                 "surprises": seen.get("surprises") or [], "methodology": seen.get("methodology") or []}
+                 "surprises": seen.get("surprises") or [], "methodology": seen.get("methodology") or [],
+                 "promotion": seen.get("promotion"), "proposals": seen.get("proposals")}
     eng["evidence"] = {
         "inputs": [f"{len(seen.get('metrics') or [])} run-level measures over {len(runs)} runs (scores and counts "
                    "only, no record values)"],
