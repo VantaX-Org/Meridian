@@ -281,16 +281,36 @@ def _target_rules(s, tenant_id: str, system_id: str, pick: dict, tables: dict, s
 
 def _loaded(s, tenant_id: str, dest_system_id: Any) -> set[str]:
     """The move objects ("target:key") Meridian has loaded into the staging tables of this target, from any run: the
-    audit of each real staging load that wrote a table (_guarded)."""
+    load ledger's written tables of each real staging load (_ledger; migration 264 copied the earlier audit rows)."""
     if not dest_system_id:
         return set()
     got = s.execute(text(
-        "SELECT DISTINCT a.after_json->>'move_object' FROM audit_log a JOIN migration_runs r "
-        "ON CAST(r.id AS text) = a.entity_id AND r.tenant_id = a.tenant_id "
-        "WHERE a.tenant_id = :t AND a.action = 'staging_load' AND r.dest_system_id = :d "
-        "AND a.after_json->>'written' = 'true' AND a.after_json->>'move_object' IS NOT NULL"),
+        "SELECT DISTINCT l.detail->>'move_object' FROM load_records l JOIN migration_runs r ON r.id = l.run_id "
+        "WHERE l.tenant_id = :t AND l.destination = 'staging' AND r.dest_system_id = :d AND l.status = 'written' "
+        "AND l.detail->>'move_object' IS NOT NULL"),
         {"t": tenant_id, "d": str(dest_system_id)}).fetchall()
     return {r[0] for r in got if r[0]}
+
+
+def _ledger(tenant_id: str, run_id: uuid.UUID, results: list[dict], pack: Optional[str], move_object: Optional[str],
+            workbook_sha256: Optional[str], by: Optional[str]) -> None:
+    """A real staging load in the load ledger (load_records, destination ``staging``): one row per staging table it
+    reached, with its status, rows and move object. The writer reports per table, so the table is the grain. Never
+    fails the load, which already ran: the audit row (_guarded) keeps the same results."""
+    import logging
+
+    from api.services.migration import load_ledger
+    from workers.db import get_sync_engine, tenant_session
+    rows = [{"object": r["table"], "key": f"table:{r['table']}", "op": "staging_load", "status": r.get("status") or
+             "unknown", "message": r.get("reason"), "detail": {"grain": "table", "rows": r.get("rows"),
+                                                              "move_object": move_object, "pack": pack, "by": by}}
+            for r in results if r.get("table")]
+    try:
+        with tenant_session(get_sync_engine(), tenant_id) as s:
+            load_ledger.store(s, tenant_id, run_id, "staging", rows, payload_sha256=workbook_sha256)
+            s.commit()
+    except Exception:  # noqa: BLE001
+        logging.getLogger("meridian.load_ledger").warning("staging load not kept in load_records", exc_info=True)
 
 
 def _move_ref(pack: dict, move_object: Optional[str]) -> Optional[str]:
@@ -507,6 +527,9 @@ async def _guarded(db: AsyncSession, tenant: Tenant, request: Request, run_id: u
                                   "test" if testrun else "load", filled, pack, move_object, me)
     await run_in_threadpool(_store_log, str(tenant.id), run_id, out["results"])
     move = out.get("move") or {}
+    if not testrun:
+        await run_in_threadpool(_ledger, str(tenant.id), run_id, out["results"], pack, move.get("object"),
+                                hashlib.sha256(filled[0]).hexdigest() if filled else None, me)
     await _audit(db, tenant, request, "staging_testrun" if testrun else "staging_load", run_id, 200,
                  {"by": str(current_user_id(request)), "migration_object": migration_object, "source": out["source"],
                   "pack": pack, "move_object": move.get("object"),

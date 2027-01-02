@@ -967,6 +967,11 @@ async def decide_load_approval(
     except IntegrityError:
         await db.rollback()
         raise HTTPException(status_code=409, detail="This load already has a decision.")
+    if body.decision == "approved" and body.workbook_sha256:
+        # pin the dry run's stored records under the sha256 approved: the load and its reconcile read them from there
+        from api.services.migration.load_ledger import APPROVE_PAYLOAD_SQL
+        await db.execute(APPROVE_PAYLOAD_SQL, {"t": str(tenant.id), "w": body.workbook_sha256, "r": str(run_id),
+                                               "u": str(me) if me else None})
     await _audit(db, tenant, request, f"load_{body.decision}", run_id, 200,
                  {"decision": body.decision, "decided_by": str(me), "prepared_by": str(preparer),
                   "comment": (body.comment or "").strip() or None, "workbook_sha256": body.workbook_sha256,

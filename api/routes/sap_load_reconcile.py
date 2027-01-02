@@ -198,9 +198,7 @@ def _staging(s: Any, tenant_id: str, run_id: str, tables: Optional[dict] = None)
 
 def _public(res: dict) -> dict:
     """What the route returns: the summary, the per-record rows (capped) and the undo plan in counts."""
-    return {"summary": res["summary"], "records": res["records"][:RECORD_CAP],
-            "records_truncated": len(res["records"]) > RECORD_CAP, "undo": sr.counts(res),
-            "not_undoable": [{k: x[k] for k in ("reason", "count")} for x in res["undo"]["not_undoable"]]}
+    return sr.public(res, RECORD_CAP)
 
 
 @router.get("/{kind}/{load_id}/reconcile", response_model=ReconcileOut,

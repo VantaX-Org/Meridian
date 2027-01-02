@@ -23,12 +23,16 @@ POST /api/v1/migration/runs/{run_id}/fieldglass/upload          the upload, behi
 GET  /api/v1/migration/runs/{run_id}/fieldglass/uploads         the files the run sent, with their status.
 POST /api/v1/migration/runs/{run_id}/fieldglass/reconcile       the read-back through each connector's download
                                                                 connector (GET), compared per record.
+
+The dry-run, upload, uploads and reconcile routes are deprecated aliases of the load contract's route family
+(api/routes/loads.py, /api/v1/runs/{run_id}/load/fieldglass/...), answering a Deprecation header; their work is the
+destination's (api/services/migration/destinations.py Fieldglass). The upload is queued and runs in the worker; each
+record of an uploaded file is a row of load_records (fieldglass_uploads is its per-file view for one release).
 """
 from __future__ import annotations
 
-import json
 import uuid
-from datetime import datetime, timezone
+from datetime import datetime
 from typing import Any, Literal, Optional
 
 from fastapi import APIRouter, Depends, File, HTTPException, Request, Response, UploadFile
@@ -43,10 +47,11 @@ from api.routes.migration import _audit, _load_approval, _set_rls
 from api.routes.staging_load import StagingReconcileOut
 from api.services.rbac import current_user_id, require_permission, scope_from_path
 from api.server_error import refused_as_http
+from api.routes.loads import deprecated
 
 router = APIRouter(prefix="/api/v1", tags=["migration"], dependencies=[Depends(licensed_module())])
 FG = "fieldglass"
-MAX_RECORDS = 50_000  # per call; ponytail: the upload runs in the request, a worker task when uploads outgrow it
+MAX_RECORDS = 50_000  # per call; the upload itself runs in the worker (workers/tasks/run_destination_load.py)
 RECORD_CAP = 500
 CSV = "text/csv"
 OBJECT = r"^[a-z_]{2,40}$"
@@ -152,6 +157,7 @@ class FgUploadOut(BaseModel):
     reason: Optional[str] = None
     uploads: list[FgUploadRowOut] = []
     dry_run: Optional[FgDryRunOut] = None
+    job_id: Optional[str] = Field(default=None, description="the queued upload (GET /runs/{id}/load/fieldglass/jobs/{job})")
 
 
 class FgUploadsOut(BaseModel):
@@ -257,66 +263,23 @@ async def fieldglass_target_rules(system_id: uuid.UUID, request: Request, db: As
 # ── a run's load ─────────────────────────────────────────────────────────────
 
 
-def _context(s: Any, tenant_id: str, run_id: uuid.UUID) -> tuple[Any, dict, list[dict], Optional[str]]:
-    """(run, catalogue, stored rules, why they are stale or None) of the run's Fieldglass target."""
-    from api.routes.staging_load import _run, _system
-    from api.services import sf_target_rules_store as store
-    from sap import fieldglass as fg
-    run = _run(s, tenant_id, run_id)
-    if _system(s, run.dest_system_id).get("system_type") != FG:
-        raise HTTPException(status_code=422, detail="The run's target is not an SAP Fieldglass system.")
-    stored = _stored(s.execute(SELECT_SQL, {"t": tenant_id, "s": str(run.dest_system_id)}).fetchall())
-    got = store.load(s, tenant_id, str(run.dest_system_id))
-    if not got["rules"]:
-        raise HTTPException(status_code=409, detail="The target has no target rules yet: generate them first.")
-    stale = None if got["metadata_hash"] == fg.catalogue_hash(stored) else (
-        "the rules were generated before the connector settings changed: generate them again")
-    return run, fg.catalogue(stored), got["rules"], stale
-
-
-def _dry(cat: dict, rules: list[dict], records: dict, stale: Optional[str]) -> dict:
-    from sap import fieldglass as fg
-    out = fg.dry_run(cat, rules, records)
-    out["records"] = {s: dict(list(v.items())[:RECORD_CAP]) for s, v in out["records"].items()}
-    out["records_sha256"] = fg.records_hash(records)
-    out["order"] = fg.order(list(records))
-    if stale:
-        out["stale"], out["ok"] = stale, False
-    return out
-
-
-def _dry_work(tenant_id: str, run_id: uuid.UUID, records: dict) -> dict:
-    from workers.db import get_sync_engine, tenant_session
-    with tenant_session(get_sync_engine(), tenant_id) as s:
-        _, cat, rules, stale = _context(s, tenant_id, run_id)
-        return _dry(cat, rules, records, stale)
+def _dest() -> Any:
+    from api.services.migration import destinations as dst
+    return dst.get(FG)
 
 
 @router.post("/migration/runs/{run_id}/fieldglass/dry-run", response_model=FgDryRunOut,
-             response_model_exclude_none=True)
+             response_model_exclude_none=True, deprecated=True,
+             dependencies=[Depends(deprecated("/api/v1/runs/{run_id}/load/fieldglass/dry-run"))])
+@refused_as_http
 async def fieldglass_dry_run(run_id: uuid.UUID, body: FgRecords, request: Request, db: AsyncSession = Depends(get_db),
                              tenant: Tenant = Depends(get_tenant),
                              _role: str = Depends(require_permission("export", scope=scope_from_path))) -> dict:
-    """Dry run of an upload into the run's Fieldglass target. Sends nothing; keeps the records' sha256 and counts on
-    the run for the four-eyes approval."""
+    """Dry run of an upload into the run's Fieldglass target. Sends nothing; keeps the records (by their sha256) and
+    counts on the run for the four-eyes approval. Deprecated: POST /api/v1/runs/{run_id}/load/fieldglass/dry-run."""
+    from api.routes import loads
     _size(body.records)
-    await _set_rls(db, tenant.id)
-    out = await run_in_threadpool(_dry_work, str(tenant.id), run_id, body.records)
-    me = current_user_id(request)
-    sets = out["sets"]
-    rec = {"sha256": out["records_sha256"],
-           "name": "Fieldglass records: " + ", ".join(f"{k} {v['records']}" for k, v in sets.items())[:180],
-           "by": str(me) if me else None, "at": datetime.now(timezone.utc).isoformat(),
-           "tables": {k: v["records"] for k, v in sets.items()}, "ok": out["ok"],
-           "checks_failed": sum(1 for v in sets.values() if v.get("error") or v.get("unknown_columns")),
-           "target_errors": sum(v.get("errors", 0) for v in sets.values()),
-           "target_warnings": sum(v.get("warnings", 0) for v in sets.values())}
-    await db.execute(text("UPDATE migration_runs SET staging_filled = CAST(:j AS jsonb) WHERE id = :r AND tenant_id = :t"),
-                     {"j": json.dumps(rec), "r": run_id, "t": str(tenant.id)})
-    await _audit(db, tenant, request, "fieldglass_check", run_id, 200,
-                 {k: rec[k] for k in ("sha256", "ok", "checks_failed", "target_errors", "tables")})
-    await db.commit()
-    return out
+    return await loads.dry_run(db, tenant, request, run_id, _dest(), body.records)
 
 
 def _file_work(tenant_id: str, run_id: uuid.UUID, body: FgFileIn) -> bytes:
@@ -385,71 +348,25 @@ async def fieldglass_file_read(run_id: uuid.UUID, filled: UploadFile = File(...)
     return await run_in_threadpool(_read_work, str(tenant.id), run_id, data)
 
 
-def _store(s: Any, tenant_id: str, run_id: uuid.UUID, rows: list[dict]) -> None:
-    for r in rows:
-        s.execute(text("""
-            INSERT INTO fieldglass_uploads (tenant_id, run_id, object, file_sha256, records, status, http_code, message)
-            VALUES (:t, :r, :o, :h, :n, :st, :c, :m)
-            ON CONFLICT (run_id, object, file_sha256) DO UPDATE SET status = EXCLUDED.status,
-                http_code = EXCLUDED.http_code, message = EXCLUDED.message, uploaded_at = now()"""),
-            {"t": tenant_id, "r": run_id, "o": r["object"], "h": r["file_sha256"], "n": r["records"],
-             "st": r["status"], "c": r["http_code"], "m": (r["message"] or "")[:2000]})
-
-
 def _upload_work(tenant_id: str, run_id: uuid.UUID, body: FgRecords, starter: Optional[str] = None) -> dict:
-    """The connectors, the dry run again, then one file per connector in load order through the live-write gate
-    (api/services/live_write_gate.py: the switch, the sandbox, PRD and check_safety, the approval of these records on
-    this target, the run's lock, auth_preflight). A file refused or without an answer stops the ones after it."""
-    import hashlib
-
-    from api.routes.staging_load import _system
-    from api.services import live_write_gate as gate
-    from sap import fieldglass as fg
-    from sap.base import SAPConnectorError
-    from workers.db import get_sync_engine, tenant_session
-    with tenant_session(get_sync_engine(), tenant_id) as s:
-        run, cat, rules, stale = _context(s, tenant_id, run_id)
-        source = _system(s, run.source_system_id)
-        why = gate.target_refusal(source, _system(s, run.dest_system_id), write=True)
-        if why:
-            raise gate.LiveWriteRefused(409, why, "target")
-        objs = fg.order(list(body.records))
-        refused = [w for o in objs if (w := fg.upload_refusal(cat["sets"][o]))] if all(
-            o in cat["sets"] for o in body.records) else ["an object is not a Fieldglass connector Meridian loads"]
-        if refused:
-            raise HTTPException(status_code=409, detail="; ".join(refused)[:500])
-        dry = _dry(cat, rules, body.records, stale)
-        if not dry["ok"]:
-            return {"status": "refused", "reason": "The dry run found errors: nothing was sent.", "dry_run": dry}
-        sha = fg.records_hash(body.records)
-        out: list[dict] = []
-        try:
-            with gate.opened(s, "fieldglass_upload", tenant_id, target_id=run.dest_system_id, subject=str(run_id),
-                             source=source, approval=gate.load_approval(s, tenant_id, run_id, sha), starter=starter,
-                             content_sha256=sha) as conn:
-                for o in objs:
-                    data = fg.write_file(cat["sets"][o], body.records[o])
-                    got = fg.upload(conn, cat["sets"][o], data)
-                    out.append({"object": o, "records": len(body.records[o]),
-                                "file_sha256": hashlib.sha256(data).hexdigest(), **got})
-                    if got["status"] != "received":
-                        break  # a later connector may depend on this one ([LIB] predecessors)
-        except SAPConnectorError as e:
-            raise HTTPException(status_code=502, detail=f"Target system: {e}"[:300])
-        _store(s, tenant_id, run_id, out)
-        s.commit()
-        return {"status": "completed" if all(u["status"] == "received" for u in out) and len(out) == len(objs)
-                else "stopped", "uploads": out}
+    """Queue the upload of the approved records (api/routes/loads.py enqueue): the worker checks the connectors,
+    runs the dry run again and sends one file per connector in load order behind every live-write check
+    (destinations.Fieldglass.send, workers/tasks/run_destination_load.py)."""
+    from api.routes import loads
+    from sap.fieldglass import records_hash
+    return loads.enqueue(tenant_id, run_id, _dest(), body.records, records_hash(body.records), {}, starter)
 
 
 @router.post("/migration/runs/{run_id}/fieldglass/upload", response_model=FgUploadOut,
-             response_model_exclude_none=True)
+             response_model_exclude_none=True, deprecated=True,
+             dependencies=[Depends(deprecated("/api/v1/runs/{run_id}/load/fieldglass/load"))])
 @refused_as_http
 async def fieldglass_upload(run_id: uuid.UUID, body: FgRecords, request: Request, db: AsyncSession = Depends(get_db),
                             tenant: Tenant = Depends(get_tenant),
                             _role: str = Depends(require_permission("apply", scope=scope_from_path))) -> dict:
-    """Upload the records to the run's Fieldglass target, one file per connector. Every guard of the module
-    docstring applies; the approval names these exact records."""
+    """Queue the upload of the records to the run's Fieldglass target, one file per connector (answers ``queued``
+    and the job id). Every guard of the module docstring applies, at the request and again at the send; the approval
+    names these exact records. Deprecated: POST /api/v1/runs/{run_id}/load/fieldglass/load."""
     from api.services import live_write_gate as gate
     from sap.fieldglass import records_hash
     _size(body.records)
@@ -465,18 +382,19 @@ async def fieldglass_upload(run_id: uuid.UUID, body: FgRecords, request: Request
         raise gate.LiveWriteRefused(refused[0], refused[1], "approval")
     out = await run_in_threadpool(_upload_work, str(tenant.id), run_id, body, me)
     await _audit(db, tenant, request, "fieldglass_upload", run_id, 200,
-                 {"by": me, "records_sha256": sha, "status": out["status"],
-                  "uploads": [{k: u[k] for k in ("object", "status", "http_code", "records")}
-                              for u in out.get("uploads", [])]})
+                 {"by": me, "records_sha256": sha, "status": out["status"], "job_id": out.get("job_id")})
     await db.commit()
     return out
 
 
-@router.get("/migration/runs/{run_id}/fieldglass/uploads", response_model=FgUploadsOut)
+@router.get("/migration/runs/{run_id}/fieldglass/uploads", response_model=FgUploadsOut, deprecated=True,
+            dependencies=[Depends(deprecated("/api/v1/runs/{run_id}/load/fieldglass/records"))])
 async def fieldglass_uploads(run_id: uuid.UUID, db: AsyncSession = Depends(get_db),
                              tenant: Tenant = Depends(get_tenant),
                              _role: str = Depends(require_permission("view", scope=scope_from_path))) -> dict:
-    """The upload files the run sent, newest first: object, records, status, HTTP code, message."""
+    """The upload files the run sent, newest first: object, records, status, HTTP code, message (the
+    fieldglass_uploads view of load_records, one row per file). Deprecated: GET
+    /api/v1/runs/{run_id}/load/fieldglass/records (per record)."""
     await _set_rls(db, tenant.id)
     rows = (await db.execute(text(
         "SELECT object, status, records, http_code, message, file_sha256, uploaded_at FROM fieldglass_uploads "
@@ -485,49 +403,15 @@ async def fieldglass_uploads(run_id: uuid.UUID, db: AsyncSession = Depends(get_d
     return {"uploads": [dict(r) for r in rows]}
 
 
-def _reconcile_work(tenant_id: str, run_id: uuid.UUID, records: dict, by: Optional[str]) -> dict:
-    from api.routes.sap_load_reconcile import _public
-    from api.routes.staging_load import _system
-    from api.services.golden_writeback import connect_system
-    from api.services.migration.staging_load import target_refusal
-    from sap import fieldglass as fg
-    from sap.base import SAPConnectorError
-    from workers.db import get_sync_engine, tenant_session
-    with tenant_session(get_sync_engine(), tenant_id) as s:
-        run, cat, _, _ = _context(s, tenant_id, run_id)
-        why = target_refusal(_system(s, run.source_system_id), _system(s, run.dest_system_id), write=False)
-        if why:
-            raise HTTPException(status_code=409, detail=why)
-        sent = {r[0]: r[1] for r in s.execute(text(
-            "SELECT DISTINCT ON (object) object, status FROM fieldglass_uploads WHERE run_id = :r AND tenant_id = :t "
-            "ORDER BY object, uploaded_at DESC"), {"r": run_id, "t": tenant_id}).fetchall()}
-        conn = None
-        try:
-            conn = connect_system(s, tenant_id, str(run.dest_system_id))
-            res = fg.reconcile(conn, cat, records, sent)
-        except SAPConnectorError as e:
-            raise HTTPException(status_code=502, detail=f"Target system: {e}"[:300])
-        finally:
-            if conn is not None:
-                conn.close()
-        out = {**_public(res), "source": FG, "by": by, "at": datetime.now(timezone.utc).isoformat()}
-        s.execute(text("UPDATE migration_runs SET staging_reconcile = CAST(:j AS jsonb) WHERE id = :r AND tenant_id = :t"),
-                  {"j": json.dumps(out, default=str), "r": run_id, "t": tenant_id})
-        s.commit()
-        return out
-
-
-@router.post("/migration/runs/{run_id}/fieldglass/reconcile", response_model=StagingReconcileOut)
+@router.post("/migration/runs/{run_id}/fieldglass/reconcile", response_model=StagingReconcileOut, deprecated=True,
+             dependencies=[Depends(deprecated("/api/v1/runs/{run_id}/load/fieldglass/reconcile"))])
+@refused_as_http
 async def fieldglass_reconcile(run_id: uuid.UUID, body: FgRecords, request: Request,
                                db: AsyncSession = Depends(get_db), tenant: Tenant = Depends(get_tenant),
                                _role: str = Depends(require_permission("apply", scope=scope_from_path))) -> dict:
-    """After an upload: read each object back through its download connector and compare per record (send the same
-    records). Reads only; kept on the run."""
+    """After an upload: read the approved records of the upload back through each object's download connector and
+    compare per record. The records sent are only a cross-check against the stored approved payload. Reads only;
+    kept per destination. Deprecated: POST /api/v1/runs/{run_id}/load/fieldglass/reconcile."""
+    from api.routes import loads
     _size(body.records)
-    await _set_rls(db, tenant.id)
-    me = current_user_id(request)
-    out = await run_in_threadpool(_reconcile_work, str(tenant.id), run_id, body.records, str(me) if me else None)
-    await _audit(db, tenant, request, "fieldglass_reconcile", run_id, 200,
-                 {k: out["summary"].get(k) for k in ("records", "found", "missing")})
-    await db.commit()
-    return out
+    return await loads.reconcile(db, tenant, request, run_id, _dest(), body.records or None)

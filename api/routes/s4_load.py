@@ -27,12 +27,16 @@ POST /api/v1/migration/runs/{run_id}/s4-load/template/read
 The Migration Cockpit of S/4HANA Cloud (Migrate Your Data, slice P2.4) has no route here: its staging tables live in
 the customer's own remote SAP HANA database, filled by the customer, and its file templates go through the
 Cockpit template routes (api/routes/staging_load.py, api/services/migration/cockpit_templates.py).
+
+The dry-run, load, records and reconcile routes are deprecated aliases of the load contract's route family
+(api/routes/loads.py, /api/v1/runs/{run_id}/load/{s4hana_cloud|btp}/...): they answer a Deprecation header, and
+their work is the destination's (api/services/migration/destinations.py S4HanaCloud, Btp). The load is queued and
+runs in the worker; per-record status is in load_records (s4_load_records is its view for one release).
 """
 from __future__ import annotations
 
-import json
 import uuid
-from datetime import datetime, timezone
+from datetime import datetime
 from typing import Any, Literal, Optional
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Request, Response, UploadFile
@@ -48,9 +52,10 @@ from api.routes.staging_load import StagingReconcileOut
 from api.services.rbac import current_user_id, require_permission, scope_from_path
 from sap.s4_target_rules import is_s4_cloud
 from api.server_error import refused_as_http
+from api.routes.loads import deprecated
 
 router = APIRouter(prefix="/api/v1/migration", tags=["migration"], dependencies=[Depends(licensed_module())])
-MAX_RECORDS = 50_000  # per call; ponytail: the load runs in the request, a worker task when loads outgrow it
+MAX_RECORDS = 50_000  # per call; the load itself runs in the worker (workers/tasks/run_destination_load.py)
 RECORD_CAP = 500
 
 
@@ -97,6 +102,7 @@ class S4LoadOut(BaseModel):
     records_truncated: bool = False
     test_run: Optional[str] = None
     dry_run: Optional[S4DryRunOut] = None
+    job_id: Optional[str] = Field(default=None, description="the queued load (GET /runs/{id}/load/{dest}/jobs/{job})")
 
 
 class S4StoredRecordOut(BaseModel):
@@ -143,123 +149,50 @@ def _size(records: dict[str, list]) -> None:
         raise HTTPException(status_code=413, detail=f"At most {MAX_RECORDS} records per call.")
 
 
-def _context(s: Any, tenant_id: str, run_id: uuid.UUID) -> tuple[Any, dict, dict, list[dict], dict, dict]:
-    """(run, target row, merged catalogue, rules, value lists, service paths) of the run's S/4HANA Cloud target."""
-    from api.routes.staging_load import _run, _system
-    from api.services import s4_service_documents as s4docs
-    from api.services import sf_target_rules_store as store
-    from sap.s4_catalogue import merge
-    from sap.s4_load import merged_values, service_paths
-    run = _run(s, tenant_id, run_id)
-    target = _system(s, run.dest_system_id)
-    if not is_s4_cloud(target.get("system_type")):
-        raise HTTPException(status_code=422, detail="The run's target is not an S/4HANA Cloud or SAP BTP system.")
-    p = {"t": tenant_id, "s": str(run.dest_system_id)}
-    docs = [d for d in s4docs.documents(s.execute(s4docs.SELECT_SQL, p).fetchall()) if d["edmx"]]
-    if not docs:
-        raise HTTPException(status_code=409, detail="The target has no service document yet: add or refresh them.")
-    rules = store.load(s, tenant_id, str(run.dest_system_id))["rules"]
-    if not rules:
-        raise HTTPException(status_code=409, detail="The target has no target rules yet: generate them first.")
-    values = merged_values([tuple(r) for r in s.execute(s4docs.VALUES_SQL, p).fetchall()])
-    return run, target, merge(docs), rules, values, service_paths(docs)
+ODATA = ("s4hana_cloud", "btp")
+NOT_ODATA = "The run's target is not an S/4HANA Cloud or SAP BTP system."
 
 
-def _dry(cat: dict, rules: list[dict], values: dict, records: dict) -> dict:
-    from sap.s4_load import dry_run, records_hash
-    out = dry_run(cat, rules, records, values)
-    out["records"] = {s: dict(list(v.items())[:RECORD_CAP]) for s, v in out["records"].items()}
-    out["records_sha256"] = records_hash(records)
-    return out
-
-
-def _dry_work(tenant_id: str, run_id: uuid.UUID, records: dict) -> dict:
-    from workers.db import get_sync_engine, tenant_session
-    with tenant_session(get_sync_engine(), tenant_id) as s:
-        _, _, cat, rules, values, _ = _context(s, tenant_id, run_id)
-        return _dry(cat, rules, values, records)
-
-
-def _store(s: Any, tenant_id: str, run_id: uuid.UUID, rows: list[dict]) -> None:
-    if rows:
-        s.execute(text("""
-            INSERT INTO s4_load_records (tenant_id, run_id, entity_set, record_key, operation, status, http_code,
-                                         message, target_key)
-            VALUES (:t, :r, :e, :k, :o, :st, :c, :m, :tk)
-            ON CONFLICT (run_id, entity_set, record_key) DO UPDATE
-               SET operation = EXCLUDED.operation, status = EXCLUDED.status, http_code = EXCLUDED.http_code,
-                   message = EXCLUDED.message, target_key = EXCLUDED.target_key, updated_at = now()"""),
-            [{"t": tenant_id, "r": run_id, "e": r["set"], "k": r["key"], "o": r["op"], "st": r["status"],
-              "c": r["http_code"], "m": (r["message"] or "")[:2000], "tk": r["target_key"]} for r in rows])
+def _dest(tenant_id: str, run_id: uuid.UUID) -> Any:
+    """The run's OData destination in the load-contract registry (S/4HANA Cloud or BTP, by its target's type)."""
+    from api.routes import loads
+    return loads.resolve(tenant_id, run_id, ODATA, NOT_ODATA)
 
 
 def _load_work(tenant_id: str, run_id: uuid.UUID, body: S4LoadIn, starter: Optional[str] = None) -> dict:
-    """The dry run again, then the load through the live-write gate (api/services/live_write_gate.py: the switch,
-    the sandbox, PRD and check_safety, the approval of these records on this target, the run's lock, auth_preflight)."""
-    from api.routes.staging_load import _system
-    from api.services import live_write_gate as gate
-    from sap import s4_load
-    from sap.base import SAPConnectorError
-    from workers.db import get_sync_engine, tenant_session
-    with tenant_session(get_sync_engine(), tenant_id) as s:
-        run, target, cat, rules, values, paths = _context(s, tenant_id, run_id)
-        source = _system(s, run.source_system_id)
-        why = gate.target_refusal(source, target, write=True)
-        if why:
-            raise gate.LiveWriteRefused(409, why, "target")
-        dry = _dry(cat, rules, values, body.records)
-        if not dry["ok"]:
-            return {"status": "refused", "reason": "The dry run found errors: nothing was sent.", "dry_run": dry}
-        sha = s4_load.records_hash(body.records)
-        try:
-            with gate.opened(s, "s4_load", tenant_id, target_id=run.dest_system_id, subject=str(run_id),
-                             source=source, approval=gate.load_approval(s, tenant_id, run_id, sha), starter=starter,
-                             content_sha256=sha) as conn:
-                got = s4_load.load(conn, cat, paths, body.records, body.changeset_size, fmt=body.batch_format)
-        except SAPConnectorError as e:
-            raise HTTPException(status_code=502, detail=f"Target system: {e}"[:300])
-        _store(s, tenant_id, run_id, got["records"])
-        s.commit()
-        return {"status": "completed", "sets": got["sets"], "records": got["records"][:RECORD_CAP],
-                "records_truncated": len(got["records"]) > RECORD_CAP, "test_run": s4_load.NO_TEST_RUN}
+    """Queue the load of the approved records (api/routes/loads.py enqueue): the worker sends them behind every
+    live-write check (workers/tasks/run_destination_load.py)."""
+    from api.routes import loads
+    from sap.s4_load import records_hash
+    d = _dest(tenant_id, run_id)
+    return loads.enqueue(tenant_id, run_id, d, body.records, records_hash(body.records),
+                         {"changeset_size": body.changeset_size, "batch_format": body.batch_format}, starter)
 
 
-@router.post("/runs/{run_id}/s4-load", response_model=S4DryRunOut)
+@router.post("/runs/{run_id}/s4-load", response_model=S4DryRunOut, deprecated=True,
+             dependencies=[Depends(deprecated("/api/v1/runs/{run_id}/load/s4hana_cloud/dry-run"))])
+@refused_as_http
 async def s4_load_dry_run(run_id: uuid.UUID, body: S4Records, request: Request, db: AsyncSession = Depends(get_db),
                           tenant: Tenant = Depends(get_tenant),
                           _role: str = Depends(require_permission("export", scope=scope_from_path))) -> dict:
     """Dry run of an OData load into the run's S/4HANA Cloud target. Writes nothing to the target; keeps the
-    records' sha256 and counts on the run for the four-eyes approval."""
+    records (by their sha256) and counts on the run for the four-eyes approval. Deprecated: POST
+    /api/v1/runs/{run_id}/load/{s4hana_cloud|btp}/dry-run."""
+    from api.routes import loads
     _size(body.records)
-    await _set_rls(db, tenant.id)
-    out = await run_in_threadpool(_dry_work, str(tenant.id), run_id, body.records)
-    prev = (await db.execute(text("SELECT staging_filled FROM migration_runs WHERE id = :r AND tenant_id = :t"),
-                             {"r": run_id, "t": str(tenant.id)})).scalar()
-    me = current_user_id(request)
-    sha = out["records_sha256"]
-    sets = out["sets"]
-    rec = {"sha256": sha, "name": "OData records: " + ", ".join(f"{k} {v['records']}" for k, v in sets.items())[:180],
-           "by": str(me) if me else None,
-           "at": prev["at"] if prev and prev.get("sha256") == sha else datetime.now(timezone.utc).isoformat(),
-           "tables": {k: v["records"] for k, v in sets.items()}, "ok": out["ok"],
-           "checks_failed": sum(1 for v in sets.values() if v.get("error") or v.get("unknown_properties")),
-           "target_errors": sum(v.get("errors", 0) for v in sets.values()),
-           "target_warnings": sum(v.get("warnings", 0) for v in sets.values())}
-    await db.execute(text("UPDATE migration_runs SET staging_filled = CAST(:j AS jsonb) WHERE id = :r AND tenant_id = :t"),
-                     {"j": json.dumps(rec), "r": run_id, "t": str(tenant.id)})
-    await _audit(db, tenant, request, "s4_load_check", run_id, 200,
-                 {k: rec[k] for k in ("sha256", "ok", "checks_failed", "target_errors", "tables")})
-    await db.commit()
-    return out
+    d = await run_in_threadpool(_dest, str(tenant.id), run_id)
+    return await loads.dry_run(db, tenant, request, run_id, d, body.records)
 
 
-@router.post("/runs/{run_id}/s4-load/load", response_model=S4LoadOut, response_model_exclude_none=True)
+@router.post("/runs/{run_id}/s4-load/load", response_model=S4LoadOut, response_model_exclude_none=True,
+             deprecated=True, dependencies=[Depends(deprecated("/api/v1/runs/{run_id}/load/s4hana_cloud/load"))])
 @refused_as_http
 async def s4_load_live(run_id: uuid.UUID, body: S4LoadIn, request: Request, db: AsyncSession = Depends(get_db),
                        tenant: Tenant = Depends(get_tenant),
                        _role: str = Depends(require_permission("apply", scope=scope_from_path))) -> dict:
-    """Send the records to the run's S/4HANA Cloud target. Every guard of the module docstring applies; the
-    approval names these exact records."""
+    """Queue the load of the records into the run's S/4HANA Cloud target (answers ``queued`` and the job id; the
+    worker sends them). Every guard of the module docstring applies, at the request and again at the send; the
+    approval names these exact records. Deprecated: POST /api/v1/runs/{run_id}/load/{s4hana_cloud|btp}/load."""
     from api.services import live_write_gate as gate
     from sap.s4_load import records_hash
     _size(body.records)
@@ -275,17 +208,19 @@ async def s4_load_live(run_id: uuid.UUID, body: S4LoadIn, request: Request, db: 
         raise gate.LiveWriteRefused(refused[0], refused[1], "approval")
     out = await run_in_threadpool(_load_work, str(tenant.id), run_id, body, me)
     await _audit(db, tenant, request, "s4_load", run_id, 200,
-                 {"by": me, "records_sha256": sha, "status": out["status"], "sets": out.get("sets"),
+                 {"by": me, "records_sha256": sha, "status": out["status"], "job_id": out.get("job_id"),
                   "changeset_size": body.changeset_size, "batch_format": body.batch_format})
     await db.commit()
     return out
 
 
-@router.get("/runs/{run_id}/s4-load/records", response_model=S4RecordsOut)
+@router.get("/runs/{run_id}/s4-load/records", response_model=S4RecordsOut, deprecated=True,
+            dependencies=[Depends(deprecated("/api/v1/runs/{run_id}/load/s4hana_cloud/records"))])
 async def s4_load_records(run_id: uuid.UUID, status: Optional[str] = Query(None, max_length=20),
                           db: AsyncSession = Depends(get_db), tenant: Tenant = Depends(get_tenant),
                           _role: str = Depends(require_permission("view", scope=scope_from_path))) -> dict:
-    """The run's OData load, per record: set, key, operation, status, HTTP code, message."""
+    """The run's OData load, per record: set, key, operation, status, HTTP code, message (the s4_load_records view
+    of load_records). Deprecated: GET /api/v1/runs/{run_id}/load/{s4hana_cloud|btp}/records."""
     await _set_rls(db, tenant.id)
     p = {"r": run_id, "t": str(tenant.id), "st": status}
     counts = (await db.execute(text("SELECT status, count(*) FROM s4_load_records WHERE run_id = :r AND tenant_id = :t "
@@ -297,52 +232,19 @@ async def s4_load_records(run_id: uuid.UUID, status: Optional[str] = Query(None,
     return {"counts": {r[0]: r[1] for r in counts}, "records": [dict(r) for r in rows]}
 
 
-def _reconcile_work(tenant_id: str, run_id: uuid.UUID, records: dict, by: Optional[str]) -> dict:
-    from api.routes.sap_load_reconcile import _public
-    from api.routes.staging_load import _system
-    from api.services.golden_writeback import connect_system
-    from api.services.migration.staging_load import target_refusal
-    from sap import s4_load
-    from sap.base import SAPConnectorError
-    from workers.db import get_sync_engine, tenant_session
-    with tenant_session(get_sync_engine(), tenant_id) as s:
-        run, target, cat, _, _, paths = _context(s, tenant_id, run_id)
-        why = target_refusal(_system(s, run.source_system_id), target, write=False)
-        if why:
-            raise HTTPException(status_code=409, detail=why)
-        loaded = {(r[0], r[1]): {"op": r[2], "status": r[3], "target_key": r[4]} for r in s.execute(text(
-            "SELECT entity_set, record_key, operation, status, target_key FROM s4_load_records "
-            "WHERE run_id = :r AND tenant_id = :t"), {"r": run_id, "t": tenant_id}).fetchall()}
-        conn = None
-        try:
-            conn = connect_system(s, tenant_id, str(run.dest_system_id))
-            res = s4_load.reconcile(conn, cat, paths, records, loaded)
-        except SAPConnectorError as e:
-            raise HTTPException(status_code=502, detail=f"Target system: {e}"[:300])
-        finally:
-            if conn is not None:
-                conn.close()
-        out = {**_public(res), "source": "odata", "by": by, "at": datetime.now(timezone.utc).isoformat()}
-        s.execute(text("UPDATE migration_runs SET staging_reconcile = CAST(:j AS jsonb) WHERE id = :r AND tenant_id = :t"),
-                  {"j": json.dumps(out, default=str), "r": run_id, "t": tenant_id})
-        s.commit()
-        return out
-
-
-@router.post("/runs/{run_id}/s4-load/reconcile", response_model=StagingReconcileOut)
+@router.post("/runs/{run_id}/s4-load/reconcile", response_model=StagingReconcileOut, deprecated=True,
+             dependencies=[Depends(deprecated("/api/v1/runs/{run_id}/load/s4hana_cloud/reconcile"))])
+@refused_as_http
 async def s4_load_reconcile(run_id: uuid.UUID, body: S4Records, request: Request, db: AsyncSession = Depends(get_db),
                             tenant: Tenant = Depends(get_tenant),
                             _role: str = Depends(require_permission("apply", scope=scope_from_path))) -> dict:
-    """After an OData load: read each record back by the key the target holds it under and compare what was sent
-    (send the same records). Reads only; kept on the run (GET /runs/{id}/staging/reconcile shows it again)."""
+    """After an OData load: read the approved records of the load back by the key the target holds each under and
+    compare. The records sent are only a cross-check against the stored approved payload. Reads only; kept per
+    destination. Deprecated: POST /api/v1/runs/{run_id}/load/{s4hana_cloud|btp}/reconcile."""
+    from api.routes import loads
     _size(body.records)
-    await _set_rls(db, tenant.id)
-    me = current_user_id(request)
-    out = await run_in_threadpool(_reconcile_work, str(tenant.id), run_id, body.records, str(me) if me else None)
-    await _audit(db, tenant, request, "s4_load_reconcile", run_id, 200,
-                 {k: out["summary"].get(k) for k in ("records", "found", "missing")})
-    await db.commit()
-    return out
+    d = await run_in_threadpool(_dest, str(tenant.id), run_id)
+    return await loads.reconcile(db, tenant, request, run_id, d, body.records or None)
 
 
 # ── collection template (slice P2.5) ─────────────────────────────────────────
