@@ -21853,4 +21853,11 @@ export const ja: Readonly<Record<MessageKey, string>> = {
   "First keys": "最初のキー",
   "The pack's consistency checks pass.": "パックの整合性チェックに合格しました。",
   "{n, plural, one {# consistency check did not run} other {# consistency checks did not run}}: it needs keys the move or the target has not given yet.": "{n, plural, other {# 件の整合性チェック}}は実行されませんでした: 移行またはターゲットがまだ提供していないキーが必要です。",
+  "{n, plural, one {# consistency check ran} other {# consistency checks ran}} on {rows} rows: {p}% pass.": "{n, plural, other {# 件の整合性チェック}}を {rows} 行に実行しました: {p}% が合格。",
+  "{a} of {b} rows fail ({p}% pass)": "{b} 行中 {a} 行が不合格 ({p}% 合格)",
+  "Failing keys": "不合格のキー",
+  "{n, plural, one {# failing record is} other {# failing records are}} kept as record issues of the source run, in the worklist and the readiness forecast.": "{n, plural, other {# 件の不合格レコード}}をソース実行のレコード課題として保持しました。ワークリストと準備状況予測に表示されます。",
+  "Open the record issues": "レコード課題を開く",
+  "The run names no analysis run of its source, so these findings stay on this dry run and are not in the worklist.": "この実行はソースの分析実行を指定していないため、これらの検出結果はこのドライランにのみ残り、ワークリストには入りません。",
+  "The findings could not be kept as record issues. Run the dry run again.": "検出結果をレコード課題として保持できませんでした。ドライランをもう一度実行してください。",
 };

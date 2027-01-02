@@ -44,25 +44,9 @@ TARGET = "sap_documents"
 MODEL = "documents"
 PRE = ("sap_master_data", "sap_material")  # slices M1 and M2: their entities load first
 
-# SAP's migration objects for this data, by the names SAP Help Portal "Migration Objects for SAP S/4HANA"
-# (on-premise) gives them; not re-read offline for this slice. Object ids and staging structures are the
-# destination's, read by staging_load.discover; the entities are the ones the object's staging tables pair with.
-OBJECTS: dict[str, dict[str, Any]] = {
-    "info_record": {"name": "Purchasing info record (with conditions)", "entities": ["EINA", "EINE", "KONH", "KONP",
-                                                                                     "A017", "A018"]},
-    "source_list": {"name": "Source list", "entities": ["EORD"]},
-    "purchase_contract": {"name": "Purchase contract", "entities": ["EKKO", "EKPO", "EKKN"], "category": "K"},
-    "scheduling_agreement": {"name": "Scheduling agreement", "entities": ["EKKO", "EKPO", "EKET", "EKKN"],
-                             "category": "L"},
-    "purchase_order": {"name": "Purchase order (only open PO)", "entities": ["EKKO", "EKPO", "EKET", "EKKN"],
-                       "category": "F"},
-    "pricing_condition": {"name": "Pricing condition (general)", "entities": ["KONH", "KONP", "A004", "A005", "A016",
-                                                                              "A304", "A305"]},
-    "customer_material": {"name": "Customer-material info record", "entities": ["KNMT"]},
-    "sales_order": {"name": "Sales order (only open SO)", "entities": ["VBAK", "VBKD", "VBAP", "VBEP", "VBPA"],
-                    "category": "C"},
-    "sales_contract": {"name": "Sales contract", "entities": ["VBAK", "VBKD", "VBAP", "VBPA"], "category": "G"},
-}
+# SAP's migration objects for this data (Purchasing info record, Source list, purchase and sales documents, pricing,
+# customer-material info): the target map's ``objects`` (targets/sap_documents.yaml), the one registry move_join reads.
+OBJECTS: dict[str, dict[str, Any]] = mp._target_file(TARGET)["objects"]
 
 # Written gaps: what Meridian cannot name from a verifiable source, so does not ship (this module's docstring).
 GAPS = {
@@ -293,7 +277,7 @@ def _result(rid: str, table: str, message: str, df: pd.DataFrame, bad: pd.Series
     keys = mp.canonical(MODEL)["tables"][table]["keys"]
     rows = df[bad] if len(df) else df
     return {"id": rid, "table": table, "message": message, "checked": len(df), "failed": len(rows),
-            "keys": ["|".join(r) for r in rows[keys].astype(str).drop_duplicates().values.tolist()[:20]]}
+            "keys": ["|".join(r) for r in rows[keys].astype(str).drop_duplicates().values.tolist()]}
 
 
 def consistency(c: mp.Canonical, known: Optional[dict[str, set[str]]] = None,
@@ -343,6 +327,13 @@ def consistency(c: mp.Canonical, known: Optional[dict[str, set[str]]] = None,
         out.append(_result(rid, table, f"Ended before the cutover date {cut}", df,
                            (df["valid_to"] != "") & (df["valid_to"] < cut)))
     return out
+
+
+def move_consistency(c: mp.Canonical, params: Optional[dict] = None,
+                     config: Optional[dict[str, list[dict]]] = None) -> list[dict]:
+    """The model's consistency hook (canonical_documents.yaml ``hooks``) in the one hook signature (canonical, params,
+    config). The other models' keys are not given here: the reference checks report themselves as not run."""
+    return consistency(c, None, config, params)
 
 
 # ── load order ───────────────────────────────────────────────────────────────

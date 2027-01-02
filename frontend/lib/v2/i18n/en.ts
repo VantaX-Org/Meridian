@@ -21852,6 +21852,13 @@ export const en = {
   "First keys": "First keys",
   "The pack's consistency checks pass.": "The pack's consistency checks pass.",
   "{n, plural, one {# consistency check did not run} other {# consistency checks did not run}}: it needs keys the move or the target has not given yet.": "{n, plural, one {# consistency check did not run} other {# consistency checks did not run}}: it needs keys the move or the target has not given yet.",
+  "{n, plural, one {# consistency check ran} other {# consistency checks ran}} on {rows} rows: {p}% pass.": "{n, plural, one {# consistency check ran} other {# consistency checks ran}} on {rows} rows: {p}% pass.",
+  "{a} of {b} rows fail ({p}% pass)": "{a} of {b} rows fail ({p}% pass)",
+  "Failing keys": "Failing keys",
+  "{n, plural, one {# failing record is} other {# failing records are}} kept as record issues of the source run, in the worklist and the readiness forecast.": "{n, plural, one {# failing record is} other {# failing records are}} kept as record issues of the source run, in the worklist and the readiness forecast.",
+  "Open the record issues": "Open the record issues",
+  "The run names no analysis run of its source, so these findings stay on this dry run and are not in the worklist.": "The run names no analysis run of its source, so these findings stay on this dry run and are not in the worklist.",
+  "The findings could not be kept as record issues. Run the dry run again.": "The findings could not be kept as record issues. Run the dry run again.",
 } as const satisfies Record<string, string>;
 
 export type MessageKey = keyof typeof en;

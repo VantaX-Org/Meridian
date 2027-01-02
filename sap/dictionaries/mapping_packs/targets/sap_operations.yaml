@@ -280,3 +280,33 @@ entities:
   PRHI:
     from: wbs_hierarchy
     fields: {POSNR: wbs_number, PSPHI: project_number, UP: up, DOWN: down, LEFT: left, RIGHT: right}
+
+# The Migration Cockpit objects of this target map (api/services/migration/move_join reads them): object key ->
+#   name      the object's name as the header above cites it (the project names the object id; Meridian reads its
+#             staging structures from the destination, staging_load.discover)
+#   entities  the entities of this map the object's staging tables pair with
+#   category  rows of one document or task list type only: rows holding `field` by its value, rows of another
+#             entity of the object by the `header` row's `key`
+#   needs     the prerequisites a task list type has of its own (target:key), where the types share tables
+#   carries   the other slices' load order nodes ({slice}:{node}) this object carries
+#   source    where SAP names the object: [MO] and its page (the header above), or that it was not re-read
+slice: M5
+objects:
+  functional_location: {source: "[MO] p.103", name: PM - Functional location, entities: [IFLOT, IFLOTX, ILOA]}
+  equipment: {source: "[MO] p.90", name: PM - Equipment, entities: [EQUI, EQKT, EQUZ]}
+  measuring_point: {source: "[MO] p.77", name: PM - Measuring point, entities: [IMPTT]}
+  material_bom: {source: "[MO] p.27", name: Material BOM, entities: [MAST, STKO, STPO, STAS], category: {field: STLTY, value: M, header: STKO, key: STLNR}}
+  equipment_bom: {source: "[MO] p.86", name: PM - Equipment BOM, entities: [EQST, STKO, STPO], category: {field: STLTY, value: E, header: STKO, key: STLNR}}
+  work_center: {source: "[MO] p.239", name: Work center/Resource, entities: [CRHD, CRTX, CRCO]}
+  routing: {source: "[MO] p.206", name: Routing, entities: [PLKO, PLAS, PLPO, MAPL, PLMK], category: {field: PLNTY, value: N, header: PLKO, key: PLNNR}, needs: ['sap_operations:work_center', 'sap_operations:material_bom', 'sap_material:product']}
+  inspection_plan: {source: "[MO] p.120-121", name: QM - Inspection plan, entities: [PLKO, PLAS, PLPO, MAPL, PLMK], category: {field: PLNTY, value: Q, header: PLKO, key: PLNNR}, needs: ['sap_operations:inspection_method', 'sap_operations:master_inspection_characteristic', 'sap_material:product']}
+  equipment_task_list: {source: "[MO] p.88", name: PM - Equipment task list, entities: [PLKO, PLAS, PLPO, MAPL, PLMK], category: {field: PLNTY, value: E, header: PLKO, key: PLNNR}, needs: ['sap_operations:work_center', 'sap_operations:equipment']}
+  functional_location_task_list: {source: "[MO] p.99", name: PM - Functional location task list, entities: [PLKO, PLAS, PLPO, MAPL, PLMK], category: {field: PLNTY, value: T, header: PLKO, key: PLNNR}, needs: ['sap_operations:work_center', 'sap_operations:functional_location']}
+  general_task_list: {source: "[MO] p.105", name: PM - General maintenance task list, entities: [PLKO, PLAS, PLPO, MAPL, PLMK], category: {field: PLNTY, value: A, header: PLKO, key: PLNNR}, needs: ['sap_operations:work_center']}
+  production_version: {source: "[MO] p.189", name: Production version, entities: [MKAL]}
+  maintenance_plan: {source: "[MO] p.139", name: PM - Maintenance plan, entities: [MPLA, MMPT, MPOS]}
+  maintenance_item: {source: "[MO] p.137", name: PM - Maintenance item, entities: [MPOS]}
+  inspection_method: {source: "[MO] p.118-119", name: QM - Inspection method, entities: [QMTB]}
+  master_inspection_characteristic: {source: "[MO] p.170", name: QM - Master inspection characteristic, entities: [QPMK, QPMT]}
+  project: {source: "[MO] p.193", name: PS - Project, entities: [PROJ]}
+  wbs_element: {source: "[MO] p.237", name: PS - WBS element, entities: [PRPS, PRHI]}

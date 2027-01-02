@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, screen, waitFor } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { renderScreen } from "./test-utils";
 import { stubLayout } from "@/ui/testing/layout-stub";
 import { CockpitLoad } from "./CockpitLoad";
@@ -81,6 +81,17 @@ describe("CockpitLoad", () => {
     expect(screen.getByText("house_bank")).toBeTruthy();
     // the dry run carries the pack's consistency findings; an error blocks the load
     expect(await screen.findByText("not_balanced")).toBeTruthy();
+    // ... as the finding card every finding takes: severity, reach over the rows checked, why, fix, source, keys
+    const card = screen.getByRole("article", { name: /^not_balanced / });
+    expect(within(card).getByText("Critical")).toBeTruthy();
+    expect(within(card).getByText("Blocks the load")).toBeTruthy();
+    expect(within(card).getByText("1 of 2 rows fail (50% pass)")).toBeTruthy();
+    expect(within(card).getByText(/migration clearing accounts would not total zero after the load/)).toBeTruthy();
+    expect(within(card).getByText(/name the migration clearing accounts in the pack parameters/)).toBeTruthy();
+    expect(within(card).getByText(/MigrationObjects_OP_EN\.pdf, p\.180/)).toBeTruthy();
+    expect(within(card).getByText("1000|EUR")).toBeTruthy();
+    expect(within(screen.getByRole("article", { name: /^balance_from_items / })).getByText("Warning")).toBeTruthy();
+    expect(screen.getByText(/4 failing records are kept as record issues of the source run/)).toBeTruthy();
     expect(screen.getByText(/1 prerequisite is not loaded into this target yet/)).toBeTruthy();
     await waitFor(() => expect((screen.getByRole("button", { name: "Load into staging" }) as HTMLButtonElement).disabled).toBe(true));
     fireEvent.click(screen.getByRole("button", { name: "Reconcile the load" }));

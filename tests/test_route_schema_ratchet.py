@@ -10,7 +10,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
 import route_schema_audit as audit  # noqa: E402
 
-FRONTEND_UNTYPED_MAX = 202
+FRONTEND_UNTYPED_MAX = 200
 
 
 def test_frontend_untyped_routes_do_not_rise():
