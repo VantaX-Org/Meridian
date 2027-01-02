@@ -1,0 +1,463 @@
+# Technical-user authorisations per SAP interface. Author: NXT Jidoku.
+#
+# One entry per id in sap/interfaces.yaml (tests/sap/test_authorisations.py fails on a missing or extra one).
+# sap/authorisations.py derives S_RFC for every function module and S_TABU_NAM per extraction module itself; an entry
+# lists the roles the interface belongs to (read, write, load) and the grants it needs beyond those. Every grant and
+# every object names a public SAP source, or says unverified: true. Never a name that no SAP source gives.
+#
+# Grant keys: object (ABAP authorisation object, with values per field) | scenario (S/4HANA Cloud communication
+# scenario) | permission (SuccessFactors role-based permission; entities: patterns over the entity sets Meridian reads
+# or writes) | scope (OAuth scope or API access of a cloud service) | setup (a requirement that is not a grant).
+# Optional per grant: roles (default the entry's), systems (default all of the interface's), covers, required, note.
+# $module_tables in a value: the tables of each extraction module (sap/extraction_registry.py), one grant per module.
+
+version: 1
+
+# Sources used more than once (YAML anchors keep each URL in one place).
+x-sources:
+  s_rfc: &S_RFC_SRC https://help.sap.com/doc/700f9a7e52c7497cad37f7c46023b7ff/3.0.11.0/en-US/77c5aae20863434eb8283c4d362d0e85.html
+  s_tabu_dis: &S_TABU_DIS_SRC https://help.sap.com/doc/saphelp_nw73/7.3.16/en-US/48/8dedbccaf43987e10000000a421937/content.htm
+  gateway: &GW_SRC https://help.sap.com/saphelp_gateway20sp12/helpdata/en/7d/8f270062454a3392931476957b2d10/content.htm
+  material: &MAT_SRC https://help.sap.com/saphelp_470/helpdata/EN/c9/223b13ca1811d185070000e82013e8/content.htm
+  bupa: &BUPA_SRC https://help.sap.com/SAPhelp_nw73/helpdata/en/08/e44ae047ff4f518c84dcf768b9c141/content.htm
+  customer: &KNA1_SRC https://help.sap.com/saphelp_46c/helpdata/en/d6/eb2c7dd435d1118b3f0060b03ca329/content.htm
+  sf: &SF_SRC https://help.sap.com/doc/a7c08a422cc14e1eaaffee83610a981d/2611/en-US/SF_HCM_OData_API_DEV.pdf
+  bp_scenario: &BP_SCN_SRC https://developers.sap.com/tutorials/abap-environment-business-partner-scenario.md
+  ariba: &ARIBA_SRC https://help.sap.com/doc/63527aca54584ec19ae53a5b28d4b8f1/cloud/en-US/6e56c0b1fd1c49eb8e87befeae6c4ff2.pdf
+  fieldglass: &FG_SRC https://help.sap.com/doc/a5fdbd31ebe94832aef0eb79066a8087/cloud/en-US/SAPFieldglassRESTAPIIntegrationGeneralReferenceGuide.pdf
+  concur_upv4: &CONCUR_UP_SRC https://developer.concur.com/api-reference/user-provisioning/v4.user-provisioning.html
+  concur_idv4: &CONCUR_ID_SRC https://developer.concur.com/api-reference/profile/v4.identity.html
+  xsuaa: &XSUAA_SRC https://help.sap.com/docs/btp/sap-business-technology-platform/application-security-descriptor-configuration-syntax
+
+objects:
+  S_RFC:
+    fields: [RFC_TYPE, RFC_NAME, ACTVT]
+    source: *S_RFC_SRC
+    note: The page shows S_RFC with RFC_TYPE FUGR and FUNC, RFC_NAME and ACTVT 16.
+  S_TABU_NAM:
+    fields: [ACTVT, TABLE]
+    unverified: true
+    note: >-
+      No help.sap.com page for S_TABU_NAM was found. Public community sources name its table field TABLE or TABNAME
+      and disagree; read the field in SU21 on your release. S_TABU_NAM is checked when S_TABU_DIS fails (SAP Note
+      1481950, title only). S_TABU_DIS below is the cited alternative.
+  S_TABU_DIS:
+    fields: [ACTVT, DICBERCLS]
+    source: *S_TABU_DIS_SRC
+    note: 'Fields "DICBERCLS | Authorization Group" and "ACTVT | Activity"; "03: Display table content".'
+  M_MATE_STA:
+    fields: [ACTVT, STATM]
+    unverified: true
+    note: Field names from community sources only.
+  M_MATE_MAR:
+    fields: [ACTVT, BEGRU]
+    unverified: true
+    note: Field names from community sources only.
+  M_MATE_WRK:
+    fields: [ACTVT, WERKS]
+    source: *MAT_SRC
+    unverified: true
+    note: The object is named on the SAP page ("Create, change, display material master record"); its fields are not.
+  M_MATE_MAT:
+    fields: [ACTVT, BEGRU]
+    source: *MAT_SRC
+    unverified: true
+    note: The object is named on the SAP page; its fields are not.
+  B_BUPA_GRP:
+    fields: [ACTVT, BEGRU]
+    source: *BUPA_SRC
+    unverified: true
+    note: The SAP page names the object ("which business partners can be edited on the basis of the authorization group"), not its fields.
+  B_BUPA_RLT:
+    fields: [ACTVT, RLTYP]
+    source: *BUPA_SRC
+    unverified: true
+    note: The SAP page names the object ("which Business Partner roles can be edited"), not its fields.
+  F_KNA1_APP:
+    fields: [ACTVT, APPKZ]
+    source: *KNA1_SRC
+    unverified: true
+    note: The SAP page names the object ("application authorization"), not its fields.
+  F_KNA1_BUK:
+    fields: [ACTVT, BUKRS]
+    source: *KNA1_SRC
+    unverified: true
+    note: The SAP page names the object ("company code"), not its fields.
+  V_KNA1_VKO:
+    fields: [ACTVT, VKORG, VTWEG, SPART]
+    unverified: true
+    note: Named as "Customer Authorization for Sales Organizations" in SAP MDG help, read as a search extract only.
+  S_RO_OSOA:
+    fields: [OLTPSOURCE, OSOAAPCO, OSOAPART, ACTVT]
+    unverified: true
+    note: Fields from search extracts of SAP BW documentation only.
+
+# Tables the ABAP read role needs beyond the extraction modules and the configuration sync; the code that reads each
+# is named (statements about Meridian's code, so no SAP source is needed for the list itself).
+common_tables:
+  - tables: [DD02L, DD02T, DD03L, DD05S, DD07L, TADIR, CVERS]
+    scope: data dictionary discovery
+    used_by: sap/ddic_reader.py
+  - tables: [DD01L]
+    scope: destination rules from the dictionary (load target)
+    used_by: sap/ddic_target_rules.py
+  - tables: [T001, T001K, T001L, T001W, T024E, TKA01, TVKO]
+    scope: organisational structure
+    used_by: sap/extraction_plan.py
+    systems: [ecc, s4hana_onprem]
+  - tables: [CDHDR, CDPOS]
+    scope: change documents (delta extraction, root cause, source guard)
+    used_by: sap/change_documents.py
+    systems: [ecc, s4hana_onprem]
+    required: false
+  - tables: [DBTABLOG]
+    scope: customising change log (configuration drift)
+    used_by: sap/config_loader.py
+    systems: [ecc, s4hana_onprem]
+    required: false
+  - tables: [CVI_VEND_LINK, BUT000, BUT020, BUT0BK, LFA1]
+    scope: vendor write-back pre-check (read before a change is proposed)
+    used_by: sap/bapi_writeback.py
+    systems: [ecc, s4hana_onprem]
+    required: false
+
+interfaces:
+  # ── ABAP: table readers (S_RFC derived; the tables per module are $module_tables) ──────────────────────────────
+  RFC_READ_TABLE:
+    roles: [read]
+    grants:
+      - object: S_TABU_NAM
+        values: {ACTVT: ["03"], TABLE: $module_tables}
+        meridian: sap/extraction_registry.py
+        note: One line per extraction module; the tables are those the module reads.
+      - object: S_TABU_DIS
+        values: {ACTVT: ["03"], DICBERCLS: ["the authorisation group of each table in TDDAT"]}
+        source: *S_TABU_DIS_SRC
+        required: false
+        note: Only where your policy grants table access by authorisation group instead of S_TABU_NAM; it opens every table of the group.
+  /BODS/RFC_READ_TABLE2:
+    roles: [read]
+    required: false
+    note: Only when the system's table reader (read_function) names it; tables as for RFC_READ_TABLE.
+  BBP_RFC_READ_TABLE:
+    roles: [read]
+    required: false
+    note: Only when the system's table reader (read_function) names it; tables as for RFC_READ_TABLE.
+  # ── ABAP: metadata and probes ─────────────────────────────────────────────────────────────────────────────────
+  DDIF_FIELDINFO_GET: {roles: [read, write, load]}
+  RFC_SYSTEM_INFO: {roles: [read]}
+  RFC_PING: {roles: [read, write, load]}
+  RFC_GET_FUNCTION_INTERFACE: {roles: [read, write, load]}
+  RFC_FUNCTION_SEARCH:
+    roles: [read, write]
+    required: false
+    note: Only for read_function auto, extraction_path auto and the vendor write-back pre-check.
+  EM_GET_NUMBER_OF_ENTRIES:
+    roles: [read]
+    required: false
+    note: Optional; without it the row-count check is skipped.
+  # ── ABAP: ODP over RFC (SAP Note 3255746 restricts third-party use; refused under released and classic) ───────
+  RODPS_REPL_ODP_GET_DETAIL: &ODP
+    roles: [read]
+    required: false
+    note: Only with extraction_path odp or auto; refused under the released and classic policies (SAP Note 3255746).
+    grants:
+      - object: S_RO_OSOA
+        values: {OLTPSOURCE: [0MATERIAL_ATTR, 0MAT_PLANT_ATTR, 0CUSTOMER_ATTR, 0VENDOR_ATTR, 0GL_ACCOUNT_ATTR], OSOAPART: [DATA, DEFINITION], ACTVT: ["03"]}
+        unverified: true
+        note: The DataSources are those of sap/odp_mappings.yaml; confirm in SU24 for RODPS_REPL_ODP_OPEN.
+  RODPS_REPL_ODP_OPEN: {roles: [read], required: false, note: Only with extraction_path odp or auto; grants as RODPS_REPL_ODP_GET_DETAIL.}
+  RODPS_REPL_ODP_FETCH: {roles: [read], required: false, note: Only with extraction_path odp or auto; grants as RODPS_REPL_ODP_GET_DETAIL.}
+  RODPS_REPL_ODP_CLOSE: {roles: [read], required: false, note: Only with extraction_path odp or auto; grants as RODPS_REPL_ODP_GET_DETAIL.}
+  # ── ABAP: customer objects ────────────────────────────────────────────────────────────────────────────────────
+  Z_MERIDIAN_PAYROLL_TOTALS:
+    roles: [read]
+    required: false
+    note: Only for the optional payroll totals extraction (docs/payroll-rfc.md); a customer function module, whose own checks are the customer's.
+  customer.staging_load_function:
+    roles: [load]
+    grants:
+      - setup: The authorisations the customer's staging function module itself checks when it writes the Migration Cockpit staging tables
+        meridian: api/services/migration/staging_load.py
+        note: Customer code; Meridian only calls it. SAP documents SQL into a remote SAP HANA staging schema and the XML/CSV template as the ways to fill staging tables (KBA 3588725).
+      - setup: Migration Cockpit user role SAP_CA_DMC_MC_USER
+        unverified: true
+        note: Named for data transfer with the migration cockpit in an SAP Community blog (search extract only).
+  # ── ABAP: write-back and create (separate user, behind MERIDIAN_LIVE_WRITEBACK_ENABLED) ───────────────────────
+  BAPI_MATERIAL_SAVEDATA:
+    roles: [write]
+    grants:
+      - object: M_MATE_STA
+        values: {ACTVT: ["01", "02"], STATM: ["the maintenance statuses (views) you let Meridian change"]}
+        unverified: true
+      - object: M_MATE_WRK
+        values: {ACTVT: ["01", "02"], WERKS: ["the plants in scope"]}
+        source: *MAT_SRC
+      - object: M_MATE_MAT
+        values: {ACTVT: ["01", "02"], BEGRU: ["the material authorisation groups in scope"]}
+        source: *MAT_SRC
+      - object: M_MATE_MAR
+        values: {ACTVT: ["01", "02"], BEGRU: ["the material types in scope"]}
+        unverified: true
+  BAPI_MATERIAL_GETINTNUMBER:
+    roles: [write]
+    note: Refused under the released policy (SAP classification noAPI).
+  BAPI_BUPA_CREATE_FROM_DATA: &BUPA_WRITE
+    roles: [write]
+    grants:
+      - object: B_BUPA_GRP
+        values: {ACTVT: ["01", "02"], BEGRU: ["the business partner authorisation groups in scope"]}
+        source: *BUPA_SRC
+      - object: B_BUPA_RLT
+        values: {ACTVT: ["01", "02"], RLTYP: ["the business partner roles in scope"]}
+        source: *BUPA_SRC
+  BAPI_BUPA_CENTRAL_CHANGE: *BUPA_WRITE
+  BAPI_BUPA_ADDRESS_CHANGE: *BUPA_WRITE
+  BAPI_BUPA_ADDRESS_ADD: *BUPA_WRITE
+  BAPI_BUPA_BANKDETAIL_CHANGE: *BUPA_WRITE
+  BAPI_BUPA_ROLE_ADD_2: *BUPA_WRITE
+  BAPI_BUPA_ROLE_ADD:
+    <<: *BUPA_WRITE
+    required: false
+    note: Fallback only on systems without BAPI_BUPA_ROLE_ADD_2; refused under the released policy (noAPI).
+  BAPI_CUSTOMER_CHANGEFROMDATA1:
+    roles: [write]
+    grants:
+      - object: F_KNA1_APP
+        values: {ACTVT: ["02"], APPKZ: ["V (sales)"]}
+        source: *KNA1_SRC
+      - object: F_KNA1_BUK
+        values: {ACTVT: ["02"], BUKRS: ["the company codes in scope"]}
+        source: *KNA1_SRC
+      - object: V_KNA1_VKO
+        values: {ACTVT: ["02"], VKORG: ["the sales areas in scope"], VTWEG: ["*"], SPART: ["*"]}
+        unverified: true
+  BAPI_TRANSACTION_COMMIT: {roles: [write]}
+  BAPI_TRANSACTION_ROLLBACK: {roles: [write]}
+  BAPI_GL_ACCOUNT_CREATE: {note: In the write-back BAPI map but never called; every field goes to the export.}
+  BAPI_FIXEDASSET_CHANGE: {note: In the write-back BAPI map but never called; every field goes to the export.}
+  BAPI_PO_CHANGE: {note: In the write-back BAPI map but never called; every field goes to the export.}
+  BAPI_EQUI_CHANGE: {note: In the write-back BAPI map but never called; every field goes to the export.}
+  BAPI_PRODORD_CHANGE: {note: In the write-back BAPI map but never called; every field goes to the export.}
+  BAPI_SALESORDER_CHANGE: {note: In the write-back BAPI map but never called; every field goes to the export.}
+  HR_INFOTYPE_OPERATION: {note: In the write-back BAPI map but never called; every field goes to the export.}
+  # ── S/4HANA on premise Gateway and SAP BTP ────────────────────────────────────────────────────────────────────
+  s4op.odata_v2.released_apis:
+    roles: [read, write]
+    grants:
+      - setup: S_SERVICE for API_BUSINESS_PARTNER, API_PRODUCT_SRV and API_GLACCOUNTINCHARTOFACCOUNTS_SRV, added to the role menu as TADIR service (object type IWSG on the hub; PFCG fills the hashed service names)
+        systems: [s4hana_onprem]
+        source: *GW_SRC
+        note: 'SAP: "the role needs to have the authorization object S_SERVICE assigned"; "Enter IWSG as Object Type in a SAP Gateway hub system".'
+      - object: B_BUPA_GRP
+        roles: [read]
+        systems: [s4hana_onprem]
+        values: {ACTVT: ["03"], BEGRU: ["*"]}
+        source: *BUPA_SRC
+        note: Back-end display check of API_BUSINESS_PARTNER; confirm in SU24 for the service.
+      - object: B_BUPA_RLT
+        roles: [read]
+        systems: [s4hana_onprem]
+        values: {ACTVT: ["03"], RLTYP: ["*"]}
+        source: *BUPA_SRC
+        note: Back-end display check of API_BUSINESS_PARTNER; confirm in SU24 for the service.
+      - object: M_MATE_WRK
+        roles: [read]
+        systems: [s4hana_onprem]
+        values: {ACTVT: ["03"], WERKS: ["*"]}
+        source: *MAT_SRC
+        note: Back-end display check of API_PRODUCT_SRV; confirm in SU24 for the service.
+      - object: B_BUPA_GRP
+        roles: [write]
+        systems: [s4hana_onprem]
+        values: {ACTVT: ["02"], BEGRU: ["the business partner authorisation groups in scope"]}
+        source: *BUPA_SRC
+        note: The one write on this path is a PATCH of a business partner.
+      - scope: An XSUAA client (client credentials) whose authorities hold the scopes of the service behind the destination, granted by that application with grant-as-authority-to-apps
+        systems: [btp]
+        source: *XSUAA_SRC
+        unverified: true
+        note: Read as a search extract; the scopes are those of the customer's BTP application, not SAP-defined.
+  s4op.odata_v2.other: {note: Meridian calls no other Gateway service; an entry here only catches one.}
+  # ── S/4HANA Cloud Public Edition ──────────────────────────────────────────────────────────────────────────────
+  s4hc.odata:
+    roles: [read, write, load]
+    grants:
+      - setup: A communication system and a communication user (inbound, basic or OAuth 2.0) for Meridian, used by one communication arrangement per scenario below
+        source: *BP_SCN_SRC
+        unverified: true
+        note: The SAP tutorial describes the arrangement; the setup page on help.sap.com was not read.
+      - scenario: SAP_COM_0008
+        covers: [API_BUSINESS_PARTNER (business partner, customer, supplier)]
+        source: *BP_SCN_SRC
+        note: '"Business Partner (A2X) service, which is part of the standard communication scenario SAP_COM_0008" (read as a search extract).'
+      - scenario: SAP_COM_0009
+        covers: [API_PRODUCT (product master)]
+        unverified: true
+        note: Named "Product Integration" in search extracts of SAP Cloud SDK and KBA texts only.
+      - scenario: (scenario of API_GLACCOUNTINCHARTOFACCOUNTS not found)
+        covers: [API_GLACCOUNTINCHARTOFACCOUNTS (G/L account)]
+        unverified: true
+        note: Read the scenario on the API's page on api.sap.com before arranging it.
+  # ── SAP SuccessFactors (role-based permissions, SAP SuccessFactors API Reference Guide OData V2, 2611) ─────────
+  sf.odata_v2:
+    roles: [read]
+    grants:
+      - permission: Administrator Permissions > Employee Central API > Employee Central Foundation OData API (read-only)
+        entities: ["FO*"]
+        source: *SF_SRC
+        note: '"allows users to query all Foundation Objects and overrides entity-level view permissions" (p.627).'
+      - permission: Administrator Permissions > Employee Central API > Employee Central HRIS OData API (read-only)
+        entities: ["Per*", EmpEmployment, EmpEmploymentTermination, EmpGlobalAssignment, EmpWorkPermit, EmpJob, EmpJobRelationships, EmpCompensation, EmpPayCompRecurring, EmpPayCompNonRecurring]
+        source: *SF_SRC
+        note: '"allows users to query all HRIS objects through OData APIs"; SAP: intended for technical users only (p.625-626).'
+      - permission: Administrator Permissions > Metadata Framework > Admin access to MDF OData API
+        entities: [Position, PositionMatrixRelationship, RecurringDeduction, RecurringDeductionItem, OneTimeDeduction, ExternalTimeData, TalentPool]
+        source: *SF_SRC
+        note: '"query and upsert all Generic Objects and overrides entity-level and field-level permissions" (p.628).'
+      - permission: Manage User > Employee Export
+        entities: [User]
+        source: *SF_SRC
+        note: '"The Employee Export permission is required if you want to query inactive users."'
+      - permission: Manage System Properties > Picklist Management and Picklists Mappings Set Up
+        entities: [Picklist, PicklistLabel]
+        source: *SF_SRC
+        note: Legacy picklists; "only required for direct API calls on the entity" (p.312).
+      - permission: Objective > Objective Plan Permissions (the goal plans read)
+        entities: ["Goal_*", GoalPlanTemplate]
+        source: *SF_SRC
+      - permission: Recruiting Permissions > OData API Requisition Export
+        entities: [JobRequisition]
+        source: *SF_SRC
+      - permission: Recruiting Permissions > OData API Application Export
+        entities: [JobApplication]
+        source: *SF_SRC
+      - permission: People Profile permissions of the trend blocks (the Trend API follows the People Profile UI)
+        entities: ["TrendData_*"]
+        source: *SF_SRC
+      - permission: Time Management Object Permissions (the time object read)
+        entities: [EmployeeTime, TimeType]
+        source: *SF_SRC
+  sf.odata_v2.upsert:
+    roles: [write, load]
+    grants:
+      - permission: Administrator Permissions > Employee Central API > Employee Central Foundation OData API (editable)
+        entities: ["FO*"]
+        source: *SF_SRC
+        note: '"allows users to upsert all Foundation Objects and overrides entity-level edit permissions" (p.627).'
+      - permission: Administrator Permissions > Employee Central API > Employee Central HRIS OData API (editable)
+        entities: ["Per*", EmpEmployment, EmpEmploymentTermination, EmpGlobalAssignment, EmpWorkPermit, EmpJob, EmpJobRelationships, EmpCompensation, EmpPayCompRecurring, EmpPayCompNonRecurring]
+        source: *SF_SRC
+        note: '"allows users to upsert all HRIS objects through OData APIs"; creating person and employment data needs this admin mode (p.625-626).'
+      - permission: Administrator Permissions > Metadata Framework > Admin access to MDF OData API
+        entities: [Position, PositionMatrixRelationship, RecurringDeduction, RecurringDeductionItem, OneTimeDeduction, ExternalTimeData, TalentPool]
+        source: *SF_SRC
+      - permission: Objective > Objective Plan Permissions (the goal plans loaded)
+        entities: ["Goal_*"]
+        source: *SF_SRC
+        note: '"allows user to query, edit, and delete personal goals".'
+      - permission: People Profile permissions of the trend blocks (the Trend API follows the People Profile UI)
+        entities: ["TrendData_*"]
+        source: *SF_SRC
+      - permission: Time Management Object Permissions (the time objects loaded)
+        entities: [EmployeeTime]
+        source: *SF_SRC
+      - permission: User Permissions > Succession Planners > Succession Planning Permission
+        entities: [Successor]
+        source: *SF_SRC
+      - permission: Manage System Properties > Picklist Management and Picklists Mappings Set Up
+        covers: [legacy picklist reads of the destination's target rules]
+        source: *SF_SRC
+        note: p.312; only for direct API calls on the Picklist entity.
+  sf.odata_v4.nomination:
+    roles: [load]
+    grants:
+      - permission: User Permissions > Succession Planners > Succession Planning Permission
+        covers: [NominationService upsertNomination]
+        source: *SF_SRC
+  sf.odata_v2.metadata:
+    roles: [read, write, load]
+    grants:
+      - permission: Manage Integration Tools > Access to OData API Metadata Refresh and Export
+        covers: [refreshing the OData metadata cache]
+        source: *SF_SRC
+        required: false
+        note: Reading $metadata needs no extra permission; this one only when an administrator refreshes it.
+  sf.oauth.token:
+    roles: [read, write, load]
+    grants:
+      - setup: 'An OAuth 2.0 client registered in Admin Center > API Center > OAuth Configuration for OData (permission Manage Integration Tools > Manage OAuth2 Client Applications), with the X.509 certificate of the key Meridian signs its SAML assertion with'
+        source: *SF_SRC
+      - setup: One API user per role; Basic authentication (Manage Integration Tools > Allow Admin to Access OData/REST API through Basic Authentication) only until SAP retires it
+        source: *SF_SRC
+        required: false
+  sf.oauth.idp:
+    roles: [read, write, load]
+    required: false
+    note: Deprecated by SAP (KBA 3239495); prefer the SAML bearer with the customer's own key (sf.oauth.token).
+  # ── SAP Concur ────────────────────────────────────────────────────────────────────────────────────────────────
+  concur.users_v3:
+    roles: [read]
+    grants:
+      - scope: (scope of the deprecated Users v3.0 API not found)
+        unverified: true
+        note: SAP Concur deprecated Users v3.0 on 10 Nov 2022 (register source); move to Identity v4.
+  concur.request_v3:
+    roles: [read]
+    grants:
+      - scope: (scope of the legacy Request v3.0 API not found)
+        unverified: true
+  concur.expense_v3:
+    roles: [read]
+    grants:
+      - scope: EXPRPT
+        unverified: true
+        note: The legacy Expense v3.0 scope, named in community answers only.
+  concur.identity_v4:
+    roles: [load]
+    grants:
+      - scope: identity.user.core.read
+        source: *CONCUR_ID_SRC
+      - scope: identity.user.ids.read
+        source: *CONCUR_ID_SRC
+  concur.user_provisioning_v4:
+    roles: [load]
+    grants:
+      - scope: user.provision.write
+        source: *CONCUR_UP_SRC
+        note: '"Provision a user."'
+      - scope: user.provision.read
+        source: *CONCUR_UP_SRC
+        note: '"Request status of a provisioning request."'
+  concur.list_item_v4:
+    roles: [load]
+    grants:
+      - scope: (List Item v4 scope not found)
+        unverified: true
+  concur.oauth.token:
+    roles: [read, load]
+    grants:
+      - setup: An SAP Concur application (client id and secret) authorised by the company for the scopes above
+        unverified: true
+  # ── SAP Ariba ─────────────────────────────────────────────────────────────────────────────────────────────────
+  ariba.supplier_data_pagination_v4:
+    roles: [load]
+    grants:
+      - setup: An application on the SAP Ariba Developer Portal for the Supplier Data API with Pagination, approved by SAP Ariba, with its application key, OAuth client id and secret; every URL carries the realm
+        source: *ARIBA_SRC
+        note: '"Only applications approved by the SAP Ariba APIs administration can execute OAuth authentication."'
+  ariba.extraction:
+    roles: [read]
+    grants:
+      - setup: An approved SAP Ariba Developer Portal application for each API read
+        unverified: true
+        note: The extraction paths themselves are unverified (sap/interfaces.yaml).
+  # ── SAP Fieldglass ────────────────────────────────────────────────────────────────────────────────────────────
+  fieldglass.connector: &FG
+    roles: [load]
+    grants:
+      - setup: An API Application Key and a web service account created by a Configuration Manager (client id, licence key as client secret, X-ApplicationKey)
+        source: *FG_SRC
+        note: '"In Configuration Manager, create an API Application Key and a web service account."'
+  fieldglass.oauth.token: *FG
+  preview.no_rest_backing: {note: Preview modules with no SAP API behind them; never extracted.}

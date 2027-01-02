@@ -70,6 +70,28 @@ adds to the same rows. `GET /api/v1/systems/{id}/interfaces` returns the registe
 their state and whether the policy allows them, the policy in force, the release data commit and the calls of the
 latest runs. The system page shows this on its SAP interfaces tab.
 
+## Authorisation templates
+
+`sap/authorisations.yaml` holds one entry per register interface: the roles it belongs to (read, write, load) and the
+grants its technical user needs, each with a public SAP source or `unverified: true`. `sap/authorisations.py` derives
+`S_RFC` for every function module (with the function group from SAP's release files) and `S_TABU_NAM` per extraction
+module from the extraction plan, and matches SuccessFactors permissions to the entity sets Meridian reads and writes.
+`python3 scripts/gen_auth_templates.py` writes [authorisations.md](authorisations.md) and one table per system type
+and role under `docs/sap/auth/`; `--check` fails when they are stale. `tests/sap/test_authorisations.py` fails when the
+register gains an interface without an authorisation entry.
+
+## Certification evidence pack
+
+`POST /api/v1/evidence/certification-pack` (permission manage_settings) and
+`python3 scripts/certification_pack.py build --tenant <id>` build a signed zip for the installed version: this
+register with SAP's states, the clean-core policy and how many systems run under each, the call ledger summed over
+every run, the authorisation templates, the live-write gate's static proof
+(`docs/sap/certification/live-write-gate-coverage.json`, `scripts/certification_pack.py proof`), a summary of the
+dependency audits, the SBOMs and licence tables, and the load architecture. It holds counts only: no system name,
+host, technical user, run id or record. The manifest is signed with the tenant's Ed25519 evidence key and recorded in
+the audit chain as `certification.pack_built`; `python3 scripts/certification_pack.py verify pack.zip --key
+published.pem` checks a pack off the box.
+
 ## Known limits
 
 - The OAuth token requests of the cloud connectors are sent outside the connector's client and are not counted
