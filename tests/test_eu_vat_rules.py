@@ -25,9 +25,15 @@ def test_scope_matches_the_validator():
 
 
 def test_vendor_vat_check_digit():
-    df = pd.DataFrame({"LFA1.LIFNR": ["1", "2", "3", "4", "5"], "LFA1.LAND1": ["AT", "AT", "IT", "ES", "AT"],
-                       "LFA1.STCEG": ["ATU13585627", "ATU13585628", "IT00743110157", "ES123", ""]})
-    assert fire("BKT286", "LFA1", df) == (1, 3)   # ES out of scope, blank not counted
+    df = pd.DataFrame({"LFA1.LIFNR": ["1", "2", "3", "4", "5"], "LFA1.LAND1": ["AT", "AT", "IT", "CH", "AT"],
+                       "LFA1.STCEG": ["ATU13585627", "ATU13585628", "IT00743110157", "CHE123", ""]})
+    assert fire("BKT286", "LFA1", df) == (1, 3)   # CH out of scope, blank not counted
+
+
+def test_vendor_vat_check_digit_new_states():
+    df = pd.DataFrame({"LFA1.LIFNR": ["1", "2", "3"], "LFA1.LAND1": ["ES", "BG", "IE"],
+                       "LFA1.STCEG": ["ESB64717838", "BG175074751", "IE6433435OA"]})
+    assert fire("BKT286", "LFA1", df) == (1, 3)
 
 
 def test_customer_vat_check_digit():

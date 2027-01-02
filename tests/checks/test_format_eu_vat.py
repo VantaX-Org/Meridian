@@ -27,6 +27,23 @@ v = VALIDATORS["eu_vat"]
     ("PL1234563218", "PL1234563217"),
     ("HR69435151530", "HR69435151531"),
     ("at u 135 856 27", "U13585627"),                                     # separators ok; prefix required
+    ("ESB64717838", "ESB64717839"),                                       # CIF
+    ("ES54362315K", "ES54362315Z"), ("ESX5253868R", "ESX2482300A"),       # DNI, NIE
+    ("ESM1234567L", "ESM1234567K"), ("ESJ99216582", "ESJ99216583"),       # K/L/M, CIF
+    ("IE6433435F", "IE6433435E"), ("IE6433435OA", "IE6433435OB"),        # pre-2013, 2013 format
+    ("IE8D79739I", "IE8D79739J"),                                         # old style
+    ("CZ25123891", "CZ25123890"), ("CZ640903926", "CZ640903927"),         # legal entity, special
+    ("CZ7103192745", "CZ7103192746"),                                     # birth number
+    ("SK2022749619", "SK2022749618"),
+    ("HU12892312", "HU12892313"),
+    ("LT119511515", "LT119511516"), ("LT100001919017", "LT100001919018"),
+    ("LT100004801610", "LT100004801611"),                                 # second weighting pass
+    ("LV40003521600", "LV40003521601"), ("LV32867300679", "LV32867300677"),
+    ("EE100594102", "EE100594103"),
+    ("CY10259033P", "CY10259033Z"),
+    ("MT11679112", "MT11679113"),
+    ("RO18547290", "RO18547291"), ("RO1630615123457", "RO1630615123458"),  # CIF, CNP
+    ("BG175074752", "BG175074751"),
 ])
 def test_eu_vat(good, bad):
     assert v(good), good
@@ -37,9 +54,13 @@ def test_fr_siren_must_pass_luhn():
     assert not v("FR40303265046")          # SIREN fails Luhn even before the key
 
 
+def test_all_member_states_checksummed():
+    assert len(EU_VAT_CHECKSUM_COUNTRIES) == 27
+
+
 def test_unlisted_prefix_is_shape_only():
-    assert "ES" not in EU_VAT_CHECKSUM_COUNTRIES
-    assert v("ESX1234567X") and not v("ES") and not v("ES#123")
+    assert "XI" not in EU_VAT_CHECKSUM_COUNTRIES
+    assert v("XI123456789") and not v("XI") and not v("XI#123")
     assert not v("1234567890")             # no country prefix
 
 
