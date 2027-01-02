@@ -16,6 +16,12 @@ from sap import bapi_writeback as bw
 from sap.base import SAPConnectorError
 
 
+def _apply(targets, conn):
+    """The worker's apply (workers/tasks/run_golden_writeback.py _apply) with the gate already passed."""
+    return [gw.write_target(conn, t, "business_partner", "1000") if gw.needs_write(t) else gw.skipped_target(t)
+            for t in targets]
+
+
 def _interface_of(bapi: str, testrun: bool, drop: tuple[str, ...] = (), mandatory: tuple[str, ...] = ()) -> dict:
     """PARAMS and structure fields for ``bapi`` as the mapping uses them (drop = fields this release lacks)."""
     params: dict[str, set[str]] = {}
@@ -54,6 +60,12 @@ class FakeRFC:
         self.real_return = real_return or {"TYPE": "S", "ID": "M3", "NUMBER": "801", "MESSAGE": "saved"}
         self._ifaces: dict[str, dict] = {}
         self._seen_sim: set[str] = set()
+
+    def ping(self) -> bool:  # the live-write gate's preflight
+        return True
+
+    def close(self) -> None:
+        pass
 
     def execute_bapi(self, call):
         self.calls.append((call.bapi_name, call.params))
@@ -256,11 +268,11 @@ def test_golden_rfc_simulate_diffs_and_apply_goes_through_write_record():
          **gw.plan_target("ecc", "business_partner", "1000", golden)}
     assert t["supported"] and t["method"] == "rfc_bapi"
     conn = GoldenRFC(testrun=False)
-    sim = gw.execute_targets([t], "business_partner", "1000", False, lambda sid: conn)
+    sim = gw.execute_targets([t], "business_partner", "1000", lambda sid: conn)
     by = {x["field"]: x for x in sim[0]["fields"]}
     assert by["BUT000.NAME_ORG1"]["result"] == "would_change" and by["BUT000.BU_SORT1"]["result"] == "unchanged"
     assert by["BUT000.BU_GROUP"]["result"] == "unsupported" and conn.names() == []
-    done = gw.execute_targets(sim, "business_partner", "1000", True, lambda sid: conn)
+    done = _apply(sim, conn)
     assert {x["field"]: x["result"] for x in done[0]["fields"]}["BUT000.NAME_ORG1"] == "written"
     assert conn.names() == ["BAPI_BUPA_CENTRAL_CHANGE", bw.ROLLBACK, "BAPI_BUPA_CENTRAL_CHANGE", bw.COMMIT]
 

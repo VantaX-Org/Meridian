@@ -156,11 +156,12 @@ def _rfc_current(conn: Any, table: str, key: str, obj_key: str, bare: list[str])
     return {c.split(".")[-1]: v for c, v in df.iloc[0].to_dict().items()}
 
 
-def run_target(conn: Any, system_type: str, domain: str, sap_object_key: str, plan: dict, apply: bool) -> dict:
-    """Simulate (read current values, diff) or apply one target's supported fields.
+def _diff(conn: Any, system_type: str, domain: str, sap_object_key: str, plan: dict,
+          apply: bool) -> tuple[dict, list[dict]]:
+    """Read the current values and diff (reads only): (the target with each field's result, the fields to write).
 
-    Per-field ``result``: unsupported | unchanged | would_change (simulate) | written | error.
-    Applying re-reads the current value first, so a repeated run writes nothing twice.
+    Per-field ``result``: unsupported | unchanged | would_change (simulate) | error. Applying diffs only the fields
+    the approver saw as a change and re-reads them first, so a repeated run writes nothing twice.
     """
     from sap.base import SAPConnectorError
 
@@ -171,7 +172,7 @@ def run_target(conn: Any, system_type: str, domain: str, sap_object_key: str, pl
         if not x["supported"]:
             x["result"] = "unsupported"
     if not todo:
-        return {**plan, "fields": fields}
+        return {**plan, "fields": fields}, []
 
     try:
         if system_type in ODATA_TYPES:
@@ -184,7 +185,7 @@ def run_target(conn: Any, system_type: str, domain: str, sap_object_key: str, pl
     except (SAPConnectorError, LookupError) as e:
         for x in todo:
             x.update(result="error", message=f"Could not read the current value: {e}")
-        return {**plan, "fields": fields}
+        return {**plan, "fields": fields}, []
 
     changed = []
     for x in todo:
@@ -195,8 +196,26 @@ def run_target(conn: Any, system_type: str, domain: str, sap_object_key: str, pl
             x["result"] = "would_change"
         else:
             changed.append(x)
+    return {**plan, "fields": fields}, changed
+
+
+def run_target(conn: Any, system_type: str, domain: str, sap_object_key: str, plan: dict) -> dict:
+    """Simulate one target: read its current values and diff. Writes nothing."""
+    return _diff(conn, system_type, domain, sap_object_key, plan, apply=False)[0]
+
+
+def write_target(conn: Any, target: dict, domain: str, sap_object_key: str) -> dict:
+    """Apply one approved target on ``conn``, a connection from the live-write gate (workers/tasks/
+    run_golden_writeback.py): re-read, then write only the fields the approver saw as a change. Per field
+    ``result`` written or error."""
+    from sap.base import SAPConnectorError
+
+    system_type = target["system_type"]
+    plan, changed = _diff(conn, system_type, domain, sap_object_key, target, apply=True)
+    fields = plan["fields"]
+    head = {"system_id": target["system_id"], "system_name": target["system_name"], "system_type": system_type}
     if not changed:
-        return {**plan, "fields": fields}
+        return {**head, **plan}
     if system_type in ODATA_TYPES:
         for x in changed:
             try:
@@ -204,7 +223,7 @@ def run_target(conn: Any, system_type: str, domain: str, sap_object_key: str, pl
                 x["result"] = "written"
             except SAPConnectorError as e:
                 x.update(result="error", message=str(e))
-        return {**plan, "fields": fields}
+        return {**head, **plan, "fields": fields}
 
     # ABAP: one BAPI write for the record's changed fields: interface check, simulation, commit only on a clean RETURN
     from sap.bapi_writeback import write_record
@@ -220,7 +239,7 @@ def run_target(conn: Any, system_type: str, domain: str, sap_object_key: str, pl
             reason = res.error or "; ".join(m["message"] for m in msgs) or "SAP did not commit the change"
             x.update(result="error", message=reason)
         x["sap_messages"] = res.simulate_messages + res.messages
-    return {**plan, "fields": fields}
+    return {**head, **plan, "fields": fields}
 
 
 def connect_system(session: Any, tenant_id: str, system_id: str) -> Any:
@@ -232,31 +251,52 @@ def connect_system(session: Any, tenant_id: str, system_id: str) -> Any:
     return connect_sap_system(row.system_type, cm._build_connection_params(row))
 
 
-def execute_targets(targets: list[dict], domain: str, sap_object_key: str, apply: bool,
+def targets_sha256(targets: list[dict]) -> str:
+    """sha256 of a request's simulated targets: what its approver approved and what its apply may send."""
+    import hashlib
+    import json
+
+    return hashlib.sha256(json.dumps(targets or [], sort_keys=True, default=str).encode()).hexdigest()
+
+
+def needs_write(target: dict) -> bool:
+    """An approved target with a field the approver saw as a change: the only kind the apply connects to."""
+    return bool(target.get("supported")) and any(x.get("result") == "would_change" for x in target["fields"])
+
+
+def skipped_target(target: dict) -> dict:
+    """A target the apply does not connect to, as it stands (its unsupported fields marked so)."""
+    if not target.get("supported"):
+        return {**target, "fields": [{**x, "result": "unsupported"} for x in target["fields"]]}
+    return target
+
+
+def target_failed(target: dict, message: str, apply: bool) -> dict:
+    """Every field the run meant to handle marked an error with ``message`` (nothing was written)."""
+    hit = (lambda x: x.get("result") == "would_change") if apply else (lambda x: x["supported"])
+    return {**target, "fields": [{**x, "result": "error", "message": message} if hit(x)
+                                 else {**x, "result": x.get("result") or "unsupported"} for x in target["fields"]]}
+
+
+def execute_targets(targets: list[dict], domain: str, sap_object_key: str,
                     connect: Callable[[str], Any]) -> list[dict]:
-    """Run every supported target; a connection failure marks that target's fields as errors."""
+    """Simulate every supported target; a connection failure marks that target's fields as errors. Reads only: the
+    apply goes target by target through the live-write gate (workers/tasks/run_golden_writeback.py)."""
     from sap.base import SAPConnectorError
 
     out = []
     for t in targets:
         if not t["supported"]:
-            out.append({**t, "fields": [{**x, "result": "unsupported"} for x in t["fields"]]})
-            continue
-        if apply and not any(x.get("result") == "would_change" for x in t["fields"]):
-            out.append(t)  # nothing approved for this system: do not connect
+            out.append(skipped_target(t))
             continue
         conn = None
         try:
             conn = connect(t["system_id"])
             out.append({"system_id": t["system_id"], "system_name": t["system_name"],
                         "system_type": t["system_type"],
-                        **run_target(conn, t["system_type"], domain, sap_object_key, t, apply)})
+                        **run_target(conn, t["system_type"], domain, sap_object_key, t)})
         except SAPConnectorError as e:
-            hit = (lambda x: x.get("result") == "would_change") if apply else (lambda x: x["supported"])
-            out.append({**t, "fields": [
-                {**x, "result": "error", "message": f"Connection failed: {e}"} if hit(x)
-                else {**x, "result": x.get("result") or "unsupported"}
-                for x in t["fields"]]})
+            out.append(target_failed(t, f"Connection failed: {e}", apply=False))
         finally:
             if conn is not None:
                 try:
@@ -412,12 +452,14 @@ async def decide(db: Any, tenant_id: str, record_id: str, action: str, user_id: 
     live SAP write-back switched on for this deployment (MERIDIAN_LIVE_WRITEBACK_ENABLED), the
     same switch the fix write-back obeys.
     """
+    import json
+
     from sqlalchemy import text
 
     from api.config import settings
 
     row = (await db.execute(text(
-        "SELECT id, requested_by FROM golden_writeback_requests WHERE tenant_id = :t AND master_record_id = :r "
+        "SELECT id, requested_by, targets FROM golden_writeback_requests WHERE tenant_id = :t AND master_record_id = :r "
         "AND status = 'pending_approval' FOR UPDATE"), {"t": tenant_id, "r": record_id})).fetchone()
     if not row:
         raise DecisionError(409, "No write-back of this record is waiting for approval.")
@@ -431,6 +473,14 @@ async def decide(db: Any, tenant_id: str, record_id: str, action: str, user_id: 
             raise DecisionError(409, "Live SAP write-back is disabled on this deployment "
                                      "(MERIDIAN_LIVE_WRITEBACK_ENABLED). Nothing was written.")
         new, who = "approved", "approved_by"
+        # the approval binds what the approver saw (the simulated targets) and each target system as it is now
+        from api.services.live_write_gate import bound_targets_async
+        targets = row[2] or []
+        bound = await bound_targets_async(db, tenant_id, [t.get("system_id") for t in targets if needs_write(t)])
+        await db.execute(text(
+            "UPDATE golden_writeback_requests SET approved_sha256 = :sha, bound_targets = CAST(:b AS jsonb) "
+            "WHERE id = :id AND tenant_id = :t"), {"sha": targets_sha256(targets), "b": json.dumps(bound),
+                                                   "id": rid, "t": tenant_id})
     elif action == "reject":
         new, who = "rejected", "rejected_by"
     else:

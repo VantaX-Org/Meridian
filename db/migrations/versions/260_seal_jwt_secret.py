@@ -1,7 +1,7 @@
 """Seal tenants.jwt_secret with the deployment data key
 
 Revision ID: 260
-Revises: 257
+Revises: 259
 Create Date: 2027-01-02
 
 Each tenant's session signing secret sat in tenants.jwt_secret in plain text, so a database read or a backup was
@@ -15,7 +15,7 @@ Downgrade opens every sealed value back to plain text, so an image from before t
 stops with an error when a sealed value cannot be opened (the key is missing or wrong), rather than leave a value
 an older image would misread.
 
-Revisions 258 and 259 are reserved by other branches; this one follows 257 on this branch.
+Revision 258 is reserved by another branch; this one follows 259 (the live-write gate).
 
 The key derivation is copied from api/services/crypto.py (_derive_fernet_key, _data_fernets) so this file never
 drifts with a later change there; tests/test_jwt_secret_sealing.py proves both derive the same key.
@@ -30,7 +30,7 @@ from alembic import op
 from cryptography.fernet import Fernet, InvalidToken, MultiFernet
 
 revision: str = "260"
-down_revision: str | None = "257"
+down_revision: str | None = "259"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

@@ -9,6 +9,7 @@ from __future__ import annotations
 import datetime
 import hashlib
 import io
+import json
 import uuid
 from types import SimpleNamespace
 
@@ -199,6 +200,11 @@ async def test_decide_binds_the_workbook_and_refuses_its_uploader(monkeypatch):
     monkeypatch.setattr(mig, "_set_rls", _noop)
     monkeypatch.setattr(mig, "_audit", _noop)
     monkeypatch.setattr(mig, "_load_approval", lambda db, t, r: _ret(_approval(rid, wb)))
+    bound = {"00000000-0000-0000-0000-00000000000b": "f" * 64}  # the target as it is, bound to the approval
+
+    async def _bound(db, t, ids):
+        return bound
+    monkeypatch.setattr("api.services.live_write_gate.bound_targets_async", _bound)
     tenant = SimpleNamespace(id=uuid.uuid4())
     sha = wb["sha256"]
 
@@ -212,6 +218,7 @@ async def test_decide_binds_the_workbook_and_refuses_its_uploader(monkeypatch):
     await mig.decide_load_approval(rid, mig.LoadApprovalIn(decision="approved", workbook_sha256=sha), _req(APPROVER), db, tenant, "x")
     (q, p), = [x for x in db.sql if "INSERT INTO load_approvals" in x[0]]
     assert "workbook_sha256" in q and p["w"] == sha and p["u"] == APPROVER
+    assert "bound_targets" in q and json.loads(p["b"]) == bound
     db = _Db()  # without a hash the decision is the run's, as before
     await mig.decide_load_approval(rid, mig.LoadApprovalIn(decision="approved"), _req(APPROVER), db, tenant, "x")
     assert [p["w"] for q, p in db.sql if "INSERT INTO load_approvals" in q] == [None]

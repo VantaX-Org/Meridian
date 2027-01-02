@@ -101,6 +101,34 @@ def _export_once(session: Any, tenant_id: str, run_id: str, batch_id: str, user:
     webhooks.batch_event(session, tenant_id, str(batch_id), "batch.sent")
 
 
+def records_sha256(rows: Any) -> str:
+    """sha256 of a run's records (system, module, record key, changes, based_on) in a fixed order: set when the send
+    creates the run, checked by the worker before every slice, so a record edited in the table is never sent."""
+    import hashlib
+
+    canon = sorted(json.dumps([str(r[0]), r[1], r[2], r[3], r[4]], sort_keys=True, default=str) for r in rows)
+    return hashlib.sha256("\n".join(canon).encode()).hexdigest()
+
+
+def _approval(session: Any, tenant_id: str, run_id: str) -> tuple[Any, Optional[str], str]:
+    """(the batch's approval as the gate reads it, the maker it must differ from, the run's records hashed now)."""
+    from api.services.live_write_gate import Approval
+
+    a = session.execute(text(
+        "SELECT b.approved_by, b.created_by, b.bound_targets, r.records_sha256 FROM writeback_runs r "
+        "JOIN remediation_batches b ON b.id = r.batch_id AND b.tenant_id = r.tenant_id "
+        "WHERE r.id = :id AND r.tenant_id = :t"), {"id": run_id, "t": tenant_id}).mappings().first()
+    rows = session.execute(text("SELECT system_id, module, record_key, changes, based_on FROM writeback_run_records "
+                                "WHERE run_id = :r AND tenant_id = :t"), {"r": run_id, "t": tenant_id}).fetchall()
+    if a is None:
+        return None, None, records_sha256(rows)
+    # an automatic batch has Meridian as its maker: any approving person is the second pair of eyes
+    maker = str(a["created_by"]) if a["created_by"] else "meridian:auto"
+    approval = Approval("approved" if a["approved_by"] else None, str(a["approved_by"]) if a["approved_by"] else None,
+                        a["records_sha256"], a["bound_targets"])
+    return approval, maker, records_sha256(rows)
+
+
 def classify(res: Any) -> tuple[str, Optional[str]]:
     """(state, error) of one write_record result. Anything SAP may have changed without a confirmed commit is
     needs_check; only a record SAP never saw or that SAP clearly refused is failed. A record whose field changed in
@@ -125,6 +153,7 @@ def run(session: Any, tenant_id: str, run_id: str, enqueue: Callable[[float], No
         sleep: Callable[[float], None] = time.sleep, clock: Callable[[], float] = time.monotonic) -> dict:
     """One bounded slice of a run on a tenant session. ``enqueue(countdown)`` re-queues the task for the rest."""
     from api.config import settings
+    from api.services import live_write_gate as gate
     from api.services.sandbox import held_back_sync
     from sap import get_connector
     from sap.base import SAPConnectorError
@@ -212,9 +241,24 @@ def run(session: Any, tenant_id: str, run_id: str, enqueue: Callable[[float], No
                                       "with the export", "ids": [str(r[0]) for r in recs], "t": tenant_id})
                 session.commit()
                 continue
+            def connect(params: Any = params) -> Any:
+                c = get_connector().__enter__()  # the connector itself, as the with block gave it
+                try:
+                    c.connect(params)
+                except BaseException:
+                    c.close()
+                    raise
+                return c
+
+            approval, maker, sha = _approval(session, tenant_id, run_id)
+            session.commit()
             try:
-                with get_connector() as conn:
-                    conn.connect(params)
+                # the live-write gate, per system: the switch and sandbox again, the batch's approver other than its
+                # maker, the run's records as the send froze them, this system as it was at approval, one sender
+                # per run, a ping
+                with gate.opened(session, "batch_writeback", tenant_id, target_id=system_id, subject=batch_id,
+                                 lock_key=f"writeback_run:{run_id}", approval=approval, starter=maker,
+                                 content_sha256=sha, connect=connect) as conn:
                     cache: dict = {}
                     for rid, _, _, key, changes, based_on in recs:
                         if clock() >= deadline:
@@ -269,6 +313,9 @@ def run(session: Any, tenant_id: str, run_id: str, enqueue: Callable[[float], No
                             if out:
                                 return out
                             break
+            except gate.LiveWriteRefused as e:  # nothing of this group was sent
+                session.rollback()
+                return stop("paused", f"{e.detail} Resume once that is resolved", "writeback_run.paused")
             except SAPConnectorError as e:
                 session.rollback()
                 if "pyrfc_not_installed" in str(e):

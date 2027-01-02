@@ -47,6 +47,7 @@ from api.routes.migration import _audit, _load_approval, _set_rls
 from api.routes.staging_load import StagingReconcileOut
 from api.services.rbac import current_user_id, require_permission, scope_from_path
 from sap.s4_target_rules import is_s4_cloud
+from api.server_error import refused_as_http
 
 router = APIRouter(prefix="/api/v1/migration", tags=["migration"], dependencies=[Depends(licensed_module())])
 MAX_RECORDS = 50_000  # per call; ponytail: the load runs in the request, a worker task when loads outgrow it
@@ -192,35 +193,31 @@ def _store(s: Any, tenant_id: str, run_id: uuid.UUID, rows: list[dict]) -> None:
               "c": r["http_code"], "m": (r["message"] or "")[:2000], "tk": r["target_key"]} for r in rows])
 
 
-def _load_work(tenant_id: str, run_id: uuid.UUID, body: S4LoadIn) -> dict:
-    """The send-time guards (PRD, check_safety, auth_preflight), the dry run again, then the load."""
+def _load_work(tenant_id: str, run_id: uuid.UUID, body: S4LoadIn, starter: Optional[str] = None) -> dict:
+    """The dry run again, then the load through the live-write gate (api/services/live_write_gate.py: the switch,
+    the sandbox, PRD and check_safety, the approval of these records on this target, the run's lock, auth_preflight)."""
     from api.routes.staging_load import _system
-    from api.services.golden_writeback import connect_system
-    from api.services.migration.instance_move import auth_preflight
-    from api.services.migration.staging_load import target_refusal
+    from api.services import live_write_gate as gate
     from sap import s4_load
     from sap.base import SAPConnectorError
     from workers.db import get_sync_engine, tenant_session
     with tenant_session(get_sync_engine(), tenant_id) as s:
         run, target, cat, rules, values, paths = _context(s, tenant_id, run_id)
-        why = target_refusal(_system(s, run.source_system_id), target, write=True)
+        source = _system(s, run.source_system_id)
+        why = gate.target_refusal(source, target, write=True)
         if why:
-            raise HTTPException(status_code=409, detail=why)
+            raise gate.LiveWriteRefused(409, why, "target")
         dry = _dry(cat, rules, values, body.records)
         if not dry["ok"]:
             return {"status": "refused", "reason": "The dry run found errors: nothing was sent.", "dry_run": dry}
-        conn = None
+        sha = s4_load.records_hash(body.records)
         try:
-            conn = connect_system(s, tenant_id, str(run.dest_system_id))
-            why = auth_preflight(conn)
-            if why:
-                raise HTTPException(status_code=502, detail=why)
-            got = s4_load.load(conn, cat, paths, body.records, body.changeset_size, fmt=body.batch_format)
+            with gate.opened(s, "s4_load", tenant_id, target_id=run.dest_system_id, subject=str(run_id),
+                             source=source, approval=gate.load_approval(s, tenant_id, run_id, sha), starter=starter,
+                             content_sha256=sha) as conn:
+                got = s4_load.load(conn, cat, paths, body.records, body.changeset_size, fmt=body.batch_format)
         except SAPConnectorError as e:
             raise HTTPException(status_code=502, detail=f"Target system: {e}"[:300])
-        finally:
-            if conn is not None:
-                conn.close()
         _store(s, tenant_id, run_id, got["records"])
         s.commit()
         return {"status": "completed", "sets": got["sets"], "records": got["records"][:RECORD_CAP],
@@ -257,29 +254,26 @@ async def s4_load_dry_run(run_id: uuid.UUID, body: S4Records, request: Request, 
 
 
 @router.post("/runs/{run_id}/s4-load/load", response_model=S4LoadOut, response_model_exclude_none=True)
+@refused_as_http
 async def s4_load_live(run_id: uuid.UUID, body: S4LoadIn, request: Request, db: AsyncSession = Depends(get_db),
                        tenant: Tenant = Depends(get_tenant),
                        _role: str = Depends(require_permission("apply", scope=scope_from_path))) -> dict:
     """Send the records to the run's S/4HANA Cloud target. Every guard of the module docstring applies; the
     approval names these exact records."""
-    from api.config import settings
-    from api.routes.migration import check_workbook_approval
-    from api.services.sandbox import held_back
+    from api.services import live_write_gate as gate
     from sap.s4_load import records_hash
     _size(body.records)
     await _set_rls(db, tenant.id)
-    if not settings.live_writeback_enabled:
-        raise HTTPException(status_code=403, detail="Live write-back is off on this server.")
-    if await held_back(db, tenant.id, "write_back", "s4_load", str(run_id)):
+    if await gate.admit(db, tenant.id, "s4_load", str(run_id)):
         await db.commit()
         return {"status": "skipped", "reason": "sandbox"}
     a = await _load_approval(db, tenant, run_id)
     me = str(current_user_id(request) or "") or None
     sha = records_hash(body.records)
-    refused = check_workbook_approval(a.workbook.model_dump() if a.workbook else None, sha, me)
+    refused = gate.check_workbook_approval(a.workbook.model_dump() if a.workbook else None, sha, me)
     if refused:
-        raise HTTPException(status_code=refused[0], detail=refused[1])
-    out = await run_in_threadpool(_load_work, str(tenant.id), run_id, body)
+        raise gate.LiveWriteRefused(refused[0], refused[1], "approval")
+    out = await run_in_threadpool(_load_work, str(tenant.id), run_id, body, me)
     await _audit(db, tenant, request, "s4_load", run_id, 200,
                  {"by": me, "records_sha256": sha, "status": out["status"], "sets": out.get("sets"),
                   "changeset_size": body.changeset_size, "batch_format": body.batch_format})

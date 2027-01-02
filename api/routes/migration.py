@@ -11,6 +11,7 @@ inside the customer's deployment.
 
 import datetime
 import io
+import json
 import logging
 import re
 import uuid
@@ -875,22 +876,7 @@ def check_load_decision(preparer: Optional[str], approver: Optional[str], existi
     return None
 
 
-def check_workbook_approval(wb: Optional[dict], sha256: str, starter: Optional[str]) -> Optional[tuple[int, str]]:
-    """Four-eyes rule for loading a filled workbook: (status, detail) when refused, else None. ``wb`` is the run's
-    last dry-run workbook with the decision bound to its sha256 (WorkbookApprovalOut); ``sha256`` is the file sent.
-    The run's own approval never covers a workbook: the approval names the bytes, as move_plan_approvals does."""
-    from api.services.migration.instance_move import check_live_approval
-
-    if not wb or wb["sha256"] != sha256:
-        last = f" The last one checked is {wb['name']} ({wb['sha256'][:12]})." if wb else ""
-        return 409, (f"This workbook ({sha256[:12]}) is not the one checked and approved for this run.{last} "
-                     "Run the dry run on it and have a second user approve that file.")
-    if not wb.get("decision"):
-        return 409, (f"No one has approved the workbook {wb['name']} ({sha256[:12]}) yet. A second user approves "
-                     "the file after its dry run; the run's approval does not cover a workbook.")
-    if wb.get("decided_at") and wb["decided_at"] < wb["uploaded_at"]:
-        return 409, (f"The approval of {wb['name']} predates its last upload. A second user approves it again.")
-    return check_live_approval({"decision": wb["decision"], "decided_by": wb["decided_by"]}, starter)
+from api.services.live_write_gate import check_workbook_approval  # noqa: E402,F401  (the gate owns it)
 
 
 _APPROVAL_SQL = ("SELECT a.decision, a.decided_by, a.decided_at, a.comment, coalesce(u.name, u.email) AS label "
@@ -967,12 +953,17 @@ async def decide_load_approval(
                                   existing, body.decision, body.comment)
     if refused:
         raise HTTPException(status_code=refused[0], detail=refused[1])
+    # the decision binds the run's target as it is now: a target edited later voids it (api/services/live_write_gate.py)
+    from api.services.live_write_gate import bound_targets_async
+    dest = (await db.execute(text("SELECT dest_system_id FROM migration_runs WHERE id = :r AND tenant_id = :t"),
+                             {"r": run_id, "t": str(tenant.id)})).scalar()
+    bound = await bound_targets_async(db, str(tenant.id), [dest] if dest else [])
     try:
         await db.execute(text(
-            "INSERT INTO load_approvals (tenant_id, run_id, decision, decided_by, comment, workbook_sha256) "
-            "VALUES (:t, :r, :d, :u, :c, :w)"),
+            "INSERT INTO load_approvals (tenant_id, run_id, decision, decided_by, comment, workbook_sha256, "
+            "bound_targets) VALUES (:t, :r, :d, :u, :c, :w, CAST(:b AS jsonb))"),
             {"t": str(tenant.id), "r": run_id, "d": body.decision, "u": me, "c": (body.comment or "").strip() or None,
-             "w": body.workbook_sha256})
+             "w": body.workbook_sha256, "b": json.dumps(bound)})
     except IntegrityError:
         await db.rollback()
         raise HTTPException(status_code=409, detail="This load already has a decision.")

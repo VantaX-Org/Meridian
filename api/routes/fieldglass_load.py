@@ -42,6 +42,7 @@ from api.middleware.licence import licensed_module
 from api.routes.migration import _audit, _load_approval, _set_rls
 from api.routes.staging_load import StagingReconcileOut
 from api.services.rbac import current_user_id, require_permission, scope_from_path
+from api.server_error import refused_as_http
 
 router = APIRouter(prefix="/api/v1", tags=["migration"], dependencies=[Depends(licensed_module())])
 FG = "fieldglass"
@@ -395,23 +396,23 @@ def _store(s: Any, tenant_id: str, run_id: uuid.UUID, rows: list[dict]) -> None:
              "st": r["status"], "c": r["http_code"], "m": (r["message"] or "")[:2000]})
 
 
-def _upload_work(tenant_id: str, run_id: uuid.UUID, body: FgRecords) -> dict:
-    """The send-time guards (PRD, check_safety, the connectors, auth_preflight), the dry run again, then one file
-    per connector in load order. A file refused or without an answer stops the ones after it."""
+def _upload_work(tenant_id: str, run_id: uuid.UUID, body: FgRecords, starter: Optional[str] = None) -> dict:
+    """The connectors, the dry run again, then one file per connector in load order through the live-write gate
+    (api/services/live_write_gate.py: the switch, the sandbox, PRD and check_safety, the approval of these records on
+    this target, the run's lock, auth_preflight). A file refused or without an answer stops the ones after it."""
     import hashlib
 
     from api.routes.staging_load import _system
-    from api.services.golden_writeback import connect_system
-    from api.services.migration.instance_move import auth_preflight
-    from api.services.migration.staging_load import target_refusal
+    from api.services import live_write_gate as gate
     from sap import fieldglass as fg
     from sap.base import SAPConnectorError
     from workers.db import get_sync_engine, tenant_session
     with tenant_session(get_sync_engine(), tenant_id) as s:
         run, cat, rules, stale = _context(s, tenant_id, run_id)
-        why = target_refusal(_system(s, run.source_system_id), _system(s, run.dest_system_id), write=True)
+        source = _system(s, run.source_system_id)
+        why = gate.target_refusal(source, _system(s, run.dest_system_id), write=True)
         if why:
-            raise HTTPException(status_code=409, detail=why)
+            raise gate.LiveWriteRefused(409, why, "target")
         objs = fg.order(list(body.records))
         refused = [w for o in objs if (w := fg.upload_refusal(cat["sets"][o]))] if all(
             o in cat["sets"] for o in body.records) else ["an object is not a Fieldglass connector Meridian loads"]
@@ -420,25 +421,21 @@ def _upload_work(tenant_id: str, run_id: uuid.UUID, body: FgRecords) -> dict:
         dry = _dry(cat, rules, body.records, stale)
         if not dry["ok"]:
             return {"status": "refused", "reason": "The dry run found errors: nothing was sent.", "dry_run": dry}
-        conn = None
+        sha = fg.records_hash(body.records)
         out: list[dict] = []
         try:
-            conn = connect_system(s, tenant_id, str(run.dest_system_id))
-            why = auth_preflight(conn)
-            if why:
-                raise HTTPException(status_code=502, detail=why)
-            for o in objs:
-                data = fg.write_file(cat["sets"][o], body.records[o])
-                got = fg.upload(conn, cat["sets"][o], data)
-                out.append({"object": o, "records": len(body.records[o]),
-                            "file_sha256": hashlib.sha256(data).hexdigest(), **got})
-                if got["status"] != "received":
-                    break  # a later connector may depend on this one ([LIB] predecessors)
+            with gate.opened(s, "fieldglass_upload", tenant_id, target_id=run.dest_system_id, subject=str(run_id),
+                             source=source, approval=gate.load_approval(s, tenant_id, run_id, sha), starter=starter,
+                             content_sha256=sha) as conn:
+                for o in objs:
+                    data = fg.write_file(cat["sets"][o], body.records[o])
+                    got = fg.upload(conn, cat["sets"][o], data)
+                    out.append({"object": o, "records": len(body.records[o]),
+                                "file_sha256": hashlib.sha256(data).hexdigest(), **got})
+                    if got["status"] != "received":
+                        break  # a later connector may depend on this one ([LIB] predecessors)
         except SAPConnectorError as e:
             raise HTTPException(status_code=502, detail=f"Target system: {e}"[:300])
-        finally:
-            if conn is not None:
-                conn.close()
         _store(s, tenant_id, run_id, out)
         s.commit()
         return {"status": "completed" if all(u["status"] == "received" for u in out) and len(out) == len(objs)
@@ -447,29 +444,26 @@ def _upload_work(tenant_id: str, run_id: uuid.UUID, body: FgRecords) -> dict:
 
 @router.post("/migration/runs/{run_id}/fieldglass/upload", response_model=FgUploadOut,
              response_model_exclude_none=True)
+@refused_as_http
 async def fieldglass_upload(run_id: uuid.UUID, body: FgRecords, request: Request, db: AsyncSession = Depends(get_db),
                             tenant: Tenant = Depends(get_tenant),
                             _role: str = Depends(require_permission("apply", scope=scope_from_path))) -> dict:
     """Upload the records to the run's Fieldglass target, one file per connector. Every guard of the module
     docstring applies; the approval names these exact records."""
-    from api.config import settings
-    from api.routes.migration import check_workbook_approval
-    from api.services.sandbox import held_back
+    from api.services import live_write_gate as gate
     from sap.fieldglass import records_hash
     _size(body.records)
     await _set_rls(db, tenant.id)
-    if not settings.live_writeback_enabled:
-        raise HTTPException(status_code=403, detail="Live write-back is off on this server.")
-    if await held_back(db, tenant.id, "write_back", "fieldglass_upload", str(run_id)):
+    if await gate.admit(db, tenant.id, "fieldglass_upload", str(run_id)):
         await db.commit()
         return {"status": "skipped", "reason": "sandbox"}
     a = await _load_approval(db, tenant, run_id)
     me = str(current_user_id(request) or "") or None
     sha = records_hash(body.records)
-    refused = check_workbook_approval(a.workbook.model_dump() if a.workbook else None, sha, me)
+    refused = gate.check_workbook_approval(a.workbook.model_dump() if a.workbook else None, sha, me)
     if refused:
-        raise HTTPException(status_code=refused[0], detail=refused[1])
-    out = await run_in_threadpool(_upload_work, str(tenant.id), run_id, body)
+        raise gate.LiveWriteRefused(refused[0], refused[1], "approval")
+    out = await run_in_threadpool(_upload_work, str(tenant.id), run_id, body, me)
     await _audit(db, tenant, request, "fieldglass_upload", run_id, 200,
                  {"by": me, "records_sha256": sha, "status": out["status"],
                   "uploads": [{k: u[k] for k in ("object", "status", "http_code", "records")}

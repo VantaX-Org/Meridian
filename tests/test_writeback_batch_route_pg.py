@@ -4,6 +4,7 @@ The check says per field whether a BAPI carries it and sends nothing; the send (
 batch creator, only with live write-back on) simulates, commits on a clean RETURN, returns SAP's RETURN messages per
 record and moves the batch to Sent to SAP. GET /settings says whether live write-back is on.
 """
+import json
 import os
 import uuid
 
@@ -50,7 +51,11 @@ def seal_approval(c, bid) -> None:
     from api.routes.remediation import items_sha256
 
     items = [dict(r) for r in c.execute(text("SELECT * FROM remediation_items WHERE batch_id = :b"), {"b": bid}).mappings()]
-    c.execute(text("UPDATE remediation_batches SET approved_sha256 = :h WHERE id = :b"), {"h": items_sha256(items), "b": bid})
+    from api.services.live_write_gate import bound_targets
+    c.execute(text("UPDATE remediation_batches SET approved_sha256 = :h, bound_targets = CAST(:bt AS jsonb) "
+                   "WHERE id = :b"), {"h": items_sha256(items), "b": bid,
+                                      "bt": json.dumps(bound_targets(c, items[0]["tenant_id"] if items else "",
+                                                                     {i["scope"] for i in items}))})
 
 
 def _drop(engine, tid, sid):
