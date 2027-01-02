@@ -22,6 +22,235 @@ version: 1
 # true/false. SF's own one-character flags use Y/N: PerEmergencyContacts?$filter=primaryFlag ne 'Y' (SAP
 # SuccessFactors API Reference Guide, OData V2, 2H 2026, p.1266). The type and length are read per tenant.
 boolean_text: {"true": "Y", "false": "N"}
+
+# The move's load order: instance_move.SF_MOVE_STAGES (index = wave) is built from these stages at import.
+#   label:     the wave's name in the plan
+#   modules:   the modules whose move extracts the stage's raw sets
+#   entities:  entity sets in load order. A trailing * is a family the tenant's catalogue expands
+#              (sap.successfactors.family: one set per country, per goal plan, every cust_ object), so no one
+#              tenant's set names live here. An item is a name, or {entity, after, why}: the sets it must load
+#              after, where SAP or the code states the dependency (tests/test_sf_load_order_yaml.py checks the order
+#              honours every one). What a tenant refuses to serve comes from its own extract, never from here.
+#   unstaged:  sets the load path writes (an entity of this map, a dictionary table's entity, a module route's
+#              target) that no stage names. move_order.place gives each its wave: after what the destination
+#              catalogue says it references, else with Person when keyed by person, else the first stage of its
+#              module, else with PMGM and development (move_order._floor).
+# The destination catalogue's references and a pack's load_order edges come first (move_order.place); the stages
+# are the fallback.
+load_order:
+  stages:
+    - label: Picklists and MDF config
+      modules: [employee_central]
+      entities:
+        - PickListV2
+        - {entity: PickListValueV2, after: [PickListV2], why: "a value is keyed by its list (PickListV2_id, instance_move._CLOUD_KEYS)"}
+    - label: Foundation
+      modules: [employee_central]
+      entities:
+        - FOCompany
+        - FOBusinessUnit
+        - FODivision
+        - FODepartment
+        - FOLocationGroup
+        - FOGeozone
+        - FOLocation
+        - FOCorporateAddressDEFLT
+        - FOCostCenter
+        - FOJobFunction
+        - FOPayGrade
+        - FOJobCode
+        - FOPayRange
+        - FOPayGroup
+        - FOFrequency
+        - FOPayComponent
+        - {entity: FOPayComponentGroup, after: [FOPayComponent], why: "components load first, then groups; a component's base group is filled on a second pass (load_plan.EC_LOAD_ORDER)"}
+        - FOEventReason
+        - FOWfConfig
+        - FODynamicRole
+        - FoTranslation
+        - PayScaleType
+        - PayScaleArea
+        - PayScaleGroup
+        - PayScaleLevel
+        - PayScalePayComponent
+        - JobClassificationCountry
+        - JobClassification*
+        - Bank
+    - label: Job architecture
+      modules: [employee_central]
+      entities:
+        - FamilyEntity
+        - RoleEntity
+        - JobCodeMappingEntity
+        - CompetencyEntity
+        - RcmCompetency
+        - JobResponsibilityEntity
+        - RoleCompetencyMappingEntity
+        - JobDescTemplate
+        - JobProfile
+        - JobProfileLocalizedData
+        - JobDescSection
+        - JobResponsibilityContent
+    - label: Position
+      modules: [employee_central]
+      entities: [Position]
+    - label: User
+      modules: [employee_central]
+      entities: [User, UserAccount]
+    - label: Attachments
+      modules: [employee_central]
+      # files next: SF makes each attachment's id on upload and an entity links it by that id (API guide p.281-282),
+      # so Attachment goes before every set that names an attachmentId
+      entities:
+        - {entity: Attachment, after: [User], why: "an attachment needs its user"}
+        - {entity: Photo, after: [User], why: "a photo needs its user"}
+    - label: Person
+      modules: [employee_central]
+      entities:
+        - PerPerson
+        - PersonKey
+        - PerPersonal
+        - PerGlobalInfo*
+        - PerAddressDEFLT
+        - PerPhone
+        - PerEmail
+        - PerNationalId
+        - PerPersonRelationship
+        - PerEmergencyContacts
+    - label: Employment
+      modules: [employee_central]
+      entities:
+        - {entity: EmpEmployment, after: [PerPerson], why: "Person, then Employment, then Job (load_plan.EC_LOAD_ORDER)"}
+        - EmpGlobalAssignment
+        - EmpWorkPermit
+    - label: Job history (two passes)
+      modules: [employee_central]
+      entities:
+        - {entity: EmpJob, after: [EmpEmployment], why: "Person, then Employment, then Job (load_plan.EC_LOAD_ORDER)"}
+        - EmpJobRelationships
+        - SecondaryAssignments
+        - EmpEmploymentTermination
+        - HireDateChange
+    - label: Compensation, pay and deductions
+      modules: [employee_central, compensation, benefits, payroll_integration]
+      entities:
+        - {entity: EmpCompensation, after: [EmpEmployment, EmpJob], why: "EmpCompensation is rejected for a user with no employment and job record (load_plan.SF_EDGES)"}
+        - EmpPayCompRecurring
+        - EmpPayCompNonRecurring
+        - PaymentInformationV3
+        - PaymentInformationDetailV3
+        - PaymentInformationDetailV3*
+        - RecurringDeduction
+        - RecurringDeductionItem
+    - label: cust_ MDF
+      modules: [employee_central]
+      entities: [cust_*]
+    - label: Time config
+      modules: [time_attendance]
+      entities:
+        - TimeType
+        - TimeAccountType
+        - TimeTypeProfile
+        - HolidayCalendar
+        - Holiday
+        - HolidayAssignment
+        - WorkSchedule
+        - WorkScheduleDayModelAssignment
+        - AvailableTimeType
+    - label: Time data
+      modules: [time_attendance]
+      entities:
+        - TimeAccount
+        - TimeAccountDetail
+        - {entity: EmployeeTime, after: [EmpEmployment], why: "time off is rejected for a user with no employment (load_plan.SF_EDGES)"}
+        - EmployeeTimeCalendar
+        - EmployeeTimeSheetEntry
+        - TimeRecording
+    - label: PMGM and development
+      modules: [performance_goals, succession_planning]
+      entities:
+        - FormTemplate
+        - FormFolder
+        - FormHeader
+        - FormContent
+        - FormAuditTrail
+        - CompetencyContent
+        - {entity: Goal_*, after: [User], why: "a goal is rejected for a user who does not exist (load_plan.SF_EDGES)"}
+        - SimpleGoal
+        - TalentRatings
+        - CalibrationSession
+        - CalibrationSessionSubject
+        - TrendData_SysOverallPerformance
+        - TrendData_SysOverallObjective
+        - TrendData_SysOverallPotential
+        - DevGoal_*
+        - SimpleDevGoal
+        - Background_*
+        - TalentPool
+        - NominationTarget
+        - {entity: Successor, after: [Position], why: "a nomination is rejected for a position that does not exist (load_plan.SF_EDGES)"}
+    - label: Recruiting
+      modules: [recruiting_onboarding]
+      entities:
+        - {entity: JobRequisition, after: [Position], why: "a requisition opened against a position needs the position loaded (load_plan.SF_EDGES)"}
+        - JobRequisitionLocale
+        - JobRequisitionPosting
+        - JobRequisitionOperator
+        - JobReqScreeningQuestion
+        - JobReqFOLocation
+        - Candidate
+        - CandidateBackground_*
+        - JobApplication
+        - JobApplicationQuestionResponse
+        - JobApplicationSnapshot_*
+        - JobApplicationComments
+        - JobApplicationInterview
+        - InterviewIndividualAssessment
+        - InterviewOverallAssessment
+        - JobApplicationAudit
+        - JobApplicationStatusAuditTrail
+        - JobReqFwdCandidates
+        - JobOffer
+        - JobOfferApprover
+        - OfferLetter
+    - label: Onboarding
+      modules: [recruiting_onboarding]
+      entities: [ONB2ProcessTask, ONB2ProcessTrigger, ONB2ProcessUserTask, OnboardingInfo, ONB2EquipmentActivity]
+    - label: Onboarding start (module API)
+      modules: [recruiting_onboarding]
+      # not an upsert: initiateOnboardingForUser starts each process once its EC records are in (slice L10b,
+      # move_order.DOC_ROUTES, sf_module_api)
+      entities:
+        - {entity: ONB2Process, after: [EmpEmployment, EmpJob], why: "initiateOnboardingForUser starts each process once its EC records are in"}
+    - label: Workflow history
+      modules: [employee_central]
+      entities:
+        - WfRequest
+        - WfRequestStep
+        - WfRequestComments
+        - WfRequestParticipator
+        - EMEvent
+        - EMEventAttribute
+        - EMMonitoredProcess
+        - TodoEntryV2
+    - label: "Security: permission groups and role assignments"
+      modules: [employee_central]
+      # security data, last. In a plan only when the project's policy move_security is on (slice L10f,
+      # move_order.SECURITY); a group loads through sf_module_api.group_call
+      entities:
+        - {entity: DynamicGroup, after: [User], why: "groups name users"}
+        - RBPRole
+        - {entity: RBPRule, after: [DynamicGroup], why: "role assignments name groups"}
+  unstaged:
+    - OneTimeDeduction                 # entities: above; dictionary table ONETIMEDEDUCTION
+    - ExternalTimeData                 # entities: above; the module route of EmployeeTimeSheet* and TimeRecording (move_order.MODULE_SEND)
+    - TrendData_SysOverallCompetency   # entities: above
+    - PositionEntity                   # dictionary table POSITIONENTITY
+    - PerSocialAccount                 # dictionary table PERSOCIALACCOUNT
+    - BenefitEnrollment                # dictionary table BENEFITENROLLMENT
+    - PaymentMethodV3                  # dictionary table PAYMENTMETHOD
+    - PaymentMethodAssignmentV3        # dictionary table PAYMENTMETHOD_COUNTRY
+
 entities:
   # ── person ──
   PerPerson:

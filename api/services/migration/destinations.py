@@ -273,7 +273,7 @@ class SuccessFactors(Destination):
     clean = Delegated("api.services.migration.instance_move.cleanse",
                       "a cleansed move takes high-confidence proposals; steward and workbook values win")
     target_map = Delegated("api.services.migration.instance_move.build_move_plan",
-                           "targets/successfactors.yaml and the wave order SF_MOVE_STAGES")
+                           "targets/successfactors.yaml: its entities and its load_order stages (SF_MOVE_STAGES)")
     dry_run = Delegated("workers.tasks.run_instance_move.preflight_move",
                         "POST /api/v1/migration/move/plans/{id}/preflight and a dry-run move run")
     approve = Delegated("api.routes.instance_move.decide_live_approval",

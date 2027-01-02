@@ -4,10 +4,10 @@ Every function here is pure. The connector, the status store and the check runne
 worker drives a real target and the tests drive a mocked one. Entity and property names come only from the
 data dictionary (``Field.source`` is ``Entity.property``) or from the target's $metadata, never from code.
 
-SuccessFactors waves are ``SF_MOVE_STAGES`` (index = wave): picklists and MDF config, Foundation in check-table
-order, job architecture, Position, User, person, employment, job history (two passes), compensation and pay,
-cust_ MDF, time config, time data, PMGM and development, recruiting, onboarding, onboarding start through its
-function import (module_api), workflow history.
+SuccessFactors waves are ``SF_MOVE_STAGES`` (index = wave; data: the ``load_order`` of targets/successfactors.yaml):
+picklists and MDF config, Foundation in check-table order, job architecture, Position, User, person, employment,
+job history (two passes), compensation and pay, cust_ MDF, time config, time data, PMGM and development, recruiting,
+onboarding, onboarding start through its function import (module_api), workflow history.
 Dictionary tables load through their mapped fields; every other set of a stage is a raw full-history copy
 (``SFRAW_<set>``, every property the tenant returns). Effective-dated rows load oldest first per key.
 SAP objects follow the DDIC load plan (``load_plan.build_plan``) as waves ``SAP_WAVE_BASE`` onwards.
@@ -27,72 +27,12 @@ from typing import Any, Callable, Iterable, Optional, Protocol
 import pandas as pd
 
 from api.services.migration.load_plan import OWNED_TABLES, build_plan, load_orders
+from api.services.migration.mapping_packs import move_stages
 from sap.successfactors import UPSERT_MAX
 
-_EC = ("employee_central",)
-# (label, modules whose move extracts the stage's raw sets, entity sets in load order). A trailing * is a family the
-# tenant's catalogue expands (sap.successfactors.family: one set per country, per goal plan, every cust_ object), so
-# no one tenant's set names live here. What a tenant refuses to serve comes from its own extract, never from code.
-SF_MOVE_STAGES: tuple[tuple[str, tuple[str, ...], tuple[str, ...]], ...] = (
-    ("Picklists and MDF config", _EC, ("PickListV2", "PickListValueV2")),
-    ("Foundation", _EC, (
-        "FOCompany", "FOBusinessUnit", "FODivision", "FODepartment", "FOLocationGroup", "FOGeozone", "FOLocation",
-        "FOCorporateAddressDEFLT", "FOCostCenter", "FOJobFunction", "FOPayGrade", "FOJobCode", "FOPayRange",
-        "FOPayGroup", "FOFrequency", "FOPayComponent", "FOPayComponentGroup",
-        "FOEventReason", "FOWfConfig", "FODynamicRole", "FoTranslation", "PayScaleType", "PayScaleArea",
-        "PayScaleGroup", "PayScaleLevel", "PayScalePayComponent", "JobClassificationCountry", "JobClassification*",
-        "Bank")),
-    ("Job architecture", _EC, (
-        "FamilyEntity", "RoleEntity", "JobCodeMappingEntity", "CompetencyEntity", "RcmCompetency",
-        "JobResponsibilityEntity", "RoleCompetencyMappingEntity", "JobDescTemplate", "JobProfile",
-        "JobProfileLocalizedData", "JobDescSection", "JobResponsibilityContent")),
-    ("Position", _EC, ("Position",)),
-    ("User", _EC, ("User", "UserAccount")),
-    # files next: SF makes each attachment's id on upload and an entity links it by that id (API guide p.281-282),
-    # so Attachment goes before every set that names an attachmentId; an attachment and a photo need their user
-    ("Attachments", _EC, ("Attachment", "Photo")),
-    ("Person", _EC, (
-        "PerPerson", "PersonKey", "PerPersonal", "PerGlobalInfo*", "PerAddressDEFLT", "PerPhone", "PerEmail",
-        "PerNationalId", "PerPersonRelationship", "PerEmergencyContacts")),
-    ("Employment", _EC, ("EmpEmployment", "EmpGlobalAssignment", "EmpWorkPermit")),
-    ("Job history (two passes)", _EC, (
-        "EmpJob", "EmpJobRelationships", "SecondaryAssignments", "EmpEmploymentTermination", "HireDateChange")),
-    ("Compensation, pay and deductions", ("employee_central", "compensation", "benefits", "payroll_integration"), (
-        "EmpCompensation", "EmpPayCompRecurring", "EmpPayCompNonRecurring", "PaymentInformationV3",
-        "PaymentInformationDetailV3", "PaymentInformationDetailV3*", "RecurringDeduction",
-        "RecurringDeductionItem")),
-    ("cust_ MDF", _EC, ("cust_*",)),
-    ("Time config", ("time_attendance",), (
-        "TimeType", "TimeAccountType", "TimeTypeProfile", "HolidayCalendar", "Holiday", "HolidayAssignment",
-        "WorkSchedule", "WorkScheduleDayModelAssignment", "AvailableTimeType")),
-    ("Time data", ("time_attendance",), (
-        "TimeAccount", "TimeAccountDetail", "EmployeeTime", "EmployeeTimeCalendar", "EmployeeTimeSheetEntry",
-        "TimeRecording")),
-    ("PMGM and development", ("performance_goals", "succession_planning"), (
-        "FormTemplate", "FormFolder", "FormHeader", "FormContent", "FormAuditTrail", "CompetencyContent", "Goal_*",
-        "SimpleGoal", "TalentRatings", "CalibrationSession",
-        "CalibrationSessionSubject", "TrendData_SysOverallPerformance", "TrendData_SysOverallObjective",
-        "TrendData_SysOverallPotential", "DevGoal_*", "SimpleDevGoal", "Background_*", "TalentPool",
-        "NominationTarget", "Successor")),
-    ("Recruiting", ("recruiting_onboarding",), (
-        "JobRequisition", "JobRequisitionLocale", "JobRequisitionPosting", "JobRequisitionOperator",
-        "JobReqScreeningQuestion", "JobReqFOLocation", "Candidate", "CandidateBackground_*",
-        "JobApplication", "JobApplicationQuestionResponse", "JobApplicationSnapshot_*", "JobApplicationComments",
-        "JobApplicationInterview", "InterviewIndividualAssessment", "InterviewOverallAssessment",
-        "JobApplicationAudit", "JobApplicationStatusAuditTrail", "JobReqFwdCandidates", "JobOffer",
-        "JobOfferApprover", "OfferLetter")),
-    ("Onboarding", ("recruiting_onboarding",), (
-        "ONB2ProcessTask", "ONB2ProcessTrigger", "ONB2ProcessUserTask", "OnboardingInfo", "ONB2EquipmentActivity")),
-    # not an upsert: initiateOnboardingForUser starts each process once its EC records are in (slice L10b,
-    # move_order.DOC_ROUTES, sf_module_api)
-    ("Onboarding start (module API)", ("recruiting_onboarding",), ("ONB2Process",)),
-    ("Workflow history", _EC, (
-        "WfRequest", "WfRequestStep", "WfRequestComments", "WfRequestParticipator", "EMEvent", "EMEventAttribute",
-        "EMMonitoredProcess", "TodoEntryV2")),
-    # security data, last: groups name users and role assignments name groups. In a plan only when the project's
-    # policy move_security is on (slice L10f, move_order.SECURITY); a group loads through sf_module_api.group_call
-    ("Security: permission groups and role assignments", _EC, ("DynamicGroup", "RBPRole", "RBPRule")),
-)
+# (label, modules whose move extracts the stage's raw sets, entity sets in load order), from the load_order stages of
+# targets/successfactors.yaml (their comments say why; a trailing * is a family the tenant's catalogue expands).
+SF_MOVE_STAGES: tuple[tuple[str, tuple[str, ...], tuple[str, ...]], ...] = move_stages("successfactors")
 # Audit trails, snapshots, trend data, workflow and event history: the target API has no create for them, so they
 # go out as a read-only history archive (method history_import, exported, never upserted).
 SF_HISTORY_IMPORT = ("FormAuditTrail", "JobApplicationAudit", "JobApplicationStatusAuditTrail",

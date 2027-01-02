@@ -21,7 +21,7 @@ What the numbers do and do not show:
 
 | Layer | Files | Tests | Command |
 |---|---|---|---|
-| Python, all (2027-01-02) | 1,137 `test_*.py` | 39,008 collected (38,982 run by default; 26 performance tests are opt-in with `-m perf` or `-m perf_scale`) | `pytest tests/ --collect-only -q` |
+| Python, all (2027-01-02) | 1,140 `test_*.py` | 39,008 collected (38,982 run by default; 26 performance tests are opt-in with `-m perf` or `-m perf_scale`) | `pytest tests/ --collect-only -q` |
 | ...rule proofs (`tests/checks/test_rule_proofs.py`) | 1 | 21,163: proofs per shipped rule, passing and failing fixtures | |
 | ...rule integrity (`tests/checks/test_rule_integrity.py`) | 1 | 4,098: schema, fields, dimensions and severities of every rule | |
 | ...other check-engine tests (`tests/checks/`) | | 2,169 | |

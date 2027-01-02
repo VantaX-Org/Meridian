@@ -1,0 +1,169 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://meridian.local/schema/canonical-model.schema.json",
+ "title": "Canonical model (canonical_<name>.yaml, mapping_packs.canonical)",
+ "type": "object",
+ "required": [
+  "model",
+  "version",
+  "tables"
+ ],
+ "additionalProperties": false,
+ "properties": {
+  "model": {
+   "type": "string"
+  },
+  "version": {
+   "type": "integer"
+  },
+  "tables": {
+   "type": "object",
+   "additionalProperties": {
+    "$ref": "#/$defs/table"
+   }
+  },
+  "hooks": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "consistency": {
+     "type": "string"
+    },
+    "post_canonical": {
+     "type": "object",
+     "required": [
+      "call"
+     ],
+     "additionalProperties": false,
+     "properties": {
+      "call": {
+       "type": "string"
+      },
+      "report": {
+       "type": "string"
+      }
+     }
+    }
+   }
+  },
+  "consistency": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "required": [
+     "id",
+     "table",
+     "fail_when",
+     "message"
+    ],
+    "additionalProperties": false,
+    "properties": {
+     "id": {
+      "type": "string"
+     },
+     "table": {
+      "type": "string"
+     },
+     "join": {
+      "$ref": "#/$defs/join"
+     },
+     "config": {
+      "$ref": "#/$defs/join"
+     },
+     "fail_when": {
+      "type": "string"
+     },
+     "message": {
+      "type": "string"
+     }
+    }
+   }
+  },
+  "references": {
+   "type": "object",
+   "additionalProperties": {
+    "type": "string"
+   }
+  }
+ },
+ "$defs": {
+  "join": {
+   "type": "object",
+   "required": [
+    "table",
+    "match"
+   ],
+   "additionalProperties": false,
+   "properties": {
+    "table": {
+     "type": "string"
+    },
+    "match": {
+     "type": "object"
+    },
+    "where": {
+     "type": "string"
+    }
+   }
+  },
+  "table": {
+   "type": "object",
+   "required": [
+    "description",
+    "keys",
+    "fields"
+   ],
+   "additionalProperties": false,
+   "properties": {
+    "description": {
+     "type": "string"
+    },
+    "keys": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "interval": {
+     "type": "boolean"
+    },
+    "source_only": {
+     "type": "boolean"
+    },
+    "fields": {
+     "type": "object",
+     "additionalProperties": {
+      "$ref": "#/$defs/field"
+     }
+    }
+   }
+  },
+  "field": {
+   "type": "object",
+   "required": [
+    "type"
+   ],
+   "additionalProperties": false,
+   "properties": {
+    "type": {
+     "enum": [
+      "string",
+      "decimal",
+      "date",
+      "boolean",
+      "integer"
+     ]
+    },
+    "sap": {
+     "type": "string"
+    },
+    "description": {
+     "type": "string"
+    },
+    "derived": {
+     "type": "boolean"
+    }
+   }
+  }
+ }
+}
