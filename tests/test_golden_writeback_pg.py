@@ -28,6 +28,9 @@ class FakeOData:
         self.row = {"OrganizationBPName1": "ACME LTD.", "SearchTerm1": "ACME"}
         self.patches: list[dict] = []
 
+    def ping(self) -> bool:  # the live-write gate's preflight
+        return True
+
     def read_entity(self, entity_set, key, select):
         return {k: self.row.get(k) for k in select}, {"If-Match": "*"}
 
@@ -375,6 +378,11 @@ def test_worker_error_releases_the_claim(app_engine, monkeypatch, mode):  # noqa
         raise InvalidTag()
 
     monkeypatch.setattr(gw, "connect_system", boom)
+    if mode == "apply":  # the live-write gate passes (its refusals are tested in tests/test_live_write_gate.py)
+        from api.config import settings
+        from api.services import live_write_gate as gate
+        monkeypatch.setattr(settings, "live_writeback_enabled", True)
+        monkeypatch.setattr(gate, "check", lambda *a, **k: {})
     s = tenant_session(app_eng, tid)
     try:
         with pytest.raises(InvalidTag):

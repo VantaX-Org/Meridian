@@ -374,7 +374,7 @@ def test_live_load_needs_the_flag_a_second_users_approval_of_these_records_and_n
     monkeypatch.setattr("api.services.sandbox.held_back", lambda *a, **k: asyncio.sleep(0, False))
     monkeypatch.setattr(r, "current_user_id", lambda req: "starter")
     sent: list = []
-    monkeypatch.setattr(r, "_load_work", lambda t, run, recs: sent.append(recs) or {"status": "completed"})
+    monkeypatch.setattr(r, "_load_work", lambda t, run, recs, starter=None: sent.append(recs) or {"status": "completed"})
     body = r.CloudRecords(records={"PreferredSupplier": PREF})
     sha = cly.records_hash(body.records)
     now = datetime.now(timezone.utc)

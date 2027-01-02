@@ -52,6 +52,7 @@ def process(engine, tid: str, cr_id: str, attempt: int = 0, max_retries: int = M
     """One attempt. Returns {"status": ...}; raises _Retry when a connection failure before the commit may be
     retried."""
     from api.config import settings
+    from api.services import live_write_gate as gate
     from api.services.sandbox import held_back_sync
     from sap import get_connector
     from sap.base import SAPConnectorError
@@ -92,11 +93,32 @@ def process(engine, tid: str, cr_id: str, attempt: int = 0, max_retries: int = M
                                    "AND tenant_id = CAST(:t AS uuid)"), {"p": phase, "i": cr_id, "t": tid})
                     p.commit()
 
+            def connect():
+                c = get_connector().__enter__()  # the connector itself, as the with block gave it
+                try:
+                    c.connect(params)
+                except BaseException:
+                    c.close()
+                    raise
+                return c
+
             try:
-                with get_connector() as conn:
-                    conn.connect(params)
-                    with tenant_session(engine, tid) as s:
-                        out = crs.run_in_sap(s, tid, cr, conn, persist)
+                # the live-write gate (api/services/live_write_gate.py): the switch and sandbox again, the approver
+                # other than the requester, the payload and target as approved, one sender, a ping
+                with tenant_session(engine, tid) as g:
+                    approval = crs.approval_of(g, tid, cr)
+                    with gate.opened(g, "change_request", tid, target_id=cr["target_system_id"], subject=cr_id,
+                                     approval=approval, starter=cr.get("requester_id"),
+                                     content_sha256=crs.payload_sha256(cr), connect=connect) as conn:
+                        with tenant_session(engine, tid) as s:
+                            out = crs.run_in_sap(s, tid, cr, conn, persist)
+            except gate.LiveWriteRefused as e:  # nothing was sent: a person decides what happens next
+                with tenant_session(engine, tid) as s:
+                    cur = crs.load(s, tid, cr_id, lock=True)
+                    crs.transition(s, tid, cur, "failed", None, "system", e.detail, notify=True, reason=e.detail,
+                                   completed_at=datetime.now(timezone.utc))
+                    s.commit()
+                return {"status": "failed", "reason": e.detail}
             except SAPConnectorError as e:
                 err = "PyRFC not installed" if "pyrfc_not_installed" in str(e) else f"RFC connection failed: {e}"
                 with tenant_session(engine, tid) as s:

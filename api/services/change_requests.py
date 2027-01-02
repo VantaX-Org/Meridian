@@ -440,7 +440,41 @@ def after_approval(session, tid: str, cr: dict, actor_id: Optional[str], actor_l
         return transition(session, tid, cr, "approved", actor_id, actor_label, reason, notify=True, decided_at=now,
                           delivery="export", reason=reason, export=export_file(cr, reason))
     cr = transition(session, tid, cr, "approved", actor_id, actor_label, notify=False, decided_at=now)
+    bind_approval(session, tid, cr, actor_id)
     return transition(session, tid, cr, "creating", actor_id, actor_label, delivery="sap", sap_phase=None)
+
+
+def payload_sha256(cr: dict) -> str:
+    """sha256 of what a request writes: its kind, object, key, target and payload as approved."""
+    import hashlib
+
+    return hashlib.sha256(json.dumps({k: cr.get(k) for k in ("kind", "object", "object_key", "target_system_id",
+                                                              "payload")}, sort_keys=True, default=str).encode()
+                          ).hexdigest()
+
+
+def bind_approval(session, tid: str, cr: dict, approver: Optional[str]) -> None:
+    """Keep the approval as the live-write gate checks it at send time (api/services/live_write_gate.py): the
+    approver, the sha256 of the payload and the target system as it is now."""
+    from api.services.live_write_gate import bound_targets
+
+    session.execute(text(
+        "UPDATE change_requests SET approved_sha256 = :sha, approved_by = CAST(:u AS uuid), "
+        "bound_targets = CAST(:b AS jsonb) WHERE id = CAST(:i AS uuid) AND tenant_id = CAST(:t AS uuid)"),
+        {"sha": payload_sha256(cr), "u": approver, "i": cr["id"], "t": tid,
+         "b": json.dumps(bound_targets(session, tid, [cr.get("target_system_id")]))})
+
+
+def approval_of(session, tid: str, cr: dict) -> Any:
+    """The request's approval as the live-write gate reads it."""
+    from api.services.live_write_gate import Approval
+
+    row = session.execute(text(
+        "SELECT approved_sha256, approved_by::text AS approved_by, bound_targets FROM change_requests "
+        "WHERE id = CAST(:i AS uuid) AND tenant_id = CAST(:t AS uuid)"), {"i": cr["id"], "t": tid}).mappings().first()
+    if row is None or not row["approved_by"]:
+        return None
+    return Approval("approved", row["approved_by"], row["approved_sha256"], row["bound_targets"])
 
 
 def on_decided(session, tid: str, cr: dict, res: dict, actor_id: Optional[str], actor_label: Optional[str],

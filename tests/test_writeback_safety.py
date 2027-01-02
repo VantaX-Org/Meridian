@@ -132,7 +132,8 @@ class FakeDB:
             if (r["status"] == "pending" and r["approved_by"] is None and not r["dry_run"]
                     and r["requested_by"] != p["approver"] and r["expires_at"] > datetime.now(timezone.utc)):
                 r.update(status="approved", approved_by=p["approver"])
-                one = (r["finding_id"], r["system_id"], r["record_fixes"], r["fixes_sha256"])
+                one = (r["finding_id"], r["system_id"], r["record_fixes"], r["fixes_sha256"], r["requested_by"],
+                       r.get("bound_targets"))
         elif "SET status = 'rejected'" in s:
             if self.row["status"] == "pending":
                 self.row.update(status="rejected", reject_reason=p["r"])
@@ -164,6 +165,9 @@ def _row(**kw) -> dict:
            "fixes_sha256": wb.fixes_sha256(snap), "status": "pending", "approved_by": None, "dry_run": False,
            "requested_by": "alice", "expires_at": datetime.now(timezone.utc) + timedelta(days=7)}
     row.update(kw)
+    # the system as it was at submit (api/services/live_write_gate.py): the fixture's target_row answers it unchanged
+    from api.services.live_write_gate import fingerprint
+    row.setdefault("bound_targets", {str(row["system_id"]): fingerprint({"id": str(row["system_id"])})})
     return row
 
 
@@ -199,6 +203,23 @@ def sap(monkeypatch):
         def connect(self, p):
             pass
 
+        def ping(self):
+            return True
+
+        def close(self):
+            pass
+
+    # the live-write gate's send-time checks on a fake session: the system unchanged since submit, no other sender
+    import contextlib
+
+    import workers.db as wdb
+    from api.services import live_write_gate as gate
+    monkeypatch.setattr(wdb, "get_sync_engine", lambda: None)
+    monkeypatch.setattr(wdb, "tenant_session", lambda e, t: contextlib.nullcontext(SimpleNamespace(commit=lambda: None)))
+    monkeypatch.setattr(sandbox, "held_back_sync", lambda *a, **k: False)
+    monkeypatch.setattr(gate, "target_row", lambda s, t, sid: {"id": str(sid)})
+    monkeypatch.setattr(gate, "run_lock", lambda *a, **k: contextlib.nullcontext())
+
     def apply(conn, module, by_record, based_on=None):
         seen.applied.append((by_record, based_on))
         return [{"record_key": k, "committed": True, "error": None, "export": []} for k in by_record]
@@ -216,6 +237,24 @@ def test_approval_runs_the_frozen_snapshot_against_its_system(sap):
     assert out.applied == 1 and row["status"] == "approved" and row["approved_by"] == "bob"
     assert sap.systems == [str(row["system_id"])]
     assert sap.applied == [({MAT_KEY: {"MARC.PLIFZ": 12}}, {MAT_KEY: {"MARC.PLIFZ": "0"}})]
+
+
+def test_a_system_changed_since_submit_blocks_the_approval_and_sends_nothing(sap):
+    from api.services.live_write_gate import TARGET_CHANGED
+    row = _row()
+    row["bound_targets"] = {str(row["system_id"]): "0" * 64}  # the host, client or environment changed since
+    with pytest.raises(HTTPException) as e:
+        asyncio.run(wb.approve_writeback(_req("bob"), row["id"], FakeDB(row, [FIX]), TENANT))
+    assert (e.value.status_code, e.value.detail) == (409, TARGET_CHANGED)
+    assert row["status"] == "blocked" and sap.applied == []
+
+
+def test_a_request_submitted_before_target_binding_is_never_run(sap):
+    from api.services.live_write_gate import NOT_BOUND
+    row = _row(bound_targets=None)
+    with pytest.raises(HTTPException) as e:
+        asyncio.run(wb.approve_writeback(_req("bob"), row["id"], FakeDB(row, [FIX]), TENANT))
+    assert e.value.detail == NOT_BOUND and sap.applied == []
 
 
 def test_two_concurrent_approvals_never_both_run(sap):

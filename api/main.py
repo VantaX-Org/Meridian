@@ -440,6 +440,18 @@ from api.services.scim import ScimError
 # SCIM routes answer every error in the SCIM error schema (RFC 7644 section 3.12).
 app.add_exception_handler(ScimError, _scim_error_handler)
 
+
+async def _live_write_refused_handler(request, exc):  # type: ignore[no-untyped-def]
+    from fastapi.responses import JSONResponse as _JSON
+
+    return _JSON(status_code=exc.status, content={"detail": exc.detail})
+
+
+from api.services.live_write_gate import LiveWriteRefused
+
+# A refused SAP write (api/services/live_write_gate.py) answers as an HTTPException with the same status and detail.
+app.add_exception_handler(LiveWriteRefused, _live_write_refused_handler)
+
 # Security headers middleware
 from starlette.middleware.base import BaseHTTPMiddleware
 
