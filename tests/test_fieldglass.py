@@ -206,7 +206,7 @@ def live(monkeypatch):
     monkeypatch.setattr("api.services.sandbox.held_back", lambda *a, **k: asyncio.sleep(0, False))
     monkeypatch.setattr(r, "current_user_id", lambda req: "starter")
     sent = []
-    monkeypatch.setattr(r, "_upload_work", lambda t, run, body: sent.append(body) or {"status": "completed"})
+    monkeypatch.setattr(r, "_upload_work", lambda t, run, body, starter=None: sent.append(body) or {"status": "completed"})
     return r, sent
 
 

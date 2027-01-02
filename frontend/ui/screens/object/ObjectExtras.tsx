@@ -124,6 +124,7 @@ const VERDICT: Record<SentinelVerdict, { label: () => string; text: () => string
 const engineOff = (r?: EngineOffReason | null) => ({
   too_few_runs: t("Too few runs to learn from yet."), not_configured: t("The engine is not set up."), unreachable: t("The engine cannot be reached."),
   no_token: t("The engine has no access token."), licence_invalid: t("The engine licence is not valid."), engine_error: t("The engine returned an error."),
+  engine_upgrade_needed: t("This needs a newer engine than the one installed."), not_applicable: t("The engine has no reading for this."),
 }[r ?? "engine_error"]);
 
 /** Does the latest run look like the runs before it? Spiking novelty, learned drift and the deterministic z-score

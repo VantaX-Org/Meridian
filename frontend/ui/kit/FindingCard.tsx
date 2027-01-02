@@ -1,9 +1,10 @@
 import type { ReactNode } from "react";
+import { CitedText, citedPlain } from "./Cite";
 import { SeverityPill } from "./SeverityPill";
 import type { Severity } from "./SeverityStrip";
 
 /** One finding, in the one shape every finding of the app takes: severity, the check's id and what fails, how far it
- * reaches, and the contract's facts (why it matters, the fix, the source) as labelled lines. Strings arrive translated. */
+ * reaches, and the contract's facts (why it matters, the fix, the source) as labelled lines. Strings arrive translated; a citation token in the title ("[MO] p.180") reads as its source. */
 export interface FindingCardProps {
   id: string;
   sev: Severity;
@@ -23,13 +24,13 @@ export interface FindingCardProps {
 export function FindingCard({ id, sev, sevLabel, title, reach, flag, facts = [], keys, action }: FindingCardProps) {
   const shown = facts.filter((f) => f.value !== null && f.value !== undefined && f.value !== "");
   return (
-    <article className="mx-finding" aria-label={`${id} ${title}`}>
+    <article className="mx-finding" aria-label={`${id} ${citedPlain(title)}`}>
       <div className="mx-finding-h">
         <SeverityPill sev={sev} label={sevLabel} />
         <code className="mx-finding-id">{id}</code>
         {flag}
       </div>
-      <p className="mx-finding-t">{title}</p>
+      <p className="mx-finding-t"><CitedText text={title} /></p>
       {reach ? <p className="mx-muted">{reach}</p> : null}
       {shown.length ? (
         <dl className="mx-finding-d">

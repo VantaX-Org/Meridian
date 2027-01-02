@@ -172,6 +172,9 @@ def rows_of(df: pd.DataFrame, cols: list[str], fields: Optional[list[StagingFiel
     return [SEP.join(cols)] + [SEP.join(_cell(v, f) for v, f in zip(r, fs)) for r in df[cols].itertuples(index=False)]
 
 
+from api.services.live_write_gate import target_refusal  # noqa: E402,F401  (the gate owns it)
+
+
 def function_params(conn: Any, function: str) -> set[str]:
     """Parameter names of the load function module; empty when it does not exist."""
     from sap.base import SAPConnectorError
@@ -181,17 +184,6 @@ def function_params(conn: Any, function: str) -> set[str]:
     except SAPConnectorError:
         return set()
     return {(p.get("PARAMETER") or "").strip() for p in res.get("PARAMS") or []}
-
-
-def target_refusal(source: dict, target: dict, write: bool) -> Optional[str]:
-    """Why staging into ``target`` is refused, or None. Every mode: source and target differ (check_safety) and the
-    target is not a production system (sap_systems.environment PRD). A write (test run or load) also needs the
-    target flagged as a migration target."""
-    from api.services.migration.instance_move import check_safety
-
-    if str(target.get("environment") or "").upper() == "PRD":
-        return "The target is a production system; Meridian fills staging tables in non-production systems only."
-    return check_safety(source, target, dry_run=not write)
 
 
 def load(conn: Any, function: str, table: str, df: pd.DataFrame, fields: list[StagingField],
@@ -271,11 +263,12 @@ def target_findings(rules: list[dict], values: Optional[dict], pick: dict[str, s
             for rule in {f["rule"] for f in fs}:
                 by_rule[rule] = by_rule.get(rule, 0) + 1
         sev = {r["id"]: r["severity"] for r in sel}
+        text = {r["id"]: str(r.get("message") or "") for r in sel}
         out["tables"][t] = {
             "errors": sum(1 for fs in per.values() if any(f["severity"] == "high" for f in fs)),
             "warnings": sum(1 for fs in per.values() if not any(f["severity"] == "high" for f in fs)),
             "records": len(per),
-            "by_rule": [{"rule": k, "records": n, "severity": sev.get(k, "")}
+            "by_rule": [{"rule": k, "records": n, "severity": sev.get(k, ""), "message": text.get(k, "")}
                         for k, n in sorted(by_rule.items(), key=lambda x: -x[1])[:RULE_SAMPLE]]}
     return out
 

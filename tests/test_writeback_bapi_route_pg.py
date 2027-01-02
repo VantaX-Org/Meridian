@@ -94,6 +94,10 @@ async def test_approval_simulates_commits_and_records_return_per_record(finding,
                        "sap_host, system_id, record_fixes, fixes_sha256, status) VALUES (:a, :t, :f, 'another-user', "
                        "2, false, 'sap-host', CAST(:s AS uuid), CAST(:r AS jsonb), :sha, 'pending')"),
                   {"a": aid, "t": tid, "f": fid, "s": sid, "r": json.dumps(FIXES), "sha": fixes_sha256(FIXES)})
+        # bound at submit to the system as it is (api/services/live_write_gate.py)
+        from api.services.live_write_gate import bound_targets
+        c.execute(text("UPDATE write_back_log SET bound_targets = CAST(:b AS jsonb) WHERE id = :a"),
+                  {"a": aid, "b": json.dumps(bound_targets(c, tid, [sid]))})
 
     fake = ReadRFC({"MARC.PLIFZ": "0"})  # SAP still holds the value the fix was based on
 

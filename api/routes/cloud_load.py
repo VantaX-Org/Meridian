@@ -46,6 +46,7 @@ from api.middleware.licence import licensed_module
 from api.routes.migration import _audit, _load_approval, _set_rls
 from api.routes.staging_load import StagingReconcileOut
 from api.services.rbac import current_user_id, require_permission, scope_from_path
+from api.server_error import refused_as_http
 
 router = APIRouter(prefix="/api/v1", tags=["migration"], dependencies=[Depends(licensed_module())])
 MAX_RECORDS = 50_000  # per call; ponytail: the load runs in the request, a worker task when loads outgrow it
@@ -218,40 +219,40 @@ def _api_records(st: str, records: dict) -> dict:
     return got
 
 
-def _load_work(tenant_id: str, run_id: uuid.UUID, records: dict) -> dict:
-    """The send-time guards (PRD, check_safety, auth_preflight), the dry run again, the Concur route claim, then
-    the load."""
+def _load_work(tenant_id: str, run_id: uuid.UUID, records: dict, starter: Optional[str] = None) -> dict:
+    """The dry run again, the Concur route claim, then the load through the live-write gate
+    (api/services/live_write_gate.py: the switch, the sandbox, PRD and check_safety, the approval of these records on
+    this target, the run's lock, auth_preflight)."""
     from api.routes.staging_load import _system
-    from api.services.golden_writeback import connect_system
-    from api.services.migration.instance_move import auth_preflight
-    from api.services.migration.staging_load import target_refusal
+    from api.services import live_write_gate as gate
     from sap.base import SAPConnectorError
+    from sap.cloud_layouts import records_hash
     from workers.db import get_sync_engine, tenant_session
     with tenant_session(get_sync_engine(), tenant_id) as s:
         run, target, st, rules = _context(s, tenant_id, run_id)
-        why = target_refusal(_system(s, run.source_system_id), target, write=True)
+        source = _system(s, run.source_system_id)
+        why = gate.target_refusal(source, target, write=True)
         if why:
-            raise HTTPException(status_code=409, detail=why)
+            raise gate.LiveWriteRefused(409, why, "target")
         dry = _dry(s, tenant_id, run, st, rules, records)
         if not dry["ok"]:
             return {"status": "refused", "reason": "The dry run found errors: nothing was sent.", "dry_run": dry}
         api = _api_records(st, records)
         m = _module(st)
+        sha = records_hash(records)
+        approval = gate.load_approval(s, tenant_id, run_id, sha)
+        # every guard before the claim: a refused load claims no user for the UPS route
+        gate.check(s, "cloud_load", tenant_id, target_id=run.dest_system_id, subject=str(run_id), source=source,
+                   approval=approval, starter=starter, content_sha256=sha)
         if st == "concur":
             _claim(s, tenant_id, str(run.dest_system_id), run_id, m.user_keys(api)["ups"], "ups")
             s.commit()  # the claim stands before anything is sent
-        conn = None
         try:
-            conn = connect_system(s, tenant_id, str(run.dest_system_id))
-            why = auth_preflight(conn)
-            if why:
-                raise HTTPException(status_code=502, detail=why)
-            got = m.load(conn, api)
+            with gate.opened(s, "cloud_load", tenant_id, target_id=run.dest_system_id, subject=str(run_id),
+                             source=source, approval=approval, starter=starter, content_sha256=sha) as conn:
+                got = m.load(conn, api)
         except SAPConnectorError as e:
             raise HTTPException(status_code=502, detail=f"Target system: {e}"[:300])
-        finally:
-            if conn is not None:
-                conn.close()
         _store(s, tenant_id, run_id, got["records"])
         s.commit()
         return {"status": "completed", "sets": got["sets"], "records": got["records"][:RECORD_CAP],
@@ -288,29 +289,26 @@ async def cloud_load_dry_run(run_id: uuid.UUID, body: CloudRecords, request: Req
 
 
 @router.post("/migration/runs/{run_id}/cloud-load/load", response_model=CloudLoadOut, response_model_exclude_none=True)
+@refused_as_http
 async def cloud_load_live(run_id: uuid.UUID, body: CloudRecords, request: Request, db: AsyncSession = Depends(get_db),
                           tenant: Tenant = Depends(get_tenant),
                           _role: str = Depends(require_permission("apply", scope=scope_from_path))) -> dict:
     """Send the API records to the run's Ariba or Concur target. Every guard of the module docstring applies; the
     approval names these exact records."""
-    from api.config import settings
-    from api.routes.migration import check_workbook_approval
-    from api.services.sandbox import held_back
+    from api.services import live_write_gate as gate
     from sap.cloud_layouts import records_hash
     _size(body.records)
     await _set_rls(db, tenant.id)
-    if not settings.live_writeback_enabled:
-        raise HTTPException(status_code=403, detail="Live write-back is off on this server.")
-    if await held_back(db, tenant.id, "write_back", "cloud_load", str(run_id)):
+    if await gate.admit(db, tenant.id, "cloud_load", str(run_id)):
         await db.commit()
         return {"status": "skipped", "reason": "sandbox"}
     a = await _load_approval(db, tenant, run_id)
     me = str(current_user_id(request) or "") or None
     sha = records_hash(body.records)
-    refused = check_workbook_approval(a.workbook.model_dump() if a.workbook else None, sha, me)
+    refused = gate.check_workbook_approval(a.workbook.model_dump() if a.workbook else None, sha, me)
     if refused:
-        raise HTTPException(status_code=refused[0], detail=refused[1])
-    out = await run_in_threadpool(_load_work, str(tenant.id), run_id, body.records)
+        raise gate.LiveWriteRefused(refused[0], refused[1], "approval")
+    out = await run_in_threadpool(_load_work, str(tenant.id), run_id, body.records, me)
     await _audit(db, tenant, request, "cloud_load", run_id, 200,
                  {"by": me, "records_sha256": sha, "status": out["status"], "sets": out.get("sets")})
     await db.commit()

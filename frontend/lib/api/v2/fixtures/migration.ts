@@ -3,7 +3,8 @@
  * business partner data against S/4HANA, their gaps, the records that will not load, and an editable field map and
  * value map. Writes change the in-memory map until the page reloads.
  */
-import type { FieldMapping, LoadEvent, MoveFinding, TargetTemplate, ValueEntry, WorkbookReport } from "../migration";
+import type { FieldMapping, LoadEvent, MoveFinding, MovePrerequisite, TargetTemplate, ValueEntry, WorkbookReport } from "../migration";
+import moveEn from "@/lib/v2/i18n/move/en.json";
 
 const refuse = (detail: string, code = 409): never => {
   throw Object.assign(new Error(detail), { status: code, response: { status: code, data: { detail } } });
@@ -234,7 +235,7 @@ export function migrationRead(path: string, params: Record<string, unknown> = {}
 }
 
 const stagingChecks = [
-  { table: "MARA", staging_table: "/MIGNOW/S_MARA", rows: 4_020, ok: true, columns: ["MATNR", "MTART"], unknown_columns: [], missing_keys: [], blank_keys: {}, too_long: {}, tab_or_newline_values: 0, rows_over_512: 0, target_errors: 0, target_warnings: 12, target_rules: [{ rule: "DDT-FIX-MARA-MTART", records: 12, severity: "medium" }] },
+  { table: "MARA", staging_table: "/MIGNOW/S_MARA", rows: 4_020, ok: true, columns: ["MATNR", "MTART"], unknown_columns: [], missing_keys: [], blank_keys: {}, too_long: {}, tab_or_newline_values: 0, rows_over_512: 0, target_errors: 0, target_warnings: 12, target_rules: [{ rule: "DDT-FIX-MARA-MTART", records: 12, severity: "medium", message: "MARA.MTART is not a material type of the target (T134)" }] },
   { table: "MARC", staging_table: "/MIGNOW/S_MARC", rows: 9_811, ok: true, columns: ["MATNR", "WERKS"], unknown_columns: [], missing_keys: [], blank_keys: {}, too_long: {}, tab_or_newline_values: 0, rows_over_512: 0, target_errors: 0, target_warnings: 0, target_rules: [] },
 ];
 function stagingReport(results: unknown[], source: "run" | "filled" = "run") {
@@ -243,48 +244,61 @@ function stagingReport(results: unknown[], source: "run" | "filled" = "run") {
 const stagingRecon: Record<string, unknown> = {};
 
 // ── the move slices M1-M5 (move_join): packs with their Cockpit objects, consistency, load order, read-back ──
-const hrPack = (pack: string, title: string, source_type: string) => ({ pack, title, shipped: true, source_type, latest_version: null, canonical: "hr", target: "successfactors", slice: null, objects: [], gaps: [] });
+// Every text is the server's English as scripts/export_move_text.py writes it (lib/v2/i18n/move/en.json), by its id.
+const EN = moveEn as Record<string, string>;
+const hrPack = (pack: string, source_type: string) => ({ pack, title: EN[`pack.${pack}`], shipped: true, source_type, latest_version: null, canonical: "hr", target: "successfactors", slice: null, objects: [], gaps: [] });
+const obj = (target: string, key: string, entities: string[]) => ({ key, name: EN[`object.${target}:${key}`], entities });
+const gapsOf = (target: string) => Object.keys(EN).filter((k) => k.startsWith(`gap.${target}.`)).map((k) => ({ key: k.slice(`gap.${target}.`.length), text: EN[k] }));
 const movePacks = [
-  hrPack("generic_hr_csv", "Flat HR or payroll export (file or database table) to the canonical HR model", "file"),
-  hrPack("sap_hcm_infotypes", "SAP HCM infotypes to the canonical HR model", "sap"),
-  hrPack("sf_to_sf", "SuccessFactors to the canonical HR model (another tenant)", "sf"),
-  { pack: "sap_material", title: "SAP material master to the canonical material model", shipped: true, source_type: "sap", latest_version: null, canonical: "material", target: "sap_material", slice: "M2",
-    objects: [{ key: "product", name: "Product", entities: ["MARA", "MAKT", "MARM", "MEAN", "MARC", "MARD", "MVKE", "MBEW", "MLAN", "MLGN", "KSSK", "AUSP"] }],
-    gaps: [{ key: "s4hana_cloud", text: "S/4HANA Cloud (API_PRODUCT_SRV): no $metadata of the service is stored with Meridian, so no entity or property is named." }] },
-  { pack: "sap_finance", title: "SAP finance master data and open items to the canonical finance model", shipped: true, source_type: "sap", latest_version: null, canonical: "finance", target: "sap_finance", slice: "M3",
-    objects: [{ key: "gl_account", name: "G/L account", entities: ["SKA1", "SKAT", "SKB1", "CSKB"] }, { key: "profit_center", name: "Profit center", entities: ["CEPC"] }, { key: "cost_center", name: "Cost center", entities: ["CSKS", "CSKT"] }, { key: "ar_open_item", name: "FI - Accounts receivable open item", entities: ["BSID"] }],
-    gaps: [{ key: "house_bank", text: "No file or staging Cockpit object for house banks and house bank accounts; only the direct-transfer objects." }, { key: "gl_balance_source", text: "GLT0 and FAGLFLEXT are not in Meridian's DDIC bundle: G/L balances come from the project's template." }] },
-  { pack: "sap_documents", title: "SAP open purchasing and sales documents to the canonical documents model", shipped: true, source_type: "sap", latest_version: null, canonical: "documents", target: "sap_documents", slice: "M4",
-    objects: [{ key: "purchase_order", name: "Purchase order (only open PO)", entities: ["EKKO", "EKPO", "EKET", "EKKN"] }, { key: "source_list", name: "Source list", entities: ["EORD"] }],
-    gaps: [] },
+  hrPack("generic_hr_csv", "file"),
+  hrPack("sap_hcm_infotypes", "sap"),
+  hrPack("sf_to_sf", "sf"),
+  { pack: "sap_material", title: EN["pack.sap_material"], shipped: true, source_type: "sap", latest_version: null, canonical: "material", target: "sap_material", slice: "M2",
+    objects: [obj("sap_material", "product", ["MARA", "MAKT", "MARM", "MEAN", "MARC", "MARD", "MVKE", "MBEW", "MLAN", "MLGN", "KSSK", "AUSP"])],
+    gaps: gapsOf("sap_material") },
+  { pack: "sap_finance", title: EN["pack.sap_finance"], shipped: true, source_type: "sap", latest_version: null, canonical: "finance", target: "sap_finance", slice: "M3",
+    objects: [obj("sap_finance", "gl_account", ["SKA1", "SKAT", "SKB1", "CSKB"]), obj("sap_finance", "profit_center", ["CEPC"]), obj("sap_finance", "cost_center", ["CSKS", "CSKT"]), obj("sap_finance", "ar_open_item", ["BSID"])],
+    gaps: gapsOf("sap_finance") },
+  { pack: "sap_documents", title: EN["pack.sap_documents"], shipped: true, source_type: "sap", latest_version: null, canonical: "documents", target: "sap_documents", slice: "M4",
+    objects: [obj("sap_documents", "purchase_order", ["EKKO", "EKPO", "EKET", "EKKN"]), obj("sap_documents", "source_list", ["EORD"])],
+    gaps: gapsOf("sap_documents") },
 ];
-const CUSTOMER_PRE = { objects: ["sap_master_data:customer"], names: ["Customer"], entity: "bp:customer", via: "the open item object needs the Customer object ([MO] p.70, p.178)" };
-const GL_PRE = { objects: ["sap_finance:gl_account"], names: ["G/L account"], entity: "SKA1", via: "G/L account first ([MO] p.178, p.182)" };
-const PC_PRE = { objects: ["sap_finance:profit_center"], names: ["Profit center"], entity: "CEPC", via: "Cost center needs its profit centre ([MO] p.130)" };
+const pre = (ref: string, entity: string, via_id: string): MovePrerequisite => ({ objects: [ref], names: [EN[`object.${ref}`]], entity, via: EN[via_id], via_id });
+const CUSTOMER_PRE = pre("sap_master_data:customer", "bp:customer", "via.sap_finance.BSID.bp:customer");
+const GL_PRE = pre("sap_finance:gl_account", "SKA1", "via.sap_finance.BSID.SKA1");
+const PC_PRE = pre("sap_finance:profit_center", "CEPC", "via.sap_finance.CSKS.CEPC");
 const moveLoaded = ["sap_finance:gl_account"];
 function moveOrder(pack: string, object?: string) {
+  const o = (ref: string, slice: string, wave: number, prerequisites: MovePrerequisite[]) => {
+    const [target, key] = ref.split(":");
+    return { ref, target, key, name: EN[`object.${ref}`], slice, wave, prerequisites };
+  };
   const objs = [
-    { ref: "sap_master_data:customer", target: "sap_master_data", key: "customer", name: "Customer", slice: "M1", wave: 1, prerequisites: [] },
-    { ref: "sap_finance:gl_account", target: "sap_finance", key: "gl_account", name: "G/L account", slice: "M3", wave: 1, prerequisites: [] },
-    { ref: "sap_finance:profit_center", target: "sap_finance", key: "profit_center", name: "Profit center", slice: "M3", wave: 1, prerequisites: [] },
-    { ref: "sap_finance:cost_center", target: "sap_finance", key: "cost_center", name: "Cost center", slice: "M3", wave: 2, prerequisites: [PC_PRE] },
-    { ref: "sap_finance:ar_open_item", target: "sap_finance", key: "ar_open_item", name: "FI - Accounts receivable open item", slice: "M3", wave: 3, prerequisites: [GL_PRE, CUSTOMER_PRE] },
-  ].map((o) => ({ ...o, missing: o.prerequisites.filter((p) => !p.objects.some((x) => moveLoaded.includes(x))) }));
+    o("sap_master_data:customer", "M1", 1, []),
+    o("sap_finance:gl_account", "M3", 1, []),
+    o("sap_finance:profit_center", "M3", 1, []),
+    o("sap_finance:cost_center", "M3", 2, [PC_PRE]),
+    o("sap_finance:ar_open_item", "M3", 3, [GL_PRE, CUSTOMER_PRE]),
+  ].map((x) => ({ ...x, missing: x.prerequisites.filter((p) => !p.objects.some((r) => moveLoaded.includes(r))) }));
   const target = movePacks.find((p) => p.pack === pack)?.target ?? "sap_finance";
   const ref = object ? `${target}:${object}` : null;
-  return { pack, target, objects: objs, entities: ["KNA1", "SKA1", "CEPC", "CSKS", "BSID"], loaded: moveLoaded, object: ref, missing: objs.find((o) => o.ref === ref)?.missing ?? [] };
+  return { pack, target, objects: objs, entities: ["KNA1", "SKA1", "CEPC", "CSKS", "BSID"], loaded: moveLoaded, object: ref, missing: objs.find((x) => x.ref === ref)?.missing ?? [] };
+}
+/** A registry entry as move_checks.shape sends it, on synthetic keys. */
+function finding(model: string, id: string, f: Pick<MoveFinding, "table" | "level" | "failed" | "checked" | "pass_rate" | "keys" | "severity" | "dimension" | "rule_authority" | "module">): MoveFinding {
+  const base = `check.${model}.${id}`;
+  const cite = EN[`${base}.source`];
+  const MO = "SAP, \"Migration Objects for SAP S/4HANA\" (on-premise 1909), https://help.sap.com/doc/69dd0f1ef0034261ab6e617e0b2beb21/1909.000/en-US/MigrationObjects_OP_EN.pdf";
+  return { id, ...f, message: EN[`${base}.message`], message_id: base, message_vars: {}, table_text: EN[`table.${model}.${f.table}`] ?? "", why_it_matters: EN[`${base}.why`], fix: EN[`${base}.fix`], cite,
+    source: cite.replace(/\[MO\]( p\.)?/g, (_m, p: string | undefined) => (p ? `${MO}, p.` : MO)).replace("[DDIC]", "Meridian's ECC 6.0 DDIC bundle (sap/dictionaries/ecc6/tables)") };
 }
 function moveCheck(pack: string, object?: string) {
   const blocking = pack === "sap_finance";
-  const MO = "SAP, \"Migration Objects for SAP S/4HANA\" (on-premise 1909), https://help.sap.com/doc/69dd0f1ef0034261ab6e617e0b2beb21/1909.000/en-US/MigrationObjects_OP_EN.pdf";
   // the registry's own entries (sap/dictionaries/migration/move_checks.yaml) on synthetic keys
   const findings: MoveFinding[] = blocking
-    ? [{ id: "not_balanced", table: "company_code", level: "error", message: "debit and credit differ per company code: the migration clearing accounts would not total zero ([MO] p.180)", failed: 1, checked: 2, pass_rate: 50, keys: ["1000|EUR"],
-         severity: "critical", dimension: "accuracy", why_it_matters: "Debit and credit differ per company code, so the migration clearing accounts would not total zero after the load.", fix: "Find the missing lines per company code, or name the migration clearing accounts in the pack parameters.", rule_authority: "s4hana_migration", source: `${MO}, p.180`, module: "fi_gl" },
-       { id: "balance_from_items", table: "gl_balance", level: "warning", message: "a balance row of an account whose balance the open items build (warning: keep it out of the balance file; [MO] p.112 out of scope 5)", failed: 3, checked: 12, pass_rate: 75, keys: ["1000|0000140000", "1000|0000160000", "1000|0000191100"],
-         severity: "medium", dimension: "consistency", why_it_matters: "The open items build this account's balance; a balance row too would post the amount twice.", fix: "Keep the balance row out of the balance file and load the open items.", rule_authority: "s4hana_migration", source: `${MO}, p.112`, module: "fi_gl" }]
-    : [{ id: "batch_flag_differs", table: "material_plant", level: "warning", message: "batch management differs between client and plant level: the destination's batch level (TCUCH) decides which one holds", failed: 2, checked: 40, pass_rate: 95, keys: ["000000000000004711|P100", "000000000000004712|P100"],
-         severity: "medium", dimension: "consistency", why_it_matters: "The target's batch level decides whether client or plant batch management holds; a difference means one of the two flags is lost.", fix: "Align the plant flag with the client flag, or confirm the target's batch level (TCUCH) keeps the plant one.", rule_authority: "best_practice", source: "Meridian practice (canonical_material.yaml keys; MARA, MARC, MARD, MARM, MEAN, MBEW, MVKE in Meridian's ECC 6.0 DDIC bundle (sap/dictionaries/ecc6/tables))", module: "material_master" }];
+    ? [finding("finance", "not_balanced", { table: "company_code", level: "error", failed: 1, checked: 2, pass_rate: 50, keys: ["1000|EUR"], severity: "critical", dimension: "accuracy", rule_authority: "s4hana_migration", module: "fi_gl" }),
+       finding("finance", "balance_from_items", { table: "gl_balance", level: "warning", failed: 3, checked: 12, pass_rate: 75, keys: ["1000|0000140000", "1000|0000160000", "1000|0000191100"], severity: "medium", dimension: "consistency", rule_authority: "s4hana_migration", module: "fi_gl" })]
+    : [finding("material", "batch_flag_differs", { table: "material_plant", level: "warning", failed: 2, checked: 40, pass_rate: 95, keys: ["000000000000004711|P100", "000000000000004712|P100"], severity: "medium", dimension: "consistency", rule_authority: "best_practice", module: "material_master" })];
   const errors = findings.filter((f) => f.level === "error").reduce((n, f) => n + f.failed, 0);
   const order = moveOrder(pack, object);
   return {

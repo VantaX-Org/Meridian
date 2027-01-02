@@ -30,8 +30,15 @@ describe("FactGraphCards", () => {
     fireEvent.change(await screen.findByLabelText("Question"), { target: { value: "material type" } });
     fireEvent.click(screen.getByRole("button", { name: "Ask" }));
     expect(await screen.findByText(/2,904 material_master records have no material type/)).toBeTruthy();
-    expect(screen.getByText(/Confidence 91%, coverage 86%/)).toBeTruthy();
+    expect(screen.getByText(/Confidence 91%, coverage 86%\. Answers of this kind were right 18 of 20 times/)).toBeTruthy();
     expect(screen.getByText("material_master:run v-12")).toBeTruthy();
+  });
+
+  it("shows the engine's record: its ledger and what it took back", async () => {
+    mount();
+    expect(await screen.findByText(/128 ledger entries, head 9f2c4a1be07d3c55\. Checked again 6 times\./)).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "The engine's record" })).toBeTruthy();
+    expect(screen.getAllByText("Plant 1000 (61%)").length).toBeGreaterThan(0);
   });
 
   it("hides the teach form without manage_rules", async () => {

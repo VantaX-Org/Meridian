@@ -154,9 +154,15 @@ def _owners() -> dict[str, list[tuple[str, str]]]:
     return out
 
 
+def via_id(pack: dict, edge: dict) -> str:
+    """The stable id the interface translates a load order edge's ``via`` by (frontend/lib/v2/i18n/move):
+    ``via.<target map>.<after>.<before>``."""
+    return f"via.{target_of(pack)}.{edge['after']}.{edge['before']}"
+
+
 def object_order(pack: dict, loaded: Optional[set[str]] = None) -> Optional[dict]:
     """The pack's load order lifted to objects: {objects: [{target, key, name, slice, wave, prerequisites: [{objects:
-    [target:key], entity, via}], missing}], entities: the entity order}. An object's wave is its earliest entity's;
+    [target:key], entity, via, via_id}], missing}], entities: the entity order}. An object's wave is its earliest entity's;
     a prerequisite is met when any object carrying its entity is in ``loaded`` ("target:key"). None when the pack's
     target map has no registry."""
     got = _entity_order(pack)
@@ -191,7 +197,7 @@ def object_order(pack: dict, loaded: Optional[set[str]] = None) -> Optional[dict
             group = sorted(before)
             if all(p["objects"] != group for p in pre):
                 pre.append({"objects": group, "names": [OBJECTS[g.split(":")[0]][g.split(":")[1]]["name"] for g in group],
-                            "entity": e["before"], "via": e.get("via", "")})
+                            "entity": e["before"], "via": e.get("via", ""), "via_id": via_id(pack, e)})
     objs = sorted(seen.values(), key=lambda o: (o["wave"], o["slice"], o["key"]))
     for o in objs:
         o["missing"] = [p for p in o["prerequisites"] if not set(p["objects"]) & loaded]

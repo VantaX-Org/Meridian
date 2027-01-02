@@ -183,7 +183,7 @@ pytest -q tests/test_rls_integration.py
 
 # 3. Count it live on a migrated database
 python3 scripts/diligence_counts.py --rls && python3 -c "import json; r=json.load(open('docs/diligence/generated/counts.json'))['rls']; print({k: r[k] for k in ('alembic_head','tables_with_tenant_id','tenant_tables_rls_enabled','tenant_tables_rls_forced')})"
-# expected (2027-01-02): head 260, 284 tenant tables, 284 enabled, 283 forced
+# expected (2027-01-02): head 260, 285 tenant tables, 285 enabled, 284 forced
 
 # 4. Every mutating route has a permission check
 pytest -q tests/test_rbac_matrix.py

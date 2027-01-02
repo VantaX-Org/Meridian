@@ -80,6 +80,12 @@ class FakeSAP:
     def __exit__(self, *a):
         return False
 
+    def ping(self) -> bool:  # the live-write gate's preflight
+        return True
+
+    def close(self) -> None:
+        pass
+
     def execute_bapi(self, call) -> dict:
         name, params = call.bapi_name, call.params
         self.calls.append((name, params))

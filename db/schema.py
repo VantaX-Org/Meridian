@@ -736,6 +736,8 @@ class SAPSystem(Base):
     last_snapshot_id = Column(UUID(as_uuid=True), nullable=True)
     # Instance move (migration 185): nothing is written to a system until this is set
     migration_target = Column(Boolean, nullable=False, server_default="false")
+    # a production system an administrator opened to write-back and moves (migration 259; live_write_gate)
+    production_writes_allowed = Column(Boolean, nullable=False, server_default="false")
 
     # Source/target pairing (migration 075)
     role = Column(Text, nullable=False, server_default="source")  # source | target
@@ -1172,6 +1174,8 @@ class RemediationBatch(Base):
     loaded_by = Column(UUID(as_uuid=True), nullable=True)
     loaded_by_label = Column(Text, nullable=True)
     load_note = Column(Text, nullable=True)
+    # {system id: fingerprint} of the targets as they were at approval (api/services/live_write_gate.py; migration 259)
+    bound_targets = Column(JSONB, nullable=True)
 
 
 class RemediationBatchVerification(Base):
@@ -1968,6 +1972,9 @@ class GoldenWritebackRequest(Base):
     decided_at = Column(DateTime(timezone=True), nullable=True)
     applied_at = Column(DateTime(timezone=True), nullable=True)
     updated_at = Column(DateTime(timezone=True), nullable=False, server_default=text("now()"))
+    # what the approver approved and the targets as they were then (api/services/live_write_gate.py; migration 259)
+    approved_sha256 = Column(Text, nullable=True)
+    bound_targets = Column(JSONB, nullable=True)
 
     __table_args__ = (
         Index("ix_golden_writeback_record", "tenant_id", "master_record_id", "created_at"),
@@ -1997,6 +2004,8 @@ class WritebackRun(Base):
     heartbeat_at = Column(DateTime(timezone=True), nullable=False, server_default=text("now()"))
     finished_at = Column(DateTime(timezone=True), nullable=True)
     exported_at = Column(DateTime(timezone=True), nullable=True)
+    # sha256 of the run's records as the send created them; the worker checks it before every slice (migration 259)
+    records_sha256 = Column(Text, nullable=True)
 
     __table_args__ = (
         Index("ix_writeback_runs_batch", "tenant_id", "batch_id", "created_at"),

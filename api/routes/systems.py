@@ -12,7 +12,7 @@ from datetime import date
 from typing import Any, Literal, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Request
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -78,10 +78,20 @@ def rfc_route_error(system_type: str, saprouter: Optional[str], snc_mode: Option
     return None
 
 
+# PRD, QAS or DEV in any case, stored upper case: the live-write gate refuses a production target by this label
+# (api/services/live_write_gate.py is_production), so create and update accept nothing else.
+ENVIRONMENT_PATTERN = "^([Pp][Rr][Dd]|[Qq][Aa][Ss]|[Dd][Ee][Vv])$"  # no inline flag: JS validators read it too
+
+
+def _environment(v: Optional[str]) -> Optional[str]:
+    from api.services.live_write_gate import normalise_environment
+    return normalise_environment(v)
+
+
 class RegisterSystemRequest(BaseModel):
     name: str
     system_type: str = Field(default="ecc")
-    environment: str = Field(default="DEV", pattern="^(PRD|QAS|DEV)$")
+    environment: str = Field(default="DEV", pattern=ENVIRONMENT_PATTERN)
     description: Optional[str] = None
     # RFC fields — required when system_type in RFC_SYSTEM_TYPES
     host: Optional[str] = None
@@ -112,6 +122,8 @@ class RegisterSystemRequest(BaseModel):
     # Clean-core interface policy (sap/interface_register.py). None: released for a new S/4HANA Cloud system, the
     # deployment default (MERIDIAN_INTERFACE_POLICY, else any) for every other type.
     interface_policy: Optional[InterfacePolicy] = None
+
+    _env = field_validator("environment")(_environment)
 
 
 class SystemResponse(BaseModel):
@@ -144,6 +156,7 @@ class SystemResponse(BaseModel):
     last_analysis_at: Optional[str] = None
     role: str = "source"
     migration_target: bool = False
+    production_writes_allowed: bool = False
     target_system_id: Optional[str] = None
     extraction_path: str = "table_reader"
     read_function: Optional[str] = None
@@ -166,7 +179,7 @@ class UpdateSystemRequest(BaseModel):
     username: Optional[str] = None
     token_url: Optional[str] = None  # "" clears it
     description: Optional[str] = None
-    environment: Optional[str] = None
+    environment: Optional[str] = Field(default=None, pattern=ENVIRONMENT_PATTERN)
     is_active: Optional[bool] = None
     # migration cut-over: records created before it and never changed are migration-era (root cause)
     go_live: Optional[date] = None
@@ -182,6 +195,8 @@ class UpdateSystemRequest(BaseModel):
     snc_qop: Optional[SncQop] = None
     snc_myname: Optional[str] = None
     interface_policy: Optional[Literal["released", "classic", "any", ""]] = None  # "" clears it (deployment default)
+
+    _env = field_validator("environment")(_environment)
 
 
 class TestConnectionResponse(BaseModel):
@@ -412,7 +427,7 @@ async def list_systems(
                     WHERE v.metadata->>'system_id' = s.id::text AND {finished_sql('v.status')}) AS last_analysis_at,
                    s.role, s.target_system_id::text, s.token_url, s.extraction_path, s.read_function,
                    s.saprouter, s.snc_mode, s.snc_partnername, s.snc_qop, s.snc_myname,
-                   COALESCE(s.migration_target, false), s.interface_policy
+                   COALESCE(s.migration_target, false), COALESCE(s.production_writes_allowed, false), s.interface_policy
             FROM sap_systems s
             WHERE s.tenant_id = :tid
             ORDER BY s.created_at DESC
@@ -434,7 +449,7 @@ async def list_systems(
             role=r[26], target_system_id=r[27], token_url=r[28],
             extraction_path=r[29] or "table_reader", read_function=r[30],
             saprouter=r[31], snc_mode=bool(r[32]), snc_partnername=r[33], snc_qop=r[34], snc_myname=r[35],
-            migration_target=bool(r[36]), interface_policy=r[37],
+            migration_target=bool(r[36]), production_writes_allowed=bool(r[37]), interface_policy=r[38],
         )
         for r in rows
     ]
@@ -677,6 +692,48 @@ async def set_migration_target(
                       {"migration_target": bool(found[2])}, {"migration_target": body.enabled})
     await db.commit()
     return {"id": system_id, "migration_target": body.enabled}
+
+
+class ProductionWritesBody(BaseModel):
+    enabled: bool
+
+
+class ProductionWritesOut(BaseModel):
+    id: str
+    production_writes_allowed: bool
+
+
+@router.patch("/systems/{system_id}/production-writes", response_model=ProductionWritesOut)
+async def set_production_writes(
+    system_id: str,
+    body: ProductionWritesBody,
+    request: Request,
+    db: AsyncSession = Depends(get_db),
+    tenant: Tenant = Depends(get_tenant),
+    role: str = Depends(require_permission("manage_systems", scope=scope_from_path)),
+):
+    """Open or close a production system to writes from Meridian (write-back, golden records, change requests and
+    instance moves; migration loads never write to production). The live-write gate refuses a write to a production
+    system that is not open, and the setting is part of the system's fingerprint: changing it voids every approval
+    given before (api/services/live_write_gate.py)."""
+    from api.services.rbac import write_audit
+
+    try:
+        uuid.UUID(system_id)
+    except ValueError:
+        raise HTTPException(status_code=404, detail="System not found")
+    await db.execute(text(f"SET app.tenant_id = '{str(tenant.id)}'"))
+    p = {"sid": system_id, "tid": str(tenant.id)}
+    found = (await db.execute(text("SELECT id, production_writes_allowed FROM sap_systems "
+                                   "WHERE id = CAST(:sid AS uuid) AND tenant_id = :tid"), p)).fetchone()
+    if not found:
+        raise HTTPException(status_code=404, detail="System not found")
+    await db.execute(text("UPDATE sap_systems SET production_writes_allowed = :on "
+                          "WHERE id = CAST(:sid AS uuid) AND tenant_id = :tid"), {**p, "on": body.enabled})
+    await write_audit(db, tenant.id, request, "production_writes", "sap_system", system_id,
+                      {"production_writes_allowed": bool(found[1])}, {"production_writes_allowed": body.enabled})
+    await db.commit()
+    return {"id": system_id, "production_writes_allowed": body.enabled}
 
 
 @router.delete("/systems/{system_id}")

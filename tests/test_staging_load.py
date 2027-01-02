@@ -306,28 +306,40 @@ def _route_work(monkeypatch, target_env, ping=True, rules=()):
     conn.close = lambda: None
     opened = []
     monkeypatch.setattr(gw, "connect_system", lambda s, t, sid: opened.append(sid) or conn)
-    return route._work, conn, opened, uuid.uuid4()
+    # the live-write gate on the fake session: live write-back on, no sandbox, the systems above, the run's approval
+    # by a second user bound to the target as it is, a lock nobody else holds
+    from api.config import settings
+    from api.services import live_write_gate as gate
+    monkeypatch.setattr(settings, "live_writeback_enabled", True)
+    monkeypatch.setattr("api.services.sandbox.held_back_sync", lambda *a, **k: False)
+    monkeypatch.setattr(gate, "target_row", lambda s, t, sid: systems.get(str(sid)))
+    monkeypatch.setattr(gate, "run_lock", lambda *a, **k: contextlib.nullcontext())
+    monkeypatch.setattr(gate, "load_approval", lambda s, t, run, sha=None: gate.Approval(
+        "approved", "approver", sha, {"tgt": gate.fingerprint(systems["tgt"])}))
+    return (lambda *a, **k: route._work(*a, **{"starter": "starter", **k})), conn, opened, uuid.uuid4()
 
 
 def test_route_refuses_prd_target_before_connecting(monkeypatch):
     import pytest
-    from fastapi import HTTPException
+
+    from api.services.live_write_gate import LiveWriteRefused
 
     work, conn, opened, rid = _route_work(monkeypatch, "PRD")
-    with pytest.raises(HTTPException) as e:
+    with pytest.raises(LiveWriteRefused) as e:
         work("t", rid, None, {}, "load")
-    assert e.value.status_code == 409 and "production" in e.value.detail and opened == []
+    assert e.value.status == 409 and "production" in e.value.detail and opened == []
     assert work("t", rid, None, {}, "dry")["ok"]  # the dry run reads metadata only, and is allowed
 
 
 def test_route_stops_on_failed_preflight(monkeypatch):
     import pytest
-    from fastapi import HTTPException
+
+    from api.services.live_write_gate import LiveWriteRefused
 
     work, conn, opened, rid = _route_work(monkeypatch, "QAS", ping=False)
-    with pytest.raises(HTTPException) as e:
+    with pytest.raises(LiveWriteRefused) as e:
         work("t", rid, None, {}, "test")
-    assert e.value.status_code == 502 and not [c for c in conn.calls if c[0] == "Z_LOAD"]
+    assert e.value.status == 502 and not [c for c in conn.calls if c[0] == "Z_LOAD"]
 
 
 def test_route_load_test_runs_then_writes(monkeypatch):

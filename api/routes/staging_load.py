@@ -55,6 +55,7 @@ from api.middleware.licence import licensed_module
 from api.routes.migration import _audit, _load_approval, _read_workbook, _set_rls
 from api.routes.sap_load_reconcile import ReconcileOut
 from api.services.rbac import current_user_id, require_permission, scope_from_path
+from api.server_error import refused_as_http
 
 router = APIRouter(prefix="/api/v1/migration", tags=["migration"], dependencies=[Depends(licensed_module())])
 
@@ -75,6 +76,7 @@ class MovePrerequisiteOut(BaseModel):
     names: list[str] = Field(description="Their Migration Cockpit object names")
     entity: str
     via: str
+    via_id: str = Field(description="Stable id of the via text in the interface's catalogue (move_join.via_id)")
 
 
 class MoveFindingOut(BaseModel):
@@ -82,8 +84,11 @@ class MoveFindingOut(BaseModel):
     (sap/dictionaries/migration/move_checks.yaml, api/services/migration/move_checks.py)."""
     id: str = Field(description="The check id of the slice")
     table: str = Field(description="The canonical table the failing keys are in")
+    table_text: str = Field("", description="The canonical table's description, in words")
     level: str = Field(description="error (blocks the load) or warning")
     message: str
+    message_id: str = Field(description="Stable id of the message, why it matters and fix in the interface's catalogue")
+    message_vars: dict[str, str] = Field(default_factory=dict, description="Values a message built from them holds")
     failed: int = Field(description="Failing keys (or rows, for the rule-shaped slices)")
     checked: int = Field(description="Rows checked: the pass rate's denominator")
     pass_rate: float = Field(description="Percent of rows passing, never 100 while one fails")
@@ -94,6 +99,7 @@ class MoveFindingOut(BaseModel):
     fix: str
     rule_authority: str
     source: str = Field(description="Where SAP, the DDIC or Meridian practice states the check")
+    cite: str = Field(description='The source as the registry writes it ("[MO] p.95"), citation not spelled out')
     module: str = Field(description="The Meridian object the finding counts against")
 
 
@@ -328,13 +334,53 @@ def _move_checks(s, tenant_id: str, run, pack_id: str, move_object: Optional[str
             "issues": move_issues.store(tenant_id, run, mp.model_of(pack), pack_id, cons)}
 
 
+def _checks(s: Any, tenant_id: str, run: Any, conn: Any, tables: dict, migration_object: Optional[str],
+            chosen: dict[str, str], filled: bool, pack_id: Optional[str], move_object: Optional[str]) -> tuple[dict, dict, dict]:
+    """(the dry run's answer, load table -> staging table, staging tables) on a connected target. Reads only."""
+    from api.config import settings
+    from api.services.migration import staging_load as sl
+
+    if not hasattr(conn, "call"):
+        raise HTTPException(status_code=409, detail="Staging tables need an RFC connection to the target.")
+    found = sl.discover(conn, migration_object)
+    if not found["available"]:
+        raise HTTPException(status_code=409, detail=f"{sl.MAPPING_TABLE} is not in the target system.")
+    staging = found["tables"]
+    pick = {**sl.suggest({t: list(df.columns) for t, df in tables.items()}, staging),
+            **{k: v for k, v in chosen.items() if k in tables}}
+    unknown = [v for v in pick.values() if v not in staging]
+    if unknown:
+        raise HTTPException(status_code=422, detail=f"Not a staging table of this object: {unknown[0]}")
+    checks = [{"table": t, "staging_table": st, **sl.validate(tables[t], staging[st])} for t, st in pick.items()]
+    # the destination's own DDIC rules (slice P1.1) judge every record before any write, as SF's dry run does
+    tr = _target_rules(s, tenant_id, str(run.dest_system_id), pick, tables, staging)
+    for c in checks:
+        f = tr["tables"].get(c["table"]) or {}
+        c["target_errors"], c["target_warnings"] = f.get("errors", 0), f.get("warnings", 0)
+        c["target_rules"] = f.get("by_rule", [])
+        c["ok"] = c["ok"] and not c["target_errors"]
+    out = {"mapping": found["mapping"], "staging_tables": {t: [f.__dict__ for f in fs] for t, fs in staging.items()},
+           "unmatched": [t for t in tables if t not in pick], "checks": checks,
+           "ok": bool(checks) and all(c["ok"] for c in checks),
+           "target_rules": {k: v for k, v in tr.items() if k != "tables"},
+           "source": "filled" if filled else "run",
+           "function": settings.staging_load_function or None, "results": []}
+    if pack_id:
+        out["move"] = _move_checks(s, tenant_id, run, pack_id, move_object, filled)
+        cons = out["move"]["consistency"]
+        out["ok"] = out["ok"] and not (cons and cons["errors"])
+    return out, pick, staging
+
+
 def _work(tenant_id: str, run_id: uuid.UUID, migration_object: Optional[str], chosen: dict[str, str],
           mode: str, filled: Optional[tuple[bytes, str]] = None, pack_id: Optional[str] = None,
-          move_object: Optional[str] = None) -> dict:
+          move_object: Optional[str] = None, starter: Optional[str] = None) -> dict:
     """mode: dry (validate only), test (IV_TESTRUN), load (validate, test-run, then write). ``filled``: a filled
     collection workbook of this run (slice P1.3) loaded in place of the run's cleaned tables. ``pack_id``: a move
-    slice's pack (M1-M5): its consistency errors block the test run and the load as the target rules' do."""
+    slice's pack (M1-M5): its consistency errors block the test run and the load as the target rules' do. A test
+    run or load reaches the target only through the live-write gate (api/services/live_write_gate.py)."""
     from api.config import settings
+    from api.services import live_write_gate as gate
     from api.services.golden_writeback import connect_system
     from api.services.migration import staging_load as sl
     from api.services.migration.export import load_run_tables
@@ -344,67 +390,42 @@ def _work(tenant_id: str, run_id: uuid.UUID, migration_object: Optional[str], ch
     with tenant_session(get_sync_engine(), tenant_id) as s:
         run = _run(s, tenant_id, run_id)
         tables = _filled_tables(run_id, filled) if filled else load_run_tables(s, run)[0]
-        conn = None
         try:
-            if mode != "dry":
-                why = sl.target_refusal(_system(s, run.source_system_id), _system(s, run.dest_system_id), write=True)
-                if why:
-                    raise HTTPException(status_code=409, detail=why)
-            conn = connect_system(s, tenant_id, str(run.dest_system_id))
-            if mode != "dry":
-                from api.services.migration.instance_move import auth_preflight
-
-                why = auth_preflight(conn)
-                if why:
-                    raise HTTPException(status_code=502, detail=why)
-            if not hasattr(conn, "call"):
-                raise HTTPException(status_code=409, detail="Staging tables need an RFC connection to the target.")
-            found = sl.discover(conn, migration_object)
-            if not found["available"]:
-                raise HTTPException(status_code=409, detail=f"{sl.MAPPING_TABLE} is not in the target system.")
-            staging = found["tables"]
-            pick = {**sl.suggest({t: list(df.columns) for t, df in tables.items()}, staging),
-                    **{k: v for k, v in chosen.items() if k in tables}}
-            unknown = [v for v in pick.values() if v not in staging]
-            if unknown:
-                raise HTTPException(status_code=422, detail=f"Not a staging table of this object: {unknown[0]}")
-            checks = [{"table": t, "staging_table": st, **sl.validate(tables[t], staging[st])} for t, st in pick.items()]
-            # the destination's own DDIC rules (slice P1.1) judge every record before any write, as SF's dry run does
-            tr = _target_rules(s, tenant_id, str(run.dest_system_id), pick, tables, staging)
-            for c in checks:
-                f = tr["tables"].get(c["table"]) or {}
-                c["target_errors"], c["target_warnings"] = f.get("errors", 0), f.get("warnings", 0)
-                c["target_rules"] = f.get("by_rule", [])
-                c["ok"] = c["ok"] and not c["target_errors"]
-            out = {"mapping": found["mapping"], "staging_tables": {t: [f.__dict__ for f in fs] for t, fs in staging.items()},
-                   "unmatched": [t for t in tables if t not in pick], "checks": checks,
-                   "ok": bool(checks) and all(c["ok"] for c in checks),
-                   "target_rules": {k: v for k, v in tr.items() if k != "tables"},
-                   "source": "filled" if filled else "run",
-                   "function": settings.staging_load_function or None, "results": []}
-            if pack_id:
-                out["move"] = _move_checks(s, tenant_id, run, pack_id, move_object, bool(filled))
-                cons = out["move"]["consistency"]
-                out["ok"] = out["ok"] and not (cons and cons["errors"])
-            if mode == "dry" or not out["ok"]:
+            if mode == "dry":
+                conn = connect_system(s, tenant_id, str(run.dest_system_id))
+                try:
+                    return _checks(s, tenant_id, run, conn, tables, migration_object, chosen, bool(filled), pack_id,
+                                   move_object)[0]
+                finally:
+                    if hasattr(conn, "close"):
+                        conn.close()
+            source = _system(s, run.source_system_id)
+            why = sl.target_refusal(source, _system(s, run.dest_system_id), write=True)
+            if why:
+                raise gate.LiveWriteRefused(409, why, "target")
+            sha = hashlib.sha256(filled[0]).hexdigest() if filled else None
+            kind = "staging_testrun" if mode == "test" else ("staging_workbook" if filled else "staging_load")
+            approval = None if mode == "test" else gate.load_approval(s, tenant_id, run_id, sha)
+            with gate.opened(s, kind, tenant_id, target_id=run.dest_system_id, subject=str(run_id), source=source,
+                             approval=approval, starter=starter, content_sha256=sha) as conn:
+                out, pick, staging = _checks(s, tenant_id, run, conn, tables, migration_object, chosen, bool(filled),
+                                             pack_id, move_object)
+                if not out["ok"]:
+                    return out
+                writer: sl.StagingWriter = sl.FunctionModuleWriter(conn, settings.staging_load_function)
+                tests = [writer.write(st, tables[t], staging[st], testrun=True) for t, st in pick.items()]
+                out["results"] = tests
+                if mode == "test" or any(r["status"] not in ("checked", "skipped") for r in tests):
+                    return out
+                out["results"] = []
+                for t, st in pick.items():
+                    r = writer.write(st, tables[t], staging[st], testrun=False)
+                    out["results"].append(r)
+                    if r["status"] != "written":
+                        break  # ponytail: no rollback of tables already written; the staging data is re-loadable in the Cockpit
                 return out
-            writer: sl.StagingWriter = sl.FunctionModuleWriter(conn, settings.staging_load_function)
-            tests = [writer.write(st, tables[t], staging[st], testrun=True) for t, st in pick.items()]
-            out["results"] = tests
-            if mode == "test" or any(r["status"] not in ("checked", "skipped") for r in tests):
-                return out
-            out["results"] = []
-            for t, st in pick.items():
-                r = writer.write(st, tables[t], staging[st], testrun=False)
-                out["results"].append(r)
-                if r["status"] != "written":
-                    break  # ponytail: no rollback of tables already written; the staging data is re-loadable in the Cockpit
-            return out
         except SAPConnectorError as e:
             raise HTTPException(status_code=502, detail=f"Target system: {e}"[:300])
-        finally:
-            if conn is not None and hasattr(conn, "close"):
-                conn.close()
 
 
 def _system(s, sid) -> dict:
@@ -454,6 +475,7 @@ async def staging_dry_run(
     return await run_in_threadpool(_work, str(tenant.id), run_id, migration_object, {}, "dry", None, pack, move_object)
 
 
+@refused_as_http
 async def _guarded(db: AsyncSession, tenant: Tenant, request: Request, run_id: uuid.UUID, testrun: bool,
                    migration_object: Optional[str], tables: dict[str, str],
                    filled: Optional[tuple[bytes, str]] = None, pack: Optional[str] = None,
@@ -461,32 +483,28 @@ async def _guarded(db: AsyncSession, tenant: Tenant, request: Request, run_id: u
     """A test run or load behind every guard: the server flag, the load function, the sandbox and, for a real load,
     the run's four-eyes approval; then the worker, which adds check_safety, the PRD refusal and auth_preflight."""
     from api.config import settings
-    from api.services.sandbox import held_back
+    from api.services import live_write_gate as gate
 
     await _set_rls(db, tenant.id)
-    if not settings.live_writeback_enabled:
-        raise HTTPException(status_code=403, detail="Live write-back is off on this server.")
+    gate.require_enabled("staging_testrun" if testrun else "staging_load")
     if not settings.staging_load_function:
         raise HTTPException(status_code=409, detail="No staging load function is configured for this server.")
-    if await held_back(db, tenant.id, "write_back", "staging", str(run_id)):
+    if await gate.admit(db, tenant.id, "staging_testrun" if testrun else "staging_load", str(run_id)):
         await db.commit()
         return {"status": "skipped", "reason": "sandbox"}
+    me = str(current_user_id(request) or "") or None
     if not testrun:
-        from api.routes.migration import check_workbook_approval
-        from api.services.migration.instance_move import check_live_approval
-
         a = await _load_approval(db, tenant, run_id)
-        me = str(current_user_id(request) or "") or None
         if filled:  # the approval must name these bytes; the run's approval never covers a workbook
-            refused = check_workbook_approval(a.workbook.model_dump() if a.workbook else None,
-                                              hashlib.sha256(filled[0]).hexdigest(), me)
+            refused = gate.check_workbook_approval(a.workbook.model_dump() if a.workbook else None,
+                                                   hashlib.sha256(filled[0]).hexdigest(), me)
         else:
-            refused = check_live_approval({"decision": a.decision, "decided_by": a.decided_by} if a.decision else None,
-                                          me)
+            refused = gate.check_live_approval({"decision": a.decision, "decided_by": a.decided_by}
+                                               if a.decision else None, me)
         if refused:
-            raise HTTPException(status_code=refused[0], detail=refused[1])
+            raise gate.LiveWriteRefused(refused[0], refused[1], "approval")
     out = await run_in_threadpool(_work, str(tenant.id), run_id, migration_object, tables,
-                                  "test" if testrun else "load", filled, pack, move_object)
+                                  "test" if testrun else "load", filled, pack, move_object, me)
     await run_in_threadpool(_store_log, str(tenant.id), run_id, out["results"])
     move = out.get("move") or {}
     await _audit(db, tenant, request, "staging_testrun" if testrun else "staging_load", run_id, 200,

@@ -32,6 +32,33 @@ def _audit(session: Any, tenant_id: str, actor: str | None, action: str, request
                                       "af": json.dumps(after, default=str)})
 
 
+def _apply(session: Any, tenant_id: str, request_id: str, targets: list[dict], domain: str, obj_key: str,
+           approval: Any, requested_by: Any, sha: str) -> list[dict]:
+    """Each approved target through the live-write gate (api/services/live_write_gate.py): the switch and sandbox
+    again, the approver other than the requester, the simulated changes and the system as they were at approval,
+    the request's lock, a ping. A target the gate refuses or cannot reach is marked with the reason, unsent."""
+    from api.services import golden_writeback as gw
+    from api.services import live_write_gate as gate
+    from sap.base import SAPConnectorError
+
+    out = []
+    for t in targets:
+        if not gw.needs_write(t):
+            out.append(gw.skipped_target(t))
+            continue
+        try:
+            with gate.opened(session, "golden_record", tenant_id, target_id=t["system_id"], subject=request_id,
+                             approval=approval, starter=str(requested_by) if requested_by else None,
+                             content_sha256=sha) as conn:
+                out.append(gw.write_target(conn, t, domain, obj_key))
+        except SAPConnectorError as e:
+            out.append(gw.target_failed(t, f"Connection failed: {e}", apply=True))
+        except gate.LiveWriteRefused as e:
+            logger.warning("golden write-back %s: target %s refused: %s", request_id, t.get("system_id"), e.detail)
+            out.append(gw.target_failed(t, e.detail, apply=True))
+    return out
+
+
 def run(session: Any, tenant_id: str, request_id: str, mode: str) -> dict:
     """Simulate or apply one request on a tenant session. Returns {status, counts} or {skipped}."""
     from api.services import golden_writeback as gw
@@ -39,7 +66,13 @@ def run(session: Any, tenant_id: str, request_id: str, mode: str) -> dict:
 
     if mode not in ("simulate", "apply"):
         raise ValueError(f"unknown mode {mode}")
+    from api.services import live_write_gate as gate
     from api.services.sandbox import held_back_sync
+    if mode == "apply":
+        try:
+            gate.require_enabled("golden_record")  # switched off since the approval: it stays approved, unsent
+        except gate.LiveWriteRefused:
+            return {"skipped": True, "reason": "live write-back off"}
     if mode == "apply" and held_back_sync(session, tenant_id, "write_back", "golden_record", request_id):
         session.commit()  # sandbox mode (migration 115): the request stays approved and is applied after the exit
         return {"skipped": True, "reason": "sandbox"}
@@ -48,12 +81,13 @@ def run(session: Any, tenant_id: str, request_id: str, mode: str) -> dict:
         "UPDATE golden_writeback_requests r SET status = :to, updated_at = now() "
         "FROM master_records m WHERE r.id = :id AND r.tenant_id = :t AND r.status = :frm "
         "AND m.id = r.master_record_id AND m.tenant_id = r.tenant_id "
-        "RETURNING r.targets, m.domain, m.sap_object_key, r.requested_by, r.approved_by, r.master_record_id"),
+        "RETURNING r.targets, m.domain, m.sap_object_key, r.requested_by, r.approved_by, r.master_record_id, "
+        "r.approved_sha256, r.bound_targets"),
         {"id": request_id, "t": tenant_id, "frm": claim_from, "to": claim_to}).fetchone()
     session.commit()
     if not row:
         return {"skipped": True, "reason": f"request is not {claim_from}"}
-    targets, domain, obj_key, requested_by, approved_by, record_id = row
+    targets, domain, obj_key, requested_by, approved_by, record_id, approved_sha, bound = row
     from api.middleware.licence import licensed_modules_of
     if not licensed_modules_of([domain]):  # nothing was sent: the claim is released with the reason
         session.execute(text(
@@ -66,8 +100,13 @@ def run(session: Any, tenant_id: str, request_id: str, mode: str) -> dict:
 
     apply = mode == "apply"
     try:
-        result = gw.execute_targets(targets or [], domain, gk_plain(obj_key), apply,
-                                    lambda sid: gw.connect_system(session, tenant_id, sid))
+        if apply:
+            approval = gate.Approval("approved" if approved_by else None, approved_by, approved_sha, bound)
+            result = _apply(session, tenant_id, request_id, targets or [], domain, gk_plain(obj_key), approval,
+                            requested_by, gw.targets_sha256(targets or []))
+        else:
+            result = gw.execute_targets(targets or [], domain, gk_plain(obj_key),
+                                        lambda sid: gw.connect_system(session, tenant_id, sid))
     except Exception as e:  # noqa: BLE001 - any failure must release the claim, then re-raise
         # Not only connector errors: a credential that fails to decrypt or a malformed target would
         # otherwise leave the request 'applying'/'simulating', holding the record's one open slot forever.
