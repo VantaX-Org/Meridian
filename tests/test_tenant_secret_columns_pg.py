@@ -86,7 +86,7 @@ def test_app_role_cannot_select_a_secret_column(app: Engine, two: dict[str, str]
         assert c.execute(text("UPDATE tenants SET jwt_secret = 'jwt-a2' WHERE id = :t"), {"t": two["a"]}).rowcount == 1
 
 
-def test_app_role_reads_every_other_column(owner: Engine) -> None:  # noqa: F811
+def test_app_role_reads_every_other_column(owner: Engine, app_url: str) -> None:  # noqa: F811
     """A column added to tenants later needs its own GRANT SELECT (col) ON tenants TO meridian_app."""
     with owner.connect() as c:
         got = dict(c.execute(text(
