@@ -1247,7 +1247,7 @@
     },
     {
       "bom-ref": "requirements-L83",
-      "description": "requirements line 83: pyarrow==26.0.0",
+      "description": "requirements line 83: pyarrow==26.0.1",
       "externalReferences": [
         {
           "comment": "implicit dist url",
@@ -1256,9 +1256,9 @@
         }
       ],
       "name": "pyarrow",
-      "purl": "pkg:pypi/pyarrow@26.0.0",
+      "purl": "pkg:pypi/pyarrow@26.0.1",
       "type": "library",
-      "version": "26.0.0"
+      "version": "26.0.1"
     },
     {
       "bom-ref": "requirements-L84",

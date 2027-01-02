@@ -18,6 +18,7 @@ import { t } from "@/lib/v2/i18n";
 import type { SAPSystemExtended } from "@/types/api";
 import { ActionMenu, Badge, Button, DataTable, EmptyState, EnvBadge, FieldChip, Sheet, Toggle, useToast, type Column } from "@/ui/kit";
 import { Gate, Health, envLabel, errMsg, typeLabel, when } from "./shared";
+import { ProductionWrites } from "./ProductionWrites";
 
 interface Result { ok: boolean; message: string }
 
@@ -76,6 +77,7 @@ function SystemCard({ s, onRemove }: { s: SAPSystemExtended; onRemove: (s: SAPSy
       {result ? <p role="status" className={result.ok ? undefined : "mx-error"}>{result.ok ? t("{name} answered.", { name: s.name }) : t("{name} did not answer: {why}", { name: s.name, why: result.message })}</p> : null}
       {s.health_message && !result && s.health_status !== "healthy" ? <p className="mx-muted">{s.health_message}</p> : null}
       {manage ? <div className="mx-col"><Toggle label={t("Target of a paired move")} checked={!!s.migration_target} disabled={busy !== null} title={busy !== null ? t("Wait for the last action to finish.") : undefined} onChange={(on) => void pair(on)} /><p className="mx-muted">{t("Turn this on when the system receives the data of a paired move. Runs then compare source and target.")}</p></div> : null}
+      <ProductionWrites s={s} />
       <footer>
         {run ? <Button variant="secondary" disabled={busy !== null} title={busy !== null ? t("Wait for the last action to finish.") : undefined} onClick={() => void sync()}>{busy === "sync" ? t("Starting") : t("Sync now")}</Button> : null}
         <ActionMenu label={t("More actions")} items={[

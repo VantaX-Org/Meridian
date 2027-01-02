@@ -2,6 +2,7 @@
 
 import os
 import uuid
+from datetime import date, timedelta
 
 import pytest
 from httpx import ASGITransport, AsyncClient
@@ -68,7 +69,7 @@ async def test_wave_crud_is_tenant_isolated(tenants, monkeypatch):
     async with await _as(monkeypatch, t1) as c:
         r = await c.post("/api/v1/migration/waves", headers=H, json={
             "name": "Wave 1", "source_system_id": prd, "target_system_id": s4d,
-            "modules": ["material_master"], "target_date": "2027-03-01", "stage": "mock1"})
+            "modules": ["material_master"], "target_date": f"{date.today() + timedelta(days=60)}", "stage": "mock1"})
         assert r.status_code == 200, r.text
         wid = r.json()["id"]
         assert r.json()["min_readiness"] == 95.0

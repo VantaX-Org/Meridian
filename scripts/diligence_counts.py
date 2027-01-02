@@ -66,7 +66,8 @@ def rules() -> dict:
         if not isinstance(d, dict) or "rules" not in d:
             continue
         system = f.relative_to(ROOT / "checks" / "rules").parts[0]
-        modules.add((system, str(d.get("module"))))
+        if system != "ztables" and d["rules"]:   # ztables/common.yaml is one cross-module pack, not an SAP module
+            modules.add((system, str(d.get("module"))))
         for r in d["rules"]:
             if f.name.endswith(".generated.yaml"):
                 gen += 1
@@ -79,7 +80,8 @@ def rules() -> dict:
             by_dim[r.get("dimension")] += 1
             by_sev[r.get("severity")] += 1
     return {"total": hand + gen, "hand_written": hand, "generated_from_ddic": gen, "enabled_by_default": enabled,
-            "modules": len(modules), "by_system": dict(by_system), "by_check_class": dict(by_class.most_common()),
+            "modules": len(modules), "modules_by_system": dict(collections.Counter(s for s, _ in modules)),
+            "by_system": dict(by_system), "by_check_class": dict(by_class.most_common()),
             "by_dimension": dict(by_dim.most_common()), "by_severity": dict(by_sev.most_common()),
             "check_type_classes": len([p for p in (ROOT / "checks" / "types").glob("*_check.py")])}
 
@@ -99,7 +101,37 @@ def migrations() -> dict:
         m = re.search(r'^revision\s*(?::\s*str)?\s*=\s*["\']([^"\']+)', (ROOT / "db/migrations/versions" / name).read_text(), re.M)
         if m:
             revs.append(m.group(1))
-    return {"files": len(vers), "newest_file": vers[-1] if vers else None}
+    return {"files": len(vers), "newest_file": vers[-1] if vers else None, "head": migration_heads()}
+
+
+def migration_heads() -> list[str]:
+    """The revisions no other migration names as its down_revision: one entry on a linear chain."""
+    revs, downs = set(), set()
+    for p in (ROOT / "db" / "migrations" / "versions").glob("*.py"):
+        src = p.read_text()
+        m = re.search(r'^revision\s*(?::\s*str)?\s*=\s*["\']([^"\']+)', src, re.M)
+        if not m:
+            continue
+        revs.add(m.group(1))
+        d = re.search(r'^down_revision\s*(?::[^=]+)?=\s*(.+)$', src, re.M)
+        downs.update(re.findall(r'["\']([^"\']+)["\']', d.group(1)) if d else [])
+    return sorted(revs - downs)
+
+
+def system_types() -> list[str]:
+    """The SAP system types a system can be registered as (api/services/connectivity_manager.py)."""
+    src = (ROOT / "api" / "services" / "connectivity_manager.py").read_text()
+    out: list[str] = []
+    for name in ("RFC_SYSTEM_TYPES", "CLOUD_SYSTEM_TYPES"):
+        m = re.search(rf"^{name}\s*=\s*\(([^)]*)\)", src, re.M)
+        out += re.findall(r'"([a-z0-9_]+)"', m.group(1)) if m else []
+    return out
+
+
+def frontend_versions() -> dict:
+    pkg = json.loads((ROOT / "frontend" / "package.json").read_text())
+    deps = {**pkg.get("devDependencies", {}), **pkg.get("dependencies", {})}
+    return {"next": deps.get("next", "").lstrip("^~"), "react": deps.get("react", "").lstrip("^~")}
 
 
 def beat_tasks() -> int:
@@ -124,12 +156,12 @@ def test_inventory(collect: bool) -> dict:
     pg_files = [p for p in files if p.name.endswith("_pg.py")]
     fe = ROOT / "frontend"
     vt = [p for p in fe.rglob("*.test.ts*") if "node_modules" not in p.parts and ".next" not in p.parts]
-    e2e = sorted((fe / "e2e").glob("*.spec.ts"))
+    e2e = sorted((fe / "e2e").rglob("*.spec.ts"))   # testDir ./e2e, journeys/ included
     e2e_tests = sum(len(re.findall(r"^\s*test(?:\.\w+)?\(", p.read_text(), re.M)) for p in e2e)
     out = {"pytest_files": len(files), "pytest_files_postgres (_pg.py)": len(pg_files),
            "vitest_files": len(vt), "playwright_spec_files": len(e2e),
            "playwright_tests_declared (static count of test( calls)": e2e_tests,
-           "playwright_specs": [p.name for p in e2e]}
+           "playwright_specs": [str(p.relative_to(fe / "e2e")) for p in e2e]}
     if collect:
         r = subprocess.run([sys.executable, "-m", "pytest", "tests/", "--collect-only", "-q", "-p", "no:cacheprovider"],
                            cwd=ROOT, capture_output=True, text=True)
@@ -190,7 +222,8 @@ def main() -> None:
     ap.add_argument("--openapi", action="store_true")
     a = ap.parse_args()
     data = {"code_size": code_size(), "rules": rules(), "api": api_shape(), "migrations": migrations(),
-            "celery_beat_entries": beat_tasks(), "rbac": rbac(), "tests": test_inventory(a.collect)}
+            "celery_beat_entries": beat_tasks(), "rbac": rbac(), "tests": test_inventory(a.collect),
+            "system_types": system_types(), "frontend": frontend_versions()}
     if a.openapi:
         data["openapi"] = openapi()
     if a.rls:

@@ -1,0 +1,124 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Synthetic OData V4 $metadata in the shape SAP S/4HANA Cloud RAP services publish (aliases SAP__core,
+     SAP__capabilities, SAP__common, SAP__self). Handwritten for tests: no customer data, no real service. -->
+<edmx:Edmx Version="4.0" xmlns:edmx="http://docs.oasis-open.org/odata/ns/edmx">
+  <edmx:Reference Uri="https://sap.github.io/odata-vocabularies/vocabularies/Common.xml">
+    <edmx:Include Namespace="com.sap.vocabularies.Common.v1" Alias="SAP__common"/>
+  </edmx:Reference>
+  <edmx:Reference Uri="https://oasis-tcs.github.io/odata-vocabularies/vocabularies/Org.OData.Core.V1.xml">
+    <edmx:Include Namespace="Org.OData.Core.V1" Alias="SAP__core"/>
+  </edmx:Reference>
+  <edmx:Reference Uri="https://oasis-tcs.github.io/odata-vocabularies/vocabularies/Org.OData.Capabilities.V1.xml">
+    <edmx:Include Namespace="Org.OData.Capabilities.V1" Alias="SAP__capabilities"/>
+  </edmx:Reference>
+  <edmx:DataServices>
+    <Schema Namespace="com.example.zapi_test_item.v0001" Alias="SAP__self" xmlns="http://docs.oasis-open.org/odata/ns/edm">
+      <EnumType Name="ItemStatusType" UnderlyingType="Edm.Byte">
+        <Member Name="Draft" Value="0"/>
+        <Member Name="Released" Value="1"/>
+      </EnumType>
+      <EntityType Name="ItemType">
+        <Key><PropertyRef Name="ItemID"/></Key>
+        <Property Name="ItemID" Type="Edm.String" Nullable="false" MaxLength="10"/>
+        <Property Name="ItemUUID" Type="Edm.Guid"/>
+        <Property Name="Name" Type="Edm.String" Nullable="false" MaxLength="40"/>
+        <Property Name="Category" Type="Edm.String" Nullable="false" MaxLength="4"/>
+        <Property Name="Amount" Type="Edm.Decimal" Precision="7" Scale="2"/>
+        <Property Name="Rate" Type="Edm.Decimal" Precision="34" Scale="floating"/>
+        <Property Name="ValidFrom" Type="Edm.Date"/>
+        <Property Name="StartTime" Type="Edm.TimeOfDay"/>
+        <Property Name="Status" Type="SAP__self.ItemStatusType"/>
+        <Property Name="CreatedAt" Type="Edm.DateTimeOffset" Precision="7"/>
+        <Property Name="Origin" Type="Edm.String" MaxLength="3"/>
+        <Property Name="Region" Type="Edm.String" MaxLength="3"/>
+        <Property Name="Note" Type="Edm.String" MaxLength="max"/>
+        <Property Name="Attachment" Type="Edm.Binary"/>
+        <NavigationProperty Name="_Logs" Type="Collection(SAP__self.ItemLogType)"/>
+      </EntityType>
+      <EntityType Name="ItemLogType">
+        <Key><PropertyRef Name="ItemID"/><PropertyRef Name="LogNo"/></Key>
+        <Property Name="ItemID" Type="Edm.String" Nullable="false" MaxLength="10"/>
+        <Property Name="LogNo" Type="Edm.Int32" Nullable="false"/>
+        <Property Name="Text" Type="Edm.String" MaxLength="80"/>
+      </EntityType>
+      <EntityType Name="CategoryVHType">
+        <Key><PropertyRef Name="CategoryCode"/></Key>
+        <Property Name="CategoryCode" Type="Edm.String" Nullable="false" MaxLength="4"/>
+      </EntityType>
+      <EntityContainer Name="Container">
+        <EntitySet Name="Item" EntityType="SAP__self.ItemType">
+          <NavigationPropertyBinding Path="_Logs" Target="ItemLog"/>
+        </EntitySet>
+        <EntitySet Name="ItemLog" EntityType="SAP__self.ItemLogType"/>
+        <EntitySet Name="CategoryVH" EntityType="SAP__self.CategoryVHType"/>
+      </EntityContainer>
+      <Annotations Target="SAP__self.Container/Item">
+        <Annotation Term="SAP__capabilities.InsertRestrictions">
+          <Record>
+            <PropertyValue Property="Insertable" Bool="true"/>
+            <PropertyValue Property="RequiredProperties">
+              <Collection><PropertyPath>Name</PropertyPath></Collection>
+            </PropertyValue>
+            <PropertyValue Property="NonInsertableProperties">
+              <Collection><PropertyPath>ItemUUID</PropertyPath></Collection>
+            </PropertyValue>
+          </Record>
+        </Annotation>
+        <Annotation Term="SAP__capabilities.UpdateRestrictions">
+          <Record>
+            <PropertyValue Property="NonUpdatableProperties">
+              <Collection><PropertyPath>ItemUUID</PropertyPath></Collection>
+            </PropertyValue>
+          </Record>
+        </Annotation>
+        <Annotation Term="SAP__capabilities.DeleteRestrictions">
+          <Record><PropertyValue Property="Deletable" Bool="false"/></Record>
+        </Annotation>
+      </Annotations>
+      <Annotations Target="SAP__self.Container/ItemLog">
+        <Annotation Term="SAP__capabilities.InsertRestrictions">
+          <Record><PropertyValue Property="Insertable" Bool="false"/></Record>
+        </Annotation>
+        <Annotation Term="SAP__capabilities.UpdateRestrictions">
+          <Record><PropertyValue Property="Updatable" Bool="false"/></Record>
+        </Annotation>
+      </Annotations>
+      <Annotations Target="SAP__self.Container/CategoryVH">
+        <Annotation Term="SAP__capabilities.InsertRestrictions">
+          <Record><PropertyValue Property="Insertable" Bool="false"/></Record>
+        </Annotation>
+        <Annotation Term="SAP__capabilities.UpdateRestrictions">
+          <Record><PropertyValue Property="Updatable" Bool="false"/></Record>
+        </Annotation>
+      </Annotations>
+      <Annotations Target="SAP__self.ItemType/CreatedAt">
+        <Annotation Term="SAP__core.Computed"/>
+      </Annotations>
+      <Annotations Target="SAP__self.ItemType/Origin">
+        <Annotation Term="SAP__core.Immutable"/>
+      </Annotations>
+      <Annotations Target="SAP__self.ItemType/Region">
+        <Annotation Term="SAP__common.FieldControl" EnumMember="SAP__common.FieldControlType/Mandatory"/>
+      </Annotations>
+      <Annotations Target="SAP__self.ItemType/Note">
+        <Annotation Term="SAP__common.FieldControl" Path="NoteFieldControl"/>
+      </Annotations>
+      <Annotations Target="SAP__self.ItemType/Category">
+        <Annotation Term="SAP__common.ValueListWithFixedValues"/>
+        <Annotation Term="SAP__common.ValueList">
+          <Record>
+            <PropertyValue Property="CollectionPath" String="CategoryVH"/>
+            <PropertyValue Property="Parameters">
+              <Collection>
+                <Record Type="SAP__common.ValueListParameterInOut">
+                  <PropertyValue Property="LocalDataProperty" PropertyPath="Category"/>
+                  <PropertyValue Property="ValueListProperty" String="CategoryCode"/>
+                </Record>
+              </Collection>
+            </PropertyValue>
+          </Record>
+        </Annotation>
+      </Annotations>
+    </Schema>
+  </edmx:DataServices>
+</edmx:Edmx>

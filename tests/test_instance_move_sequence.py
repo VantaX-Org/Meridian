@@ -2,6 +2,7 @@
 the not-reachable list, and the move extract of the raw sets. Synthetic data; no system is contacted."""
 from types import SimpleNamespace
 
+import httpx
 import pandas as pd
 
 from api.services.connectivity_manager import ConnectivityManager
@@ -160,7 +161,7 @@ def test_attachment_content_is_paged_to_storage_never_kept_in_the_frame():
         return SimpleNamespace(json=lambda: pages[url], headers={})
 
     conn = SuccessFactorsConnector()
-    conn._client, conn._ensure_connected, conn._request_with_retry = object(), lambda: None, get
+    conn._client, conn._ensure_connected, conn._request_with_retry = httpx.Client(), lambda: None, get
     conn.metadata = lambda entity=None: ATT_EDMX
     mgr = ConnectivityManager.__new__(ConnectivityManager)
     mgr.tenant_id, stored, frames, coverage = "t1", {}, {}, []

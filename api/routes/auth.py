@@ -19,17 +19,23 @@ from api.services.rbac import (
 )
 from api.deps import get_sync_engine_or_create
 from api.services.local_auth import (
+    ABSOLUTE_HOURS_MAX,
     dummy_hash,
     create_access_token,
+    create_mfa_challenge,
     decode_access_token,
     MIN_PASSWORD_LENGTH,
-    SESSION_ABSOLUTE_HOURS,
     generate_jwt_secret,
+    load_policy_sync,
+    mfa_needed,
+    session_amr,
+    session_expired,
     token_version_claim,
     validate_password,
     verify_password,
 )
 from api.middleware.local_auth import AUTH_COOKIE, CSRF_COOKIE, forget_token_version
+from api.services.crypto import store_jwt_secret_sync, tenant_jwt_secret_sync
 from api.services.rate_limiter import failure_gate, rate_limit, record_failure
 
 # Login endpoint is unauthenticated, so rate-limit by IP: 10 attempts per
@@ -80,18 +86,27 @@ class UserResponse(BaseModel):
 
 
 class LoginResponse(BaseModel):
-    token: str
-    user: UserResponse
+    # Empty, with no user, while a second step is still owed (mfa_required): no session exists yet.
+    token: str = ""
+    user: UserResponse | None = None
     # True when the authenticating user still has the default seeded
     # password. The frontend routes to a mandatory password-change
     # screen; the API returns 409 on any other endpoint until the
     # rotation completes.
     must_change_password: bool = False
+    # The password was right and the account uses two-step sign-in: send the code with this challenge to
+    # POST /api/v1/auth/mfa/verify within five minutes.
+    mfa_required: bool = False
+    mfa_challenge: str | None = None
+    # Signed in, but the account must set up two-step sign-in before anything else works (an administrator, or a
+    # tenant that requires it): only the enrolment routes answer until it has.
+    mfa_enrolment_required: bool = False
 
 
 class MeResponse(BaseModel):
     user: UserResponse
     must_change_password: bool = False
+    mfa_enrolment_required: bool = False
     #: the objects (modules) this user may see; None = every object (an administrator). Empty: none assigned yet.
     objects: list[str] | None = None
 
@@ -159,7 +174,9 @@ def cookie_secure(request: Request) -> bool:
     return (proto or request.url.scheme) == "https"
 
 
-_COOKIE_MAX_AGE = 24 * 60 * 60  # the session JWT's lifetime
+# The cookie outlives no session: the JWT inside expires first (idle limit), and no session lasts past the longest
+# absolute limit a tenant may set.
+_COOKIE_MAX_AGE = ABSOLUTE_HOURS_MAX * 60 * 60
 
 
 def _set_csrf_cookie(response: Response, request: Request) -> None:
@@ -186,6 +203,39 @@ def _set_auth_cookie(response: Response, token: str, request: Request) -> None:
     _set_csrf_cookie(response, request)
 
 
+def issue_session(conn, request: Request, response: Response, *, user_id: str, email: str, role: str,
+                  token_version: int, amr: list[str], auth_time: int | None = None,
+                  step_up_at: int | None = None) -> str:
+    """Mint a session under the tenant's policy (idle and absolute limits) and set it as the browser's cookie."""
+    secret = tenant_jwt_secret_sync(conn, DEV_TENANT_ID)
+    if not secret:
+        secret = generate_jwt_secret()
+        store_jwt_secret_sync(conn, DEV_TENANT_ID, secret)
+        conn.commit()
+    token = create_access_token(user_id=user_id, tenant_id=DEV_TENANT_ID, email=email, role=role, secret=secret,
+                                token_version=token_version, auth_time=auth_time,
+                                policy=load_policy_sync(conn, DEV_TENANT_ID), amr=amr, step_up_at=step_up_at)
+    _set_auth_cookie(response, token, request)
+    return token
+
+
+def count_failed_sign_in(conn, request: Request, user_id: str, email: str) -> None:
+    """One more failure on the account (wrong password or wrong second-step code): LOCKOUT_THRESHOLD in a row lock it
+    for LOCKOUT_MINUTES, audited as auth.lockout. Atomic; a count left over from an expired lock restarts at one.
+    The caller commits."""
+    counted = conn.execute(
+        text("UPDATE users SET "
+             "failed_login_count = CASE WHEN locked_until <= now() THEN 1 ELSE failed_login_count + 1 END, "
+             "locked_until = CASE WHEN (CASE WHEN locked_until <= now() THEN 1 ELSE failed_login_count + 1 END) "
+             ">= :n THEN now() + make_interval(mins => :m) ELSE locked_until END WHERE id = :uid "
+             "RETURNING failed_login_count, COALESCE(locked_until > now(), false)"),
+        {"n": LOCKOUT_THRESHOLD, "m": LOCKOUT_MINUTES, "uid": user_id}).fetchone()
+    if counted and counted[1]:
+        write_audit_sync(conn, DEV_TENANT_ID, request, "auth.lockout", "user", user_id, None,
+                         {"email": email, "failed_login_count": int(counted[0]), "locked_minutes": LOCKOUT_MINUTES},
+                         actor_user_id=user_id, actor_email=email, status_code=401)
+
+
 def session_token(request: Request) -> str:
     """The session JWT of this request: the bearer header, else the browser's cookie."""
     auth_header = request.headers.get("authorization", "")
@@ -209,7 +259,8 @@ def login(body: LoginRequest, request: Request, response: Response):
         row = conn.execute(
             text(
                 f"SELECT id, email, name, role, password_hash, is_active, {must_change_select}, token_version, "
-                "CASE WHEN locked_until > now() THEN CEIL(EXTRACT(EPOCH FROM (locked_until - now())) / 60)::int END "
+                "CASE WHEN locked_until > now() THEN CEIL(EXTRACT(EPOCH FROM (locked_until - now())) / 60)::int END, "
+                "mfa_enabled_at IS NOT NULL "
                 "FROM users WHERE LOWER(email) = LOWER(:email) AND tenant_id = :tid"
             ),
             {"email": (body.email or "").strip(), "tid": DEV_TENANT_ID},
@@ -252,50 +303,31 @@ def login(body: LoginRequest, request: Request, response: Response):
             raise refuse(401, "Invalid credentials", "locked")
 
         if not verify_password(body.password, row[4]):
-            # Atomic count; the lock starts on the LOCKOUT_THRESHOLD-th failure, the next attempt gets 423.
-            # A count left over from an expired lock restarts at one. A locked account never reaches this
-            # update (it is refused above), so "locked after it" means this failure started the lock.
-            counted = conn.execute(
-                text("UPDATE users SET "
-                     "failed_login_count = CASE WHEN locked_until <= now() THEN 1 ELSE failed_login_count + 1 END, "
-                     "locked_until = CASE WHEN (CASE WHEN locked_until <= now() THEN 1 ELSE failed_login_count + 1 END) "
-                     ">= :n THEN now() + make_interval(mins => :m) ELSE locked_until END WHERE id = :uid "
-                     "RETURNING failed_login_count, COALESCE(locked_until > now(), false)"),
-                {"n": LOCKOUT_THRESHOLD, "m": LOCKOUT_MINUTES, "uid": str(row[0])}).fetchone()
-            if counted and counted[1]:
-                write_audit_sync(conn, DEV_TENANT_ID, request, "auth.lockout", "user", str(row[0]), None,
-                                 {"email": row[1], "failed_login_count": int(counted[0]),
-                                  "locked_minutes": LOCKOUT_MINUTES},
-                                 actor_user_id=str(row[0]), actor_email=row[1], status_code=401)
+            # The lock starts on the LOCKOUT_THRESHOLD-th failure. A locked account never reaches this update (it is
+            # refused above), so "locked after it" means this failure started the lock.
+            count_failed_sign_in(conn, request, str(row[0]), row[1])
             raise refuse(401, "Invalid credentials", "wrong_password")
 
         must_change = bool(row[6])
-
-        # Ensure tenant has a jwt_secret
-        secret_row = conn.execute(
-            text("SELECT jwt_secret FROM tenants WHERE id = :tid"),
-            {"tid": DEV_TENANT_ID},
-        ).fetchone()
-
-        jwt_secret = secret_row[0] if secret_row and secret_row[0] else None
-        if not jwt_secret:
-            jwt_secret = generate_jwt_secret()
-            conn.execute(
-                text("UPDATE tenants SET jwt_secret = :secret WHERE id = :tid"),
-                {"secret": jwt_secret, "tid": DEV_TENANT_ID},
-            )
-            conn.commit()
-
         user_id = str(row[0])
-        token = create_access_token(
-            user_id=user_id,
-            tenant_id=DEV_TENANT_ID,
-            email=row[1],
-            role=row[3],
-            secret=jwt_secret,
-            token_version=int(row[7]),
-        )
-        _set_auth_cookie(response, token, request)
+
+        if row[9]:
+            # Two-step sign-in: the password was right, the session waits for the code (POST /auth/mfa/verify). The
+            # failure count stays until the code is right too, so guessed codes lock the account like guessed passwords.
+            jwt_secret = tenant_jwt_secret_sync(conn, DEV_TENANT_ID)
+            if not jwt_secret:
+                jwt_secret = generate_jwt_secret()
+                store_jwt_secret_sync(conn, DEV_TENANT_ID, jwt_secret)
+            challenge = create_mfa_challenge(user_id, DEV_TENANT_ID, jwt_secret, int(row[7]),
+                                             int(datetime.now(timezone.utc).timestamp()))
+            write_audit_sync(conn, DEV_TENANT_ID, request, "auth.mfa_challenge", "user", user_id, None,
+                             {"email": row[1]}, actor_user_id=user_id, actor_email=row[1])
+            conn.commit()
+            return LoginResponse(mfa_required=True, mfa_challenge=challenge)
+
+        token = issue_session(conn, request, response, user_id=user_id, email=row[1], role=row[3],
+                              token_version=int(row[7]), amr=["pwd"])
+        enrol = mfa_needed(row[3], load_policy_sync(conn, DEV_TENANT_ID))
 
         # Update last_login
         conn.execute(
@@ -312,6 +344,7 @@ def login(body: LoginRequest, request: Request, response: Response):
                               permissions=unscoped_actions_sync(conn, str(DEV_TENANT_ID), user_id, row[3]),
                               home=home_for(row[3])),
             must_change_password=must_change,
+            mfa_enrolment_required=enrol,
         )
 
 
@@ -338,10 +371,7 @@ def me(request: Request, response: Response):
         _ensure_local_auth_schema(conn)
         supports_must_change = _column_exists(conn, "users", "must_change_password")
         # Get jwt_secret
-        secret_row = conn.execute(
-            text("SELECT jwt_secret FROM tenants WHERE id = :tid"),
-            {"tid": DEV_TENANT_ID},
-        ).fetchone()
+        secret_row = (tenant_jwt_secret_sync(conn, DEV_TENANT_ID),)
 
         if not secret_row or not secret_row[0]:
             raise HTTPException(status_code=401, detail="Not authenticated")
@@ -355,7 +385,7 @@ def me(request: Request, response: Response):
         must_change_select = "must_change_password" if supports_must_change else "false as must_change_password"
         row = conn.execute(
             text(
-                f"SELECT id, email, name, role, is_active, {must_change_select} "
+                f"SELECT id, email, name, role, is_active, {must_change_select}, mfa_enabled_at IS NOT NULL "
                 "FROM users WHERE id = :uid AND tenant_id = :tid"
             ),
             {"uid": payload["sub"], "tid": DEV_TENANT_ID},
@@ -363,6 +393,10 @@ def me(request: Request, response: Response):
 
         if not row or not row[4]:
             raise HTTPException(status_code=401, detail="Not authenticated")
+
+        amr = session_amr(payload)
+        enrol = ("otp" not in amr and "sso" not in amr and not row[6]
+                 and mfa_needed(row[3], load_policy_sync(conn, DEV_TENANT_ID)))
 
         if via_bearer and not payload.get("purpose"):
             _set_auth_cookie(response, token, request)
@@ -374,32 +408,37 @@ def me(request: Request, response: Response):
                               permissions=unscoped_actions_sync(conn, str(DEV_TENANT_ID), str(row[0]), row[3]),
                               home=home_for(row[3])),
             must_change_password=bool(row[5]) if len(row) > 5 else False,
+            mfa_enrolment_required=enrol,
             objects=None if (o := getattr(request.state, "object_scope", None)) is None else sorted(o),
         )
 
 
 @router.post("/refresh", status_code=204)
 def refresh(request: Request, response: Response) -> None:
-    """Slide the browser's session: a fresh 24h cookie for the same user, while the page is in use.
+    """Keep the browser's session alive while the person uses the page: a fresh cookie for the same user.
 
-    LocalAuthMiddleware has already checked the cookie, its CSRF token and that the session was not revoked. The
-    new token keeps the sign-in time (``auth_time``; ``iat`` for older tokens), and a session older than
-    SESSION_ABSOLUTE_HOURS is refused, so an idle tab expires after 24h and an active one after a week at most.
+    The page calls it on user activity (a click or a key, at most once a minute; background polling does not count),
+    so a session left alone ends after the tenant's idle limit (30 minutes by default). LocalAuthMiddleware has already
+    checked the cookie, its CSRF token, the idle and absolute limits and that the session was not revoked. The new
+    token keeps the sign-in time (``auth_time``; ``iat`` for older tokens), how it was authenticated (``amr``) and the
+    last step-up (``su``), and it expires no later than the absolute limit (12 hours by default) after the sign-in.
     The CSRF cookie keeps its value (requests already in flight still match) and gets the new lifetime."""
     token = request.cookies.get(AUTH_COOKIE, "")
     if not token or request.headers.get("authorization", "").startswith("Bearer "):
         raise HTTPException(status_code=400, detail="Only a browser session can be refreshed")
     engine = get_sync_engine_or_create()
     with engine.connect() as conn:
-        secret = conn.execute(text("SELECT jwt_secret FROM tenants WHERE id = :tid"),
-                              {"tid": DEV_TENANT_ID}).scalar()
+        secret = tenant_jwt_secret_sync(conn, DEV_TENANT_ID)
         payload = decode_access_token(token, secret) if secret else None
         if not payload or payload.get("purpose"):
             raise HTTPException(status_code=401, detail="Invalid or expired token")
+        policy = load_policy_sync(conn, DEV_TENANT_ID)
         signed_in = payload.get("auth_time", payload.get("iat"))
-        if not isinstance(signed_in, int) or isinstance(signed_in, bool) or \
-                datetime.now(timezone.utc).timestamp() - signed_in > SESSION_ABSOLUTE_HOURS * 3600:
+        if not isinstance(signed_in, int) or isinstance(signed_in, bool):
             raise HTTPException(status_code=401, detail="Your session has ended. Sign in again.")
+        ended = session_expired(payload, policy)
+        if ended:
+            raise HTTPException(status_code=401, detail=ended)
         conn.execute(text(f"SET app.tenant_id = \'{str(DEV_TENANT_ID)}\'"))
         row = conn.execute(text("SELECT email, role, is_active, token_version FROM users "
                                 "WHERE id = :uid AND tenant_id = :tid"),
@@ -407,8 +446,11 @@ def refresh(request: Request, response: Response) -> None:
         # The middleware's token_version cache can be seconds stale; a refresh never outlives a revocation.
         if not row or not row[2] or token_version_claim(payload) < int(row[3] or 0):
             raise HTTPException(status_code=401, detail="Not authenticated")
+        su = payload.get("su")
         fresh = create_access_token(user_id=str(payload["sub"]), tenant_id=DEV_TENANT_ID, email=row[0], role=row[1],
-                                    secret=secret, token_version=int(row[3] or 0), auth_time=signed_in)
+                                    secret=secret, token_version=int(row[3] or 0), auth_time=signed_in,
+                                    policy=policy, amr=session_amr(payload),
+                                    step_up_at=su if isinstance(su, int) and not isinstance(su, bool) else None)
     response.set_cookie(key=AUTH_COOKIE, value=fresh, max_age=_COOKIE_MAX_AGE, path="/", samesite="lax",
                         httponly=True, secure=cookie_secure(request))
     csrf = request.cookies.get(CSRF_COOKIE)
@@ -453,10 +495,7 @@ def change_password(body: ChangePasswordRequest, request: Request, response: Res
     engine = get_sync_engine_or_create()
     with engine.connect() as conn:
         _ensure_local_auth_schema(conn)
-        secret_row = conn.execute(
-            text("SELECT jwt_secret FROM tenants WHERE id = :tid"),
-            {"tid": DEV_TENANT_ID},
-        ).fetchone()
+        secret_row = (tenant_jwt_secret_sync(conn, DEV_TENANT_ID),)
         if not secret_row or not secret_row[0]:
             raise HTTPException(status_code=401, detail="Not authenticated")
 
@@ -494,15 +533,11 @@ def change_password(body: ChangePasswordRequest, request: Request, response: Res
                          actor_user_id=str(row[0]), actor_email=row[3])
         conn.commit()
         forget_token_version(str(row[0]))
-        token = create_access_token(
-            user_id=str(row[0]),
-            tenant_id=DEV_TENANT_ID,
-            email=row[3],
-            role=row[4],
-            secret=secret_row[0],
-            token_version=int(version[0]),
-        )
-    _set_auth_cookie(response, token, request)
+        # The replacement session keeps how and when the person signed in (a code already given stays given).
+        token = issue_session(conn, request, response, user_id=str(row[0]), email=row[3], role=row[4],
+                              token_version=int(version[0]), amr=session_amr(payload),
+                              auth_time=payload.get("auth_time") if isinstance(payload.get("auth_time"), int) else None,
+                              step_up_at=int(datetime.now(timezone.utc).timestamp()))
     return ChangePasswordResponse(token=token)
 
 
@@ -559,10 +594,7 @@ def accept_invite(body: AcceptInviteRequest):
     engine = get_sync_engine_or_create()
     with engine.connect() as conn:
         _ensure_local_auth_schema(conn)
-        secret_row = conn.execute(
-            text("SELECT jwt_secret FROM tenants WHERE id = :tid"),
-            {"tid": DEV_TENANT_ID},
-        ).fetchone()
+        secret_row = (tenant_jwt_secret_sync(conn, DEV_TENANT_ID),)
         if not secret_row or not secret_row[0]:
             raise HTTPException(status_code=503, detail="Auth not configured")
 
@@ -627,9 +659,7 @@ def invite_preview(body: InvitePreviewRequest):
     engine = get_sync_engine_or_create()
     with engine.connect() as conn:
         _ensure_local_auth_schema(conn)
-        secret_row = conn.execute(
-            text("SELECT jwt_secret FROM tenants WHERE id = :tid"), {"tid": DEV_TENANT_ID},
-        ).fetchone()
+        secret_row = (tenant_jwt_secret_sync(conn, DEV_TENANT_ID),)
         if not secret_row or not secret_row[0]:
             raise not_found
         payload = decode_access_token(body.token, secret_row[0])
@@ -680,10 +710,7 @@ def forgot_password(body: ForgotPasswordRequest):
     engine = get_sync_engine_or_create()
     with engine.connect() as conn:
         _ensure_local_auth_schema(conn)
-        secret_row = conn.execute(
-            text("SELECT jwt_secret FROM tenants WHERE id = :tid"),
-            {"tid": DEV_TENANT_ID},
-        ).fetchone()
+        secret_row = (tenant_jwt_secret_sync(conn, DEV_TENANT_ID),)
         if not secret_row or not secret_row[0]:
             return {"ok": True}
 
@@ -764,10 +791,7 @@ def reset_password(body: ResetPasswordRequest):
     engine = get_sync_engine_or_create()
     with engine.connect() as conn:
         _ensure_local_auth_schema(conn)
-        secret_row = conn.execute(
-            text("SELECT jwt_secret FROM tenants WHERE id = :tid"),
-            {"tid": DEV_TENANT_ID},
-        ).fetchone()
+        secret_row = (tenant_jwt_secret_sync(conn, DEV_TENANT_ID),)
         if not secret_row or not secret_row[0]:
             raise HTTPException(status_code=503, detail="Auth not configured")
 

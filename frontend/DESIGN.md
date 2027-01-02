@@ -53,6 +53,15 @@ dark applies when `html[data-theme="dark"]` or when the system is dark and the p
   (`app/fonts.ts`). Sentence case. Never a middle dot (U+00B7) anywhere under `frontend/`; a test fails on it.
 - **Localisation**: every user-visible string goes through `lib/v2/i18n` (`t`, `tn`, `lc`) with English, German and
   Japanese entries; `node scripts/i18n-extract.mjs` must report 0 untranslated, 0 missing, 0 gaps.
+  Text the server sends from its registries (the move slices' pack titles, Migration Cockpit object names, written
+  gaps, load order reasons and consistency findings) is shown by the stable id the API sends beside it, through
+  `lib/v2/i18n/move` (`useMoveText`); a text whose English changed reads in English until it is translated again.
+  A generated target rule's message (and the dry-run finding that carries it) comes with `message_key` and
+  `message_params` (`sap/rule_text.py`) and is shown through `ruleText` (`lib/v2/rule-text.ts`) from the same catalogues;
+  `tests/test_rule_text_catalogue.py` holds every key the server writes in English, German and Japanese. Server text
+  names no citation inline and no internal id: the source sits in its own field and `CitedText` reads it out.
+- **Citations**: a source token such as "[MO] p.70" is never shown bare; `CitedText` reads it out ("SAP Migration
+  Objects guide, p. 70") with the full reference as its title.
 - **Codes show their text**: in any table, every code (rule, field, value, record, plant) shows its description beside it.
 - **Fixture mode**: `?fixture=1` answers every read from `lib/api/v2/fixtures`; tests, recordings and the e2e specs
   run on it.
@@ -244,3 +253,56 @@ Token requests for the shell owner: the mock keeps the Setup tab strip in the ap
 - States (p33): `.mx-state` (empty, error, stale) and `.mx-progress` in `ui/kit/kit.css` follow the mock. The `/kit` gallery keeps the real components with no invented figures.
 - Mobile (p34): at 720px and below the shell shows the bottom `.mx-tabbar`; Home stacks to one column and the primary action stays reachable. Aletheia opens as a sheet.
 - Controls are 44px high, body text is 14px and the page gutter is 32px at desktop width.
+
+## Two-step sign-in, step-up and sessions
+
+- The second step of sign-in is a page, not a sheet: after a right password the sign-in page swaps its form for one
+  code field in the same `AuthFrame` (title "Two-step sign-in"). The field is `CodeForm` from `ui/kit/mfa`:
+  `autocomplete="one-time-code"` and a numeric keypad for the six digits, a link below to switch to a recovery code
+  (ten letters and digits, a hyphen allowed), and "Use a different account" to go back. A challenge that ran out
+  (five minutes) returns to the password form with a sentence saying so; a wrong code clears the field and keeps
+  the person on the code.
+- Setting it up is `MfaEnrol`, three numbered steps shown as a list with `aria-current="step"`: the password again;
+  the QR code beside the key typed in groups of four with Copy; the ten recovery codes with Copy, Download and the
+  checkbox "I have kept my recovery codes" that enables Done. The key and the codes are said to be shown only now,
+  and the key leaves the page once the first code is accepted. On Me it opens in a `Sheet`; for an account that must
+  have it and does not, it is the whole page in the same place the forced password change uses.
+- The QR code (`QrCode`) is one SVG path, dark `--mx-stage` modules on `--mx-stage-text` with the four-module quiet
+  zone, in both themes: authenticator apps read an inverted code badly, so this is the one drawing that does not
+  follow the theme. It is `role="img"` with a label naming the account, and the key beside it is the text
+  equivalent.
+- Step-up is a `Sheet` titled "Confirm it is you", mounted once in the shell (`StepUpHost`). The API client opens it
+  when an approval of a live write answers 401 with `X-Meridian-Step-Up: required`, then sends the same request once
+  more after the person confirms; Cancel leaves the action failed in place with nothing sent. The sheet asks for the
+  code when two-step sign-in is on, the password when it is off, and for a single sign-on session offers one button
+  to the identity provider. It says the confirmation lasts five minutes. Loading is a `Skeleton`, a failed status
+  read is an `ErrorState` with Try again.
+- Admin, Sign in has a Sessions card: idle time (5 to 30 minutes), the absolute limit (1 to 12 hours) and the switch
+  "Everyone with a password needs two-step sign-in". The copy under it says administrators always need it and single
+  sign-on gets the step from the identity provider. Read-only roles see the values disabled with the reason in the
+  title, and no Save.
+- A session stays alive on the person's own activity (a click, a key, a scroll, a touch), renewed at most once a
+  minute; background polling never renews it, so an unattended page signs out at the idle limit.
+
+## Production writes (live-write gate)
+
+- `ui/screens/systems/ProductionWrites.tsx` holds the three parts. `ProductionWrites` shows, on every production system
+  (PRD, or any label the gate reads as production), the state as a `Badge` (watch "Open to writes", neutral "Closed to
+  writes"), the last change as "Opened by {who} on {when}" (`formatDate`, with its zone) and, for `manage_systems`, the
+  button. The card on `/s` shows the state and the last change; the canvas (`/s/{id}#production-writes`) adds the history
+  as a `Timeline`. Quality and development systems show nothing: the gate does not apply to them.
+- `ProductionWritesSheet` is a sheet (a task that ends), not a `Confirm`, registered in `ui/sheets.ts` as
+  `production-writes` so it sits over the page (a card's hover lift would otherwise contain it) and a refusal links
+  straight to it (`/s/{id}?open=production-writes:{id}`); it reads the system and its state itself. It states what opening allows, what stays
+  refused, what is still checked and that earlier approvals become void (the banner in the bad tone), and the primary
+  button stays off until the acknowledgement is ticked. Errors stay in the sheet with `role="alert"`.
+- `ProductionRefusal` renders the gate's refusal code for a production target (`production_not_opened`,
+  `production_refused`) as a `FieldChip` with its description, on the watch-soft fill, wherever a write shows its reason:
+  the batch send refusal and run panel (Approvals), golden record write-back requests, a failed change request and the
+  move load. It replaces **Send back** on a batch send refusal, because sending the batch back does not open the system.
+  It reads the code from the gate's sentence (`productionRefusal` in `lib/api/v2/sys.ts`), the one carrier that both the
+  HTTP detail and a worker's recorded reason share; `tests/test_production_writes_ui_contract.py` fails when the gate's
+  words change.
+- Data: `GET /api/v1/systems/{id}/production-writes` (view) answers the state and the last 20 changes from the audit log;
+  `PATCH` (manage systems, audited) changes it. No token was added; the classes `sy-prod*`, `sy-ack` and `sy-refusal` in
+  `systems.css` use existing tokens only.

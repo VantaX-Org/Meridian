@@ -104,6 +104,9 @@ def _discover_abap(session, tenant_id, system_id, snapshot_id, system_type, conn
     from sap.field_status_config import CONFIG_TABLES as FIELD_STATUS
     from checks.config_rules import LIVE_ONLY  # S/4 tables: their definition comes from the system itself
     wanted = sorted(set(plans) | set(ORG_STRUCTURE) | set(FIELD_STATUS) | set(LIVE_ONLY))
+    if system_type == "ewm":  # slice P3.2: the bin and sortation upload structures, the layout of their files
+        from api.services.migration.ewm_load import FILE_STRUCTURES
+        wanted = sorted(set(wanted) | set(FILE_STRUCTURES))
     snap = ddic_reader.snapshot(conn, wanted)
     counts = store_snapshot(session, tenant_id, system_id, snapshot_id, snap)
     info = snap["system_info"]

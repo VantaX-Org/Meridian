@@ -26,6 +26,10 @@ const RUNS = (runsJson as unknown as { versions: { id: string; run_at: string; r
 const ECC = L.systems[0];
 const S4 = L.systems[1];
 const SF = L.systems[2];
+/** An S/4HANA Cloud target that is not in the landscape (no extract): the target of migration run mig-0004. */
+export const S4C_ID = "a1b2c3d4-0004-4000-8000-000000000004";
+/** A SAP Concur target, not in the landscape either: the target of migration run mig-0005. */
+export const CNQ_ID = "a1b2c3d4-0005-4000-8000-000000000005";
 /** The SuccessFactors run (sf-landscape.json): one analysed run over its nine objects. */
 const SF_RUN = sfLandscapeJson as unknown as { run_id: string; run_at: string; cells: LandscapeCell[] };
 
@@ -560,6 +564,8 @@ export function systemsExtended(): SAPSystemExtended[] {
     { ...base, id: ECC.id, name: ECC.name, system_type: "ecc", host: "ecc-prd.example.internal", client: "100", sysnr: "00", auth_type: "rfc", environment: "PRD", health_status: "healthy", health_message: "RFC connection succeeded (client 100, 41 ms)", last_health_check: "2026-08-13T06:30:00Z", config_last_synced_at: "2026-07-27T06:03:20Z", config_sync_status: "completed", last_sync_at: "2026-07-31T04:41:00Z", last_sync_status: "completed" },
     { ...base, id: S4.id, name: S4.name, system_type: "s4hana_onprem", host: "s4-sbx.example.internal", client: "200", sysnr: "00", auth_type: "rfc", extraction_path: "auto", read_function: "auto", environment: "QAS", health_status: "healthy", health_message: "RFC connection succeeded (client 200, 55 ms)", last_health_check: "2026-08-13T06:30:00Z", last_sync_at: "2026-07-29T22:10:00Z", last_sync_status: "completed" },
     { ...base, id: SF.id, name: SF.name, system_type: "successfactors", client: null, base_url: "https://api.example.successfactors.com/odata/v2", company_id: "MERIDIANDEMO", auth_type: "oauth2_client_credentials", environment: "PRD", health_status: "auth_failed", health_message: "OData refused credentials (HTTP 401)", last_health_check: "2026-07-30T09:12:04Z" },
+    { ...base, id: S4C_ID, name: "S/4HANA Cloud test tenant", system_type: "s4hana_cloud", client: null, base_url: "https://s4c-test.example.com", auth_type: "oauth2_client_credentials", environment: "QAS", role: "target", health_status: "healthy", health_message: "OData answered (HTTP 200)", last_health_check: "2026-08-03T08:00:00Z" },
+    { ...base, id: CNQ_ID, name: "Concur implementation entity", system_type: "concur", client: null, base_url: "https://us2.api.concursolutions.example", auth_type: "oauth2_client_credentials", environment: "QAS", role: "target", health_status: "healthy", health_message: "REST answered (HTTP 200)", last_health_check: "2026-08-04T08:00:00Z" },
   ];
 }
 

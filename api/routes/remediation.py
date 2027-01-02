@@ -26,6 +26,7 @@ from api.services import (attention, fix_propagation, handoff_notices, policy_pa
                           webhooks, workflow, worklist)
 from api.services.rbac import (current_user_id, current_user_label, require_any_permission, require_permission,
                                scope_from_path, write_audit)
+from api.services.step_up import require_step_up
 
 router = APIRouter(prefix="/api/v1/remediation", tags=["remediation"])
 
@@ -460,6 +461,7 @@ async def approve_batch(
     tenant: Tenant = Depends(get_tenant),
     _perm: str = Depends(require_permission("approve", scope=scope_from_path)),
     body: Optional[ApproveBody] = None,
+    _step_up: None = Depends(require_step_up),
 ):
     """Four eyes: the approver must not be the person who built the batch. Once approved, the steward who built it is
     told (inbox and email), with the comment when one is given."""
@@ -510,12 +512,15 @@ async def approve_batch(
     rec = undo.Recorder()
     rec.batch = await undo.batch_snapshot(db, tenant, batch_id, "approved")
     # the claim: only one approval moves the batch out of draft; a second one, at the same moment, gets 409
+    # the approval binds the systems the batch writes to as they are now (api/services/live_write_gate.py)
+    from api.services.live_write_gate import bound_targets_async
+    bound = await bound_targets_async(db, str(tenant.id), {i.get("scope") for i in items})
     claimed = (await db.execute(text(
         "UPDATE remediation_batches SET status = 'approved', approved_by = CAST(:uid AS uuid), "
-        "approved_by_label = :label, approved_at = now(), approved_sha256 = :sha "
+        "approved_by_label = :label, approved_at = now(), approved_sha256 = :sha, bound_targets = CAST(:b AS jsonb) "
         "WHERE id = :id AND tenant_id = :tid AND status = 'draft' RETURNING id"),
         {"uid": uid, "label": current_user_label(), "id": batch_id, "tid": str(tenant.id),
-         "sha": items_sha256(items)})).fetchone()
+         "sha": items_sha256(items), "b": json.dumps(bound)})).fetchone()
     if not claimed:
         await db.rollback()
         raise HTTPException(status_code=409, detail="This batch was approved or changed by someone else a moment ago; "
@@ -721,7 +726,7 @@ async def send_back_batch(
                                                  current_user_label(), note))
     await db.execute(text("""
         UPDATE remediation_batches SET status = 'draft', approved_by = NULL, approved_by_label = NULL, approved_at = NULL,
-               approved_sha256 = NULL,
+               approved_sha256 = NULL, bound_targets = NULL,
                filter = COALESCE(filter, '{}'::jsonb) || jsonb_build_object('returned', jsonb_build_object(
                           'by', CAST(:label AS text), 'note', CAST(:note AS text), 'at', to_jsonb(now())))
          WHERE id = :id AND tenant_id = :tid"""),

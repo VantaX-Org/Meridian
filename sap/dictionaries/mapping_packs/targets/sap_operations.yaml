@@ -1,0 +1,312 @@
+# Canonical operations model (../canonical_operations.yaml) to ECC 6.0 or S/4HANA on-premise plant maintenance,
+# production planning, quality management and project system master data (slice M5). Author: NXT Jidoku.
+#
+# Entities are the DDIC tables of the objects; every property is a field of the entity's table, or of a table named
+# in its `ddic` list, in Meridian's ECC 6.0 DDIC bundle (catalogue: ddic, mapping_packs.offline_catalogue; a test
+# checks each). The rows are not written to these tables: the Migration Cockpit staging load and the Cockpit template
+# pair them with the object's staging structures by field name (staging_load, cockpit_templates).
+# A `ddic` property names what the entity's own table holds only as an internal number (the work centre's name
+# CRHD.ARBPL beside the source's object id, the project's external id PROJ.PSPID beside the source's PSPHI).
+# mapping_packs.offline_catalogue reads the entity's own table only, so it counts these as unknown there (a test
+# lists them); the destination's staging structures (/1LT/DS_MAPPING), read from the target, are what holds.
+#
+# [MO] SAP, "Migration Objects for SAP S/4HANA" (on-premise, 1909), the "Available Migration Objects" list and the
+#      object pages: https://help.sap.com/doc/69dd0f1ef0034261ab6e617e0b2beb21/1909.000/en-US/MigrationObjects_OP_EN.pdf
+#      The list of the release in use is the one that holds; object ids and staging structures are read from the
+#      target (/1LT/DS_MAPPING), never named here.
+#
+# Migration Cockpit objects (file or staging table), entity by entity:
+#   IFLOT + IFLOTX + ILOA  "PM - Functional location" (p.103): general, location and organization data. Needs the
+#                        cost centre and the work centre; lists the equipment as a prerequisite too (p.103) while the
+#                        equipment needs the functional location (p.90): the load order keeps the functional location
+#                        first and defers the reverse edge. The superior functional location is left empty when the
+#                        labeling system is used (p.103).
+#   EQUI + EQKT + EQUZ   "PM - Equipment" (p.90): general data, location, organization, structure (superordinate
+#                        equipment: its functional location first, p.90), serial data. ILOA rows are the location and
+#                        organization of both objects: they load with the functional location (the earlier object).
+#   IMPTT                "PM - Measuring point" (p.77): only internal numbering; a counter fills the counter data, any
+#                        other point the target value; a characteristic or a code group for the results; readings are
+#                        out of scope. Needs equipment, functional location, characteristic (p.31), code group (p.203).
+#   MAST + STKO + STPO + STAS   "Material BOM" (p.27): one alternative per material, plant and usage; item
+#                        categories L, N, D, R, T; needs the material (p.157).
+#   EQST                 "PM - Equipment BOM" (p.86): header and items; item categories L, N, T; needs the equipment
+#                        and the material. Its STKO/STPO rows are category E rows of the BOM entities.
+#   CRHD + CRTX + CRCO   "Work center/Resource" (p.239): header (mandatory), cost centre assignment (mandatory); the
+#                        description only in the migrating user's logon language. Capacities (KAKO, CRCA) are not
+#                        mapped here. Needs the cost centre (p.130).
+#   PLKO + PLAS + PLPO + MAPL + PLMK   task lists by type: "Routing" (p.206, type N: material task list assignment and
+#                        operations mandatory; BOM valid from before the routing; needs material, BOM, work centre);
+#                        "QM - Inspection plan" (p.120-121, type Q: header, material assignment, operations,
+#                        inspection characteristics; needs the inspection methods and master inspection
+#                        characteristics); "PM - Equipment task list" (p.88, E), "PM - Functional location task list"
+#                        (p.99, T), "PM - General maintenance task list" (p.105, A): header and operations mandatory.
+#                        Group and group counter come from the file; internal or external numbering is chosen per
+#                        load (CTR_TLIST_E_NUM, CTR_TLIST_T_NUM, CTR_TLIST_A_NUM; routing: a Converted Values
+#                        parameter, p.206). The equipment or functional location of an E or T list (EAPL, TAPL) is
+#                        not in the bundle: task_list_object, from the project's template.
+#   MKAL                 "Production version" (p.189): needs material, BOM and routing; the routing's internal group
+#                        is mapped by the Cockpit when both objects run in the same project.
+#   MPLA + MMPT + MPOS   "PM - Maintenance plan" (p.139): plan and item data mandatory; single cycle and strategy
+#                        plans (STRAT blank or filled); multiple counter plans out of scope; the item number is
+#                        generated. Needs equipment, functional location, task lists, work centre, and for a
+#                        performance-based plan its counter with a measuring document created by hand.
+#                        "PM - Maintenance item" (p.137) loads items on their own the same way.
+#   QMTB                 "QM - Inspection method" (p.118-119): general data, short texts (mandatory), long texts;
+#                        version 000001. The text table QMTT is not in the bundle: inspection_method_text, template.
+#   QPMK + QPMT          "QM - Master inspection characteristic" (p.170): basic data, control indicators, short
+#                        texts (mandatory); one catalogue assignment of type 1; version 000001. The method
+#                        assignment table (QPMZ) is not in the bundle: not mapped.
+#   QINF                 no file or staging object in [MO]'s list: the quality info record is a direct transfer object
+#                        only (p.13, ECC sources). A written gap for a file or staging load: operations_move.GAPS.
+#   PROJ                 "PS - Project" (p.193): basic data, control, text; needs the profit centre (p.185).
+#   PRPS + PRHI          "PS - WBS element" (p.237): project definition and WBS element data; needs the project. The
+#                        rows carry the project by its external id (PSPID) and the level (STUFE); PRHI carries the
+#                        source's hierarchy pointers for the read-back, and operations_move.wbs_order sorts the
+#                        elements superior first.
+#
+# Keys (mapping_packs.to_target): as targets/sap_material.yaml.
+#   value_maps:   boolean canonical fields to the SAP flag ('X' or blank)
+#   config_codes: fields whose codes are customer configuration, checked against the destination's own rows. The
+#                 project profile (PROJ.PROFL, TCJ41) is not in the bundle and is not checked (operations_move.GAPS).
+#   load_order:   edges for api/services/migration/operations_move.load_order (load_plan.derived_order); `together`
+#                 entities load in the same record as the one named.
+
+target: sap_operations
+version: 1
+catalogue: ddic              # validated against the destination release's DDIC bundle (mapping_packs.offline_catalogue)
+date_format: dats
+
+value_maps:
+  IFLOT.IEQUI: {"true": X, "false": ""}
+  IFLOT.EINZL: {"true": X, "false": ""}
+  IMPTT.INDCT: {"true": X, "false": ""}
+  IMPTT.INDRV: {"true": X, "false": ""}
+  IMPTT.CDSUF: {"true": X, "false": ""}
+  IMPTT.INACT: {"true": X, "false": ""}
+  IMPTT.LVORM: {"true": X, "false": ""}
+  MPLA.CALL_CONFIRM: {"true": X, "false": ""}
+  MPLA.LVORM: {"true": X, "false": ""}
+  STPO.FMENG: {"true": X, "false": ""}
+  STPO.SANKA: {"true": X, "false": ""}
+  STPO.SANFE: {"true": X, "false": ""}
+  CRHD.LVORM: {"true": X, "false": ""}
+  MKAL.SERKZ: {"true": X, "false": ""}
+  QINF.FREI_MGKZ: {"true": X, "false": ""}
+  PROJ.LOEVM: {"true": X, "false": ""}
+  PRPS.PLAKZ: {"true": X, "false": ""}
+  PRPS.BELKZ: {"true": X, "false": ""}
+  PRPS.FAKKZ: {"true": X, "false": ""}
+  PRPS.XSTAT: {"true": X, "false": ""}
+  PRPS.LOEVM: {"true": X, "false": ""}
+
+config_codes:
+  IFLOT.FLTYP: {table: T370F, column: FLTYP}
+  IFLOT.EQART: {table: T370K, column: EQART}
+  IFLOT.IWERK: {table: T399I, column: IWERK}
+  IFLOT.INGRP: {table: T024I, column: INGRP}   # ponytail: groups of any planning plant; the pair is the target rules' (T024I key)
+  IFLOTX.SPRAS: {table: T002, column: SPRAS}
+  ILOA.SWERK: {table: T001W, column: WERKS}
+  ILOA.BUKRS: {table: T001, column: BUKRS}
+  ILOA.KOKRS: {table: TKA01, column: KOKRS}
+  EQUI.EQTYP: {table: T370T, column: EQTYP}
+  EQUI.EQART: {table: T370K, column: EQART}
+  EQUI.WAERS: {table: TCURC, column: WAERS}
+  EQKT.SPRAS: {table: T002, column: SPRAS}
+  EQUZ.IWERK: {table: T399I, column: IWERK}
+  IMPTT.MRNGU: {table: T006, column: MSEHI}
+  MPLA.STRAT: {table: T351, column: STRAT}
+  MPOS.IWERK: {table: T399I, column: IWERK}
+  MPOS.PLNTY: {table: TCA01, column: PLNTY}
+  MPOS.AUART: {table: T003O, column: AUART}
+  PLKO.PLNTY: {table: TCA01, column: PLNTY}
+  PLKO.WERKS: {table: T001W, column: WERKS}
+  PLKO.STRAT: {table: T351, column: STRAT}
+  PLKO.IWERK: {table: T399I, column: IWERK}
+  PLPO.STEUS: {table: T430, column: STEUS}     # ponytail: keys of any task list application; the pair is the target rules' (T430 key)
+  PLPO.WERKS: {table: T001W, column: WERKS}
+  MAPL.PLNTY: {table: TCA01, column: PLNTY}
+  MAPL.WERKS: {table: T001W, column: WERKS}
+  MAST.STLAN: {table: T416, column: STLAN}
+  MAST.WERKS: {table: T001W, column: WERKS}
+  EQST.STLAN: {table: T416, column: STLAN}
+  STKO.BMEIN: {table: T006, column: MSEHI}
+  STPO.MEINS: {table: T006, column: MSEHI}
+  CRHD.VERWE: {table: TC30, column: VERWE}
+  CRHD.WERKS: {table: T001W, column: WERKS}
+  CRCO.KOKRS: {table: TKA01, column: KOKRS}
+  MKAL.STLAN: {table: T416, column: STLAN}
+  MKAL.PLNTY: {table: TCA01, column: PLNTY}
+  MKAL.WERKS: {table: T001W, column: WERKS}
+  QMTB.WERKS: {table: T001W, column: WERKS}
+  QPMK.ZAEHLER: {table: T001W, column: WERKS}
+  QPMT.SPRACHE: {table: T002, column: SPRAS}
+  QINF.WERK: {table: T001W, column: WERKS}
+  PROJ.VERNR: {table: TCJ04, column: VERNR}
+  PROJ.VBUKR: {table: T001, column: BUKRS}
+  PROJ.VKOKR: {table: TKA01, column: KOKRS}
+  PROJ.PWHIE: {table: TCURC, column: WAERS}
+  PRPS.PRART: {table: TCJ1, column: PRART}
+  PRPS.VERNR: {table: TCJ04, column: VERNR}
+  PRPS.PBUKR: {table: T001, column: BUKRS}
+  PRPS.PKOKR: {table: TKA01, column: KOKRS}
+
+together: {IFLOTX: IFLOT, ILOA: IFLOT, EQKT: EQUI, EQUZ: EQUI, CRTX: CRHD, CRCO: CRHD, STKO: MAST, STPO: MAST,
+           STAS: MAST, PLAS: PLKO, PLPO: PLKO, MAPL: PLKO, PLMK: PLKO, MMPT: MPLA, MPOS: MPLA, QPMT: QPMK, PRHI: PRPS}
+
+load_order:
+  - {before: CRHD, after: IFLOT, reason: "Functional location needs the work centre ([MO] p.103)"}
+  - {before: CRHD, after: EQUI, reason: "Equipment needs the work centre ([MO] p.90)"}
+  - {before: IFLOT, after: EQUI, reason: "Equipment needs the functional location it is installed at and the one of its superordinate equipment ([MO] p.90)"}
+  - {before: EQUI, after: IFLOT, reason: "Functional location lists the equipment as a prerequisite too ([MO] p.103): deferred, the functional location loads first", required: false}
+  - {before: EQUI, after: IMPTT, reason: "Measuring point needs the equipment ([MO] p.77)"}
+  - {before: IFLOT, after: IMPTT, reason: "Measuring point needs the functional location ([MO] p.77)"}
+  - {before: EQUI, after: EQST, reason: "Equipment BOM needs the equipment ([MO] p.86)"}
+  - {before: MAST, after: EQST, reason: "the equipment BOM's header and item rows (category E) load with the BOM entities"}
+  - {before: EQUI, after: MAST, reason: "an equipment BOM (category E) rides with the BOM rows: the equipment first ([MO] p.86)", required: false}
+  - {before: CRHD, after: PLKO, reason: "Routing needs the work centre ([MO] p.206); task list operations name their work centre"}
+  - {before: MAST, after: PLKO, reason: "Routing needs the material BOM; the BOM is valid from before the routing ([MO] p.206)"}
+  - {before: EQUI, after: PLKO, reason: "PM - Equipment task list needs the equipment ([MO] p.88)"}
+  - {before: IFLOT, after: PLKO, reason: "PM - Functional location task list needs the functional location ([MO] p.99)"}
+  - {before: QMTB, after: QPMK, reason: "Master inspection characteristic needs the inspection method ([MO] p.170)"}
+  - {before: QMTB, after: PLKO, reason: "Inspection plan needs the inspection method ([MO] p.121)"}
+  - {before: QPMK, after: PLKO, reason: "Inspection plan needs the master inspection characteristic ([MO] p.121)"}
+  - {before: PLKO, after: MKAL, reason: "Production version needs the routing ([MO] p.189)"}
+  - {before: MAST, after: MKAL, reason: "Production version needs the material BOM ([MO] p.189)"}
+  - {before: PLKO, after: MPLA, reason: "Maintenance plan needs the task lists ([MO] p.139)"}
+  - {before: EQUI, after: MPLA, reason: "Maintenance plan needs the equipment ([MO] p.139)"}
+  - {before: IFLOT, after: MPLA, reason: "Maintenance plan needs the functional location ([MO] p.139)"}
+  - {before: CRHD, after: MPLA, reason: "Maintenance plan needs the work centre ([MO] p.139)"}
+  - {before: IMPTT, after: MPLA, reason: "a performance-based plan needs its counter, with a measuring document created by hand ([MO] p.139)", required: false}
+  - {before: PROJ, after: PRPS, reason: "WBS element needs the project ([MO] p.237)"}
+
+entities:
+  IFLOT:
+    from: functional_location
+    ddic: [IFLOT, CRHD]       # ARBPL: the main work centre by its name (CRHD.ARBPL); the target resolves its own object id
+    fields: {TPLNR: functional_location, FLTYP: category, TPLKZ: structure_indicator, TPLMA: superior_functional_location, TRPNR: reference_location, EQART: object_type, DATAB: start_up_date, IWERK: planning_plant, INGRP: planner_group, LGWID: work_centre_id, IEQUI: installation_allowed, EINZL: single_installation, ILOAN: location_id, OBJNR: object_number, POSNR: position, MLANG: language, BEGRU: authorization_group, INVNR: inventory_number, GROES: size, BRGEW: gross_weight, GEWEI: weight_unit, ANSWT: acquisition_value, WAERS: currency, ANSDT: acquisition_date, HERST: manufacturer, HERLD: manufacturer_country, BAUJJ: construction_year, BAUMM: construction_month, TYPBZ: model_number, SERGE: manufacturer_serial, MAPAR: manufacturer_part, SUBMT: construction_type, ARBPL: work_centre}
+  IFLOTX:
+    from: functional_location_text
+    fields: {TPLNR: functional_location, SPRAS: language, PLTXT: description}
+  ILOA:
+    from: location
+    fields: {ILOAN: location_id, TPLNR: functional_location, SWERK: maintenance_plant, STORT: location, MSGRP: room, BEBER: plant_section, ABCKZ: abc_indicator, EQFNR: sort_field, BUKRS: company_code, GSBER: business_area, KOKRS: controlling_area, KOSTL: cost_centre, ANLNR: asset, ANLUN: asset_subnumber, PROID: wbs_element_id, DAUFN: standing_order, AUFNR: settlement_order, VKORG: sales_organisation, VTWEG: distribution_channel, SPART: division}
+  EQUI:
+    from: equipment
+    fields: {EQUNR: equipment, EQTYP: category, EQART: object_type, BEGRU: authorization_group, INVNR: inventory_number, GROES: size, BRGEW: gross_weight, GEWEI: weight_unit, ANSDT: acquisition_date, ANSWT: acquisition_value, WAERS: currency, ELIEF: vendor, GWLDT: warranty_date, HERST: manufacturer, HERLD: manufacturer_country, TYPBZ: model_number, SERGE: manufacturer_serial, BAUJJ: construction_year, BAUMM: construction_month, INBDT: start_up_date, MATNR: material, SERNR: serial_number, OBJNR: object_number, EQASP: language}
+  EQKT:
+    from: equipment_text
+    fields: {EQUNR: equipment, SPRAS: language, EQKTX: description}
+  EQUZ:
+    from: equipment_time_segment
+    ddic: [EQUZ, CRHD]       # as IFLOT
+    fields: {EQUNR: equipment, DATBI: date_to, EQLFN: segment, DATAB: date_from, IWERK: planning_plant, INGRP: planner_group, GEWRK: work_centre_id, HEQUI: superior_equipment, HEQNR: position, TIDNR: technical_id, ILOAN: location_id, ARBPL: work_centre}
+  IMPTT:
+    from: measuring_point
+    ddic: [IMPTT, EQUI, IFLOT]       # the object by its key, not the source's object number
+    fields: {POINT: point, MPOBJ: object_number, PSORT: position, PTTXT: description, MPTYP: category, ATINN: characteristic_id, DECIM: decimals, EXPON: exponent, DESIR: target_value, MRMIN: lower_limit, MRMAX: upper_limit, MRNGU: unit, INDCT: counter, INDRV: counter_reverse, CJUMP: counter_overflow, PYEAR: annual_estimate, CODCT: catalog_type, CODGR: code_group, CDSUF: valuation_code_sufficient, INACT: inactive, LVORM: deletion_flag, EQUNR: equipment, TPLNR: functional_location}
+  MPLA:
+    from: maintenance_plan
+    fields: {WARPL: plan, WPTXT: text, STRAT: strategy, MPTYP: category, ABRHO: scheduling_period, HUNIT: scheduling_unit, HORIZ: call_horizon, VSPOS: shift_late, VSNEG: shift_early, TOPOS: tolerance_late, TONEG: tolerance_early, SFAKT: cycle_factor, STICH: scheduling_indicator, STADT: start_date, SZAEH: start_counter, ANDOR: and_or, FABKL: factory_calendar, CALL_CONFIRM: call_confirm, LVORM: deletion_flag}
+  MMPT:
+    from: maintenance_plan_cycle
+    fields: {WARPL: plan, NUMMER: seq, ZYKL1: cycle, ZEIEH: unit, PAK_TEXT: text, POINT: point, OFFSET: offset, ZAEHL: package}
+  MPOS:
+    from: maintenance_item
+    ddic: [MPOS, IFLOT, CRHD]
+    fields: {WAPOS: item, WARPL: plan, WSTRA: strategy, PSTXT: text, EQUNR: equipment, PLNTY: task_list_type, PLNNR: task_list_group, PLNAL: task_list_counter, WPGRP: planner_group, GEWRK: work_centre_id, IWERK: planning_plant, ILOAN: location_id, AUART: order_type, ILART: activity_type, PRIOK: priority, GSBER: business_area, PSPEL: wbs_element_id, ANLZU: system_condition, MITYP: category, TPLNR: functional_location, ARBPL: work_centre}
+  PLKO:
+    from: task_list_header
+    ddic: [PLKO, CRHD]
+    fields: {PLNTY: task_list_type, PLNNR: group, PLNAL: counter, DATUV: valid_from, KTEXT: description, VERWE: usage, WERKS: plant, STATU: status, PLNME: unit, LOSVN: lot_from, LOSBS: lot_to, VAGRP: planner_group, STRAT: strategy, IWERK: planning_plant, ANLZU: system_condition, ISTRU: assembly, ARBID: work_centre_id, ARBPL: work_centre}
+  PLAS:
+    from: task_list_sequence
+    fields: {PLNTY: task_list_type, PLNNR: group, PLNAL: counter, PLNFL: sequence, PLNKN: node}
+  PLPO:
+    from: task_list_operation
+    ddic: [PLPO, CRHD]
+    fields: {PLNTY: task_list_type, PLNNR: group, PLNKN: node, DATUV: valid_from, VORNR: operation, STEUS: control_key, ARBID: work_centre_id, WERKS: plant, KTSCH: standard_text, LTXA1: text, BMSCH: base_quantity, MEINH: unit, LAR01: activity_type_1, VGE01: unit_1, VGW01: standard_value_1, LAR02: activity_type_2, VGE02: unit_2, VGW02: standard_value_2, LAR03: activity_type_3, VGE03: unit_3, VGW03: standard_value_3, ARBEI: work, ARBEH: work_unit, ANZZL: people, DAUNO: duration, DAUNE: duration_unit, ARBPL: work_centre}
+  MAPL:
+    from: material_task_list
+    fields: {MATNR: material, WERKS: plant, PLNTY: task_list_type, PLNNR: group, PLNAL: counter, DATUV: valid_from}
+  PLMK:
+    from: inspection_characteristic
+    fields: {PLNTY: task_list_type, PLNNR: group, PLNKN: node, MERKNR: char_no, GUELTIGAB: valid_from, VERWMERKM: mic, QPMK_ZAEHL: mic_plant, MKVERSION: mic_version, KURZTEXT: text, STEUERKZ: control_indicators, PMETHODE: method, QMTB_WERKS: method_plant, PMTVERSION: method_version, STELLEN: decimals, MASSEINHSW: unit, SOLLWERT: target_value, TOLERANZOB: upper_limit, TOLERANZUN: lower_limit, STICHPRVER: sampling_procedure, AUSWMENGE1: selected_set}
+  MAST:
+    from: bom_link
+    fields: {MATNR: material, WERKS: plant, STLAN: usage, STLNR: bom_number, STLAL: alternative, LOSVN: lot_from, LOSBS: lot_to}
+  EQST:
+    from: equipment_bom_link
+    fields: {EQUNR: equipment, WERKS: plant, STLAN: usage, STLNR: bom_number, STLAL: alternative}
+  STKO:
+    from: bom_header
+    fields: {STLTY: bom_category, STLNR: bom_number, STLAL: alternative, DATUV: valid_from, BMENG: base_quantity, BMEIN: base_unit, STLST: status, STKTX: text, LABOR: laboratory}
+  STPO:
+    from: bom_item
+    fields: {STLTY: bom_category, STLNR: bom_number, STLKN: node, DATUV: valid_from, POSNR: item, POSTP: category, IDNRK: component, MENGE: quantity, MEINS: unit, FMENG: fixed_quantity, SORTF: sort_string, AUSCH: scrap_percent, SANKA: costing_relevant, SANFE: production_relevant, ERSKZ: spare_part, POTX1: text_1, POTX2: text_2, LGORT: issue_location}
+  STAS:
+    from: bom_item_selection
+    fields: {STLTY: bom_category, STLNR: bom_number, STLAL: alternative, STLKN: node, DATUV: valid_from}
+  CRHD:
+    from: work_centre
+    fields: {OBJTY: object_type, OBJID: work_centre_id, ARBPL: work_centre, WERKS: plant, VERWE: category, BEGDA: date_from, ENDDA: date_to, VERAN: person_responsible, PLANV: task_list_usage, STAND: location, VGWTS: standard_value_key, STEUS: control_key, QUALF: suitability, KAPID: capacity_id, LVORM: deletion_flag}
+  CRTX:
+    from: work_centre_text
+    fields: {OBJTY: object_type, OBJID: work_centre_id, SPRAS: language, KTEXT: description}
+  CRCO:
+    from: work_centre_cost_centre
+    fields: {OBJTY: object_type, OBJID: work_centre_id, LASET: activity_set, ENDDA: date_to, LANUM: activity_no, BEGDA: date_from, KOKRS: controlling_area, KOSTL: cost_centre, LSTAR: activity_type, FORML: formula}
+  MKAL:
+    from: production_version
+    fields: {MATNR: material, WERKS: plant, VERID: version, TEXT1: text, ADATU: valid_from, BDATU: valid_to, STLAL: bom_alternative, STLAN: bom_usage, PLNTY: task_list_type, PLNNR: task_list_group, ALNAL: task_list_counter, BSTMI: lot_from, BSTMA: lot_to, MDV01: production_line, SERKZ: repetitive, ELPRO: issue_location, ALORT: receiving_location, MKSP: lock}
+  QMTB:
+    from: inspection_method
+    fields: {WERKS: plant, PMTNR: method, VERSION: version, GUELTIGAB: valid_from, SORTFELD: search_field, LOEKZ: status, PRFQL: inspector_qualification}
+  QPMK:
+    from: master_inspection_characteristic
+    fields: {ZAEHLER: plant, MKMNR: mic, VERSION: version, GUELTIGAB: valid_from, LOEKZ: status, STEUERKZ: control_indicators, SORTFELD: search_field, MERKGEW: weighting, STELLEN: decimals, MASSEINHSW: unit, SOLLWERT: target_value, TOLERANZOB: upper_limit, TOLERANZUN: lower_limit, TOLERANZSL: tolerance_key, ATINN: characteristic_id}
+  QPMT:
+    from: mic_text
+    fields: {ZAEHLER: plant, MKMNR: mic, VERSION: version, SPRACHE: language, KURZTEXT: text}
+  QINF:
+    from: qm_info_record
+    fields: {MATNR: material, ZAEHL: counter, LIEFERANT: supplier, WERK: plant, FREI_DAT: release_until, FREI_MGKZ: release_quantity_active, FREI_MNG: release_quantity, ME: unit, SPERRGRUND: block_reason, SPERRFKT: block_function, QSSYSFAM: qm_system, QSSYSDAT: qm_system_valid_to, NOINSP: inspection_control, REVLV: revision}
+  PROJ:
+    from: project
+    fields: {PSPID: project, PSPNR: project_number, POST1: description, PROFL: profile, VERNR: person_responsible, ASTNR: applicant, VBUKR: company_code, VGSBR: business_area, VKOKR: controlling_area, PRCTR: profit_centre, PWHIE: currency, PLFAZ: start_date, PLSEZ: finish_date, WERKS: plant, KALID: factory_calendar, VPROF: network_profile, BPROF: budget_profile, PPROF: planning_profile, STSPD: status_profile, SCOPE: object_class, STORT: location, LOEVM: deletion_flag}
+  PRPS:
+    from: wbs_element
+    ddic: [PRPS, PROJ]       # PSPID: the project by its external id
+    fields: {POSID: wbs, PSPNR: wbs_number, PSPHI: project_number, POST1: description, POSKI: short_id, STUFE: level, VERNR: person_responsible, ASTNR: applicant, PBUKR: company_code, PGSBR: business_area, PKOKR: controlling_area, PRCTR: profit_centre, PRART: project_type, PLAKZ: planning_element, BELKZ: account_assignment_element, FAKKZ: billing_element, AKSTL: requesting_cost_centre, FKSTL: responsible_cost_centre, WERKS: plant, FABKL: factory_calendar, PSPRI: priority, SCOPE: object_class, XSTAT: statistical, EQUNR: equipment, TPLNR: functional_location, STORT: location, LOEVM: deletion_flag, PSPID: project}
+  PRHI:
+    from: wbs_hierarchy
+    fields: {POSNR: wbs_number, PSPHI: project_number, UP: up, DOWN: down, LEFT: left, RIGHT: right}
+
+# The Migration Cockpit objects of this target map (api/services/migration/move_join reads them): object key ->
+#   name      the object's name as the header above cites it (the project names the object id; Meridian reads its
+#             staging structures from the destination, staging_load.discover)
+#   entities  the entities of this map the object's staging tables pair with
+#   category  rows of one document or task list type only: rows holding `field` by its value, rows of another
+#             entity of the object by the `header` row's `key`
+#   needs     the prerequisites a task list type has of its own (target:key), where the types share tables
+#   carries   the other slices' load order nodes ({slice}:{node}) this object carries
+#   source    where SAP names the object: [MO] and its page (the header above), or that it was not re-read
+slice: M5
+objects:
+  functional_location: {source: "[MO] p.103", name: PM - Functional location, entities: [IFLOT, IFLOTX, ILOA]}
+  equipment: {source: "[MO] p.90", name: PM - Equipment, entities: [EQUI, EQKT, EQUZ]}
+  measuring_point: {source: "[MO] p.77", name: PM - Measuring point, entities: [IMPTT]}
+  material_bom: {source: "[MO] p.27", name: Material BOM, entities: [MAST, STKO, STPO, STAS], category: {field: STLTY, value: M, header: STKO, key: STLNR}}
+  equipment_bom: {source: "[MO] p.86", name: PM - Equipment BOM, entities: [EQST, STKO, STPO], category: {field: STLTY, value: E, header: STKO, key: STLNR}}
+  work_center: {source: "[MO] p.239", name: Work center/Resource, entities: [CRHD, CRTX, CRCO]}
+  routing: {source: "[MO] p.206", name: Routing, entities: [PLKO, PLAS, PLPO, MAPL, PLMK], category: {field: PLNTY, value: N, header: PLKO, key: PLNNR}, needs: ['sap_operations:work_center', 'sap_operations:material_bom', 'sap_material:product']}
+  inspection_plan: {source: "[MO] p.120-121", name: QM - Inspection plan, entities: [PLKO, PLAS, PLPO, MAPL, PLMK], category: {field: PLNTY, value: Q, header: PLKO, key: PLNNR}, needs: ['sap_operations:inspection_method', 'sap_operations:master_inspection_characteristic', 'sap_material:product']}
+  equipment_task_list: {source: "[MO] p.88", name: PM - Equipment task list, entities: [PLKO, PLAS, PLPO, MAPL, PLMK], category: {field: PLNTY, value: E, header: PLKO, key: PLNNR}, needs: ['sap_operations:work_center', 'sap_operations:equipment']}
+  functional_location_task_list: {source: "[MO] p.99", name: PM - Functional location task list, entities: [PLKO, PLAS, PLPO, MAPL, PLMK], category: {field: PLNTY, value: T, header: PLKO, key: PLNNR}, needs: ['sap_operations:work_center', 'sap_operations:functional_location']}
+  general_task_list: {source: "[MO] p.105", name: PM - General maintenance task list, entities: [PLKO, PLAS, PLPO, MAPL, PLMK], category: {field: PLNTY, value: A, header: PLKO, key: PLNNR}, needs: ['sap_operations:work_center']}
+  production_version: {source: "[MO] p.189", name: Production version, entities: [MKAL]}
+  maintenance_plan: {source: "[MO] p.139", name: PM - Maintenance plan, entities: [MPLA, MMPT, MPOS]}
+  maintenance_item: {source: "[MO] p.137", name: PM - Maintenance item, entities: [MPOS]}
+  inspection_method: {source: "[MO] p.118-119", name: QM - Inspection method, entities: [QMTB]}
+  master_inspection_characteristic: {source: "[MO] p.170", name: QM - Master inspection characteristic, entities: [QPMK, QPMT]}
+  project: {source: "[MO] p.193", name: PS - Project, entities: [PROJ]}
+  wbs_element: {source: "[MO] p.237", name: PS - WBS element, entities: [PRPS, PRHI]}

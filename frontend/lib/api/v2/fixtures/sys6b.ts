@@ -8,7 +8,7 @@
 import landscapeJson from "./landscape.json";
 import { LIBRARY } from "./library";
 import type { Landscape } from "../types";
-import type { SAPSystemExtended, SyncProfile } from "@/types/api";
+import type { InterfacePolicy, SAPSystemExtended, SyncProfile } from "@/types/api";
 import type { ConfigLoad, LoadArea, AreaObject } from "@/lib/api/config-load";
 import type { ConfigCompare, MatchRow } from "@/lib/api/config-pairing";
 import type { ZAnomaly, ZCustomRule, ZDormant, ZDrift, ZGhost, ZMapping, ZProfile, ZRegistryEntry, ZReport, ZRuleTemplate } from "@/lib/api/z-objects";
@@ -17,7 +17,8 @@ import type { SurvivorshipRule } from "@/lib/api/survivorship";
 import type { ModelRecord } from "@/lib/api/process-designer";
 import type { ModelSummary, ModelVersionRow, ProcessModelDocument, ProcessVariant, L4, L5 } from "@/types/process-model";
 import type { RuleDraft } from "../object";
-import type { OverrideEntry, SystemOverrides, SystemOverridesBody } from "../sys";
+import type { OverrideEntry, ProductionWritesChange, ProductionWritesState, SapInterface, SystemInterfaces, SystemOverrides, SystemOverridesBody, WriteCredentialState, WriteSecret } from "../sys";
+import { GATE_NO_WRITE_CREDENTIAL } from "../sys";
 import { systemsExtended, profilesOf, objectsOf } from "./runs";
 import { SURVIVORSHIP } from "./mdm";
 import { DRAFTS } from "./object";
@@ -63,7 +64,21 @@ interface State {
   survivorship: Map<string, SurvivorshipRule[]>;
   models: Map<string, { rec: ModelRecord; versions: { note: string; doc: ProcessModelDocument }[] }>;
   overrides: Map<string, SystemOverrides>;
+  /** Openings and closings of a production system to writes, newest first (GET /systems/{id}/production-writes). */
+  prodWrites: Map<string, ProductionWritesChange[]>;
+  /** Write credentials set this session, by system id (GET/PUT/DELETE /systems/{id}/write-credential). */
+  writeCreds: Map<string, { username: string; staging_user: string; stored: WriteSecret[]; rotated_at: string }>;
 }
+
+// ECC production was opened for the write-back of a cleaned batch, closed over the year end and opened again;
+// SuccessFactors production has never been opened.
+const PROD_WRITES_SEED: [string, ProductionWritesChange[]][] = [
+  ["a1b2c3d4-0001-4000-8000-000000000001", [
+    { enabled: true, actor: "admin@example.test", at: "2026-12-30T07:42:00Z" },
+    { enabled: false, actor: "admin@example.test", at: "2026-12-23T16:05:00Z" },
+    { enabled: true, actor: "lead@example.test", at: "2026-11-18T09:12:00Z" },
+  ]],
+];
 
 function fresh(): State {
   return {
@@ -84,6 +99,9 @@ function fresh(): State {
     survivorship: new Map([[MM, SURVIVORSHIP.map((r) => ({ ...r, weight: 50 }))]]),
     models: new Map(),
     overrides: new Map(),
+    prodWrites: new Map(PROD_WRITES_SEED.map(([id, c]) => [id, c.map((x) => ({ ...x }))])),
+    // ECC production writes with its own user; the other systems have none yet, so their live writes are refused.
+    writeCreds: new Map([["a1b2c3d4-0001-4000-8000-000000000001", { username: "MERIDIAN_WRITE", staging_user: "", stored: ["password"], rotated_at: "2026-12-30T07:40:00Z" }]]),
   };
 }
 let st = fresh();
@@ -115,9 +133,25 @@ const bodyOf = (o: SystemOverrides): Record<string, unknown> => ({
   excluded_sets: o.excluded_sets.map((e) => e.key), locale: o.locale, page_size: o.page_size,
 });
 
+const prodWritesOpen = (id: string): boolean => st.prodWrites.get(id)?.[0]?.enabled ?? false;
 function allSystems(): SAPSystemExtended[] {
-  return [...systemsExtended().filter((s) => !st.deleted.has(s.id)).map((s) => ({ ...s, ...(st.patched.get(s.id) ?? {}) })), ...st.created.filter((s) => !st.deleted.has(s.id)).map((s) => ({ ...s, ...(st.patched.get(s.id) ?? {}) }))];
+  return withProdWrites([...systemsExtended().filter((s) => !st.deleted.has(s.id)).map((s) => ({ ...s, ...(st.patched.get(s.id) ?? {}) })), ...st.created.filter((s) => !st.deleted.has(s.id)).map((s) => ({ ...s, ...(st.patched.get(s.id) ?? {}) }))]);
 }
+function withProdWrites(list: SAPSystemExtended[]): SAPSystemExtended[] {
+  return list.map((s) => ({ ...s, production_writes_allowed: prodWritesOpen(s.id) }));
+}
+function writeCredFor(id: string): WriteCredentialState {
+  const s = allSystems().find((x) => x.id === id);
+  if (!s) throw detail(404, "System not found");
+  const rfc = ["ecc", "s4hana_onprem", "ewm"].includes(s.system_type);
+  const auth: string = s.auth_type ?? "";
+  const saml = s.system_type === "successfactors" && (auth === "oauth2_saml" || auth === "oauth2_saml_idp");
+  const needed: WriteSecret[] = rfc || auth === "basic" ? ["password"] : saml ? ["client_id", "private_key"] : s.system_type === "ariba" ? ["client_id", "client_secret", "api_key"] : ["client_id", "client_secret"];
+  const w = st.writeCreds.get(id);
+  return { id, set: !!w, username: w?.username || null, staging_user: w?.staging_user || null, stored: w ? [...w.stored] : [], needs_username: rfc || auth === "basic" || saml, needed,
+    staging: false, read_username: s.username ?? null, set_by: w ? "admin@example.test" : null, rotated_at: w?.rotated_at ?? null };
+}
+const isProd = (env: string | null | undefined): boolean => /^\s*(prd|prod|production|live|productive|prod[-_ ]?system)\s*$/i.test(env ?? "");
 
 /** The landscape with the systems this session connected (not extracted yet), and without the ones it removed. */
 export function withSystems(l: Landscape): Landscape {
@@ -465,6 +499,16 @@ export function sys6bRead(path: string, params: Params): unknown {
   const cmp = /^\/config-pairing\/compare\/([^/]+)$/.exec(path);
   if (cmp) return compare(decodeURIComponent(cmp[1]), params.object ? String(params.object) : undefined);
 
+  const pw = /^\/systems\/([^/]+)\/production-writes$/.exec(path);
+  if (pw) {
+    const s = allSystems().find((x) => x.id === decodeURIComponent(pw[1]));
+    if (!s) throw detail(404, "System not found");
+    return { id: s.id, environment: s.environment, production: isProd(s.environment), production_writes_allowed: prodWritesOpen(s.id), changes: (st.prodWrites.get(s.id) ?? []).map((c) => ({ ...c })) } satisfies ProductionWritesState;
+  }
+  const wcr = /^\/systems\/([^/]+)\/write-credential$/.exec(path);
+  if (wcr) return writeCredFor(decodeURIComponent(wcr[1]));
+  const itf = /^\/systems\/([^/]+)\/interfaces$/.exec(path);
+  if (itf) return interfacesFor(decodeURIComponent(itf[1]));
   const sov = /^\/systems\/([^/]+)\/overrides$/.exec(path);
   if (sov) return overridesFor(decodeURIComponent(sov[1]));
   if (path === "/z-objects/registry") return { total: Z_ENTRIES.length, entries: zEntries() };
@@ -612,6 +656,7 @@ export function sys6bWrite(method: string, path: string, body: unknown): unknown
       if (credentials && Object.keys(credentials).length) Object.assign(patch, { health_status: "unknown", health_message: "Credentials changed. Test the connection." });
       if (rest.token_url === "") patch.token_url = null;
       if (rest.read_function === "") patch.read_function = null;
+      if (rest.interface_policy === "") patch.interface_policy = null;
       st.patched.set(id, { ...(st.patched.get(id) ?? {}), ...patch });
       return allSystems().find((s) => s.id === id);
     }
@@ -648,6 +693,36 @@ export function sys6bWrite(method: string, path: string, body: unknown): unknown
     const on = b.enabled === true;
     st.patched.set(id, { ...(st.patched.get(id) ?? {}), role: on ? "target" : "source", updated_at: iso() });
     return { id, migration_target: on };
+  }
+  const pwr = /^\/systems\/([^/]+)\/production-writes$/.exec(path);
+  if (method === "PATCH" && pwr) {
+    const id = decodeURIComponent(pwr[1]);
+    if (!allSystems().some((s) => s.id === id)) throw detail(404, "System not found");
+    const on = b.enabled === true;
+    st.prodWrites.set(id, [{ enabled: on, actor: "admin@example.test", at: iso() }, ...(st.prodWrites.get(id) ?? [])].slice(0, 20));
+    return { id, production_writes_allowed: on };
+  }
+  const wct = /^\/systems\/([^/]+)\/write-credential\/test$/.exec(path);
+  if (method === "POST" && wct) {
+    const w = writeCredFor(decodeURIComponent(wct[1]));
+    return w.set ? { connected: true, message: `Signed on as ${w.username ?? "the write client"}.` } : { connected: false, message: GATE_NO_WRITE_CREDENTIAL };
+  }
+  const wcw = /^\/systems\/([^/]+)\/write-credential$/.exec(path);
+  if (wcw && (method === "PUT" || method === "DELETE")) {
+    const id = decodeURIComponent(wcw[1]);
+    const cur = writeCredFor(id);
+    if (method === "DELETE") { st.writeCreds.delete(id); return writeCredFor(id); }
+    const user = String(b.username ?? cur.username ?? "").trim();
+    if (cur.needs_username && !user) throw detail(422, "Give the SAP write user's name.");
+    if (cur.needs_username && cur.read_username && user.toLowerCase() === cur.read_username.toLowerCase())
+      throw detail(422, `The write user must be a different SAP user from the extraction user ${cur.read_username}: the extraction user has the read role only and never changes data.`);
+    const keep = cur.set && user.toLowerCase() === (cur.username ?? "").toLowerCase() ? cur.stored : [];
+    const typed = (["password", "client_id", "client_secret", "private_key", "api_key", "staging_password"] as const).filter((k) => typeof b[k] === "string" && b[k]);
+    const stored = [...new Set([...keep, ...typed])];
+    const missing = cur.needed.filter((k) => !stored.includes(k));
+    if (missing.length) throw detail(422, `Type the write user's ${missing.join(", ").replace(/_/g, " ")}.`);
+    st.writeCreds.set(id, { username: user, staging_user: String(b.staging_user ?? cur.staging_user ?? "").trim(), stored, rotated_at: iso() });
+    return writeCredFor(id);
   }
   const sy = /^\/systems\/([^/]+)\/sync$/.exec(path);
   if (method === "POST" && sy) {
@@ -839,3 +914,42 @@ export function sys6bWrite(method: string, path: string, body: unknown): unknown
 }
 
 export { SF as FIXTURE_CLOUD_SYSTEM };
+
+/* ---- SAP interfaces: a few register entries with SAP's states as sap/interfaces.yaml computes them, one run ---- */
+
+const RELEASE = { repository: "SAP/abap-atc-cr-cv-s4hc", commit: "f5ca7597fdc36e7bfa909f32c7d5bdec935bf437", committed_at: "2026-12-22T05:27:31Z", licence: "Apache-2.0" };
+type Itf = Omit<SapInterface, "allowed">;
+const itf = (id: string, state: string, access: string, purpose: string, extra: Partial<Itf> = {}): Itf => ({
+  id, kind: "rfc", access, state, called: true, purpose, successors: [], alternative: "", prohibited: "", source: "https://github.com/SAP/abap-atc-cr-cv-s4hc", unverified: false, authorisation: "", release_pce: "", classification: state, ...extra,
+});
+const RFC_ITF: Itf[] = [
+  itf("RFC_READ_TABLE", "noAPI", "read", "Generic table reader for extraction.", { alternative: "Released CDS views through OData, or ODP through OData (SAP Note 2232584)", authorisation: "S_RFC: RFC_TYPE FUGR, RFC_NAME SDTX, ACTVT 16" }),
+  itf("DDIF_FIELDINFO_GET", "classicAPI", "metadata", "Field list of a table (data dictionary).", { authorisation: "S_RFC: RFC_TYPE FUGR, RFC_NAME SDIFRUNTIME, ACTVT 16" }),
+  itf("RODPS_REPL_ODP_OPEN", "noAPI", "read", "ODP extraction over RFC.", { prohibited: "SAP Note 3255746" }),
+  itf("BAPI_MATERIAL_SAVEDATA", "classicAPI", "write", "Material write-back.", { successors: ["I_PRODUCTTP_2"], release_pce: "notToBeReleased" }),
+  itf("BAPI_MATERIAL_GETINTNUMBER", "noAPI", "write", "Internal material number on create.", { successors: ["CL_MD_PRODUCT_ID_UTILS"] }),
+  itf("BAPI_TRANSACTION_COMMIT", "released", "write", "Commit after a BAPI.", { release_pce: "released" }),
+];
+const ALLOWED: Record<InterfacePolicy, (i: Itf) => boolean> = {
+  released: (i) => ["released", "classicAPI", "documented-rest"].includes(i.state),
+  classic: (i) => !i.prohibited && i.state !== "customer",
+  any: () => true,
+};
+function interfacesFor(id: string): SystemInterfaces {
+  const sys = allSystems().find((s) => s.id === id);
+  if (!sys) throw detail(404, "System not found");
+  const policy = sys.interface_policy ?? "any";
+  const at = (m: number) => new Date(Date.UTC(2026, 11, 30, 2, m)).toISOString();
+  const rfc = ["ecc", "s4hana_onprem", "ewm"].includes(sys.system_type);
+  return {
+    system_id: id, system_type: sys.system_type, policy, policy_setting: sys.interface_policy ?? null, deployment_default: "any", source: RELEASE,
+    interfaces: (rfc ? RFC_ITF : []).map((i) => ({ ...i, allowed: ALLOWED[policy](i) })),
+    runs: rfc ? [{
+      run_kind: "extraction", run_id: "f0e1d2c3-0001-4000-8000-000000000042", recorded_at: at(41), calls: 1290, refused: 0, errors: 1,
+      rows: [
+        { interface: "RFC_READ_TABLE", kind: "rfc", method: "", state: "noAPI", policy, technical_user: "MERIDIAN_RFC", calls: 1204, refused: 0, errors: 1, first_at: at(2), last_at: at(40) },
+        { interface: "DDIF_FIELDINFO_GET", kind: "rfc", method: "", state: "classicAPI", policy, technical_user: "MERIDIAN_RFC", calls: 86, refused: 0, errors: 0, first_at: at(1), last_at: at(39) },
+      ],
+    }] : [],
+  };
+}

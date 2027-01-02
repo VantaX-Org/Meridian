@@ -1,0 +1,2 @@
+system_type,role,kind,name,field,values,scope,interfaces,required,released_ok,status,source,note
+btp,read,scope,"An XSUAA client (client credentials) whose authorities hold the scopes of the service behind the destination, granted by that application with grant-as-authority-to-apps",,,,s4op.odata_v2.released_apis,yes,yes,unverified,https://help.sap.com/docs/btp/sap-business-technology-platform/application-security-descriptor-configuration-syntax,"Read as a search extract; the scopes are those of the customer's BTP application, not SAP-defined."

@@ -189,6 +189,8 @@ def spans(texts: list[dict], targets: list[dict], tenant_id: str | None = None) 
     ids = {x["id"] for x in targets}
     send = [i for i, x in enumerate(texts)
             if x.get("text") and not (x.get("field") and is_sensitive(*x["field"].split(".", 1)))]
+    from llm.provider import invoke_gated
+
     try:
         llm = _client(t)
     except Exception as e:  # noqa: BLE001 - NotOnPremises included
@@ -199,8 +201,9 @@ def spans(texts: list[dict], targets: list[dict], tenant_id: str | None = None) 
         batch = [texts[i] for i in idx]
         started, ok = time.time(), True
         try:
-            raw = llm.invoke(_prompt(batch, targets))
-            for it in _items(getattr(raw, "content", raw)):
+            # the gate (llm/gate.py) lets record text through for this on-premises client only
+            raw = invoke_gated(llm, _prompt(batch, targets), records_on_premises=True)
+            for it in _items(raw):
                 i, tg, a, b = it.get("i"), it.get("target"), it.get("start"), it.get("end")
                 if (isinstance(i, int) and 0 <= i < len(batch) and tg in ids
                         and isinstance(a, int) and isinstance(b, int) and 0 <= a < b <= len(batch[i]["text"])):

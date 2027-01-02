@@ -6,7 +6,7 @@ Import everything from `@/ui/kit`. Builders use these instead of writing their o
 - `AppShell`: `{brand, sections, navLabel, user, userMenuLabel, menu, launcher?, aside?, children}`, the top bar, nav, user menu and Aletheia launcher.
 - `PageHeader` (alias `Page`): `{title, context?, actions?}`, the one page h1.
 - `Split`: `{left, right, leftLabel?, rightLabel?}`, two columns that stack on phone.
-- `Card`: `{title, sub?, action?, children, className?}`.
+- `Card`: `{title, sub?, action?, children, className?, id?}`; with `id` the card is a jump target and takes the focus.
 - `Tabs`: `{idBase, label, items: {id,label,badge?}[], value, onChange}`.
 - `DetailPanel`: `{idBase, label, header, tabsLabel, tabs, value, onChange, children}`, header plus tabs plus body.
 - `MasterList`: `{rows: MasterRow[], selectedId, onSelect, label}`, the rule list with severity and count.
@@ -24,6 +24,7 @@ Import everything from `@/ui/kit`. Builders use these instead of writing their o
 - `DataTable<T>`: `{columns: {key,label,render?,sort?,align?}[], rows, rowKey, label, selected?, onSelect?, height?, rowHeight?, expand?: {id,height,render}}`, virtualised, sortable, single select, sticky header, Up/Down/Home/End/Enter keys.
 - `BarList`: `{items: {id,label,value,display?,sev?}[], label, max?}`.
 - `SeverityPill`: `{sev, label}`.
+- `FindingCard`: `{id, sev, sevLabel, title, reach?, flag?, facts?: {label,value}[], keys?: {label, shown, more?}, action?, intel?: FindingIntelView}`, one finding in the one shape every finding takes (severity, check id, what fails, reach, why it matters, fix, source, failing keys, and with `intel` the root cause, impact, predicted load failure and fix draft, each unknown with its reason when it cannot be filled; `useFindingIntel` in `ui/screens/work/findingIntel.tsx` builds it). Render a list in `<ul className="mx-findings">`.
 - `SeverityStrip` (alias `SegBar`): `{tiles: {sev,label,rules,records}[], rulesLabel(n)}`.
 - `StatTile` (alias `Tile`): `{label, value, note?, bar?, barTone?}`.
 - `ScoreRing`: `{value, label, naLabel, size?}`.
@@ -34,7 +35,7 @@ Import everything from `@/ui/kit`. Builders use these instead of writing their o
 - `DqsPair` (alias `PairBars`): `{rows: {key,label,value,note?}[], naLabel, reasons?}`, source, projected and actual DQS.
 - `TrendArea` (alias `AreaSpark`): `{points: {axis,title,value}[], height?, label, emptyLabel}`.
 - `FieldChip` (alias `Code`): `{code, description?}`, a code always shows its text beside it.
-- `Stepper`: `{steps: {id,label}[], current, label}`.
+- `Stepper`: `{steps: {id,label}[], current, label, onStep?, jump?}`; with `jump` every step calls `onStep`, for a stepper that jumps to its cards on the page.
 - `EmptyState` (alias `Empty`): `{heading, body?, action?}`. `ErrorState`: `{heading, body?, retryLabel?, onRetry?}`. `Skeleton`: `{lines?, label}`.
 
 - `Badge`: `{children, tone?: "go"|"watch"|"stop"|"info"|"neutral"|"aletheia"}` (`good`/`bad` alias `go`/`stop`). Untoned it is a count beside a label (`Tabs` uses it); toned it is a status with its icon and word. `statusBadge(value)` in `lib/v2/status-vocab` gives the props for any backend status.
@@ -46,8 +47,16 @@ Import everything from `@/ui/kit`. Builders use these instead of writing their o
 - `CommentsPanel`: `{items, listLabel, deleteLabel?, empty, composer?}`.
 - `UndoToast`: `{message, actionLabel, onAction}`.
 
+## Two-step sign-in and step-up (`ui/kit/mfa`)
+Whole flows rather than parts, so they carry their own words through `t()` and call `lib/api/mfa.ts` themselves.
+- `MfaEnrol`: `{onDone, onCancel?}`, set up two-step sign-in in three steps (password again; scan the QR code or type the key and type the first code; keep the ten recovery codes, with Copy and Download). The key and the codes are shown once; Done waits for "I have kept my recovery codes".
+- `CodeForm`: `{onSubmit(code) => Promise<error | null>, submitLabel, allowRecovery?, busyLabel?, secondary?, autoFocus?}`, the code field (`autocomplete="one-time-code"`, numeric keypad) with a switch to a recovery code. The sign-in challenge, the step-up sheet and the enrolment use it.
+- `QrCode`: `{rows, label}`, the module rows from the API drawn as one SVG path with its quiet zone, dark on light in both themes (`--mx-stage` on `--mx-stage-text`) so apps can read it.
+- `StepUpHost`: mount once in the signed-in shell (`app/(app)/Frame.tsx`). It is the asker `lib/api/client.ts` calls when a request answers 401 with `X-Meridian-Step-Up: required`; the client repeats the request after a confirm. `StepUpBody` `{load, onRetry, onDone, onCancel}` is its body in each state (loading, error, code, password, single sign-on).
+
 ## Inputs
-- `Textarea`: native textarea props plus `mono?`. `FileDrop`: `{accept, onFile, label, status}`.
+- `Textarea`: native textarea props plus `mono?`. `FileDrop`: `{accept, onFile, label, status?, file?}`; the browser's own control is hidden behind a localised "Choose a file" button that shows the focus, and `file` reads as its name and size.
+- `CitedText`: `{text}`, text whose citation tokens ("[MO] p.70", "[CVI]", "[DDIC]") read as the source they name ("SAP Migration Objects guide, p. 70"), the full reference as the tooltip and, for [MO], a link to the PDF. `Cite`: `{doc, pages?}`, one of them.
 - `Button`: `{variant?: "primary"|"secondary"|"ghost", tone?: "aletheia", href?, ...button props}`.
 - `Chip`: `{selected, onClick, children, count?}`, a toggle filter chip.
 - `Search`: `{value, onChange, label, clearLabel, placeholder?}`.

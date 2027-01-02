@@ -13,6 +13,7 @@ export const TYPES: { value: SystemType; label: string }[] = [
   { value: "concur", label: "Concur" },
   { value: "ariba", label: "Ariba" },
   { value: "btp", label: "BTP" },
+  { value: "fieldglass", label: "Fieldglass" },
 ];
 export const ENVIRONMENTS = [{ value: "PRD", label: "Production" }, { value: "QAS", label: "Quality" }, { value: "DEV", label: "Development" }];
 export const environmentLabel = (v: string) => ENVIRONMENTS.find((e) => e.value === v)?.label ?? v;

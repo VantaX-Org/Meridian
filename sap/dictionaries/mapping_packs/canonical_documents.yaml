@@ -1,0 +1,528 @@
+# Meridian canonical model of open purchasing and sales documents and the master data they price and source from
+# (slice M4). Author: NXT Jidoku.
+#
+# Target-agnostic, like canonical_material.yaml: a source pack (sap_documents.yaml) maps its own tables into these
+# tables, and a target map (targets/sap_documents.yaml) maps them to the destination's structures. Codes (document
+# types, purchasing and sales organisations, item categories, condition types, plants) are kept as the source holds
+# them; a project maps them with value maps, checked against the destination's own configuration rows
+# (targets/sap_documents.yaml config_codes), never guessed.
+#
+# Each field names in `sap` the ECC 6.0 DDIC field it corresponds to (TABLE.FIELD); a test resolves every one in
+# Meridian's ECC 6.0 DDIC bundle (sap/dictionaries/ecc6/tables). A field without `sap` is derived by
+# api/services/migration/documents_move.open_documents and says from what.
+#
+# "Open", the SAP way (documents_move.open_documents; the same conditions as sap/lineage_model.yaml po_open_item and
+# so_open_item):
+# - purchase order and scheduling agreement items (EKKO.BSTYP F, L; domain EBSTYP): item and header not deleted
+#   (EKPO.LOEKZ, EKKO.LOEKZ blank), "delivery completed" not set (EKPO.ELIKZ), and an open quantity above zero. The
+#   open quantity of a schedule line is its scheduled quantity less the goods received on it (EKET.MENGE "Scheduled
+#   Quantity" less EKET.WEMNG "Quantity of goods received"); the item's is the sum over its schedule lines. With the
+#   pack parameter open_basis "invoice" it is the ordered quantity less the invoiced quantity instead (EKBE rows of
+#   VGABE 2 "Invoice Receipt", domain VGABE; SHKZG S adds, H takes away; domain SHKZG), so a received but not
+#   invoiced item stays open.
+# - contracts (BSTYP K): header and item not deleted and the validity end (EKKO.KDATE) not before the cutover date;
+#   the open target quantity is the target quantity (EKPO.KTMNG) less the released quantity (EKAB.MENGE, release
+#   documentation, of release orders not deleted). The destination's contract is created with that plus the open
+#   quantity of the release orders moved with it, which release against it again there (load_target_quantity).
+# - sales orders (VBAK.VBTYP C, domain VBTYP): item not rejected (VBAP.ABGRU blank), its overall status not
+#   "completely processed" where the source holds one (VBUP.GBSTA C, domain STATV; an S/4HANA source keeps it on VBAP
+#   and leaves VBUP empty: the quantity then decides), and an open quantity above zero: the order quantity
+#   (VBAP.KWMENG, sales units) less the delivered quantity (LIPS.LFIMG, sales units, of the delivery items whose
+#   reference is the order item, LIPS.VGBEL / VGPOS). A schedule line's open quantity takes the delivered quantity
+#   off the schedule lines in date order (VBEP holds no delivered quantity).
+# - sales contracts (VBTYP G): item not rejected and the validity end (VBAK.GUEEN) not before the cutover date; the
+#   open target quantity is the target quantity (VBAP.ZMENG) less the quantity of the sales items that reference the
+#   contract item (VBAP.VGBEL / VGPOS); created in the destination as for purchase contracts.
+# - conditions and source lists: valid to (KONH.DATBI, EORD.BDATU) not before the cutover date; a condition item
+#   not flagged for deletion (KONP.LOEVM_KO).
+#
+# Types: string, date (ISO yyyy-mm-dd), decimal, integer, boolean ("true"/"false"; an SAP flag 'X' reads as true).
+# keys: the business key of a row. `source_only` tables feed the open derivation and are never loaded.
+# `references`: the fields that name a record of another canonical model (slices M1 and M2) by its key; the
+# consistency check (documents_move.consistency) finds each in the move's own load or in the destination.
+# Used by api/services/migration/mapping_packs.py (a pack with `canonical: documents`).
+
+model: canonical_documents
+version: 1
+tables:
+  # ── purchasing master data ─────────────────────────────────────────────
+  info_record:
+    description: Purchasing info record, general data (supplier and material)
+    keys: [info_record]
+    fields:
+      info_record: {type: string, sap: EINA.INFNR}
+      supplier: {type: string, sap: EINA.LIFNR, description: Supplier (vendor) number}
+      material: {type: string, sap: EINA.MATNR}
+      material_group: {type: string, sap: EINA.MATKL, description: "Material group, for an info record without a material"}
+      short_text: {type: string, sap: EINA.TXZ01}
+      order_unit: {type: string, sap: EINA.MEINS}
+      numerator: {type: decimal, sap: EINA.UMREZ}
+      denominator: {type: decimal, sap: EINA.UMREN}
+      supplier_material: {type: string, sap: EINA.IDNLF}
+      manufacturer: {type: string, sap: EINA.MFRNR}
+      deletion_flag: {type: boolean, sap: EINA.LOEKZ}
+  info_record_org:
+    description: Purchasing info record, purchasing organisation (and plant) data
+    keys: [info_record, purchasing_org, category, plant]
+    fields:
+      info_record: {type: string, sap: EINE.INFNR}
+      purchasing_org: {type: string, sap: EINE.EKORG}
+      category: {type: string, sap: EINE.ESOKZ, description: "Info record category (domain ESOKZ; 0 standard, 2 consignment, 3 subcontracting)"}
+      plant: {type: string, sap: EINE.WERKS}
+      purchasing_group: {type: string, sap: EINE.EKGRP}
+      currency: {type: string, sap: EINE.WAERS}
+      net_price: {type: decimal, sap: EINE.NETPR}
+      price_unit: {type: decimal, sap: EINE.PEINH}
+      order_price_unit: {type: string, sap: EINE.BPRME}
+      planned_delivery_days: {type: integer, sap: EINE.APLFZ}
+      min_qty: {type: decimal, sap: EINE.MINBM}
+      standard_qty: {type: decimal, sap: EINE.NORBM}
+      overdelivery_tolerance: {type: decimal, sap: EINE.UEBTO}
+      underdelivery_tolerance: {type: decimal, sap: EINE.UNTTO}
+      unlimited_overdelivery: {type: boolean, sap: EINE.UEBTK}
+      tax_code: {type: string, sap: EINE.MWSKZ}
+      incoterms: {type: string, sap: EINE.INCO1}
+      incoterms_place: {type: string, sap: EINE.INCO2}
+      gr_based_iv: {type: boolean, sap: EINE.WEBRE}
+      confirmation_control: {type: string, sap: EINE.BSTAE}
+      deletion_flag: {type: boolean, sap: EINE.LOEKZ}
+  source_list:
+    description: Source list entry of a material in a plant
+    keys: [material, plant, seq]
+    fields:
+      material: {type: string, sap: EORD.MATNR}
+      plant: {type: string, sap: EORD.WERKS}
+      seq: {type: string, sap: EORD.ZEORD}
+      valid_from: {type: date, sap: EORD.VDATU}
+      valid_to: {type: date, sap: EORD.BDATU}
+      supplier: {type: string, sap: EORD.LIFNR}
+      fixed: {type: boolean, sap: EORD.FLIFN}
+      agreement: {type: string, sap: EORD.EBELN, description: Contract or scheduling agreement the entry names}
+      agreement_item: {type: string, sap: EORD.EBELP}
+      procurement_plant: {type: string, sap: EORD.RESWK}
+      blocked: {type: boolean, sap: EORD.NOTKZ}
+      purchasing_org: {type: string, sap: EORD.EKORG}
+      mrp_usage: {type: string, sap: EORD.AUTET}
+      order_unit: {type: string, sap: EORD.MEINS}
+
+  # ── pricing conditions ────────────────────────────────────────────────
+  condition_record:
+    description: >-
+      Condition record header (KONH) with the key fields of the condition table it was created in (A004, A005, A016,
+      A017, A018, A304, A305 as SAP delivers them; a project's own condition tables are further maps in its pack)
+    keys: [condition_record]
+    fields:
+      condition_record: {type: string, sap: KONH.KNUMH}
+      application: {type: string, sap: KONH.KAPPL, description: "Application (V sales, M purchasing; T681A)"}
+      usage: {type: string, sap: KONH.KVEWE}
+      condition_table: {type: string, sap: KONH.KOTABNR, description: Condition table number (T681)}
+      condition_type: {type: string, sap: KONH.KSCHL, description: Condition type (T685)}
+      valid_from: {type: date, sap: KONH.DATAB}
+      valid_to: {type: date, sap: KONH.DATBI}
+      sales_org: {type: string, sap: A004.VKORG}
+      distribution_channel: {type: string, sap: A004.VTWEG}
+      customer: {type: string, sap: A005.KUNNR}
+      material: {type: string, sap: A004.MATNR}
+      supplier: {type: string, sap: A017.LIFNR}
+      purchasing_org: {type: string, sap: A017.EKORG}
+      plant: {type: string, sap: A017.WERKS}
+      info_record_category: {type: string, sap: A017.ESOKZ}
+      contract: {type: string, sap: A016.EVRTN}
+      contract_item: {type: string, sap: A016.EVRTP}
+      release_status: {type: string, sap: A304.KFRST}
+  condition_item:
+    description: Condition record item (rate, currency or percentage, pricing unit)
+    keys: [condition_record, seq]
+    fields:
+      condition_record: {type: string, sap: KONP.KNUMH}
+      seq: {type: string, sap: KONP.KOPOS}
+      application: {type: string, sap: KONP.KAPPL}
+      condition_type: {type: string, sap: KONP.KSCHL}
+      rate: {type: decimal, sap: KONP.KBETR}
+      rate_unit: {type: string, sap: KONP.KONWA, description: "Currency, or % for a percentage condition"}
+      pricing_unit: {type: decimal, sap: KONP.KPEIN}
+      condition_unit: {type: string, sap: KONP.KMEIN}
+      calculation_type: {type: string, sap: KONP.KRECH}
+      scale_type: {type: string, sap: KONP.STFKZ}
+      payment_terms: {type: string, sap: KONP.ZTERM}
+      deletion_flag: {type: boolean, sap: KONP.LOEVM_KO}
+
+  # ── customer-material info ────────────────────────────────────────────
+  customer_material:
+    description: Customer-material info record
+    keys: [sales_org, distribution_channel, customer, material]
+    fields:
+      sales_org: {type: string, sap: KNMT.VKORG}
+      distribution_channel: {type: string, sap: KNMT.VTWEG}
+      customer: {type: string, sap: KNMT.KUNNR}
+      material: {type: string, sap: KNMT.MATNR}
+      customer_material: {type: string, sap: KNMT.KDMAT}
+      description: {type: string, sap: KNMT.POSTX}
+      min_delivery_qty: {type: decimal, sap: KNMT.MINLF}
+      sales_unit: {type: string, sap: KNMT.MEINS}
+      plant: {type: string, sap: KNMT.WERKS}
+      delivery_priority: {type: string, sap: KNMT.LPRIO}
+      partial_delivery: {type: string, sap: KNMT.KZTLF}
+      overdelivery_tolerance: {type: decimal, sap: KNMT.UEBTO}
+      underdelivery_tolerance: {type: decimal, sap: KNMT.UNTTO}
+      unlimited_overdelivery: {type: boolean, sap: KNMT.UEBTK}
+
+  # ── purchasing documents ──────────────────────────────────────────────
+  purchase_document:
+    description: Purchase order, contract or scheduling agreement header
+    keys: [document]
+    fields:
+      document: {type: string, sap: EKKO.EBELN}
+      category: {type: string, sap: EKKO.BSTYP, description: "Purchasing document category (domain EBSTYP: F order, K contract, L scheduling agreement)"}
+      document_type: {type: string, sap: EKKO.BSART, description: Document type (T161)}
+      company_code: {type: string, sap: EKKO.BUKRS}
+      purchasing_org: {type: string, sap: EKKO.EKORG}
+      purchasing_group: {type: string, sap: EKKO.EKGRP}
+      supplier: {type: string, sap: EKKO.LIFNR}
+      supplying_plant: {type: string, sap: EKKO.RESWK, description: Supplying plant of a stock transport order}
+      currency: {type: string, sap: EKKO.WAERS}
+      exchange_rate: {type: decimal, sap: EKKO.WKURS}
+      fixed_exchange_rate: {type: boolean, sap: EKKO.KUFIX}
+      document_date: {type: date, sap: EKKO.BEDAT}
+      valid_from: {type: date, sap: EKKO.KDATB}
+      valid_to: {type: date, sap: EKKO.KDATE}
+      target_value: {type: decimal, sap: EKKO.KTWRT, description: Target value of a value contract}
+      payment_terms: {type: string, sap: EKKO.ZTERM}
+      incoterms: {type: string, sap: EKKO.INCO1}
+      incoterms_place: {type: string, sap: EKKO.INCO2}
+      your_reference: {type: string, sap: EKKO.IHREZ}
+      our_reference: {type: string, sap: EKKO.UNSEZ}
+      language: {type: string, sap: EKKO.SPRAS}
+      deletion_flag: {type: string, sap: EKKO.LOEKZ, description: Deletion indicator (blank when in use)}
+  purchase_item:
+    description: Purchasing document item
+    keys: [document, item]
+    fields:
+      document: {type: string, sap: EKPO.EBELN}
+      item: {type: string, sap: EKPO.EBELP}
+      item_category: {type: string, sap: EKPO.PSTYP, description: Item category (T163)}
+      account_assignment_category: {type: string, sap: EKPO.KNTTP, description: Account assignment category (T163K)}
+      material: {type: string, sap: EKPO.MATNR}
+      short_text: {type: string, sap: EKPO.TXZ01}
+      material_group: {type: string, sap: EKPO.MATKL}
+      company_code: {type: string, sap: EKPO.BUKRS}
+      plant: {type: string, sap: EKPO.WERKS}
+      storage_location: {type: string, sap: EKPO.LGORT}
+      quantity: {type: decimal, sap: EKPO.MENGE, description: Ordered quantity as the source holds it}
+      order_unit: {type: string, sap: EKPO.MEINS}
+      target_quantity: {type: decimal, sap: EKPO.KTMNG}
+      net_price: {type: decimal, sap: EKPO.NETPR}
+      price_unit: {type: decimal, sap: EKPO.PEINH}
+      order_price_unit: {type: string, sap: EKPO.BPRME}
+      net_value: {type: decimal, sap: EKPO.NETWR}
+      tax_code: {type: string, sap: EKPO.MWSKZ}
+      info_record: {type: string, sap: EKPO.INFNR}
+      supplier_material: {type: string, sap: EKPO.IDNLF}
+      contract: {type: string, sap: EKPO.KONNR}
+      contract_item: {type: string, sap: EKPO.KTPNR}
+      requisition: {type: string, sap: EKPO.BANFN}
+      requisition_item: {type: string, sap: EKPO.BNFPO}
+      tracking_number: {type: string, sap: EKPO.BEDNR}
+      gr_expected: {type: boolean, sap: EKPO.WEPOS}
+      ir_expected: {type: boolean, sap: EKPO.REPOS}
+      gr_based_iv: {type: boolean, sap: EKPO.WEBRE}
+      overdelivery_tolerance: {type: decimal, sap: EKPO.UEBTO}
+      underdelivery_tolerance: {type: decimal, sap: EKPO.UNTTO}
+      unlimited_overdelivery: {type: boolean, sap: EKPO.UEBTK}
+      incoterms: {type: string, sap: EKPO.INCO1}
+      incoterms_place: {type: string, sap: EKPO.INCO2}
+      delivery_complete: {type: boolean, sap: EKPO.ELIKZ}
+      final_invoice: {type: boolean, sap: EKPO.EREKZ}
+      deletion_flag: {type: string, sap: EKPO.LOEKZ, description: Deletion indicator (blank when in use)}
+      delivered_quantity: {type: decimal, description: "Derived: sum of the schedule lines' received quantity (EKET.WEMNG)"}
+      invoiced_quantity: {type: decimal, description: "Derived: invoice receipts in the history (EKBE VGABE 2, SHKZG S less H)"}
+      released_quantity: {type: decimal, description: "Derived, contracts: quantity of its release orders (EKAB.MENGE)"}
+      open_quantity: {type: decimal, description: "Derived: the quantity still to deliver (or to invoice, open_basis invoice); what the destination's open order carries"}
+      open_target_quantity: {type: decimal, description: "Derived, contracts: target quantity less released quantity"}
+      load_target_quantity: {type: decimal, description: "Derived, contracts: the target quantity the destination's contract is created with, the open target quantity plus the open quantity of the release orders moved with it (they release against it again there)"}
+      open_value: {type: decimal, description: "Derived: open quantity x net price / price unit, in the document currency"}
+  purchase_schedule_line:
+    description: Delivery schedule line of a purchase order or scheduling agreement item
+    keys: [document, item, schedule_line]
+    fields:
+      document: {type: string, sap: EKET.EBELN}
+      item: {type: string, sap: EKET.EBELP}
+      schedule_line: {type: string, sap: EKET.ETENR}
+      delivery_date: {type: date, sap: EKET.EINDT}
+      quantity: {type: decimal, sap: EKET.MENGE, description: Scheduled quantity as the source holds it}
+      received_quantity: {type: decimal, sap: EKET.WEMNG}
+      issued_quantity: {type: decimal, sap: EKET.WAMNG}
+      requisition: {type: string, sap: EKET.BANFN}
+      requisition_item: {type: string, sap: EKET.BNFPO}
+      batch: {type: string, sap: EKET.CHARG}
+      open_quantity: {type: decimal, description: "Derived: scheduled quantity less goods received (EKET.MENGE - EKET.WEMNG)"}
+  purchase_account_assignment:
+    description: Account assignment of a purchasing document item
+    keys: [document, item, seq]
+    fields:
+      document: {type: string, sap: EKKN.EBELN}
+      item: {type: string, sap: EKKN.EBELP}
+      seq: {type: string, sap: EKKN.ZEKKN}
+      quantity: {type: decimal, sap: EKKN.MENGE}
+      percentage: {type: decimal, sap: EKKN.VPROZ}
+      gl_account: {type: string, sap: EKKN.SAKTO}
+      business_area: {type: string, sap: EKKN.GSBER}
+      cost_center: {type: string, sap: EKKN.KOSTL}
+      controlling_area: {type: string, sap: EKKN.KOKRS}
+      order: {type: string, sap: EKKN.AUFNR}
+      asset: {type: string, sap: EKKN.ANLN1}
+      asset_sub: {type: string, sap: EKKN.ANLN2}
+      wbs_element: {type: string, sap: EKKN.PS_PSP_PNR}
+      network: {type: string, sap: EKKN.NPLNR}
+      profit_center: {type: string, sap: EKKN.PRCTR}
+      sales_order: {type: string, sap: EKKN.VBELN}
+      sales_order_item: {type: string, sap: EKKN.VBELP}
+      deletion_flag: {type: string, sap: EKKN.LOEKZ}
+  purchase_history:
+    description: Purchase order history (goods and invoice receipts); source only, never loaded
+    source_only: true
+    keys: [document, item, account_seq, event_type, year, reference, reference_item]
+    fields:
+      document: {type: string, sap: EKBE.EBELN}
+      item: {type: string, sap: EKBE.EBELP}
+      account_seq: {type: string, sap: EKBE.ZEKKN}
+      event_type: {type: string, sap: EKBE.VGABE, description: "Domain VGABE: 1 goods receipt, 2 invoice receipt"}
+      year: {type: string, sap: EKBE.GJAHR}
+      reference: {type: string, sap: EKBE.BELNR}
+      reference_item: {type: string, sap: EKBE.BUZEI}
+      quantity: {type: decimal, sap: EKBE.MENGE}
+      debit_credit: {type: string, sap: EKBE.SHKZG, description: "Domain SHKZG: S debit, H credit"}
+  contract_release:
+    description: Release documentation of a contract (the release orders against its items); source only
+    source_only: true
+    keys: [contract, contract_item, document, item]
+    fields:
+      contract: {type: string, sap: EKAB.KONNR}
+      contract_item: {type: string, sap: EKAB.KTPNR}
+      document: {type: string, sap: EKAB.EBELN}
+      item: {type: string, sap: EKAB.EBELP}
+      quantity: {type: decimal, sap: EKAB.MENGE}
+      value: {type: decimal, sap: EKAB.NETWR}
+      deletion_flag: {type: string, sap: EKAB.LOEKZ}
+
+  # ── sales documents ───────────────────────────────────────────────────
+  sales_document:
+    description: Sales order or sales contract header, with its header business data (VBKD item 000000)
+    keys: [document]
+    fields:
+      document: {type: string, sap: VBAK.VBELN}
+      category: {type: string, sap: VBAK.VBTYP, description: "SD document category (domain VBTYP: C order, G contract)"}
+      document_type: {type: string, sap: VBAK.AUART, description: Sales document type (TVAK)}
+      sales_org: {type: string, sap: VBAK.VKORG}
+      distribution_channel: {type: string, sap: VBAK.VTWEG}
+      division: {type: string, sap: VBAK.SPART}
+      sales_office: {type: string, sap: VBAK.VKBUR}
+      sales_group: {type: string, sap: VBAK.VKGRP}
+      sold_to: {type: string, sap: VBAK.KUNNR}
+      document_date: {type: date, sap: VBAK.AUDAT}
+      requested_delivery_date: {type: date, sap: VBAK.VDATU}
+      currency: {type: string, sap: VBAK.WAERK}
+      net_value: {type: decimal, sap: VBAK.NETWR}
+      customer_po: {type: string, sap: VBAK.BSTNK}
+      customer_po_date: {type: date, sap: VBAK.BSTDK}
+      order_reason: {type: string, sap: VBAK.AUGRU}
+      delivery_block: {type: string, sap: VBAK.LIFSK}
+      billing_block: {type: string, sap: VBAK.FAKSK}
+      valid_from: {type: date, sap: VBAK.GUEBG}
+      valid_to: {type: date, sap: VBAK.GUEEN}
+      your_reference: {type: string, sap: VBAK.IHREZ}
+      overall_status: {type: string, sap: VBUK.GBSTK, description: Overall processing status (domain STATV); ECC only}
+      payment_terms: {type: string, sap: VBKD.ZTERM}
+      incoterms: {type: string, sap: VBKD.INCO1}
+      incoterms_place: {type: string, sap: VBKD.INCO2}
+      pricing_date: {type: date, sap: VBKD.PRSDT}
+  sales_item:
+    description: Sales document item
+    keys: [document, item]
+    fields:
+      document: {type: string, sap: VBAP.VBELN}
+      item: {type: string, sap: VBAP.POSNR}
+      material: {type: string, sap: VBAP.MATNR}
+      description: {type: string, sap: VBAP.ARKTX}
+      item_category: {type: string, sap: VBAP.PSTYV, description: Sales item category (TVAP)}
+      higher_item: {type: string, sap: VBAP.UEPOS}
+      rejection_reason: {type: string, sap: VBAP.ABGRU}
+      quantity: {type: decimal, sap: VBAP.KWMENG, description: Order quantity in sales units as the source holds it}
+      target_quantity: {type: decimal, sap: VBAP.ZMENG}
+      sales_unit: {type: string, sap: VBAP.VRKME}
+      plant: {type: string, sap: VBAP.WERKS}
+      storage_location: {type: string, sap: VBAP.LGORT}
+      shipping_point: {type: string, sap: VBAP.VSTEL}
+      route: {type: string, sap: VBAP.ROUTE}
+      net_price: {type: decimal, sap: VBAP.NETPR}
+      pricing_unit: {type: decimal, sap: VBAP.KPEIN}
+      pricing_uom: {type: string, sap: VBAP.KMEIN}
+      net_value: {type: decimal, sap: VBAP.NETWR}
+      currency: {type: string, sap: VBAP.WAERK}
+      customer_material: {type: string, sap: VBAP.KDMAT}
+      reference_document: {type: string, sap: VBAP.VGBEL}
+      reference_item: {type: string, sap: VBAP.VGPOS}
+      batch: {type: string, sap: VBAP.CHARG}
+      profit_center: {type: string, sap: VBAP.PRCTR}
+      overall_status: {type: string, sap: VBUP.GBSTA, description: Overall processing status of the item (domain STATV); ECC only}
+      delivery_status: {type: string, sap: VBUP.LFSTA, description: Delivery status (domain STATV); ECC only}
+      delivered_quantity: {type: decimal, description: "Derived: delivery items referencing the item (LIPS.LFIMG by VGBEL / VGPOS)"}
+      released_quantity: {type: decimal, description: "Derived, contracts: quantity of the sales items that reference the contract item"}
+      open_quantity: {type: decimal, description: "Derived: order quantity less delivered quantity"}
+      open_target_quantity: {type: decimal, description: "Derived, contracts: target quantity less released quantity"}
+      load_target_quantity: {type: decimal, description: "Derived, contracts: the target quantity the destination's contract is created with, the open target quantity plus the open quantity of the release orders moved with it (they release against it again there)"}
+      open_value: {type: decimal, description: "Derived: open quantity x net price / pricing unit, in the document currency"}
+  sales_schedule_line:
+    description: Sales document schedule line
+    keys: [document, item, schedule_line]
+    fields:
+      document: {type: string, sap: VBEP.VBELN}
+      item: {type: string, sap: VBEP.POSNR}
+      schedule_line: {type: string, sap: VBEP.ETENR}
+      category: {type: string, sap: VBEP.ETTYP, description: Schedule line category (TVEP)}
+      date: {type: date, sap: VBEP.EDATU}
+      quantity: {type: decimal, sap: VBEP.WMENG}
+      confirmed_quantity: {type: decimal, sap: VBEP.BMENG}
+      sales_unit: {type: string, sap: VBEP.VRKME}
+      delivery_block: {type: string, sap: VBEP.LIFSP}
+      open_quantity: {type: decimal, description: "Derived: the item's delivered quantity taken off its schedule lines in date order"}
+  sales_partner:
+    description: Partner of a sales document (item 000000) or of one of its items
+    keys: [document, item, partner_function]
+    fields:
+      document: {type: string, sap: VBPA.VBELN}
+      item: {type: string, sap: VBPA.POSNR}
+      partner_function: {type: string, sap: VBPA.PARVW, description: Partner function (TPAR)}
+      customer: {type: string, sap: VBPA.KUNNR}
+      supplier: {type: string, sap: VBPA.LIFNR}
+      personnel: {type: string, sap: VBPA.PERNR}
+      contact: {type: string, sap: VBPA.PARNR}
+  delivery_item:
+    description: Outbound delivery item, for the delivered quantity of an order item; source only, never loaded
+    source_only: true
+    keys: [delivery, item]
+    fields:
+      delivery: {type: string, sap: LIPS.VBELN}
+      item: {type: string, sap: LIPS.POSNR}
+      reference_document: {type: string, sap: LIPS.VGBEL}
+      reference_item: {type: string, sap: LIPS.VGPOS}
+      reference_category: {type: string, sap: LIPS.VGTYP}
+      quantity: {type: decimal, sap: LIPS.LFIMG}
+      sales_unit: {type: string, sap: LIPS.VRKME}
+
+# Fields that name a record of another canonical model by its key: {table.field: model.table.field}.
+references:
+  info_record.supplier: business_partner.supplier.supplier_id
+  info_record.material: material.material.material
+  source_list.supplier: business_partner.supplier.supplier_id
+  source_list.material: material.material.material
+  condition_record.customer: business_partner.customer.customer_id
+  condition_record.supplier: business_partner.supplier.supplier_id
+  condition_record.material: material.material.material
+  customer_material.customer: business_partner.customer.customer_id
+  customer_material.material: material.material.material
+  purchase_document.supplier: business_partner.supplier.supplier_id
+  purchase_item.material: material.material.material
+  sales_document.sold_to: business_partner.customer.customer_id
+  sales_item.material: material.material.material
+  sales_partner.customer: business_partner.customer.customer_id
+  sales_partner.supplier: business_partner.supplier.supplier_id
+
+# Structural checks on the canonical tables (mapping_packs.consistency); the quantity, reference and date checks
+# that need arithmetic are in documents_move.consistency.
+consistency:
+  - id: DOC-PO-ITEM-HEADER
+    table: purchase_item
+    join: {table: purchase_document, match: {document: document}}
+    fail_when: "other_document == ''"
+    message: A purchasing document item without its header
+  - id: DOC-PO-SCHEDULE-ITEM
+    table: purchase_schedule_line
+    join: {table: purchase_item, match: {document: document, item: item}}
+    fail_when: "other_item == ''"
+    message: A schedule line without its purchasing document item
+  - id: DOC-PO-ACCOUNT-ITEM
+    table: purchase_account_assignment
+    join: {table: purchase_item, match: {document: document, item: item}}
+    fail_when: "other_item == ''"
+    message: An account assignment without its purchasing document item
+  - id: DOC-PO-ACCOUNT-NEEDED
+    table: purchase_item
+    join: {table: purchase_account_assignment, match: {document: document, item: item}}
+    fail_when: "(account_assignment_category != '') & (other_item == '')"
+    message: An item with an account assignment category but no account assignment
+  - id: DOC-PO-CURRENCY
+    table: purchase_document
+    fail_when: "currency == ''"
+    message: A purchasing document without a currency
+  - id: DOC-PO-SUPPLIER
+    table: purchase_document
+    fail_when: "(supplier == '') & (supplying_plant == '')"
+    message: A purchasing document with neither a supplier nor a supplying plant
+  - id: DOC-PO-VALIDITY
+    table: purchase_document
+    fail_when: "(valid_from != '') & (valid_to != '') & (valid_from > valid_to)"
+    message: A contract or scheduling agreement whose validity starts after it ends
+  - id: DOC-SO-ITEM-HEADER
+    table: sales_item
+    join: {table: sales_document, match: {document: document}}
+    fail_when: "other_document == ''"
+    message: A sales document item without its header
+  - id: DOC-SO-SCHEDULE-ITEM
+    table: sales_schedule_line
+    join: {table: sales_item, match: {document: document, item: item}}
+    fail_when: "other_item == ''"
+    message: A schedule line without its sales document item
+  - id: DOC-SO-PARTNER-DOCUMENT
+    table: sales_partner
+    join: {table: sales_document, match: {document: document}}
+    fail_when: "other_document == ''"
+    message: A partner of a sales document the move does not hold
+  - id: DOC-SO-ITEM-CURRENCY
+    table: sales_item
+    join: {table: sales_document, match: {document: document}}
+    fail_when: "(currency != '') & (other_currency != '') & (currency != other_currency)"
+    message: A sales item in another currency than its document (VBAP.WAERK is the document currency)
+  - id: DOC-SO-CURRENCY
+    table: sales_document
+    fail_when: "currency == ''"
+    message: A sales document without a currency
+  - id: DOC-SO-VALIDITY
+    table: sales_document
+    fail_when: "(valid_from != '') & (valid_to != '') & (valid_from > valid_to)"
+    message: A sales contract whose validity starts after it ends
+  - id: DOC-COND-ITEM-HEADER
+    table: condition_item
+    join: {table: condition_record, match: {condition_record: condition_record}}
+    fail_when: "other_condition_record == ''"
+    message: A condition item without its condition record
+  - id: DOC-COND-VALIDITY
+    table: condition_record
+    fail_when: "(valid_from != '') & (valid_to != '') & (valid_from > valid_to)"
+    message: A condition record valid from after it is valid to
+  - id: DOC-COND-RATE-UNIT
+    table: condition_item
+    fail_when: "(rate != '') & (rate_unit == '')"
+    message: A condition rate without its currency or percentage unit
+  - id: DOC-INFO-ORG-RECORD
+    table: info_record_org
+    join: {table: info_record, match: {info_record: info_record}}
+    fail_when: "other_info_record == ''"
+    message: Purchasing organisation data of an info record the move does not hold
+  - id: DOC-INFO-PRICE-CURRENCY
+    table: info_record_org
+    fail_when: "(net_price != '') & (currency == '')"
+    message: An info record price without a currency
+  - id: DOC-SOURCE-VALIDITY
+    table: source_list
+    fail_when: "(valid_from != '') & (valid_to != '') & (valid_from > valid_to)"
+    message: A source list entry valid from after it is valid to
+
+# Hooks: what the model runs besides its mapping, as module:function of api/services/migration (mapping_packs.hook;
+# nothing outside that package is called). ``post_canonical`` {call, report}: run on the canonical model after the
+# source pack's maps, derives and defaults, with the pack's parameters; its result goes into the report under
+# ``report``. ``consistency``: the model's checks before a load, one signature (canonical, params, config) -> findings,
+# each described in sap/dictionaries/migration/move_checks.yaml (move_join.findings, move_checks.shape).
+hooks:
+  post_canonical: {call: documents_move:open_documents, report: open}
+  consistency: documents_move:move_consistency

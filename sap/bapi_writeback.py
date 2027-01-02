@@ -18,7 +18,8 @@ names and message types, never a field value.
 
 Objects and BAPIs:
   material_master     BAPI_MATERIAL_SAVEDATA: HEADDATA, CLIENTDATA/X (MARA), PLANTDATA/X (MARC),
-                      VALUATIONDATA/X (MBEW), SALESDATA/X (MVKE), MATERIALDESCRIPTION (MAKT), UNITSOFMEASURE/X (MARM)
+                      STORAGELOCATIONDATA/X (MARD), VALUATIONDATA/X (MBEW), SALESDATA/X (MVKE), MATERIALDESCRIPTION
+                      (MAKT), UNITSOFMEASURE/X (MARM), INTERNATIONALARTNOS (MEAN)
   business_partner    BAPI_BUPA_CENTRAL_CHANGE for BUT000 (CENTRALDATA, ...PERSON, ...ORGANIZATION, ...GROUP and their
                       _X structures), BAPI_BUPA_ADDRESS_CHANGE for ADRC (ADDRESSDATA/_X)
   sd_customer_master  BAPI_CUSTOMER_CHANGEFROMDATA1: PI_COMPANYDATA/X (KNA1 general data) and
@@ -27,7 +28,7 @@ Objects and BAPIs:
                       (CVI): LFA1 names and search term by BAPI_BUPA_CENTRAL_CHANGE, LFA1 address fields and ADRC by
                       BAPI_BUPA_ADDRESS_CHANGE, LFBK account holder, control key and reference by
                       BAPI_BUPA_BANKDETAIL_CHANGE. Decided per record on the system (``resolve_vendor``): the functions
-                      must exist (RFC_FUNCTION_SEARCH), CVI_VEND_LINK must link the vendor to a partner, the address and
+                      must exist (RFC_GET_FUNCTION_INTERFACE), CVI_VEND_LINK must link the vendor to a partner, the address and
                       bank row must be the partner's (BUT020, BUT0BK). Otherwise, and always for LFB1 / LFM1 (their
                       maintenance, class VMD_EI_API, is not remote-enabled), the fix goes out with the export.
 
@@ -108,6 +109,18 @@ def _marm(f: str) -> Target:
     return _t(_MAT, "UNITSOFMEASURE", f, "UNITSOFMEASUREX", keys=_UOM, table=True, view="BASIC_VIEW")
 
 
+_SLOC = (("WERKS", "PLANT"), ("LGORT", "STGE_LOC"))
+
+
+def _mard(f: str) -> Target:
+    return _t(_MAT, "STORAGELOCATIONDATA", f, "STORAGELOCATIONDATAX", keys=_SLOC, view="STORAGE_VIEW")
+
+
+def _mean(f: str) -> Target:
+    # INTERNATIONALARTNOS has no X table; one EAN row per unit per call
+    return _t(_MAT, "INTERNATIONALARTNOS", f, None, keys=(("MEINH", "UNIT"),), table=True, view="BASIC_VIEW")
+
+
 MATERIAL = ObjectSpec(
     module="material_master",
     bapi_key={_MAT: ("MATNR", "HEADDATA.MATERIAL")},
@@ -127,12 +140,23 @@ MATERIAL = ObjectSpec(
         "MARC.BESKZ": _marc("PROC_TYPE"), "MARC.LGPRO": _marc("ISS_ST_LOC"), "MARC.LGFSB": _marc("SLOC_EXPRC"),
         "MARC.MABST": _marc("MAX_STOCK"), "MARC.HERKL": _marc("COUNTRYORI"), "MARC.BSTMI": _marc("MINLOTSIZE"),
         "MARC.BSTFE": _marc("FIXED_LOT"), "MARC.SAUFT": _marc("REP_MANUF"), "MARC.KORDB": _marc("SOURCELIST"),
+        "MARC.DISLS": _marc("LOTSIZEKEY"), "MARC.EISBE": _marc("SAFETY_STK"), "MARC.WEBAZ": _marc("GR_PR_TIME"),
+        "MARC.PERKZ": _marc("PERIOD_IND"), "MARC.MTVFP": _marc("AVAILCHECK"), "MARC.LADGR": _marc("LOADINGGRP"),
+        "MARC.PRCTR": _marc("PROFIT_CTR"), "MARC.DISGR": _marc("MRP_GROUP"), "MARC.BSTMA": _marc("MAX_LOT_SIZE"),
+        "MARC.BSTRF": _marc("ROUND_VAL"), "MARC.DZEIT": _marc("INHSEPRODT"), "MARC.MMSTA": _marc("PUR_STATUS"),
+        "MARC.MAABC": _marc("ABC_ID"), "MARC.SSQSS": _marc("CTRL_KEY"), "MARC.SERNP": _marc("SERNO_PROF"),
+        # MARD: storage location data
+        "MARD.LGPBE": _mard("STGE_BIN"),
         # MBEW: valuation data
         "MBEW.VPRSV": _mbew("PRICE_CTRL"), "MBEW.PEINH": _mbew("PRICE_UNIT"), "MBEW.STPRS": _mbew("STD_PRICE"),
         "MBEW.VERPR": _mbew("MOVING_PR"), "MBEW.BKLAS": _mbew("VAL_CLASS"),
         # MVKE: sales data
         "MVKE.MTPOS": _mvke("ITEM_CAT"), "MVKE.PRODH": _mvke("PROD_HIER"), "MVKE.VMSTA": _mvke("SAL_STATUS"),
         "MVKE.DWERK": _mvke("DELYG_PLNT"),
+        "MVKE.AUMNG": _mvke("MIN_ORDER"), "MVKE.VRKME": _mvke("SALES_UNIT"), "MVKE.KTGRM": _mvke("ACCT_ASSGT"),
+        "MVKE.KONDM": _mvke("MAT_PR_GRP"), "MVKE.SKTOF": _mvke("CASH_DISC"), "MVKE.MVGR1": _mvke("MATL_GRP_1"),
+        "MVKE.MVGR2": _mvke("MATL_GRP_2"), "MVKE.MVGR3": _mvke("MATL_GRP_3"), "MVKE.MVGR4": _mvke("MATL_GRP_4"),
+        "MVKE.MVGR5": _mvke("MATL_GRP_5"),
         # MAKT: descriptions (a table without X flags; the language comes from the record key)
         "MAKT.MAKTX": _t(_MAT, "MATERIALDESCRIPTION", "MATL_DESC", None, keys=(("SPRAS", "LANGU"),), table=True,
                          view="BASIC_VIEW"),
@@ -140,6 +164,10 @@ MATERIAL = ObjectSpec(
         "MARM.EAN11": _marm("EAN_UPC"), "MARM.NUMTP": _marm("EAN_CAT"), "MARM.GEWEI": _marm("UNIT_OF_WT"),
         "MARM.BRGEW": _marm("GROSS_WT"), "MARM.VOLUM": _marm("VOLUME"), "MARM.VOLEH": _marm("VOLUMEUNIT"),
         "MARM.MEABM": _marm("UNIT_DIM"),
+        "MARM.UMREZ": _marm("NUMERATOR"), "MARM.UMREN": _marm("DENOMINATR"), "MARM.LAENG": _marm("LENGTH"),
+        "MARM.BREIT": _marm("WIDTH"), "MARM.HOEHE": _marm("HEIGHT"),
+        # MEAN: further EANs of a unit
+        "MEAN.EAN11": _mean("EAN_UPC"), "MEAN.EANTP": _mean("EAN_CAT"),
     },
 )
 
@@ -213,7 +241,7 @@ def _customer(module: str) -> ObjectSpec:
 # A vendor is written only where it is a business partner with the supplier role (CVI: S/4HANA always, ECC where
 # customer/vendor integration is active). Its general data then lives in the business partner, and the business
 # partner BAPIs above carry it; CVI synchronises the change to LFA1/LFBK in the same LUW. Which path a record takes is
-# decided on the connected system, per record, by ``resolve_vendor``: the BAPIs must exist (RFC_FUNCTION_SEARCH),
+# decided on the connected system, per record, by ``resolve_vendor``: the BAPIs must exist (RFC_GET_FUNCTION_INTERFACE),
 # CVI_VEND_LINK must link the vendor to a partner (BUT000 by PARTNER_GUID), the vendor's address must be one of the
 # partner's (BUT020), and a bank row must be one of the partner's bank details (BUT0BK). Anything else goes out with
 # the export, with the reason.
@@ -351,15 +379,16 @@ def _plan_vendor(full: str, record_key: str) -> FieldPlan:
 
 
 def function_exists(conn: Any, name: str, cache: dict[str, Any]) -> bool:
-    """Whether the remote-enabled function module ``name`` is on the connected system (RFC_FUNCTION_SEARCH, which
-    lists remote-enabled function modules only). Cached per run. A refused search counts as absent."""
+    """Whether the function module ``name`` is on the connected system: its interface reads with at least one
+    parameter (RFC_GET_FUNCTION_INTERFACE, a classic API in SAP's classification, which the verify step reads anyway;
+    it replaces RFC_FUNCTION_SEARCH, which SAP's files do not list). Cached per run. A refused or failed read
+    (FU_NOT_FOUND, or not authorised) counts as absent."""
     k = f"fn:{name}"
     if k not in cache:
         try:
-            r = conn.execute_bapi(BAPICall("RFC_FUNCTION_SEARCH", {"FUNCNAME": name})) or {}
-            cache[k] = any(str(f.get("FUNCNAME", "")).strip() == name for f in (r.get("FUNCTIONS") or []))
-        except SAPConnectorError as e:  # NOTHING_FOUND, or not authorised to search
-            logger.info("RFC_FUNCTION_SEARCH %s: %s", name, type(e).__name__)
+            cache[k] = bool(read_interface(conn, name, cache).params)
+        except SAPConnectorError as e:
+            logger.info("RFC_GET_FUNCTION_INTERFACE %s: %s", name, type(e).__name__)
             cache[k] = False
     return cache[k]
 
@@ -386,7 +415,7 @@ def resolve_vendor(conn: Any, record_key: str, fields: list[str],
     """Decide on the connected system, per field, whether this vendor record goes through its business partner.
 
     Returns (record key fields, with PARTNER, ADDRNUMBER and BKVID added where found; {field: reason} for every field
-    that goes with the export instead). Reads only: RFC_FUNCTION_SEARCH and table reads of CVI_VEND_LINK, BUT000,
+    that goes with the export instead). Reads only: RFC_GET_FUNCTION_INTERFACE and table reads of CVI_VEND_LINK, BUT000,
     LFA1, BUT020 and BUT0BK. Never sends a change."""
     cache = {} if cache is None else cache
     keys = parse_key(record_key)
@@ -620,12 +649,15 @@ class RecordResult:
     export: list[dict] = field(default_factory=list)   # fields not sent, each {field, reason}: they go by export
     connector_error: bool = False                      # error is a lost or refused RFC connection, not SAP's answer
     stale: list[dict] = field(default_factory=list)    # fields changed in SAP since the fix: {field, expected, found}
+    # the before-image: each changed field's SAP value read before anything was sent (None: not readable); only
+    # taken when the record is applied. What a reconciliation's undo plan puts back (api/services/migration/sap_reconcile.py)
+    before: Optional[dict[str, Optional[str]]] = None
 
     def as_dict(self) -> dict:
         return {"record_key": self.record_key, "bapis": self.bapi_calls, "fields": self.fields,
                 "simulated": self.simulated, "simulate_messages": self.simulate_messages, "applied": self.applied,
                 "committed": self.committed, "messages": self.messages, "error": self.error, "export": self.export,
-                "stale": self.stale}
+                "stale": self.stale, "before": self.before}
 
 
 # Key fields of each table a write-back changes, used to read the field's current value before it is changed.
@@ -649,23 +681,41 @@ def _norm(v: Any) -> str:
         return s
 
 
-def check_stale(conn: Any, keys: dict[str, str], based_on: dict[str, Any]) -> list[dict]:
+def read_current(conn: Any, keys: dict[str, str], fields: Any) -> dict[str, Optional[str]]:
+    """Each TABLE.FIELD's current SAP value, read by its table's key from ``keys`` (one read per table). None when it
+    cannot be read: the table has no known key, the record key lacks its leading key field, the read is refused,
+    or the key matches no single row. Reads only."""
+    by_table: dict[str, list[str]] = {}
+    for f in fields:
+        table, _, col = _full(f).partition(".")
+        by_table.setdefault(table, []).append(col)
+    out: dict[str, Optional[str]] = {}
+    for table, cols in by_table.items():
+        kcols = [k for k in _TABLE_KEYS.get(table, ()) if k in keys]
+        row: Optional[dict] = None
+        if cols and kcols and kcols[0] == _TABLE_KEYS[table][0]:
+            try:
+                # ponytail: one read of all the record's fields of a table; fine while they fit RFC_READ_TABLE's 512 bytes
+                rows = _rows(conn, table, sorted(set(cols)), " AND ".join(f"{k} = {_lit(keys[k])}" for k in kcols))
+            except _ReadFailed:
+                rows = []
+            row = rows[0] if len(rows) == 1 else None
+        for c in cols:
+            out[f"{table}.{c}"] = None if row is None else row.get(c, "")
+    return out
+
+
+def check_stale(conn: Any, keys: dict[str, str], based_on: dict[str, Any],
+                current: Optional[dict[str, Optional[str]]] = None) -> list[dict]:
     """Fields whose current SAP value differs from the value the fix was based on ([] = all unchanged).
 
     A field that cannot be read back, or whose key matches no single row, is reported too (found None): it is not
-    sent, because Meridian never overwrites a value it could not compare."""
+    sent, because Meridian never overwrites a value it could not compare. ``current`` is a ``read_current`` result
+    already taken for these fields."""
+    cur = read_current(conn, keys, based_on) if current is None else current
     out: list[dict] = []
     for f, expected in sorted(based_on.items()):
-        table, _, col = _full(f).partition(".")
-        cols = [k for k in _TABLE_KEYS.get(table, ()) if k in keys]
-        found: Optional[str] = None
-        if cols and cols[0] == _TABLE_KEYS[table][0]:
-            try:
-                rows = _rows(conn, table, [col], " AND ".join(f"{k} = {_lit(keys[k])}" for k in cols))
-            except _ReadFailed:
-                rows = []
-            if len(rows) == 1:
-                found = rows[0].get(col, "")
+        found = cur.get(_full(f))
         if found is None or _norm(found) != _norm(expected):
             out.append({"field": _full(f), "expected": "" if expected is None else str(expected), "found": found})
     return out
@@ -710,8 +760,14 @@ def write_record(conn: Any, module: str, record_key: str, changes: dict[str, Any
             return res
         res.bapi_calls = sorted(calls)
         base = {f: v for f, v in (based_on or {}).items() if f in changes or _full(f) in {_full(c) for c in changes}}
+        current: dict[str, Optional[str]] = {}
+        if base or apply:  # one read serves the stale check and the before-image
+            current = read_current(conn, {**parse_key(record_key), **parse_key(call_key)},
+                                   sorted(set(changes) | set(base)))  # sorted: one read order every run
+        if apply:
+            res.before = {_full(f): current.get(_full(f)) for f in changes}
         if base:
-            res.stale = check_stale(conn, {**parse_key(record_key), **parse_key(call_key)}, base)
+            res.stale = check_stale(conn, {}, base, current)
             if res.stale:
                 res.error = "Changed in SAP since the fix was proposed; not sent: " + "; ".join(
                     f"{s['field']} expected {s['expected']!r}, "

@@ -123,6 +123,7 @@ const IDS: Record<string, string> = {
   project: "default",
   recon_id: "mr-1",
   job_id: "job-1",
+  destination: "s4hana_cloud",
   // Wave 5: the sample review, intent check, contract, layer and key the fixtures keep
   review_id: "gr-1",
   intent_id: "ic-1",
@@ -138,7 +139,8 @@ const QUERY: Record<string, string> = {
   run_id: L.cells[0].run_id, v2: L.cells[0].run_id, version_id: L.cells[0].run_id, from_snapshot: "ds-1", to_snapshot: "ds-2", engagement_id: "eng-1",
 };
 const ROUTE_QUERY: Record<string, Record<string, string>> = { "/api/v1/migration/runs/{run_id}/shadow/records": { predictor: "SL-CT" }, "/api/v1/normalisation/conformance": { object_type: "material" },
-  "/api/v1/replays/{replay_id}/diff": { kind: "findings", change: "new" },
+  "/api/v1/replays/{replay_id}/diff": { kind: "findings", change: "new" }, "/api/v1/findings/intel": { check_id: "MM142" },
+  "/api/v1/migration/runs/{run_id}/staging/move-order": { pack: "sap_finance" },
   "/api/v1/process-evidence/runs/{run_id}/flow": { doc_type: "EKKO", doc_key: "4500000001" },
   "/api/v1/blast/documents": { system_id: "sys-ecc", object: "vendor", object_id: "0000100001", kind: "ap_open_item" }, "/api/v1/key-forecasts/runs/{run_id}/collisions": { object: "material" }, "/api/v1/key-forecasts/merge-impact": { domain: "material_master", survivor: "100200", merged: "100201" }, "/api/v1/lineage/guards": { node: "kpi:dpo" }, "/api/v1/runs/compare": { runs: `${L.cells[0].run_id},${L.cells[1].run_id}` }, "/api/v1/versions/compare/multi": { runs: `${L.cells[0].run_id},${L.cells[1].run_id}` }, "/api/v1/compare/comparisons/{cid}/pair": { table: "MARA", key: "MATNR=000000000000000232" } };
 
@@ -149,6 +151,7 @@ const ROUTE_IDS: Record<string, Record<string, string>> = {
   "/api/v1/attributes/runs/{run_id}/items": { run_id: "ar-1" },
   "/api/v1/systems/{system_id}/field-usage/{table}/{field}": { system_id: "sys-ecc", table: "MARA", field: "MATKL" },
   "/api/v1/blast/assessments/{subject_kind}/{subject_id}": { subject_kind: "fix_batch", subject_id: "B-238" },
+  "/api/v1/sap-loads/{kind}/{load_id}/reconcile": { kind: "staging", load_id: L.cells[0].run_id },
 };
 
 /** The fixtures' own id for a path parameter the demo ids do not name: the first item of the list one level up. */

@@ -20,8 +20,16 @@ export function Textarea({ mono, ...rest }: { mono?: boolean } & TextareaHTMLAtt
   return <textarea {...rest} className="mx-input mx-textarea" data-mono={mono ? "" : undefined} />;
 }
 
-export function Select({ options, ...rest }: { options: { value: string; label: string }[] } & SelectHTMLAttributes<HTMLSelectElement>) {
-  return <select {...rest} className="mx-input">{options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}</select>;
+type Opt = { value: string; label: string };
+/** A native select; `groups` adds labelled option groups (optgroup) after the plain `options`. */
+export function Select({ options, groups, ...rest }: { options: Opt[]; groups?: { label: string; options: Opt[] }[] } & SelectHTMLAttributes<HTMLSelectElement>) {
+  const opt = (o: Opt) => <option key={o.value} value={o.value}>{o.label}</option>;
+  return (
+    <select {...rest} className="mx-input">
+      {options.map(opt)}
+      {(groups ?? []).filter((g) => g.options.length).map((g) => <optgroup key={g.label} label={g.label}>{g.options.map(opt)}</optgroup>)}
+    </select>
+  );
 }
 
 /** An on/off switch with its label. `hideLabel` keeps the label for screen readers only, for a switch under a column header. */

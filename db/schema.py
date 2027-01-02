@@ -77,6 +77,10 @@ class Tenant(Base):
     # OIDC sign-in (migration 098; api/services/oidc.py): issuer, client_id, client_secret_encrypted, display_name,
     # allowed_domains, default_role, enforce. NULL until an admin configures it.
     sso_config = Column(JSONB, nullable=True)
+    # Session lifetimes and two-step sign-in (migration 261; api/services/local_auth.SessionPolicy).
+    session_idle_minutes = Column(Integer, nullable=False, server_default="30")
+    session_absolute_hours = Column(Integer, nullable=False, server_default="12")
+    mfa_required = Column(Boolean, nullable=False, server_default=text("false"))
 
     versions = relationship("AnalysisVersion", back_populates="tenant")
     findings = relationship("Finding", back_populates="tenant")
@@ -644,6 +648,13 @@ class User(Base):
     password_changed_at = Column(DateTime(timezone=True), nullable=True)
     # OIDC `sub` of the linked identity (migration 098); unique per tenant where set.
     external_subject = Column(Text, nullable=True)
+    # Two-step sign-in (migration 261; api/routes/auth_mfa.py): the sealed TOTP secret, an enrolment awaiting its
+    # first code, when it was confirmed, the last time step accepted and the Argon2id hashes of unused recovery codes.
+    mfa_secret = Column(Text, nullable=True)
+    mfa_pending_secret = Column(Text, nullable=True)
+    mfa_enabled_at = Column(DateTime(timezone=True), nullable=True)
+    mfa_last_step = Column(BigInteger, nullable=True)
+    mfa_recovery_hashes = Column(ARRAY(Text), nullable=True)
     # Validated by api/routes/preferences.py (theme, density, locale, saved views, ...).
     preferences = Column(JSONB, nullable=False, server_default=text("'{}'::jsonb"))
     # The person this user reports to, for the workflow assignee rule "requester's manager" (migration 119).
@@ -736,6 +747,8 @@ class SAPSystem(Base):
     last_snapshot_id = Column(UUID(as_uuid=True), nullable=True)
     # Instance move (migration 185): nothing is written to a system until this is set
     migration_target = Column(Boolean, nullable=False, server_default="false")
+    # a production system an administrator opened to write-back and moves (migration 259; live_write_gate)
+    production_writes_allowed = Column(Boolean, nullable=False, server_default="false")
 
     # Source/target pairing (migration 075)
     role = Column(Text, nullable=False, server_default="source")  # source | target
@@ -751,6 +764,12 @@ class SAPSystem(Base):
     snc_partnername = Column(Text, nullable=True)
     snc_qop = Column(Text, nullable=True)
     snc_myname = Column(Text, nullable=True)
+    # Clean-core interface policy (migration 258, sap/interface_register.py): released | classic | any;
+    # NULL = MERIDIAN_INTERFACE_POLICY, else any
+    interface_policy = Column(Text, nullable=True)
+    # The Migration Cockpit's remote SAP HANA staging schema (migration 263, api/services/migration/staging_hana.py):
+    # host, port, user, schema, encrypt, validate_certificate, and password_encrypted (credential_store)
+    staging_db = Column(JSONB, nullable=True)
 
     credentials = relationship("SystemCredential", back_populates="system", cascade="all, delete-orphan")
     sync_profiles = relationship("SyncProfile", back_populates="system", cascade="all, delete-orphan")
@@ -773,6 +792,23 @@ class SystemCredential(Base):
     __table_args__ = (
         Index("ix_system_credentials_system", "system_id", unique=True),
     )
+
+
+class SystemWriteCredential(Base):
+    """The separate SAP write user of a system (migration 268); the read credential above never writes."""
+    __tablename__ = "system_write_credentials"
+
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    tenant_id = Column(UUID(as_uuid=True), ForeignKey("tenants.id"), nullable=False)
+    system_id = Column(UUID(as_uuid=True), ForeignKey("sap_systems.id", ondelete="CASCADE"), nullable=False,
+                       unique=True)
+    username = Column(Text, nullable=False, server_default="")
+    staging_user = Column(Text, nullable=True)
+    secret_sealed = Column(Text, nullable=False)  # MERIDIAN_DATA_KEY (api/services/crypto.py)
+    set_by = Column(UUID(as_uuid=True), nullable=True)
+    set_by_email = Column(Text, nullable=True)
+    created_at = Column(DateTime(timezone=True), nullable=False, server_default=text("now()"))
+    rotated_at = Column(DateTime(timezone=True), nullable=False, server_default=text("now()"))
 
 
 class SyncProfile(Base):
@@ -862,6 +898,8 @@ class MigrationRun(Base):
     completed_at = Column(DateTime(timezone=True), nullable=True)
     created_at = Column(DateTime(timezone=True), server_default=text("now()"))
     stage = Column(Text, nullable=True)  # the wave's stage when the run was made, stamped by trigger (migration 223)
+    staging_reconcile = Column(JSONB, nullable=True)  # the last staging reconciliation (migration 251)
+    staging_filled = Column(JSONB, nullable=True)  # the last filled workbook dry-run: sha256, counts (migration 252)
 
     findings = relationship("MigrationGapFinding", cascade="all, delete-orphan")
 
@@ -1167,6 +1205,8 @@ class RemediationBatch(Base):
     loaded_by = Column(UUID(as_uuid=True), nullable=True)
     loaded_by_label = Column(Text, nullable=True)
     load_note = Column(Text, nullable=True)
+    # {system id: fingerprint} of the targets as they were at approval (api/services/live_write_gate.py; migration 259)
+    bound_targets = Column(JSONB, nullable=True)
 
 
 class RemediationBatchVerification(Base):
@@ -1963,6 +2003,9 @@ class GoldenWritebackRequest(Base):
     decided_at = Column(DateTime(timezone=True), nullable=True)
     applied_at = Column(DateTime(timezone=True), nullable=True)
     updated_at = Column(DateTime(timezone=True), nullable=False, server_default=text("now()"))
+    # what the approver approved and the targets as they were then (api/services/live_write_gate.py; migration 259)
+    approved_sha256 = Column(Text, nullable=True)
+    bound_targets = Column(JSONB, nullable=True)
 
     __table_args__ = (
         Index("ix_golden_writeback_record", "tenant_id", "master_record_id", "created_at"),
@@ -1992,6 +2035,8 @@ class WritebackRun(Base):
     heartbeat_at = Column(DateTime(timezone=True), nullable=False, server_default=text("now()"))
     finished_at = Column(DateTime(timezone=True), nullable=True)
     exported_at = Column(DateTime(timezone=True), nullable=True)
+    # sha256 of the run's records as the send created them; the worker checks it before every slice (migration 259)
+    records_sha256 = Column(Text, nullable=True)
 
     __table_args__ = (
         Index("ix_writeback_runs_batch", "tenant_id", "batch_id", "created_at"),
@@ -2681,8 +2726,9 @@ class SfGeneratedTable(Base):
 
 
 class SfTargetRuleSet(Base):
-    """Rules generated from a SuccessFactors destination's catalogue and live values, per system and set
-    (sap/sf_target_rules.py, migration 243)."""
+    """Rules generated from a load destination's catalogue, per system and set or table: a SuccessFactors
+    destination's $metadata and live values (sap/sf_target_rules.py, migration 243), an ABAP destination's DDIC
+    (sap/ddic_target_rules.py)."""
 
     __tablename__ = "sf_target_rules"
 
@@ -2698,6 +2744,179 @@ class SfTargetRuleSet(Base):
 
     __table_args__ = (UniqueConstraint("system_id", "set_name", name="sf_target_rules_system_id_set_name_key"),)
 
+
+class S4ServiceDocument(Base):
+    """The $metadata of one released OData service of an S/4HANA Cloud destination, with its communication scenario
+    (sap/s4_catalogue.py, migration 252). Schema only."""
+
+    __tablename__ = "s4_service_documents"
+
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    tenant_id = Column(UUID(as_uuid=True), ForeignKey("tenants.id"), nullable=False)
+    system_id = Column(UUID(as_uuid=True), ForeignKey("sap_systems.id", ondelete="CASCADE"), nullable=False)
+    service = Column(Text, nullable=False)
+    scenario = Column(Text)
+    service_path = Column(Text)
+    edmx = Column(Text)
+    metadata_hash = Column(Text)
+    fetched_at = Column(DateTime(timezone=True))
+    target_values = Column(Text)  # value lists read for its value_list rules (sap/s4_load.py, migration 254)
+    target_values_at = Column(DateTime(timezone=True))
+
+    __table_args__ = (UniqueConstraint("system_id", "service", name="s4_service_documents_system_id_service_key"),)
+
+
+class FieldglassConnector(Base):
+    """A Fieldglass system's own settings for one library connector (sap/fieldglass.py, migration 256): its upload
+    and download connector names, version type, Type header and downloaded template (header rows only)."""
+
+    __tablename__ = "fieldglass_connectors"
+
+    tenant_id = Column(UUID(as_uuid=True), ForeignKey("tenants.id"), nullable=False)
+    system_id = Column(UUID(as_uuid=True), ForeignKey("sap_systems.id", ondelete="CASCADE"), primary_key=True)
+    object = Column(Text, primary_key=True)
+    connector_name = Column(Text)
+    download_name = Column(Text)
+    version = Column(Text)
+    type_header = Column(Text)
+    template = Column(Text)
+    updated_at = Column(DateTime(timezone=True), nullable=False, server_default=text("now()"))
+
+
+class LoadRecord(Base):
+    """One record Meridian wrote to a destination of the load contract (api/services/migration/destinations.py,
+    migration 264), per run and destination: operation, status, HTTP code, message, the destination's key, a Concur
+    provision id, the approved payload's sha256, the upload file (Fieldglass) and the job. No field value. The old
+    s4_load_records, cloud_load_records and fieldglass_uploads are views of it for one release."""
+
+    __tablename__ = "load_records"
+
+    id = Column(BigInteger, primary_key=True, autoincrement=True)
+    tenant_id = Column(UUID(as_uuid=True), ForeignKey("tenants.id"), nullable=False)
+    run_id = Column(UUID(as_uuid=True), ForeignKey("migration_runs.id", ondelete="CASCADE"), nullable=False)
+    destination = Column(Text, nullable=False)
+    object = Column(Text, nullable=False)
+    record_key = Column(Text, nullable=False)
+    operation = Column(Text)
+    status = Column(Text, nullable=False)
+    http_code = Column(Integer)
+    message = Column(Text)
+    target_key = Column(Text)
+    provision_id = Column(Text)
+    payload_sha256 = Column(Text)
+    file_sha256 = Column(Text)
+    job_id = Column(UUID(as_uuid=True))
+    detail = Column(JSONB)
+    created_at = Column(DateTime(timezone=True), nullable=False, server_default=text("now()"))
+    updated_at = Column(DateTime(timezone=True), nullable=False, server_default=text("now()"))
+
+    __table_args__ = (UniqueConstraint("run_id", "destination", "object", "record_key",
+                                       name="load_records_run_id_destination_object_record_key_key"),
+                      Index("ix_load_records_run", "tenant_id", "run_id", "destination", "status"))
+
+
+class LoadPayload(Base):
+    """The records a dry run checked, content-addressed by their sha256 (what a second user approves); pinned by the
+    approval (migration 264)."""
+
+    __tablename__ = "load_payloads"
+
+    tenant_id = Column(UUID(as_uuid=True), ForeignKey("tenants.id"), primary_key=True)
+    sha256 = Column(Text, primary_key=True)
+    run_id = Column(UUID(as_uuid=True), ForeignKey("migration_runs.id", ondelete="CASCADE"), nullable=False)
+    destination = Column(Text, nullable=False)
+    body = Column(Text, nullable=False)
+    records = Column(Integer, nullable=False)
+    created_by = Column(UUID(as_uuid=True))
+    created_at = Column(DateTime(timezone=True), nullable=False, server_default=text("now()"))
+    approved_by = Column(UUID(as_uuid=True))
+    approved_at = Column(DateTime(timezone=True))
+
+    __table_args__ = (Index("ix_load_payloads_run", "tenant_id", "run_id", "destination"),)
+
+
+class LoadReconciliation(Base):
+    """One reconciliation of a destination, kept per run and destination (migration 264)."""
+
+    __tablename__ = "load_reconciliations"
+
+    id = Column(BigInteger, primary_key=True, autoincrement=True)
+    tenant_id = Column(UUID(as_uuid=True), ForeignKey("tenants.id"), nullable=False)
+    run_id = Column(UUID(as_uuid=True), ForeignKey("migration_runs.id", ondelete="CASCADE"), nullable=False)
+    destination = Column(Text, nullable=False)
+    payload_sha256 = Column(Text)
+    result = Column(JSONB, nullable=False)
+    reconciled_by = Column(Text)
+    reconciled_at = Column(DateTime(timezone=True), nullable=False, server_default=text("now()"))
+
+
+class LoadJob(Base):
+    """A load the Celery worker runs (workers/tasks/run_destination_load.py, migration 264); at most one queued or
+    running per run and destination."""
+
+    __tablename__ = "load_jobs"
+
+    id = Column(UUID(as_uuid=True), primary_key=True)
+    tenant_id = Column(UUID(as_uuid=True), ForeignKey("tenants.id"), nullable=False)
+    run_id = Column(UUID(as_uuid=True), ForeignKey("migration_runs.id", ondelete="CASCADE"), nullable=False)
+    destination = Column(Text, nullable=False)
+    payload_sha256 = Column(Text, nullable=False)
+    options = Column(JSONB, nullable=False, server_default=text("'{}'::jsonb"))
+    status = Column(Text, nullable=False)
+    result = Column(JSONB)
+    error = Column(Text)
+    error_status = Column(Integer)
+    started_by = Column(UUID(as_uuid=True))
+    created_at = Column(DateTime(timezone=True), nullable=False, server_default=text("now()"))
+    started_at = Column(DateTime(timezone=True))
+    finished_at = Column(DateTime(timezone=True))
+
+
+class SapInterfaceCall(Base):
+    """Per run, how often each SAP interface was called, refused by the system's interface policy or failed
+    (sap/interface_register.py, api/services/interface_ledger.py, migration 258). No parameter, key or value."""
+
+    __tablename__ = "sap_interface_calls"
+
+    id = Column(BigInteger, primary_key=True, autoincrement=True)
+    tenant_id = Column(UUID(as_uuid=True), ForeignKey("tenants.id"), nullable=False)
+    system_id = Column(UUID(as_uuid=True), ForeignKey("sap_systems.id", ondelete="CASCADE"))
+    run_kind = Column(Text, nullable=False)
+    run_id = Column(Text, nullable=False)
+    interface = Column(Text, nullable=False)
+    kind = Column(Text, nullable=False)
+    method = Column(Text, nullable=False)
+    state = Column(Text, nullable=False)
+    policy = Column(Text, nullable=False)
+    system_type = Column(Text, nullable=False, server_default="")
+    technical_user = Column(Text, nullable=False, server_default="")
+    calls = Column(Integer, nullable=False, server_default="0")
+    refused = Column(Integer, nullable=False, server_default="0")
+    errors = Column(Integer, nullable=False, server_default="0")
+    first_at = Column(DateTime(timezone=True))
+    last_at = Column(DateTime(timezone=True))
+    recorded_at = Column(DateTime(timezone=True), nullable=False, server_default=text("now()"))
+
+    __table_args__ = (CheckConstraint("kind IN ('rfc', 'http')", name="sap_interface_calls_kind_check"),
+                      UniqueConstraint("tenant_id", "run_kind", "run_id", "interface", "method", "system_type",
+                                       "technical_user", "policy", name="sap_interface_calls_run_key"),
+                      Index("ix_sap_interface_calls_system", "tenant_id", "system_id", "recorded_at"))
+
+
+class ConcurUserRoute(Base):
+    """Which route provisions a user of a Concur destination, UPS v4 or the 305/350 file: never both (docs/load/gaps.md R13,
+    migration 257)."""
+
+    __tablename__ = "concur_user_routes"
+
+    tenant_id = Column(UUID(as_uuid=True), ForeignKey("tenants.id"), primary_key=True)
+    system_id = Column(UUID(as_uuid=True), ForeignKey("sap_systems.id", ondelete="CASCADE"), primary_key=True)
+    user_key = Column(Text, primary_key=True)
+    route = Column(Text, nullable=False)
+    run_id = Column(UUID(as_uuid=True))
+    claimed_at = Column(DateTime(timezone=True), nullable=False, server_default=text("now()"))
+
+    __table_args__ = (CheckConstraint("route IN ('ups', 'flat_file')", name="concur_user_routes_route_check"),)
 
 class DdicDomain(Base):
     __tablename__ = "ddic_domains"

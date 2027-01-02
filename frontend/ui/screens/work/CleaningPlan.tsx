@@ -86,9 +86,9 @@ export function CleaningPlan() {
       <Sheet open={!!draft} onClose={() => setDraft(null)} label={t("Drafted fix")} closeLabel={t("Close")}>
         {draft ? (
           <div className="mx-col">
-            <p><ObjChip code={draft.module ?? mdl} /> <FieldChip code={draft.field} description={draft.field_text ?? undefined} /></p>
+            <p><ObjChip code={draft.module ?? mdl} /> {draft.field ? <FieldChip code={draft.field} description={draft.field_text ?? undefined} /> : null}</p>
             <dl className="mx-tiles">
-              <StatTile label={t("Failing now")} value={n0(draft.shape.total_failing)} note={t("Before the draft")} />
+              <StatTile label={t("Failing now")} value={n0(draft.verification?.failing ?? draft.shape?.total_failing ?? 0)} note={t("Before the draft")} />
               <StatTile label={t("Fixed by the draft")} value={n0(draft.verification?.fixed ?? 0)} note={t("Failing values the draft fixes")} />
               <StatTile label={t("Still failing")} value={n0(draft.verification?.still_failing ?? 0)} note={t("After the draft")} />
               <StatTile label={t("Passing values it would break")} value={n0(draft.verification?.broken ?? 0)} note={t("Pass now, would fail after")} />

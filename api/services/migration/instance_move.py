@@ -4,10 +4,10 @@ Every function here is pure. The connector, the status store and the check runne
 worker drives a real target and the tests drive a mocked one. Entity and property names come only from the
 data dictionary (``Field.source`` is ``Entity.property``) or from the target's $metadata, never from code.
 
-SuccessFactors waves are ``SF_MOVE_STAGES`` (index = wave): picklists and MDF config, Foundation in check-table
-order, job architecture, Position, User, person, employment, job history (two passes), compensation and pay,
-cust_ MDF, time config, time data, PMGM and development, recruiting, onboarding, onboarding start through its
-function import (module_api), workflow history.
+SuccessFactors waves are ``SF_MOVE_STAGES`` (index = wave; data: the ``load_order`` of targets/successfactors.yaml):
+picklists and MDF config, Foundation in check-table order, job architecture, Position, User, person, employment,
+job history (two passes), compensation and pay, cust_ MDF, time config, time data, PMGM and development, recruiting,
+onboarding, onboarding start through its function import (module_api), workflow history.
 Dictionary tables load through their mapped fields; every other set of a stage is a raw full-history copy
 (``SFRAW_<set>``, every property the tenant returns). Effective-dated rows load oldest first per key.
 SAP objects follow the DDIC load plan (``load_plan.build_plan``) as waves ``SAP_WAVE_BASE`` onwards.
@@ -27,72 +27,12 @@ from typing import Any, Callable, Iterable, Optional, Protocol
 import pandas as pd
 
 from api.services.migration.load_plan import OWNED_TABLES, build_plan, load_orders
+from api.services.migration.mapping_packs import move_stages
 from sap.successfactors import UPSERT_MAX
 
-_EC = ("employee_central",)
-# (label, modules whose move extracts the stage's raw sets, entity sets in load order). A trailing * is a family the
-# tenant's catalogue expands (sap.successfactors.family: one set per country, per goal plan, every cust_ object), so
-# no one tenant's set names live here. What a tenant refuses to serve comes from its own extract, never from code.
-SF_MOVE_STAGES: tuple[tuple[str, tuple[str, ...], tuple[str, ...]], ...] = (
-    ("Picklists and MDF config", _EC, ("PickListV2", "PickListValueV2")),
-    ("Foundation", _EC, (
-        "FOCompany", "FOBusinessUnit", "FODivision", "FODepartment", "FOLocationGroup", "FOGeozone", "FOLocation",
-        "FOCorporateAddressDEFLT", "FOCostCenter", "FOJobFunction", "FOPayGrade", "FOJobCode", "FOPayRange",
-        "FOPayGroup", "FOFrequency", "FOPayComponent", "FOPayComponentGroup",
-        "FOEventReason", "FOWfConfig", "FODynamicRole", "FoTranslation", "PayScaleType", "PayScaleArea",
-        "PayScaleGroup", "PayScaleLevel", "PayScalePayComponent", "JobClassificationCountry", "JobClassification*",
-        "Bank")),
-    ("Job architecture", _EC, (
-        "FamilyEntity", "RoleEntity", "JobCodeMappingEntity", "CompetencyEntity", "RcmCompetency",
-        "JobResponsibilityEntity", "RoleCompetencyMappingEntity", "JobDescTemplate", "JobProfile",
-        "JobProfileLocalizedData", "JobDescSection", "JobResponsibilityContent")),
-    ("Position", _EC, ("Position",)),
-    ("User", _EC, ("User", "UserAccount")),
-    # files next: SF makes each attachment's id on upload and an entity links it by that id (API guide p.281-282),
-    # so Attachment goes before every set that names an attachmentId; an attachment and a photo need their user
-    ("Attachments", _EC, ("Attachment", "Photo")),
-    ("Person", _EC, (
-        "PerPerson", "PersonKey", "PerPersonal", "PerGlobalInfo*", "PerAddressDEFLT", "PerPhone", "PerEmail",
-        "PerNationalId", "PerPersonRelationship", "PerEmergencyContacts")),
-    ("Employment", _EC, ("EmpEmployment", "EmpGlobalAssignment", "EmpWorkPermit")),
-    ("Job history (two passes)", _EC, (
-        "EmpJob", "EmpJobRelationships", "SecondaryAssignments", "EmpEmploymentTermination", "HireDateChange")),
-    ("Compensation, pay and deductions", ("employee_central", "compensation", "benefits", "payroll_integration"), (
-        "EmpCompensation", "EmpPayCompRecurring", "EmpPayCompNonRecurring", "PaymentInformationV3",
-        "PaymentInformationDetailV3", "PaymentInformationDetailV3*", "RecurringDeduction",
-        "RecurringDeductionItem")),
-    ("cust_ MDF", _EC, ("cust_*",)),
-    ("Time config", ("time_attendance",), (
-        "TimeType", "TimeAccountType", "TimeTypeProfile", "HolidayCalendar", "Holiday", "HolidayAssignment",
-        "WorkSchedule", "WorkScheduleDayModelAssignment", "AvailableTimeType")),
-    ("Time data", ("time_attendance",), (
-        "TimeAccount", "TimeAccountDetail", "EmployeeTime", "EmployeeTimeCalendar", "EmployeeTimeSheetEntry",
-        "TimeRecording")),
-    ("PMGM and development", ("performance_goals", "succession_planning"), (
-        "FormTemplate", "FormFolder", "FormHeader", "FormContent", "FormAuditTrail", "CompetencyContent", "Goal_*",
-        "SimpleGoal", "TalentRatings", "CalibrationSession",
-        "CalibrationSessionSubject", "TrendData_SysOverallPerformance", "TrendData_SysOverallObjective",
-        "TrendData_SysOverallPotential", "DevGoal_*", "SimpleDevGoal", "Background_*", "TalentPool",
-        "NominationTarget", "Successor")),
-    ("Recruiting", ("recruiting_onboarding",), (
-        "JobRequisition", "JobRequisitionLocale", "JobRequisitionPosting", "JobRequisitionOperator",
-        "JobReqScreeningQuestion", "JobReqFOLocation", "Candidate", "CandidateBackground_*",
-        "JobApplication", "JobApplicationQuestionResponse", "JobApplicationSnapshot_*", "JobApplicationComments",
-        "JobApplicationInterview", "InterviewIndividualAssessment", "InterviewOverallAssessment",
-        "JobApplicationAudit", "JobApplicationStatusAuditTrail", "JobReqFwdCandidates", "JobOffer",
-        "JobOfferApprover", "OfferLetter")),
-    ("Onboarding", ("recruiting_onboarding",), (
-        "ONB2ProcessTask", "ONB2ProcessTrigger", "ONB2ProcessUserTask", "OnboardingInfo", "ONB2EquipmentActivity")),
-    # not an upsert: initiateOnboardingForUser starts each process once its EC records are in (slice L10b,
-    # move_order.DOC_ROUTES, sf_module_api)
-    ("Onboarding start (module API)", ("recruiting_onboarding",), ("ONB2Process",)),
-    ("Workflow history", _EC, (
-        "WfRequest", "WfRequestStep", "WfRequestComments", "WfRequestParticipator", "EMEvent", "EMEventAttribute",
-        "EMMonitoredProcess", "TodoEntryV2")),
-    # security data, last: groups name users and role assignments name groups. In a plan only when the project's
-    # policy move_security is on (slice L10f, move_order.SECURITY); a group loads through sf_module_api.group_call
-    ("Security: permission groups and role assignments", _EC, ("DynamicGroup", "RBPRole", "RBPRule")),
-)
+# (label, modules whose move extracts the stage's raw sets, entity sets in load order), from the load_order stages of
+# targets/successfactors.yaml (their comments say why; a trailing * is a family the tenant's catalogue expands).
+SF_MOVE_STAGES: tuple[tuple[str, tuple[str, ...], tuple[str, ...]], ...] = move_stages("successfactors")
 # Audit trails, snapshots, trend data, workflow and event history: the target API has no create for them, so they
 # go out as a read-only history archive (method history_import, exported, never upserted).
 SF_HISTORY_IMPORT = ("FormAuditTrail", "JobApplicationAudit", "JobApplicationStatusAuditTrail",
@@ -129,8 +69,9 @@ UPSERT_WORKERS = 4  # batches upserted at once within one step; steps and waves 
 ERROR_THRESHOLD = 0.05
 SAMPLE_CAP = 100
 MAX_PASSES = 3
-REFUSED = "credentials refused"
-UNREACHABLE = "target not reachable or credentials refused"
+# the shared live-write guards live in the gate; re-exported here for the callers that import them from this module
+from api.services.live_write_gate import (  # noqa: E402,F401
+    REFUSED, UNREACHABLE, _norm_url, auth_preflight, check_live_approval, check_safety, same_system)
 
 
 # ── dictionary helpers ───────────────────────────────────────────────────────
@@ -544,7 +485,7 @@ def raw_records(step: dict, frames, id_map: Optional[dict] = None, cat: Optional
 
     With the destination catalogue ``cat``, a property the destination marks ``sap:upsertable="false"`` (audit
     stamps, ``lastModifiedDateTime``, SF-computed fields) is left out, with its file markers: SF refuses it per
-    record (gaps.md 14). The step's ``dropped_read_only`` names each dropped property and its count."""
+    record (docs/load/gaps.md 14). The step's ``dropped_read_only`` names each dropped property and its count."""
     df = frames.frames.get(step["table"]) if frames is not None else None
     if df is None or len(df) == 0:
         return []
@@ -1674,60 +1615,12 @@ def key_conflicts(step: dict, records: list[tuple[str, dict]], target_rows: list
 # ── safety ───────────────────────────────────────────────────────────────────
 
 
-def _norm_url(u: Optional[str]) -> str:
-    return (u or "").strip().lower().rstrip("/")
-
-
-def same_system(a: dict, b: dict) -> bool:
-    """True when ``a`` and ``b`` reach the same data. Cloud systems compare base URL and company id (one host
-    may serve several companies); RFC systems compare host, client and system number."""
-    if a.get("id") and str(a.get("id")) == str(b.get("id")):
-        return True
-    if a.get("base_url") or b.get("base_url"):
-        return _norm_url(a.get("base_url")) == _norm_url(b.get("base_url")) and \
-            str(a.get("company_id") or "").strip().lower() == str(b.get("company_id") or "").strip().lower()
-    return all(str(a.get(k) or "").strip().lower() == str(b.get(k) or "").strip().lower()
-               for k in ("host", "client", "sysnr"))
-
-
-def check_safety(source: dict, target: dict, dry_run: bool) -> Optional[str]:
-    """The refusal, or None. A live run needs a target flagged as a migration target; source and target must
-    differ for every run."""
-    if same_system(source, target):
-        return "Source and target are the same system; a move needs two different systems."
-    if not dry_run and not target.get("migration_target"):
-        return "The target system is not flagged as a migration target; flag it before a live load."
-    return None
-
-
 def plan_hash(plan: dict) -> str:
     """What a live approval is bound to: the built plan and its pre-flight. Either changing voids the approval."""
     import hashlib
 
     return hashlib.sha256(json.dumps({"plan": plan.get("plan"), "preflight": plan.get("preflight")},
                                      sort_keys=True, default=str).encode()).hexdigest()
-
-
-def check_live_approval(approval: Optional[dict], starter: Optional[str]) -> Optional[tuple[int, str]]:
-    """Four-eyes rule for starting a live run: (status, detail) when refused, else None. ``approval`` is the
-    decision recorded for the plan's current hash; the approver must not be the user starting the run."""
-    if not approval:
-        return 409, "A live move needs approval by a second user for this plan and its current pre-flight first."
-    if approval["decision"] != "approved":
-        return 409, "The approver rejected this plan; it needs a new pre-flight and a new approval."
-    if not starter or str(approval["decided_by"]) == str(starter):
-        return 403, "A different user from the one starting the live move must have approved it."
-    return None
-
-
-def auth_preflight(connector) -> Optional[str]:
-    """One request to the target before any load. Returns the stop reason, or None when the target answered.
-    Never retried: repeated attempts with wrong credentials lock the account."""
-    try:
-        ok = connector.ping()
-    except Exception:  # noqa: BLE001 - any raise is a refusal, the message may carry the credential
-        return REFUSED
-    return None if ok else UNREACHABLE
 
 
 # ── cleansing ────────────────────────────────────────────────────────────────
@@ -2005,6 +1898,8 @@ def load(plan_steps: list[dict], connector, store: Store, dry_run: bool = True, 
         why = auth_preflight(connector)
         if why:
             return {**report, "status": "failed", "reason": why}
+    if isinstance(usage := getattr(connector, "rate_usage", None), dict):
+        report["rate_budget"] = usage  # SF calls per API budget, seconds waited and 429s; filled as the run sends
     from api.services.migration import sf_module_api
     from api.services.migration.sf_files import FileLoad
     files = FileLoad(plan_steps, connector, fetch)  # attachments and photos (slice L12); used on live sends only

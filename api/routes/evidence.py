@@ -6,6 +6,8 @@ GET  /api/v1/evidence/packs/{id}/download         the zip (export), audited as e
 POST /api/v1/evidence/packs/{id}/verify           recompute every check (view)
 POST /api/v1/migration/exports/{export_id}/evidence   queue a pack for a load file (export)
 GET  /api/v1/evidence/keys, /keys/{id}/public.pem, POST /keys/rotate (manage_settings, audited)
+POST /api/v1/evidence/certification-pack          the signed SAP certification evidence pack of this version
+                                                  (manage_settings, audited as certification.pack_built)
 """
 import uuid
 from typing import Any, Literal, Optional
@@ -19,7 +21,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from api.deps import Tenant, get_db, get_tenant
 from api.middleware.licence import licensed_module
 from api.routes.record_issues import _rls
-from api.services import evidence, signing
+from api.services import certification_pack, evidence, signing
 from api.services.rbac import current_user_id, current_user_label, require_permission, write_audit
 
 router = APIRouter(prefix="/api/v1", tags=["evidence"], dependencies=[Depends(licensed_module())])
@@ -236,3 +238,23 @@ async def rotate_key(request: Request, db: AsyncSession = Depends(get_db), tenan
     out = await db.run_sync(lambda s: signing.rotate(s, str(tenant.id), actor))
     await db.commit()
     return out
+
+
+@router.post("/evidence/certification-pack", response_class=Response,
+             dependencies=[Depends(require_permission("manage_settings"))])
+async def build_certification_pack(request: Request, db: AsyncSession = Depends(get_db),
+                                   tenant: Tenant = Depends(get_tenant)):
+    """The signed SAP certification evidence pack of the installed version (api/services/certification_pack.py): the
+    interface register with SAP's release states, the clean-core policy, the call ledger summed over every run, the
+    authorisation templates, the live-write gate proof, the security summary, SBOMs, licences and the load
+    architecture. Counts only: no system, user, run or record. Built now, signed with the tenant's evidence key."""
+    await _rls(db, tenant)
+    actor = _actor(request)
+    try:
+        block, data = await db.run_sync(lambda s: certification_pack.build(s, str(tenant.id), actor))
+    except FileNotFoundError as e:
+        raise HTTPException(status_code=503, detail=str(e)) from None
+    await db.commit()
+    return Response(data, media_type="application/zip", headers={
+        "Content-Disposition": f'attachment; filename="meridian_certification_{block["pack_id"]}.zip"',
+        "X-Meridian-Manifest-Sha256": block["manifest_sha256"]})

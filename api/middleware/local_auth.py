@@ -19,7 +19,16 @@ from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.responses import JSONResponse
 
 from api.services.api_keys import KEY_SCHEME, KeyRejected, resolve_key_sync
-from api.services.local_auth import decode_access_token, token_version_claim
+from api.services.crypto import JWT_SECRET_SELECT_PG, open_jwt_secret
+from api.services.local_auth import (
+    SessionPolicy,
+    decode_access_token,
+    load_policy_sync,
+    mfa_needed,
+    session_amr,
+    session_expired,
+    token_version_claim,
+)
 from api.services.rate_limiter import rate_limit
 
 logger = logging.getLogger("meridian.local_auth")
@@ -40,6 +49,8 @@ _EXCLUDED_PATHS = {
     "/api/v1/auth/forgot-password",
     "/api/v1/auth/reset-password",
     "/api/v1/auth/invite/preview",
+    # The second step of a password sign-in: the caller holds a five-minute challenge token, not a session.
+    "/api/v1/auth/mfa/verify",
     # OIDC sign-in: the browser is signed out until the callback, so these three are public (the callback
     # authenticates through the IdP; start and callback bind to a signed, 10-minute state cookie).
     "/api/v1/auth/oidc/config",
@@ -101,15 +112,18 @@ def _load_jwt_secret_for(tenant_id: str) -> str | None:
             db_url = os.environ.get("DATABASE_URL", "").replace("+asyncpg", "")
         if not db_url:
             return None
-        conn = psycopg2.connect(db_url)
+        from db.tls import sync_connect_args
+
+        conn = psycopg2.connect(db_url, **sync_connect_args())
         try:
             cur = conn.cursor()
-            cur.execute("SELECT jwt_secret FROM tenants WHERE id = %s", (tenant_id,))
+            cur.execute(JWT_SECRET_SELECT_PG, (tenant_id,))
             row = cur.fetchone()
-            if row and row[0]:
+            secret = open_jwt_secret(row[0] if row else None)
+            if secret:
                 with _jwt_secret_lock:
-                    _jwt_secret_cache[tenant_id] = row[0]
-                return row[0]
+                    _jwt_secret_cache[tenant_id] = secret
+                return secret
         finally:
             conn.close()
     except Exception as e:
@@ -155,16 +169,97 @@ class TokenVersionUnavailable(Exception):
     """The users row could not be read (database down, schema not migrated)."""
 
 
-def forget_token_version(user_id: str) -> None:
-    """Drop a cached token version (and must-change flag) after the column changed in this process."""
-    with _token_version_lock:
-        _token_version_cache.pop(str(user_id), None)
-        _must_change_cache.pop(str(user_id), None)
-
-
 # A user who must change the password may reach only these routes until they have (server-side; the
 # frontend redirect is a convenience, not the control). API keys and SCIM tokens have no such flag.
 _MUST_CHANGE_ALLOWED = {"/api/v1/auth/change-password", "/api/v1/auth/logout", "/api/v1/auth/me"}
+
+
+def forget_token_version(user_id: str) -> None:
+    """Drop a cached token version (and must-change flag and MFA state) after the column changed in this process."""
+    with _token_version_lock:
+        _token_version_cache.pop(str(user_id), None)
+        _must_change_cache.pop(str(user_id), None)
+        _mfa_state_cache.pop(str(user_id), None)
+
+
+# The tenant's session policy (api/services/local_auth.SessionPolicy), cached so a request costs no read. A change in
+# this process applies at once (forget_session_policy); other API processes see it within the TTL.
+_POLICY_TTL_S = 30.0
+_policy_cache: dict[str, tuple[SessionPolicy, float]] = {}
+
+
+def forget_session_policy(tenant_id: str | None = None) -> None:
+    with _token_version_lock:
+        if tenant_id is None:
+            _policy_cache.clear()
+        else:
+            _policy_cache.pop(str(tenant_id), None)
+
+
+def _session_policy(tenant_id: str) -> SessionPolicy:
+    """The tenant's session policy, cached; the defaults (the strictest lifetimes) when it cannot be read."""
+    now = time.monotonic()
+    with _token_version_lock:
+        hit = _policy_cache.get(tenant_id)
+    if hit and hit[1] > now:
+        return hit[0]
+    from api.deps import get_sync_engine_or_create
+
+    try:
+        with get_sync_engine_or_create().connect() as conn:
+            policy = load_policy_sync(conn, tenant_id)
+    except Exception as e:  # noqa: BLE001 - the defaults are the strictest policy, so failing to them is safe
+        logger.warning(f"Could not read the session policy: {type(e).__name__}")
+        return SessionPolicy()
+    with _token_version_lock:
+        _policy_cache[tenant_id] = (policy, now + _POLICY_TTL_S)
+    return policy
+
+
+# Two-step sign-in. A password session of an account that needs MFA (an administrator, or anyone when the tenant
+# requires it) and has not enrolled may reach only these routes, to enrol (the same server-side hold as
+# must_change_password). An enrolled account never gets a password-only session from /auth/login.
+_MFA_ENROL_ALLOWED = _MUST_CHANGE_ALLOWED | {
+    "/api/v1/auth/refresh", "/api/v1/auth/mfa", "/api/v1/auth/mfa/enrol/start", "/api/v1/auth/mfa/enrol/confirm",
+    "/api/v1/me/permissions",
+}
+_mfa_state_cache: dict[str, tuple[tuple[bool, bool], float]] = {}
+
+
+def _lookup_mfa_state(user_id: str, tenant_id: str) -> tuple[bool, bool]:
+    from sqlalchemy import text
+
+    from api.deps import get_sync_engine_or_create
+
+    try:
+        with get_sync_engine_or_create().begin() as conn:
+            conn.execute(text("SELECT set_config('app.tenant_id', :t, true)"), {"t": tenant_id})
+            row = conn.execute(
+                text("SELECT role, mfa_enabled_at IS NOT NULL FROM users WHERE id = :uid AND tenant_id = :tid"),
+                {"uid": user_id, "tid": tenant_id},
+            ).fetchone()
+    except Exception as e:
+        raise TokenVersionUnavailable(str(e)) from e
+    if not row:
+        return False, False
+    return mfa_needed(row[0], _session_policy(tenant_id)), bool(row[1])
+
+
+def _mfa_state(user_id: str, tenant_id: str) -> tuple[bool, bool]:
+    """(needs MFA, has enrolled) for a password session. An account held for enrolment is always re-read, so the
+    hold lifts on every worker the moment enrolment completes."""
+    now = time.monotonic()
+    with _token_version_lock:
+        hit = _mfa_state_cache.get(user_id)
+    if hit and hit[1] > now:
+        return hit[0]
+    state = _lookup_mfa_state(user_id, tenant_id)
+    if not (state[0] and not state[1]):
+        with _token_version_lock:
+            _mfa_state_cache[user_id] = (state, now + _TOKEN_VERSION_TTL_S)
+    return state
+
+
 _must_change_cache: dict[str, tuple[bool, float]] = {}
 
 
@@ -348,6 +443,27 @@ class LocalAuthMiddleware(BaseHTTPMiddleware):
                 content={"detail": "Session has been revoked. Sign in again."},
             )
 
+        # Session lifetimes (ASVS V3.3.2): the tenant's idle and absolute limits, read now, so lowering them applies to
+        # sessions already issued.
+        policy = await run_in_threadpool(_session_policy, str(tenant_id))
+        ended = session_expired(payload, policy)
+        if ended:
+            return JSONResponse(status_code=401, content={"detail": ended})
+
+        amr = session_amr(payload)
+        if "otp" not in amr and "sso" not in amr:
+            try:
+                needs, enrolled = await run_in_threadpool(_mfa_state, str(user_id), str(tenant_id))
+            except TokenVersionUnavailable as e:
+                logger.warning(f"Could not check two-step sign-in: {e}")
+                return JSONResponse(status_code=503, content={"detail": "Authentication check unavailable"})
+            if needs and enrolled:
+                return JSONResponse(status_code=401, content={
+                    "detail": "Sign in again with your authenticator code."})
+            if needs and request.url.path not in _MFA_ENROL_ALLOWED:
+                return JSONResponse(status_code=403, content={
+                    "detail": "Set up two-step sign-in before using Meridian.", "code": "mfa_enrolment_required"})
+
         if request.url.path not in _MUST_CHANGE_ALLOWED:
             try:
                 must_change = await run_in_threadpool(_must_change_password, str(user_id), str(tenant_id))
@@ -367,6 +483,8 @@ class LocalAuthMiddleware(BaseHTTPMiddleware):
         # Informational only: the role claim is a sign-in snapshot. Authorisation reads users.role and the
         # grants from the database on every request (rbac._get_user_role), so a grant change applies at once.
         request.state.local_user_role = payload.get("role")
+        # The verified claims, for the step-up check on live-write approvals (api/services/step_up.py).
+        request.state.session_claims = payload
         _current_user.set({"id": payload.get("sub"), "email": payload.get("email")})
 
         return await call_next(request)

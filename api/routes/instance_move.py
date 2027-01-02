@@ -24,6 +24,8 @@ from api.services.migration import move_policy as mpol
 from api.services.migration import reconcile as rc
 from api.services.rate_limiter import rate_limit
 from api.services.rbac import current_user_id, require_permission, require_scope, scope_from_path, write_audit
+from api.services.step_up import require_step_up
+from api.server_error import refused_as_http
 
 router = APIRouter(prefix="/api/v1/migration/move", tags=["migration"], dependencies=[Depends(licensed_module())])
 _SYSTEM_COLS = "id, name, system_type, host, client, sysnr, base_url, company_id, migration_target"
@@ -389,21 +391,29 @@ async def _current_approval(db, tenant, plan: dict, h: Optional[str] = None) -> 
     return dict(row) if row else None
 
 
+async def _bound(db, tenant, plan: dict) -> str:
+    """The plan's target as it is now, as the approval binds it (api/services/live_write_gate.py), as JSON."""
+    from api.services.live_write_gate import bound_targets_async
+    return json.dumps(await bound_targets_async(db, str(tenant.id), [plan.get("target_system_id")]))
+
+
+@refused_as_http
 async def _require_live_gates(db, request, tenant, plan: dict, approval_hash: Optional[str] = None) -> None:
     """A live run writes to the target: it needs the `apply` permission, the live write-back flag, a non-sandbox
-    tenant and a second user's approval of this plan's current pre-flight (same gates as the staging load)."""
-    from api.config import settings
-    from api.services.sandbox import held_back
+    tenant and a second user's approval of this plan's current pre-flight (same gates as the staging load), and a
+    step-up of the person within five minutes (api/services/step_up.py)."""
+    from api.services import live_write_gate as gate
+
+    await require_step_up(request)
 
     await require_scope(request, db, tenant, "apply", scope_from_path(request))
-    if not settings.live_writeback_enabled:
-        raise HTTPException(status_code=403, detail="Live write-back is off on this server.")
-    if await held_back(db, tenant.id, "write_back", "instance_move", str(plan["id"])):
+    if await gate.admit(db, tenant.id, "instance_move", str(plan["id"])):
         await db.commit()  # keep the skip held_back recorded
-        raise HTTPException(status_code=409, detail="Sandbox mode is on: nothing is written to SAP.")
-    refused = im.check_live_approval(await _current_approval(db, tenant, plan, approval_hash), current_user_id(request))
+        raise gate.LiveWriteRefused(409, gate.SANDBOX, "sandbox")
+    refused = gate.check_live_approval(await _current_approval(db, tenant, plan, approval_hash),
+                                       current_user_id(request))
     if refused:
-        raise HTTPException(status_code=refused[0], detail=refused[1])
+        raise gate.LiveWriteRefused(refused[0], refused[1], "approval")
 
 
 @router.get("/plans/{plan_id}/live-approval", dependencies=[Depends(require_permission("view", scope=scope_from_path))])
@@ -428,11 +438,13 @@ async def get_live_approval(plan_id: uuid.UUID, db: AsyncSession = Depends(get_d
 async def decide_live_approval(plan_id: uuid.UUID, body: ApprovalBody, request: Request,
                                db: AsyncSession = Depends(get_db), tenant: Tenant = Depends(get_tenant)) -> dict:
     """Four-eyes decision on a live move of this plan as pre-flighted now. The user who prepared the plan can
-    never decide it; one decision per plan and pre-flight."""
+    never decide it; one decision per plan and pre-flight. An approval needs a step-up within five minutes."""
     from sqlalchemy.exc import IntegrityError
 
     from api.routes.migration import check_load_decision
 
+    if body.decision == "approved":
+        await require_step_up(request)
     await _rls(db, tenant)
     plan = await _one(db, "SELECT * FROM move_plans WHERE id = :i", i=str(plan_id))
     me = current_user_id(request)
@@ -443,11 +455,12 @@ async def decide_live_approval(plan_id: uuid.UUID, body: ApprovalBody, request: 
     if refused:
         raise HTTPException(status_code=refused[0], detail=refused[1])
     h = im.plan_hash(plan)
+    bound = await _bound(db, tenant, plan)
     try:
         await db.execute(text("INSERT INTO move_plan_approvals (tenant_id, plan_id, preflight_hash, decision, "
-                              "decided_by, comment) VALUES (:t, :p, :h, :d, :u, :c)"),
+                              "decided_by, comment, bound_targets) VALUES (:t, :p, :h, :d, :u, :c, CAST(:b AS jsonb))"),
                          {"t": str(tenant.id), "p": str(plan_id), "h": h, "d": body.decision, "u": me,
-                          "c": (body.comment or "").strip() or None})
+                          "c": (body.comment or "").strip() or None, "b": bound})
     except IntegrityError:
         await db.rollback()
         raise HTTPException(status_code=409, detail="This load already has a decision.")
@@ -717,11 +730,14 @@ async def get_undo_approval(recon_id: uuid.UUID, db: AsyncSession = Depends(get_
 @router.post("/reconciliations/{recon_id}/undo-approval", dependencies=[Depends(require_permission("approve", scope=scope_from_path))])
 async def decide_undo_approval(recon_id: uuid.UUID, body: ApprovalBody, request: Request,
                                db: AsyncSession = Depends(get_db), tenant: Tenant = Depends(get_tenant)) -> dict:
-    """Four-eyes decision on undoing a load as this reconciliation planned it. Its requester can never decide it."""
+    """Four-eyes decision on undoing a load as this reconciliation planned it. Its requester can never decide it. An
+    approval needs a step-up within five minutes."""
     from sqlalchemy.exc import IntegrityError
 
     from api.routes.migration import check_load_decision
 
+    if body.decision == "approved":
+        await require_step_up(request)
     await _rls(db, tenant)
     row, plan, h = await _recon_undo(db, recon_id)
     me = current_user_id(request)
@@ -731,11 +747,12 @@ async def decide_undo_approval(recon_id: uuid.UUID, body: ApprovalBody, request:
                                   body.decision, body.comment)
     if refused:
         raise HTTPException(status_code=refused[0], detail=refused[1])
+    bound = await _bound(db, tenant, plan)
     try:
         await db.execute(text("INSERT INTO move_plan_approvals (tenant_id, plan_id, preflight_hash, decision, "
-                              "decided_by, comment) VALUES (:t, :p, :h, :d, :u, :c)"),
+                              "decided_by, comment, bound_targets) VALUES (:t, :p, :h, :d, :u, :c, CAST(:b AS jsonb))"),
                          {"t": str(tenant.id), "p": str(plan["id"]), "h": h, "d": body.decision, "u": me,
-                          "c": (body.comment or "").strip() or None})
+                          "c": (body.comment or "").strip() or None, "b": bound})
     except IntegrityError:
         await db.rollback()
         raise HTTPException(status_code=409, detail="This undo already has a decision.")

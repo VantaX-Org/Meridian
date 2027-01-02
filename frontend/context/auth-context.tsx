@@ -17,10 +17,17 @@ export interface AuthUser {
   objects?: string[] | null;
 }
 
+/** What a correct password leads to: a session, or the second step of two-step sign-in. */
+export type LoginResult = { user: AuthUser } | { challenge: string };
+
 interface AuthContextValue {
   user: AuthUser | null;
   isLoading: boolean;
   mustChangePassword: boolean;
+  /** The account must set up two-step sign-in before anything else (an administrator, or the tenant requires it). */
+  mfaEnrolmentRequired: boolean;
+  /** Enrolment finished: the server's hold is lifted. */
+  completeMfaEnrolment: () => void;
   /**
    * Set when the stored session could not be checked for a reason other than being signed out (a 5xx or
    * a network failure). The session is kept so a retry can succeed; only a 401 signs the user out.
@@ -28,7 +35,9 @@ interface AuthContextValue {
   error: string | null;
   /** Re-checks the stored session after an `error`. */
   retry: () => void;
-  login: (email: string, password: string) => Promise<AuthUser>;
+  login: (email: string, password: string) => Promise<LoginResult>;
+  /** The second step: the challenge from `login` and the code from the app (or a recovery code). */
+  verifyMfa: (challenge: string, code: string) => Promise<AuthUser>;
   logout: () => void;
   /** Rotate the signed-in user's password and clear the
    * `must_change_password` flag. Throws on failure. */
@@ -66,6 +75,7 @@ export function LocalAuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [mustChangePassword, setMustChangePassword] = useState(false);
+  const [mfaEnrolmentRequired, setMfaEnrolmentRequired] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
 
@@ -87,6 +97,7 @@ export function LocalAuthProvider({ children }: { children: ReactNode }) {
             }
             setUser({ ...res.data.user, objects: res.data.objects ?? null });
             setMustChangePassword(Boolean(res.data.must_change_password));
+            setMfaEnrolmentRequired(Boolean(res.data.mfa_enrolment_required));
           })
           .catch((e: unknown) => {
             if (cancelled) return;
@@ -109,17 +120,31 @@ export function LocalAuthProvider({ children }: { children: ReactNode }) {
     setAttempt((n) => n + 1);
   }, []);
 
-  const login = useCallback(async (email: string, password: string) => {
-    const res = await apiClient.post("/api/v1/auth/login", { email, password });
-    const { user: newUser, must_change_password } = res.data;
+  const signedIn = useCallback((data: { user?: unknown; must_change_password?: boolean; mfa_enrolment_required?: boolean }) => {
+    const newUser = data.user;
     if (!isAuthUser(newUser)) throw new Error("Login response did not include a valid user.");
     // The session is the httponly cookie the response set; the token in the body is for machine clients.
     try { localStorage.removeItem(LEGACY_TOKEN_KEY); } catch { /* storage blocked */ }
     setSessionMarker(true);
     setUser(newUser);
-    setMustChangePassword(Boolean(must_change_password));
+    setMustChangePassword(Boolean(data.must_change_password));
+    setMfaEnrolmentRequired(Boolean(data.mfa_enrolment_required));
     return newUser;
   }, []);
+
+  const login = useCallback(async (email: string, password: string): Promise<LoginResult> => {
+    const res = await apiClient.post("/api/v1/auth/login", { email, password });
+    // Two-step sign-in: no session yet, only the challenge for the second step.
+    if (res.data?.mfa_required && typeof res.data.mfa_challenge === "string") return { challenge: res.data.mfa_challenge };
+    return { user: signedIn(res.data) };
+  }, [signedIn]);
+
+  const verifyMfa = useCallback(async (challenge: string, code: string) => {
+    const res = await apiClient.post("/api/v1/auth/mfa/verify", { challenge, code });
+    return signedIn(res.data);
+  }, [signedIn]);
+
+  const completeMfaEnrolment = useCallback(() => setMfaEnrolmentRequired(false), []);
 
   const logout = useCallback(() => {
     // Rides on the cookie being dropped, so the sign-out is attributed and the server clears it; not awaited.
@@ -129,6 +154,7 @@ export function LocalAuthProvider({ children }: { children: ReactNode }) {
     setSessionMarker(false);
     setUser(null);
     setMustChangePassword(false);
+    setMfaEnrolmentRequired(false);
   }, []);
 
   const changePassword = useCallback(
@@ -142,7 +168,7 @@ export function LocalAuthProvider({ children }: { children: ReactNode }) {
 
   return (
     <AuthContext.Provider
-      value={{ user, isLoading, mustChangePassword, error, retry, login, logout, changePassword }}
+      value={{ user, isLoading, mustChangePassword, mfaEnrolmentRequired, completeMfaEnrolment, error, retry, login, verifyMfa, logout, changePassword }}
     >
       {children}
     </AuthContext.Provider>

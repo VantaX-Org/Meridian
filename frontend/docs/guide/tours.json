@@ -195,7 +195,7 @@
         {"caption": "Extractions: pick the objects, then choose the pull.", "go": "/s/a1b2c3d4-0001-4000-8000-000000000001?tab=extractions"},
         {"caption": "Pull: Full reads everything; Changes only reads what changed since the last full pull.", "point": {"role": "radiogroup", "name": "Pull", "nth": 0, "optional": true}},
         {"caption": "Schedules: each profile reads a domain on a rhythm, full or changes only. Times are in UTC.", "point": {"text": "Schedules", "nth": 0, "optional": true}},
-        {"caption": "Custom objects: Z tables and fields found across every system, with anomalies.", "go": "/s/a1b2c3d4-0001-4000-8000-000000000001?tab=custom"},
+        {"caption": "Custom objects: Z tables and fields found across every system, with anomalies.", "go": "/s/a1b2c3d4-0001-4000-8000-000000000001?tab=config"},
         {"caption": "Connection settings: stored secrets are never shown; type new values to replace them.", "go": "/s/a1b2c3d4-0001-4000-8000-000000000001?open=connection%3Aa1b2c3d4-0001-4000-8000-000000000001"}
       ]
     },
@@ -410,7 +410,7 @@
         {"caption": "Step 5, Runs: open a failed job and retry it.", "go": "/runs?view=jobs"},
         {"caption": "Field mappings and Start and schedule are under Administration.", "go": "/admin/mappings"},
         {"caption": "Configuration: what was read from the customising tables, and what could not be read and why.", "go": "/s/a1b2c3d4-0001-4000-8000-000000000001?tab=config"},
-        {"caption": "Custom objects: Z tables and fields, with anomalies to investigate.", "go": "/s/a1b2c3d4-0001-4000-8000-000000000001?tab=custom"}
+        {"caption": "Custom objects: Z tables and fields, with anomalies to investigate.", "go": "/s/a1b2c3d4-0001-4000-8000-000000000001?tab=config"}
       ]
     },
     {

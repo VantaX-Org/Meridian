@@ -1,0 +1,45 @@
+# Every SAP Note and KBA number cited anywhere in this repository, reviewed.
+#
+# tests/checks/test_rule_sources.py scans every tracked text file (and checks/rule_sources.generated.json) for a
+# Note or KBA number and fails when one is not listed here. A new citation therefore needs a line here in the same
+# change, so a number cannot enter the product unreviewed.
+#
+# subject is what the repository uses the Note or KBA for, taken from the place it is cited. It is not SAP's title:
+# the titles were not checked against the SAP support portal (that needs an SAP login, and this review made no
+# contact with SAP). title is filled only where the repository itself quotes SAP's title.
+# cited_by says who wrote the number: meridian (our code, rules or documents) or sap_ddic (the text of SAP's own
+# dictionary, shipped in sap/dictionaries/ecc6).
+notes:
+  "382318": {kind: SAP Note, cited_by: meridian, subject: "RFC_READ_TABLE not released for customer use (interface register; quoted from secondary sources only)"}
+  "447805": {kind: SAP Note, cited_by: sap_ddic, subject: "BSIS and BSAS commitment item field: 'do not use field', per the DDIC field text"}
+  "555352": {kind: SAP Note, cited_by: sap_ddic, subject: "Structured payment notes search, per the domain INTAG_EB fixed value text"}
+  "1481950": {kind: SAP Note, cited_by: meridian, subject: "S_TABU_NAM checked when S_TABU_DIS fails (authorisation catalogue; title not checked)"}
+  "2080829": {kind: KBA, cited_by: meridian, subject: "SuccessFactors incremental import skips only rows with errors (gaps register)"}
+  "2163074": {kind: KBA, cited_by: meridian, subject: "Import and Export Data for MDF objects and foundation objects (SuccessFactors)"}
+  "2215682": {kind: KBA, cited_by: meridian, subject: "List of SAP SuccessFactors API servers"}
+  "2232584": {kind: SAP Note, cited_by: meridian, subject: "ODP extraction through OData as the permitted alternative to ODP over RFC (interface register)"}
+  "2265093": {kind: SAP Note, cited_by: meridian, subject: "S/4HANA simplification item Business Partner Approach (CVI)"}
+  "2270388": {kind: SAP Note, cited_by: meridian, subject: "S/4HANA simplification item Asset Accounting"}
+  "2270419": {kind: SAP Note, cited_by: meridian, subject: "S/4HANA simplification item Cost Elements"}
+  "2270544": {kind: SAP Note, cited_by: meridian, subject: "S/4HANA simplification item Credit Management"}
+  "2287723": {kind: SAP Note, cited_by: meridian, subject: "LSMW on the S/4HANA simplification list (gaps register; not read directly)"}
+  "2411208": {kind: KBA, cited_by: meridian, subject: "SuccessFactors import operation DELIMIT or DELETE (gaps register)"}
+  "2419995": {kind: KBA, cited_by: meridian, subject: "CSRF token needed for an OData $batch with a change (S/4HANA load)"}
+  "2454055": {kind: KBA, cited_by: meridian, subject: "SuccessFactors Job Information delete needs a sequence number (gaps register)"}
+  "2529511": {kind: KBA, cited_by: meridian, subject: "SuccessFactors employee data import template with two header rows"}
+  "2639100": {kind: KBA, cited_by: meridian, subject: "BUT000-XDELE as the business partner archiving flag"}
+  "2670250": {kind: KBA, cited_by: meridian, subject: "SuccessFactors PerPerson incremental only; background entities without purgeType (gaps register)"}
+  "2700145": {kind: KBA, cited_by: meridian, subject: "Migration Cockpit: mandatory fields are set in the migration object and its template"}
+  "2733253": {kind: KBA, cited_by: meridian, subject: "Migration Cockpit staging tables and the synonym procedure"}
+  "2859009": {kind: KBA, cited_by: meridian, subject: "S/4HANA Cloud communication scenario SAP_COM_0008 (business partner APIs)"}
+  "2884164": {kind: KBA, cited_by: meridian, subject: "Migration Cockpit objects for EWM"}
+  "2931079": {kind: KBA, cited_by: meridian, subject: "SuccessFactors Learning import and API"}
+  "2949184": {kind: KBA, cited_by: meridian, subject: "SuccessFactors emergency contacts cannot be deleted by import"}
+  "3239495": {kind: KBA, cited_by: meridian, subject: "SuccessFactors OAuth IdP token endpoint deprecated; prefer SAML bearer with the customer's own key (authorisation catalogue)"}
+  "3244236": {kind: KBA, cited_by: meridian, subject: "Migration Cockpit staging: database connection and IP allow-list"}
+  "3255746": {kind: SAP Note, cited_by: meridian, subject: "Restriction on customer and third-party use of the ODP RFC modules (RODPS_REPL)"}
+  "3472362": {kind: KBA, cited_by: meridian, subject: "EWM migration objects not available for the staging-table approach"}
+  "3588725": {kind: KBA, cited_by: meridian, subject: "Migration Cockpit staging: SQL into the remote HANA staging schema or XML/CSV templates (interface register)"}
+  "3652806": {kind: KBA, cited_by: meridian, subject: "Ariba import order (not read: needs an SAP login)"}
+  "3725801": {kind: KBA, cited_by: meridian, subject: "Fieldglass connector upload file format"}
+  "3792944": {kind: KBA, cited_by: meridian, subject: "SuccessFactors API rate limits", title: "API Rate Limits for SAP SuccessFactors FAQ"}

@@ -68,10 +68,40 @@ export interface RuleDefinition {
   params: Record<string, unknown>;
 }
 
+/** Where a shipped rule comes from (checks/rule_sources.py): an SAP citation it carries, the SAP dictionary object
+ * that proves it, or Meridian practice with the rule's own reason. */
+export interface RuleSourceProof {
+  evidence: "check_table" | "picklist" | "foreign_key" | "domain_fixed_values" | "key_field" | "primary_key" | "data_type";
+  /** TABLE.FIELD the proof is about. */
+  object: string;
+  /** The check table, picklist, domain, table or type named by the evidence. */
+  target?: string;
+  domain?: string;
+  /** SuccessFactors fields: the OData Entity.property. */
+  odata?: string;
+  provenance?: string;
+  /** The OData property is not yet confirmed against a live $metadata document. */
+  unconfirmed?: boolean;
+}
+
+export interface RuleSource {
+  kind: "sap_citation" | "dictionary" | "meridian_practice";
+  /** The one line the card and the exports show. */
+  text: string;
+  citation?: string;
+  dictionary?: RuleSourceProof;
+  /** Meridian practice: the rule's why_it_matters. */
+  basis?: string;
+  /** A regulatory, statutory or ISO rule whose citation is still pending review. */
+  needs_citation?: boolean;
+}
+
 export interface RuleAuthority {
   rule_authority: string | null;
   why_it_matters: string | null;
   sap_impact: string | null;
+  /** Null for a tenant's own rule, which the shipped library does not source. */
+  source?: RuleSource | null;
 }
 
 export interface ScopeObject {

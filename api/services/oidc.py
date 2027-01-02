@@ -130,9 +130,13 @@ def same_secret(a: str, b: str) -> bool:
 
 
 def build_authorization_url(discovery: dict[str, Any], *, client_id: str, redirect_uri: str, state: str, nonce: str,
-                            code_challenge: str) -> str:
-    """The IdP URL to send the browser to. `redirect_uri` comes from deployment configuration, never a request."""
+                            code_challenge: str, reauth: bool = False) -> str:
+    """The IdP URL to send the browser to. `redirect_uri` comes from deployment configuration, never a request.
+
+    ``reauth`` (a step-up) asks the provider to authenticate the person again now (OpenID Connect Core 1.0 section
+    3.1.2.1: ``prompt=login`` and ``max_age=0``; the ID token must then carry ``auth_time``)."""
     query = urlencode({
+        **({"prompt": "login", "max_age": "0"} if reauth else {}),
         "response_type": "code",
         "client_id": client_id,
         "redirect_uri": redirect_uri,

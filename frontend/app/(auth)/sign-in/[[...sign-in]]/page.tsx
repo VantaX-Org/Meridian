@@ -8,6 +8,7 @@ import { AuthField, AuthFrame, AuthNote, PasswordField } from "@/ui/auth/AuthFra
 import { safeNext, ssoErrorSentence, ssoStartHref, takeSsoSession } from "@/ui/auth/sso";
 import { getOidcPublicConfig, type OidcPublicConfig } from "@/lib/api/sso";
 import { t } from "@/lib/v2/i18n";
+import { CodeForm } from "@/ui/kit/mfa/CodeForm";
 import { useDocumentAccent, useTenantTheme } from "@/lib/v2/theme";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -26,7 +27,9 @@ function describeError(err: unknown): LoginError {
 
 export default function SignInPage() {
   const router = useRouter();
-  const { login } = useAuth();
+  const { login, verifyMfa } = useAuth();
+  // Two-step sign-in: the password was right, the server answered a challenge for the code (five minutes).
+  const [challenge, setChallenge] = useState<string | null>(null);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [attempted, setAttempted] = useState(false);
@@ -84,7 +87,12 @@ export default function SignInPage() {
     if (invalid) return;
     setLoading(true);
     try {
-      await login(email, password);
+      const result = await login(email, password);
+      if ("challenge" in result) {
+        setChallenge(result.challenge);
+        setPassword("");
+        return;
+      }
       // The landscape shapes itself for the role (its next-step button) once /me/permissions has loaded.
       router.push(safeNext(new URLSearchParams(window.location.search).get("next")));
     } catch (err: unknown) {
@@ -95,6 +103,37 @@ export default function SignInPage() {
   };
 
   const showForm = !sso?.enforce || adminForm;
+
+  const submitCode = async (code: string): Promise<string | null> => {
+    try {
+      await verifyMfa(challenge ?? "", code);
+      router.push(safeNext(new URLSearchParams(window.location.search).get("next")));
+      return null;
+    } catch (err: unknown) {
+      const res = (err as { response?: { status?: number; headers?: Record<string, unknown> } }).response;
+      const status = res?.status;
+      if (status === 401 && res?.headers?.["x-meridian-mfa"] === "challenge_expired") {
+        // The challenge ran out (five minutes): back to the password.
+        setChallenge(null);
+        setError({ title: t("That took too long. Sign in again.") });
+        return null;
+      }
+      if (status === 401) return t("That code is wrong or already used. Try the next one.");
+      if (status === 429) return t("Too many attempts. Wait a minute and try again.");
+      return describeError(err).title;
+    }
+  };
+
+  if (challenge) {
+    return (
+      <AuthFrame title={t("Two-step sign-in")} lead={t("Open your authenticator app and type the code it shows for Meridian.")}>
+        <CodeForm onSubmit={submitCode} submitLabel={t("Sign in")} busyLabel={t("Signing in…")} />
+        <button type="button" className="mx-auth-link" onClick={() => { setChallenge(null); setError(null); }}>
+          {t("Use a different account")}
+        </button>
+      </AuthFrame>
+    );
+  }
 
   return (
     <AuthFrame title={t("Sign in")} lead={t("You will see the objects assigned to you.")}>

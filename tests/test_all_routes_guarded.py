@@ -30,6 +30,15 @@ ALLOWLIST = {
     ("POST", "/api/v1/auth/invite/preview"),
     ("POST", "/api/v1/auth/forgot-password"),
     ("POST", "/api/v1/auth/reset-password"),
+    # Two-step sign-in and step-up (api/routes/auth_mfa.py): verify finishes a sign-in before a session exists; the
+    # rest act on the caller's own account only, each asking for the password or a code again.
+    ("POST", "/api/v1/auth/mfa/verify"),
+    ("GET", "/api/v1/auth/mfa"),
+    ("POST", "/api/v1/auth/mfa/enrol/start"),
+    ("POST", "/api/v1/auth/mfa/enrol/confirm"),
+    ("POST", "/api/v1/auth/mfa/recovery-codes"),
+    ("POST", "/api/v1/auth/mfa/disable"),
+    ("POST", "/api/v1/auth/step-up"),
     # SSO: config, start and the identity provider's callback run before a session exists.
     ("GET", "/api/v1/auth/oidc/config"),
     ("GET", "/api/v1/auth/oidc/start"),

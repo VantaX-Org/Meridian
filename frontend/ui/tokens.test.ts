@@ -44,6 +44,19 @@ describe("enterprise tokens", () => {
     expect(css).toMatch(/\.mx-root\[data-density="comfortable"\]\s*\{\s*--mx-h-row:\s*40px;\s*--mx-h-control:\s*48px;/);
     expect(css).toMatch(/@media \(pointer: coarse\)\s*\{\s*\.mx-root\s*\{\s*--mx-h-row:\s*40px;/);
   });
+  it("has one card radius (DESIGN.md: 10px cards, 12px panels) and every card reads it", () => {
+    expect(decl("--mx-r-card")).toEqual(["10px"]);
+    expect(decl("--mx-r-panel")).toEqual(["12px"]);
+    const root = readFileSync(join(process.cwd(), "design/tokens.css"), "utf8");
+    expect(root).toMatch(/--m-radius-sheet:\s*10px;/);
+    const files: string[] = [];
+    const walk = (d: string) => { for (const f of readdirSync(d)) { const p = join(d, f); if (statSync(p).isDirectory()) walk(p); else if (f.endsWith(".css")) files.push(p); } };
+    walk(join(process.cwd(), "ui"));
+    const bad = files.flatMap((f) => [...readFileSync(f, "utf8").replace(/\/\*[\s\S]*?\*\//g, "").matchAll(/([^{}]*card[^{}]*)\{([^}]*)\}/g)]
+      .filter((m) => /border-radius:/.test(m[2]) && !/border-radius:\s*(var\(--mx-r-card\)|inherit)/.test(m[2]))
+      .map((m) => `${f}: ${m[1].trim()}`));
+    expect(bad).toEqual([]);
+  });
   it("leaves sizes to the tokens: no component hard-codes 36px, 40px, 56px or 80rem", () => {
     const files: string[] = [];
     const walk = (d: string) => { for (const f of readdirSync(d)) { const p = join(d, f); if (statSync(p).isDirectory()) walk(p); else if (/\.(tsx|css)$/.test(f) && !/\.test\./.test(f) && !p.endsWith("tokens.css")) files.push(p); } };

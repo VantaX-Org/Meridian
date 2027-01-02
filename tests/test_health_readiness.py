@@ -112,6 +112,7 @@ def test_live_touches_no_dependency(monkeypatch: pytest.MonkeyPatch) -> None:
     assert r.status_code == 200 and r.json()["status"] == "ok" and "version" in r.json()
 
 
+@pytest.mark.offline_probe
 def test_unreachable_redis_is_down_not_an_error(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("REDIS_URL", "redis://127.0.0.1:1/0")
     c = _client(monkeypatch, db=UP)

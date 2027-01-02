@@ -215,7 +215,12 @@ CONTAINER_COMPONENTS = [
      "the Meridian engine grant on the Aletheia licensees page, licensed per host by ALETHEIA_LICENSE_KEY and "
      "ALETHEIA_DEPLOYMENT_ID; runs unlicensed without a key. See `docs/diligence/licences.md` section 6"),
     ("SAP NetWeaver RFC SDK", "customer supplied", "SAP proprietary", "vendor/nwrfcsdk/README.md",
-     "never in the repository or the published images; the customer adds it and builds with INSTALL_PYRFC=true"),
+     "never in the repository or the published images; the customer adds it and builds with INSTALL_PYRFC=true"),    ("SAP release and classification data (SAP/abap-atc-cr-cv-s4hc)", "commit f5ca7597fdc3 (2026-12-22)", "Apache-2.0",
+     "sap/dictionaries/sap_release_state/release_state.json",
+     "an extract of three files of https://github.com/SAP/abap-atc-cr-cv-s4hc (objectReleaseInfo_PCELatest.json, "
+     "objectReleaseInfoLatest.json, objectClassifications_SAP.json) holding only the objects Meridian uses, values "
+     "unchanged; Copyright 2020-2023 SAP SE or an SAP affiliate company and project abap-atc-cr-cv-s4hc contributors; "
+     "derived and refreshed by scripts/refresh_release_state.py, which records the commit and each file's SHA-256"),
 ]
 
 

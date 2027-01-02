@@ -477,23 +477,56 @@ def _finish(session: Session, tid: str, run_id: str, status: str, reason, report
 _WRITE_OPTS = {**_OPTS, "acks_late": False, "reject_on_worker_lost": False}
 
 
-def _live_refusal(session: Session, tenant_id: str, plan: dict, run: dict) -> Optional[str]:
-    """Send-time re-check of the live gates the route applied (flag, sandbox, second user's approval)."""
-    from api.config import settings
-    from api.services.sandbox import held_back_sync
+def _move_approval(session: Session, plan: dict, run: dict) -> tuple[Any, str]:
+    """(the decision bound to this run's hash as the live-write gate reads it, that hash): the plan's current
+    pre-flight for a load, the reconciliation's undo plan for an undo."""
+    from api.services.live_write_gate import Approval
 
-    if not settings.live_writeback_enabled:
-        return "Live write-back is off on this server."
-    if held_back_sync(session, tenant_id, "write_back", "instance_move", str(plan["id"])):
-        session.commit()
-        return "Sandbox mode is on: nothing is written to SAP."
-    _rls(session, tenant_id)
     h = _undo_approval_hash(session, run) if run.get("kind") == "undo" else im.plan_hash(plan)
-    row = session.execute(text("SELECT decision, decided_by FROM move_plan_approvals "
+    row = session.execute(text("SELECT decision, decided_by, bound_targets FROM move_plan_approvals "
                                "WHERE plan_id = :p AND preflight_hash = :h"),
                           {"p": str(plan["id"]), "h": h}).mappings().first()
-    refused = im.check_live_approval(dict(row) if row else None, str(run["requested_by"]) if run.get("requested_by") else None)
-    return refused[1] if refused else None
+    if row is None:
+        return None, h
+    return Approval(row["decision"], str(row["decided_by"]) if row["decided_by"] else None, h,
+                    row["bound_targets"]), h
+
+
+def _live_refusal(session: Session, tenant_id: str, plan: dict, run: dict) -> Optional[str]:
+    """Send-time re-check of every live gate before any work (api/services/live_write_gate.py check: the switch, the
+    sandbox, the target, the second user's approval of this plan on this target as approved). The write itself
+    passes the same gate again (gate.opened in run_move and _run_undo)."""
+    from api.services import live_write_gate as gate
+
+    approval, h = _move_approval(session, plan, run)
+    _rls(session, tenant_id)
+    try:
+        gate.check(session, "instance_move", tenant_id, target_id=plan["target_system_id"], subject=str(plan["id"]),
+                   source=_system(session, plan["source_system_id"]) if plan.get("source_system_id") else {},
+                   approval=approval, starter=str(run["requested_by"]) if run.get("requested_by") else None,
+                   content_sha256=h)
+    except gate.LiveWriteRefused as e:
+        return e.detail
+    return None
+
+
+def _connector(session: Session, tenant_id: str, system_id: Any):  # type: ignore[no-untyped-def]
+    """``connect`` for the live-write gate: the connector logged on with the write credential the gate hands over
+    (never the extraction user), or a refusal with the reason (never retried)."""
+    from api.services.connectivity_manager import connect_sap_system
+    from api.services.live_write_gate import LiveWriteRefused
+
+    def connect(write: dict) -> Any:
+        try:
+            return connect_sap_system(write["system_type"], write)
+        except Exception:  # noqa: BLE001 - the message can carry the credential
+            log.warning("instance move: target %s refused the connection", system_id)
+            raise LiveWriteRefused(502, im.UNREACHABLE, "connect") from None
+    return connect
+
+
+# a refusal before anything reached the target (the run is refused); the rest are failures of the target
+_REFUSED_CODES = ("off", "sandbox", "target", "credential", "approval", "busy")
 
 
 @celery_app.task(name="workers.tasks.run_instance_move.run_move", **_WRITE_OPTS)
@@ -553,17 +586,32 @@ def run_move(self, tenant_id: str, run_id: str) -> str:
                 report_extra["dry_run_checks"] = im.dry_run_findings(steps, ctx["dictionary"], meta, config, results,
                                                                      missing, target)
                 _rls(session, tenant_id)
+                res = im.load(steps, None, DbStore(session, tenant_id, run_id), dry_run=True,
+                              waves=set(run["waves"]) if run["waves"] else None, only=only)
             else:
-                conn, why = _connect(session, tenant_id, plan["target_system_id"])
-                if why:
-                    _finish(session, tenant_id, run_id, "failed", why, {"waves": [], **report_extra})
-                    return "failed"
-                why = im.auth_preflight(conn) or take_before_image(session, tenant_id, plan, run_id, steps, conn)
-                if why:  # no before-image, no live write
-                    _finish(session, tenant_id, run_id, "failed", why, {"waves": [], **report_extra})
-                    return "failed"
-            res = im.load(steps, conn, DbStore(session, tenant_id, run_id), dry_run=run["dry_run"],
-                          waves=set(run["waves"]) if run["waves"] else None, only=only)
+                from api.services import live_write_gate as gate
+
+                approval, h = _move_approval(session, plan, run)
+                _rls(session, tenant_id)
+                try:
+                    # the live-write gate: every check again on data read now, one sender per plan, the ping
+                    with gate.opened(session, "instance_move", tenant_id, target_id=plan["target_system_id"],
+                                     subject=str(plan["id"]), source=_system(session, plan["source_system_id"])
+                                     if plan.get("source_system_id") else {}, approval=approval,
+                                     starter=str(run["requested_by"]) if run.get("requested_by") else None,
+                                     content_sha256=h,
+                                     connect=_connector(session, tenant_id, plan["target_system_id"])) as target:
+                        _rls(session, tenant_id)
+                        why = take_before_image(session, tenant_id, plan, run_id, steps, target)
+                        if why:  # no before-image, no live write
+                            _finish(session, tenant_id, run_id, "failed", why, {"waves": [], **report_extra})
+                            return "failed"
+                        res = im.load(steps, target, DbStore(session, tenant_id, run_id), dry_run=False,
+                                      waves=set(run["waves"]) if run["waves"] else None, only=only)
+                except gate.LiveWriteRefused as e:
+                    status = "refused" if e.code in _REFUSED_CODES else "failed"
+                    _finish(session, tenant_id, run_id, status, e.detail, {"waves": [], **report_extra})
+                    return status
             cleansing = None
             if ctx["cleansing"]:
                 c = ctx["cleansing"]
@@ -766,13 +814,35 @@ def _run_undo(session: Session, tid: str, run: dict, plan: dict) -> str:
         if not plans:
             _finish(session, tid, run_id, "refused", "The reconciliation has no undo plan.", {})
             return "refused"
-        conn, why = _connect(session, tid, plan["target_system_id"])
-        if why:
-            _finish(session, tid, run_id, "failed", why, {})
-            return "failed"
-        cat = _catalogue(session, tid, plan["target_system_id"], conn)
-        steps = rc.undo_steps(plans, _images(session, str(plan["id"])), cat)
-        out = im.load(steps, conn, DbStore(session, tid, run_id), dry_run=run["dry_run"])
+        if run["dry_run"]:
+            conn, why = _connect(session, tid, plan["target_system_id"])
+            if why:
+                _finish(session, tid, run_id, "failed", why, {})
+                return "failed"
+            cat = _catalogue(session, tid, plan["target_system_id"], conn)
+            steps = rc.undo_steps(plans, _images(session, str(plan["id"])), cat)
+            out = im.load(steps, None, DbStore(session, tid, run_id), dry_run=True)
+        else:
+            from api.services import live_write_gate as gate
+
+            approval, h = _move_approval(session, plan, run)
+            _rls(session, tid)
+            try:
+                # the live-write gate, with the undo's own approval (it deletes what the load added)
+                with gate.opened(session, "instance_move", tid, target_id=plan["target_system_id"],
+                                 subject=str(plan["id"]), source=_system(session, plan["source_system_id"])
+                                 if plan.get("source_system_id") else {}, approval=approval,
+                                 starter=str(run["requested_by"]) if run.get("requested_by") else None,
+                                 content_sha256=h,
+                                 connect=_connector(session, tid, plan["target_system_id"])) as target:
+                    _rls(session, tid)
+                    cat = _catalogue(session, tid, plan["target_system_id"], target)
+                    steps = rc.undo_steps(plans, _images(session, str(plan["id"])), cat)
+                    out = im.load(steps, target, DbStore(session, tid, run_id), dry_run=False)
+            except gate.LiveWriteRefused as e:
+                status = "refused" if e.code in _REFUSED_CODES else "failed"
+                _finish(session, tid, run_id, status, e.detail, {})
+                return status
         status = "stopped" if out["status"] == "stopped" else \
             ("failed" if out["status"] in ("failed", "stopped_error_rate") else "completed")
         _finish(session, tid, run_id, status, out["reason"], {**(run.get("report") or {}), **out})

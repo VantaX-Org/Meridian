@@ -23,6 +23,7 @@ copyleft and unusual licences are in `docs/diligence/licences.md`.
 | Grafana | 11.3.0 | AGPL-3.0-only | `docker/docker-compose.monitoring.yml` | optional monitoring overlay, upstream image |
 | Vantax Aletheia engine (cortex0) | 1.7.0 (ghcr.io/vantax-org/cortex0:1.7.0, set by MERIDIAN_ALETHEIA_IMAGE) | Vantax Aletheia Software Licence (proprietary, VANTA X) | `docker/docker-compose.customer.yml` | separate image of a separate product, optional `aletheia` sidecar with its own volume, one per deployment and never shared with another product; no Aletheia code is in the Meridian images. Embedded deployment use under the Meridian engine grant on the Aletheia licensees page, licensed per host by ALETHEIA_LICENSE_KEY and ALETHEIA_DEPLOYMENT_ID; runs unlicensed without a key. See `docs/diligence/licences.md` section 6 |
 | SAP NetWeaver RFC SDK | customer supplied | SAP proprietary | `vendor/nwrfcsdk/README.md` | never in the repository or the published images; the customer adds it and builds with INSTALL_PYRFC=true |
+| SAP release and classification data (SAP/abap-atc-cr-cv-s4hc) | commit f5ca7597fdc3 (2026-12-22) | Apache-2.0 | `sap/dictionaries/sap_release_state/release_state.json` | an extract of three files of https://github.com/SAP/abap-atc-cr-cv-s4hc (objectReleaseInfo_PCELatest.json, objectReleaseInfoLatest.json, objectClassifications_SAP.json) holding only the objects Meridian uses, values unchanged; Copyright 2020-2023 SAP SE or an SAP affiliate company and project abap-atc-cr-cv-s4hc contributors; derived and refreshed by scripts/refresh_release_state.py, which records the commit and each file's SHA-256 |
 
 ## Brand elements
 
@@ -113,7 +114,7 @@ Written from `BRAND_ELEMENTS` in `scripts/diligence_licences.py`.
 | prometheus_client | 0.26.0 | Apache-2.0 AND BSD-2-Clause | https://github.com/prometheus/client_python |
 | prompt_toolkit | 3.0.53 | BSD License | https://github.com/prompt-toolkit/python-prompt-toolkit |
 | psycopg2-binary | 2.9.13 | GNU Library or Lesser General Public License (LGPL) | https://psycopg.org/ |
-| pyarrow | 26.0.0 | Apache-2.0 | https://arrow.apache.org/ |
+| pyarrow | 26.0.1 | Apache-2.0 | https://arrow.apache.org/ |
 | pyasn1 | 0.6.4 | BSD-2-Clause | https://github.com/pyasn1/pyasn1 |
 | pyasn1_modules | 0.4.2 | BSD License | https://github.com/pyasn1/pyasn1-modules |
 | pycparser | 3.11 | BSD-3-Clause | https://github.com/eliben/pycparser |

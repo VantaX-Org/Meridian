@@ -38,6 +38,67 @@ class ValidateBody(BaseModel):
                                                                               "{sheet: headers}")
 
 
+class PackObjectOut(BaseModel):
+    key: str
+    name: str
+    entities: list[str]
+
+
+class PackGapOut(BaseModel):
+    key: str
+    text: str
+
+
+class PackEntryOut(BaseModel):
+    pack: str
+    title: Optional[str] = None
+    shipped: bool
+    source_type: Optional[str] = None
+    latest_version: Optional[int] = None
+    canonical: str = Field(description="The canonical model the pack maps into (hr, material, finance, ...)")
+    target: Optional[str] = Field(default=None, description="Its target map (targets/<target>.yaml)")
+    slice: Optional[str] = Field(default=None, description="The SAP move slice (M1-M5) of the target map")
+    objects: list[PackObjectOut] = Field(default_factory=list, description="The Migration Cockpit objects of the "
+                                                                           "target map and their entities")
+    gaps: list[PackGapOut] = Field(default_factory=list, description="The slice's written gaps")
+
+
+class PackListOut(BaseModel):
+    packs: list[PackEntryOut]
+    canonical: list[str] = Field(description="The HR model's tables (kept for older clients)")
+    models: dict[str, list[str]] = Field(description="{canonical model: its tables} of every model a pack uses")
+
+
+class PackVersionOut(BaseModel):
+    version: int
+    sha256: Optional[str] = None
+    note: Optional[str] = None
+    saved_by: Optional[str] = None
+    saved_at: str
+
+
+class PackOut(BaseModel):
+    pack: str
+    version: Optional[int] = None
+    body: dict[str, Any]
+    sha256: str
+    versions: list[PackVersionOut]
+    canonical: str
+    canonical_tables: list[str]
+
+
+def _entry(pack_id: str, body: dict, saved: Optional[int], shipped: bool) -> dict:
+    from api.services.migration import move_join as mj
+
+    target = mj.target_of(body) if body else None
+    return {"pack": pack_id, "title": body.get("title"), "shipped": shipped,
+            "source_type": (body.get("source") or {}).get("type"), "latest_version": saved,
+            "canonical": mp.model_of(body), "target": target, "slice": mj.SLICE.get(target or ""),
+            "objects": [{"key": k, "name": o["name"], "entities": o["entities"]}
+                        for k, o in mj.objects(target or "").items()],
+            "gaps": [{"key": k, "text": v} for k, v in mj.gaps(body).items()] if body else []}
+
+
 async def _rls(db: AsyncSession, tenant: Tenant) -> None:
     await db.execute(text(f"SET app.tenant_id = '{tenant.id}'"))
 
@@ -59,27 +120,44 @@ async def _catalogue(db: AsyncSession, tenant: Tenant, system_id: uuid.UUID) -> 
     return catalogue(row[0])
 
 
-@router.get("", dependencies=[Depends(require_permission("view"))])
+@router.get("", response_model=PackListOut, dependencies=[Depends(require_permission("view"))])
 async def list_packs(db: AsyncSession = Depends(get_db), tenant: Tenant = Depends(get_tenant)) -> dict:
-    """Every pack: the shipped ones and the tenant's own, with the latest saved version of each."""
+    """Every pack: the shipped ones and the tenant's own, with the latest saved version of each, the canonical model
+    it maps into, its target map, the target's Migration Cockpit objects and the slice's written gaps (a saved pack
+    of a shipped id is described by the shipped body; a tenant's own pack by its latest version)."""
     await _rls(db, tenant)
     saved = {r[0]: int(r[1]) for r in (await db.execute(text(mp.LATEST_SQL), {"t": str(tenant.id)})).all()}
     ship = mp.shipped()
-    return {"packs": [{"pack": p, "title": (ship.get(p) or {}).get("title"), "shipped": p in ship,
-                       "source_type": ((ship.get(p) or {}).get("source") or {}).get("type"),
-                       "latest_version": saved.get(p)} for p in sorted(set(ship) | set(saved))],
-            "canonical": sorted(mp.canonical()["tables"])}
+    own: dict[str, dict] = {}
+    for p in sorted(set(saved) - set(ship)):
+        row = (await db.execute(text(mp.BODY_SQL), {"t": str(tenant.id), "p": p, "v": None})).first()
+        own[p] = mp.pick(row, p)[0] if row else {}
+    packs = [_entry(p, ship.get(p) or own.get(p) or {}, saved.get(p), p in ship) for p in sorted(set(ship) | set(saved))]
+    models = {}
+    for m in sorted({e["canonical"] for e in packs} | {"hr"}):
+        try:
+            models[m] = sorted(mp.canonical(m)["tables"])
+        except OSError:  # a tenant pack naming a model Meridian does not ship
+            continue
+    return {"packs": packs, "canonical": models["hr"], "models": models}
 
 
-@router.get("/{pack_id}", dependencies=[Depends(require_permission("view"))])
+@router.get("/{pack_id}", response_model=PackOut, dependencies=[Depends(require_permission("view"))])
 async def get_pack(pack_id: str, version: Optional[int] = None, db: AsyncSession = Depends(get_db),
                    tenant: Tenant = Depends(get_tenant)) -> dict:
-    """The pack (a saved version, else the latest, else the shipped one) and its version history."""
+    """The pack (a saved version, else the latest, else the shipped one), its version history and its canonical
+    model's tables."""
     await _rls(db, tenant)
     body, v = await _pack(db, tenant, pack_id, version)
     hist = (await db.execute(text(mp.VERSIONS_SQL), {"t": str(tenant.id), "p": pack_id})).mappings().all()
+    model = mp.model_of(body)
+    try:
+        tables = sorted(mp.canonical(model)["tables"])
+    except OSError:
+        tables = []
     return {"pack": pack_id, "version": v, "body": body, "sha256": mp.sha256_of(body),
-            "versions": [{**dict(h), "saved_at": str(h["saved_at"])} for h in hist]}
+            "versions": [{**dict(h), "saved_at": str(h["saved_at"])} for h in hist],
+            "canonical": model, "canonical_tables": tables}
 
 
 @router.put("/{pack_id}", dependencies=[Depends(require_permission("manage_rules"))])
@@ -132,6 +210,13 @@ async def validate_pack(pack_id: str, body: ValidateBody, db: AsyncSession = Dep
     elif kind == "sf" and body.source_system_id:
         src = await _catalogue(db, tenant, body.source_system_id)
         fields = mp.source_fields_sf(src) if src else None
+    if cat is None:  # an ABAP or Ariba target map: its DDIC bundle or documented layouts (slice M1), no call
+        release = "ecc6"
+        if body.target_system_id:
+            row = (await db.execute(text("SELECT system_type FROM sap_systems WHERE id = :s AND tenant_id = :t"),
+                                    {"s": str(body.target_system_id), "t": str(tenant.id)})).first()
+            release = row[0] if row else release
+        cat = mp.offline_catalogue(pack, release)
     out = mp.validate(pack, fields, cat)
     if body.target_system_id and cat is None:
         out["target_note"] = "The destination has no cached catalogue yet: run its pre-flight first."

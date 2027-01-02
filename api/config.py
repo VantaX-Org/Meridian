@@ -3,6 +3,11 @@ from pydantic import AliasChoices, Field, field_validator
 from pydantic_settings import BaseSettings
 from typing import Optional
 
+from api.secret_files import load_secret_files
+
+# NAME_FILE secrets (Docker and Kubernetes secrets) into the environment before any default below reads it.
+load_secret_files()
+
 
 class Settings(BaseSettings):
     # LLM
@@ -280,6 +285,10 @@ class Settings(BaseSettings):
     shadow_learn_max_distinct: int = Field(default=500, validation_alias="MERIDIAN_SHADOW_LEARN_MAX_DISTINCT")
     shadow_precision_floor: float = Field(default=0.6, validation_alias="MERIDIAN_SHADOW_PRECISION_FLOOR")
     load_log_max_mb: int = Field(default=200, validation_alias="MERIDIAN_LOAD_LOG_MAX_MB")
+    # Decompression limits for every uploaded zip container (xlsx, docx, zip): api/services/zip_guard.py.
+    upload_zip_max_entries: int = Field(default=1000, validation_alias="MERIDIAN_UPLOAD_ZIP_MAX_ENTRIES")
+    upload_zip_max_unpacked_mb: int = Field(default=500, validation_alias="MERIDIAN_UPLOAD_ZIP_MAX_UNPACKED_MB")
+    upload_zip_max_ratio: int = Field(default=250, validation_alias="MERIDIAN_UPLOAD_ZIP_MAX_RATIO")
     readiness_forecast: bool = Field(default=True, validation_alias="MERIDIAN_READINESS_FORECAST")
     readiness_throughput_days: int = Field(default=28, validation_alias="MERIDIAN_READINESS_THROUGHPUT_DAYS")
     readiness_freeze_days: int = Field(default=2, validation_alias="MERIDIAN_READINESS_FREEZE_DAYS")

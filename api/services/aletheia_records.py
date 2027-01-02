@@ -231,10 +231,12 @@ def filter_proof(proof: dict, allowed: Optional[frozenset[str]]) -> dict:
         return {**proof, "withheld": False}
     facts = proof.get("facts_retrieved") or []
     kept = filter_items(facts, allowed)
-    derived = filter_items(proof.get("derived_facts") or [], allowed)
     foreign = len(kept) < len(facts) or not modules_in(proof.get("answer") or "") <= allowed
-    out = {**proof, "facts_retrieved": kept, "derived_facts": derived, "withheld": foreign}
+    # every other list of the proof that can carry a fact's id or words: retrieval scores, the ranking, derivations,
+    # contradictions and the degraded notes (main line: "withheld: <narrative>" names the conflicting sources)
+    out = {**proof, "facts_retrieved": kept, "withheld": foreign,
+           **{k: filter_items(proof.get(k) or [], allowed)
+              for k in ("derived_facts", "retrieval", "ranking", "contradictions", "degraded", "derivation_paths")}}
     if foreign:
-        out["answer"] = None
-        out["paths"] = []
+        out.update(answer=None, paths=[], basis=[], ranking_scores={}, shelf_life=None, external_context=None)
     return out

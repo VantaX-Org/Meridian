@@ -114,7 +114,7 @@ def _connector(pages: dict):
         return SimpleNamespace(json=lambda: {"d": {"results": [dict(r) for r in pages[key]]}}, headers={})
 
     conn = SuccessFactorsConnector()
-    conn._client, conn._ensure_connected, conn._request_with_retry = object(), lambda: None, get
+    conn._client, conn._ensure_connected, conn._request_with_retry = httpx.Client(), lambda: None, get
     conn.metadata = lambda entity=None: EDMX
     return conn, calls
 

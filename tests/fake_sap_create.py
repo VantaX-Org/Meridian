@@ -1,4 +1,4 @@
-"""A fake RFC connector for the create paths (sap/bapi_create.py): it answers RFC_FUNCTION_SEARCH,
+"""A fake RFC connector for the create paths (sap/bapi_create.py): it answers RFC_FUNCTION_SEARCH (kept for older callers),
 RFC_GET_FUNCTION_INTERFACE and DDIF_FIELDINFO_GET from the interfaces below (as SAP documents them), each BAPI with a
 configurable RETURN, and read_table for the CVI lookups. It records every call. No live SAP."""
 from __future__ import annotations
@@ -44,8 +44,6 @@ def interfaces(testrun: bool = True, bp_address: bool = True) -> dict[str, dict[
         bc.BP_CREATE: bp,
         bc.ROLE_ADD_2: {"BUSINESSPARTNER": ("I", None, False), "BUSINESSPARTNERROLE": ("I", None, True),
                         "RETURN": ("T", None, True)},
-        bc.ROLE_ADD: {"BUSINESSPARTNER": ("I", None, False), "BUSINESSPARTNERROLE": ("I", None, False),
-                      "RETURN": ("T", None, True)},
         bc.ADDRESS_ADD: {"BUSINESSPARTNER": ("I", None, False), "ADDRESSDATA": ("I", set(_BP_STRUCTS["ADDRESSDATA"]), True),
                          "RETURN": ("T", None, True)},
     }
@@ -81,6 +79,12 @@ class FakeSAP:
 
     def __exit__(self, *a):
         return False
+
+    def ping(self) -> bool:  # the live-write gate's preflight
+        return True
+
+    def close(self) -> None:
+        pass
 
     def execute_bapi(self, call) -> dict:
         name, params = call.bapi_name, call.params

@@ -87,6 +87,14 @@ _VALUE_PII = (
 )
 _NAMEISH = re.compile(r"^[A-Z][a-z]+(?:[ '\-][A-Z][a-z]+)+$")           # "Anna Muller", "Jean-Luc Picard"
 
+# The value shapes that never occur in counts, shapes or prose, so a prompt token of one of them is a record value
+# (llm/gate.py). Phone and name shapes are left out: dates and words of the trade ("Business Partner") match them.
+RECORD_VALUE_SHAPES: dict[str, re.Pattern[str]] = {
+    "e-mail address": _VALUE_PII[0],
+    "IBAN": _VALUE_PII[1],
+    "key, ID or account number (9 or more digits)": _VALUE_PII[3],
+}
+
 
 def is_pii_value(value: object) -> bool:
     """True when one value is shaped like personal data: e-mail, IBAN, phone, long digit run, or a capitalised

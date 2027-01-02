@@ -1,6 +1,6 @@
 import axios, { AxiosError, AxiosHeaders, type AxiosInstance, type InternalAxiosRequestConfig } from "axios";
 import { describe, expect, it, vi } from "vitest";
-import apiClient, { DRAFT_KEY, clearDraft, isRetryable, licenceLockFrom, onSessionExpired, readDraft, resetRefreshClock } from "../client";
+import apiClient, { DRAFT_KEY, clearDraft, isRetryable, licenceLockFrom, onSessionExpired, onStepUpRequired, readDraft, refreshForActivity, resetRefreshClock, stepUpRequired, watchActivity } from "../client";
 
 // axios doesn't publicly type the interceptor manager's internal handler
 // list, but it's the only way to invoke the request interceptor directly
@@ -241,24 +241,65 @@ describe("apiClient session continuity", () => {
     }
   });
 
-  it("refreshes a signed-in session once per window, never for an auth call or when signed out", () => {
+  it("renews the session for the person's activity at most once a minute, never when signed out or for polling", () => {
     const post = vi.spyOn(axios, "post").mockResolvedValue({});
     try {
       resetRefreshClock();
       document.cookie = "mn_csrf=abc123; Path=/";
-      runRequestInterceptors(apiClient, { url: "/api/v1/rules", headers: new AxiosHeaders() } as InternalAxiosRequestConfig);
+      refreshForActivity();
       expect(post).not.toHaveBeenCalled(); // signed out
       document.cookie = "mn_session=1; Path=/";
-      runRequestInterceptors(apiClient, { url: "/api/v1/auth/me", headers: new AxiosHeaders() } as InternalAxiosRequestConfig);
-      expect(post).not.toHaveBeenCalled();
       runRequestInterceptors(apiClient, { url: "/api/v1/rules", headers: new AxiosHeaders() } as InternalAxiosRequestConfig);
-      runRequestInterceptors(apiClient, { url: "/api/v1/runs", headers: new AxiosHeaders() } as InternalAxiosRequestConfig);
+      expect(post).not.toHaveBeenCalled(); // a request (polling) is not activity
+      const stop = watchActivity();
+      window.dispatchEvent(new Event("keydown"));
+      window.dispatchEvent(new Event("pointerdown"));
+      stop();
       expect(post).toHaveBeenCalledTimes(1);
       expect(post).toHaveBeenCalledWith("/api/v1/auth/refresh", null, { headers: { "X-CSRF-Token": "abc123" } });
+      window.dispatchEvent(new Event("keydown"));
+      expect(post).toHaveBeenCalledTimes(1); // unsubscribed
     } finally {
       post.mockRestore();
       document.cookie = "mn_session=; Path=/; Max-Age=0";
       document.cookie = "mn_csrf=; Path=/; Max-Age=0";
+    }
+  });
+});
+
+describe("apiClient step-up", () => {
+  const stepUp = (steppedUp = false) => ({
+    config: { method: "post", url: "/api/v1/writeback/approve/1", steppedUp },
+    response: { status: 401, headers: { "x-meridian-step-up": "required" }, data: { detail: "Confirm it is you" } },
+  });
+
+  it("reads the step-up header, never an ordinary 401", () => {
+    expect(stepUpRequired(401, { "x-meridian-step-up": "required" })).toBe(true);
+    expect(stepUpRequired(401, new AxiosHeaders({ "X-Meridian-Step-Up": "required" }))).toBe(true);
+    expect(stepUpRequired(401, {})).toBe(false);
+    expect(stepUpRequired(403, { "x-meridian-step-up": "required" })).toBe(false);
+  });
+
+  it("asks once, repeats the request after a confirm, and keeps the session either way", async () => {
+    document.cookie = "mn_session=1; Path=/";
+    const request = vi.spyOn(apiClient, "request").mockResolvedValue({ data: { ok: true } });
+    const asker = vi.fn().mockResolvedValue(true);
+    const stop = onStepUpRequired(asker);
+    try {
+      await runResponseErrorInterceptors(apiClient, stepUp());
+      expect(asker).toHaveBeenCalledTimes(1);
+      expect(request).toHaveBeenCalledWith(expect.objectContaining({ url: "/api/v1/writeback/approve/1", steppedUp: true }));
+      await runResponseErrorInterceptors(apiClient, stepUp(true)); // the repeat asked again: never a loop
+      expect(asker).toHaveBeenCalledTimes(1);
+      asker.mockResolvedValue(false);
+      request.mockClear();
+      await runResponseErrorInterceptors(apiClient, stepUp());
+      expect(request).not.toHaveBeenCalled(); // cancelled: the action fails in place
+      expect(document.cookie).toContain("mn_session=1");
+    } finally {
+      stop();
+      request.mockRestore();
+      document.cookie = "mn_session=; Path=/; Max-Age=0";
     }
   });
 });

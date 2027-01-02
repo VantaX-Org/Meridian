@@ -142,6 +142,12 @@ test("system: an attention link with a tab opens that tab", async ({ page }) => 
   await expect(page.getByRole("tab", { name: "Configuration", selected: true })).toBeVisible(NAV);
 });
 
+test("system: an old tab link opens the tab that now holds it, at its section", async ({ page }) => {
+  await page.goto(fx(`/s/${SYS}?tab=reference`), NAV);
+  await expect(page.getByRole("tab", { name: "Checks and pilot", selected: true })).toBeVisible(NAV);
+  await expect(page.locator("#system-section-reference")).toBeFocused(NAV);
+});
+
 test("share: a shared link shows what was shared", async ({ page }) => {
   await page.goto(fx("/share/demo-token"), NAV);
   await expect(page.getByRole("heading", { name: "Shared with you" })).toBeVisible(NAV);

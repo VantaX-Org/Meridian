@@ -17,6 +17,7 @@ from tests.route_auth import patch_tenant
 from api.routes.writeback import fixes_sha256
 from tests.test_bapi_writeback import FakeRFC
 from tests.test_writeback_safety import ReadRFC
+from tests.write_credential_fixture import add_write_credential
 
 pytestmark = pytest.mark.skipif(not os.getenv("MERIDIAN_TEST_DB_URL"), reason="requires MERIDIAN_TEST_DB_URL")
 
@@ -46,6 +47,7 @@ def finding():
                        "VALUES (:s, :t, 'ECC', 'ecc', 'sap-host', '100', '00')"), {"s": sid, "t": tid})
         c.execute(text("INSERT INTO system_credentials (id, system_id, encrypted_password) "
                        "VALUES (gen_random_uuid(), :s, 'enc')"), {"s": sid})
+        add_write_credential(c, tid, sid)
     yield tid, fid, sid
     with engine.begin() as c:
         c.execute(text("SELECT set_config('app.tenant_id', :t, true)"), {"t": tid})
@@ -94,6 +96,10 @@ async def test_approval_simulates_commits_and_records_return_per_record(finding,
                        "sap_host, system_id, record_fixes, fixes_sha256, status) VALUES (:a, :t, :f, 'another-user', "
                        "2, false, 'sap-host', CAST(:s AS uuid), CAST(:r AS jsonb), :sha, 'pending')"),
                   {"a": aid, "t": tid, "f": fid, "s": sid, "r": json.dumps(FIXES), "sha": fixes_sha256(FIXES)})
+        # bound at submit to the system as it is (api/services/live_write_gate.py)
+        from api.services.live_write_gate import bound_targets
+        c.execute(text("UPDATE write_back_log SET bound_targets = CAST(:b AS jsonb) WHERE id = :a"),
+                  {"a": aid, "b": json.dumps(bound_targets(c, tid, [sid]))})
 
     fake = ReadRFC({"MARC.PLIFZ": "0"})  # SAP still holds the value the fix was based on
 

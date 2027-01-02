@@ -25,6 +25,12 @@ from api.routes.external_db import router as external_db_router
 from api.routes.cleaning import router as cleaning_router
 from api.routes.migration import router as migration_router
 from api.routes.staging_load import router as staging_load_router
+from api.routes.ewm_load import router as ewm_load_router
+from api.routes.s4_load import router as s4_load_router
+from api.routes.fieldglass_load import router as fieldglass_load_router
+from api.routes.cloud_load import router as cloud_load_router
+from api.routes.loads import router as loads_router
+from api.routes.sap_load_reconcile import router as sap_load_reconcile_router
 from api.routes.instance_move import router as instance_move_router
 from api.routes.load_plan import router as load_plan_router
 from api.routes.exceptions import router as exceptions_router
@@ -61,6 +67,7 @@ from api.routes.me import router as me_router
 from api.routes.preferences import router as preferences_router
 from api.routes.me_notifications import router as me_notifications_router
 from api.routes.systems import router as systems_router
+from api.routes.sap_interfaces import router as sap_interfaces_router
 from api.routes.master_records import router as master_records_router
 from api.routes.merge_explain import router as merge_explain_router
 from api.routes.match_depth import router as match_depth_router
@@ -248,6 +255,18 @@ async def lifespan(app: FastAPI):
 
     check_legacy_licence_at_startup()  # logs an error with the opt-in step when a legacy licence is found
 
+    # The keys that seal SAP passwords (CREDENTIAL_MASTER_KEY) and the stored secrets and session signing secrets
+    # (MERIDIAN_DATA_KEY): without them those sit in the database in a form a database read opens. Refuse to serve.
+    if settings.env != "development":
+        from api.services.crypto import missing_deployment_keys
+
+        missing = missing_deployment_keys()
+        if missing:
+            msg = (f"{', '.join(missing)} not set: refusing to start. Generate each with `openssl rand -hex 32` and "
+                   "set it in .env (or NAME_FILE pointing at a secret file); keep a copy, stored secrets need it.")
+            logger.critical(msg)
+            raise RuntimeError(msg)
+
     # A superuser or BYPASSRLS database role turns tenant isolation off without an error: refuse to serve.
     import asyncio as _aio_guard
 
@@ -328,17 +347,11 @@ async def lifespan(app: FastAPI):
                         logger.info("Dev tenant created")
 
                     # Ensure jwt_secret exists on the dev tenant for local auth
-                    secret_row = await session.execute(
-                        text("SELECT jwt_secret FROM tenants WHERE id = '00000000-0000-0000-0000-000000000001'")
-                    )
-                    if not secret_row.scalar():
+                    from api.services.crypto import store_jwt_secret, tenant_jwt_secret
+
+                    if not await tenant_jwt_secret(session, "00000000-0000-0000-0000-000000000001"):
                         from api.services.local_auth import generate_jwt_secret
-                        await session.execute(
-                            text(
-                                "UPDATE tenants SET jwt_secret = :secret WHERE id = '00000000-0000-0000-0000-000000000001'"
-                            ),
-                            {"secret": generate_jwt_secret()},
-                        )
+                        await store_jwt_secret(session, "00000000-0000-0000-0000-000000000001", generate_jwt_secret())
                         await session.commit()
                         logger.info("Dev tenant jwt_secret generated")
 
@@ -428,6 +441,18 @@ from api.services.scim import ScimError
 
 # SCIM routes answer every error in the SCIM error schema (RFC 7644 section 3.12).
 app.add_exception_handler(ScimError, _scim_error_handler)
+
+
+async def _live_write_refused_handler(request, exc):  # type: ignore[no-untyped-def]
+    from fastapi.responses import JSONResponse as _JSON
+
+    return _JSON(status_code=exc.status, content={"detail": exc.detail})
+
+
+from api.services.live_write_gate import LiveWriteRefused
+
+# A refused SAP write (api/services/live_write_gate.py) answers as an HTTPException with the same status and detail.
+app.add_exception_handler(LiveWriteRefused, _live_write_refused_handler)
 
 # Security headers middleware
 from starlette.middleware.base import BaseHTTPMiddleware
@@ -524,6 +549,12 @@ app.include_router(cleaning_router)
 app.include_router(load_plan_router)
 app.include_router(migration_router)
 app.include_router(staging_load_router)
+app.include_router(ewm_load_router)
+app.include_router(s4_load_router)
+app.include_router(fieldglass_load_router)
+app.include_router(cloud_load_router)
+app.include_router(loads_router)
+app.include_router(sap_load_reconcile_router)
 app.include_router(instance_move_router)
 app.include_router(exceptions_router)
 app.include_router(source_design_router)
@@ -562,6 +593,7 @@ app.include_router(me_router)
 app.include_router(preferences_router)
 app.include_router(me_notifications_router)
 app.include_router(systems_router)
+app.include_router(sap_interfaces_router)
 from api.routes.sf_preflight import router as sf_preflight_router
 app.include_router(sf_preflight_router)
 from api.routes.system_overrides import router as system_overrides_router
@@ -660,6 +692,8 @@ for _r in (admin_tools_router, balance_router, collab_router, delegations_router
 
 from api.routes.auth import router as auth_router
 app.include_router(auth_router)
+from api.routes.auth_mfa import router as auth_mfa_router  # noqa: E402
+app.include_router(auth_mfa_router)
 
 from api.routes.auth_oidc import admin_router as sso_admin_router, router as auth_oidc_router
 app.include_router(auth_oidc_router)

@@ -105,7 +105,8 @@ def test_engine_layer_maps_surprises_to_runs_and_sends_only_aggregates(sidecar) 
                                  "run_at": runs[4]["run_at"], "expected": 15.0, "observed": 3.0, "z": 6.1,
                                  "severity": "high"}]
     sent = next(b for p, b in SEEN if p.endswith("/model-insights"))
-    assert set(sent) == {"series", "epochs", "context"} and sent["context"] == {}
+    assert set(sent) == {"series", "epochs", "context", "index"} and sent["context"] == {}
+    assert sent["index"] == [r["version_id"] for r in runs]  # run ids only, so kept surprises name their run
     assert all(isinstance(v, float) for s in sent["series"].values() for v in s)
     fs.foresight("t1", runs, 90)  # second call is served from the cache
     assert sum(p.endswith("/model-insights") for p, _ in SEEN) == 1

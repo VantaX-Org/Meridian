@@ -29,6 +29,7 @@ from api.deps import Tenant, get_db, get_tenant
 from api.routes.writeback import _require_user
 from api.services import golden_writeback as gw
 from api.services.rbac import require_permission, scope_from_path
+from api.services.step_up import require_step_up
 
 router = APIRouter(prefix="/api/v1", tags=["master-records"])
 logger = logging.getLogger("meridian.golden_writeback")
@@ -245,6 +246,7 @@ async def approve_writeback_request(
     role: str = Depends(require_permission("approve", scope=scope_from_path)),
     db: AsyncSession = Depends(get_db),
     tenant: Tenant = Depends(get_tenant),
+    _step_up: None = Depends(require_step_up),
 ) -> dict:
     """Second person approves: the worker then writes the approved changes to SAP. Under MERIDIAN_BLAST_GATE=enforce a
     record with open documents (or documents that could not be checked) needs ``confirm_open_documents``."""

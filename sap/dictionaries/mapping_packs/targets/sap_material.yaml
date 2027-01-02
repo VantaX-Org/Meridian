@@ -1,0 +1,138 @@
+# Canonical material model (../canonical_material.yaml) to an ECC 6.0 or S/4HANA on-premise material master (slice M2).
+# Author: NXT Jidoku.
+#
+# Entities are the material master's DDIC tables (MARA, MAKT, MARM, MEAN, MARC, MARD, MVKE, MBEW, MLAN, MLGN) and the
+# classification tables (KSSK, AUSP); every property is a field of the entity's table, or of a table named in its
+# `ddic` list, in Meridian's ECC 6.0 DDIC bundle (a test checks each). The rows are not written to these tables:
+#
+# - Migration Cockpit (staging tables or file). S/4HANA on-premise loads the material master through the migration
+#   object "Product" (SAP Help Portal, "Migration Objects for SAP S/4HANA", the list of the release in use; not
+#   re-read for this slice). Its object id and staging structures differ per release and are read from the target,
+#   never named here. staging_load.discover reads the
+#   object's staging tables from /1LT/DS_MAPPING and the DDIC; staging_load.suggest pairs each entity below with
+#   the staging table sharing the most field names, and cockpit_templates prefills the project's Cockpit template
+#   the same way. Classification travels with the Product object or the object classification object, as the
+#   target's own /1LT/DS_MAPPING shows.
+# - BAPI_MATERIAL_SAVEDATA (ECC and S/4 on-premise), one call per view record, in the load order below:
+#   sap/bapi_create.material_calls. Classification, tax classification and warehouse data go with the export there
+#   (see bapi_create).
+# - Warehouse product (EWM): the Cockpit object "Warehouse product" after the material (api/services/migration/
+#   ewm_load.py, [MG] 6.5); its fields are not in Meridian's DDIC bundle, so no entity for it here (a written gap:
+#   the layout comes from the project's Cockpit template). material_warehouse feeds the LE-WM MLGN record.
+#
+# Keys (mapping_packs.to_target): as targets/sap_hcm.yaml. Here:
+#   value_maps:   boolean canonical fields to the SAP flag ('X' or blank)
+#   config_codes: fields whose codes are customer configuration: a value is mapped only when it is a code of the
+#                 destination's own configuration rows (config_snapshots); any other value is reported.
+#   load_order:   edges for api/services/migration/material_move.load_order (load_plan.derived_order); `together` entities load in
+#                 the same record as the one named (the units of measure and descriptions with the basic data).
+
+target: sap_material
+version: 1
+date_format: dats
+catalogue: ddic              # validated against the destination release's DDIC bundle (mapping_packs.offline_catalogue)
+
+value_maps:
+  MARA.XCHPF: {"true": X, "false": ""}
+  MARA.KZKFG: {"true": X, "false": ""}
+  MARA.QMPUR: {"true": X, "false": ""}
+  MARA.LVORM: {"true": X, "false": ""}
+  MEAN.HPEAN: {"true": X, "false": ""}
+  MARC.XCHPF: {"true": X, "false": ""}
+  MARC.KORDB: {"true": X, "false": ""}
+  MARC.SAUFT: {"true": X, "false": ""}
+  MARC.INSMK: {"true": X, "false": ""}
+  MARC.QMATV: {"true": X, "false": ""}
+  MARC.LVORM: {"true": X, "false": ""}
+  MARD.LVORM: {"true": X, "false": ""}
+  MVKE.SKTOF: {"true": X, "false": ""}
+  MVKE.LVORM: {"true": X, "false": ""}
+  MBEW.LVORM: {"true": X, "false": ""}
+  MLGN.LVORM: {"true": X, "false": ""}
+
+config_codes:
+  MARA.MTART: {table: T134, column: MTART}
+  MARA.MBRSH: {table: T137, column: MBRSH}
+  MARA.MEINS: {table: T006, column: MSEHI}
+  MARA.MATKL: {table: T023, column: MATKL}
+  MARM.MEINH: {table: T006, column: MSEHI}
+  MAKT.SPRAS: {table: T002, column: SPRAS}
+  MARC.WERKS: {table: T001W, column: WERKS}
+  MARC.EKGRP: {table: T024, column: EKGRP}
+  MARC.DISMM: {table: T438A, column: DISMM}
+  MARD.WERKS: {table: T001W, column: WERKS}
+  MARD.LGORT: {table: T001L, column: LGORT}   # ponytail: codes of any plant; a per-plant check is the target rules' (T001L key)
+  MVKE.VKORG: {table: TVKO, column: VKORG}
+  MVKE.VTWEG: {table: TVTW, column: VTWEG}
+  MVKE.DWERK: {table: T001W, column: WERKS}
+  MBEW.BWKEY: {table: T001K, column: BWKEY}
+  MBEW.BKLAS: {table: T025, column: BKLAS}
+
+together: {MAKT: MARA, MARM: MARA}
+
+load_order:
+  - {before: MARA, after: MEAN, reason: an EAN belongs to a unit of the material}
+  - {before: MARM, after: MEAN, reason: an EAN belongs to a unit of measure (MEAN.MEINH)}
+  - {before: MARA, after: MARC, reason: plant data extends an existing material}
+  - {before: MARC, after: MARD, reason: a storage location is of a plant the material is in (MARD.WERKS)}
+  - {before: MARA, after: MVKE, reason: sales data extends an existing material}
+  - {before: MARC, after: MVKE, reason: the delivering plant (MVKE.DWERK) is a plant of the material, required: false}
+  - {before: MARA, after: MBEW, reason: valuation data extends an existing material}
+  - {before: MARC, after: MBEW, reason: "valuation area = plant where valuation is at plant level (T001K)", required: false}
+  - {before: MARA, after: MLAN, reason: tax classification extends an existing material}
+  - {before: MARA, after: MLGN, reason: warehouse data extends an existing material}
+  - {before: MARA, after: KSSK, reason: a class assignment is of an existing material; the class must exist in the target}
+  - {before: KSSK, after: AUSP, reason: a value is of a characteristic of a class the material is assigned to}
+
+entities:
+  MARA:
+    from: material
+    fields: {MATNR: material, MTART: material_type, MBRSH: industry_sector, MATKL: material_group, MEINS: base_unit, BSTME: purchase_unit, BISMT: old_material, SPART: division, PRDHA: product_hierarchy, EXTWG: external_material_group, MTPOS_MARA: item_category_group, BRGEW: gross_weight, NTGEW: net_weight, GEWEI: weight_unit, VOLUM: volume, VOLEH: volume_unit, LAENG: length, BREIT: width, HOEHE: height, MEABM: dimension_unit, EAN11: ean, NUMTP: ean_category, TRAGR: transport_group, XCHPF: batch_managed, MSTAE: cross_plant_status, MSTAV: cross_distribution_status, MFRPN: manufacturer_part, MFRNR: manufacturer, KZKFG: configurable, QMPUR: qm_in_procurement, BEGRU: authorization_group, MHDRZ: shelf_life_min_days, MHDHB: shelf_life_total_days, LVORM: deletion_flag}
+  MAKT:
+    from: material_description
+    fields: {MATNR: material, SPRAS: language, MAKTX: description}
+  MARM:
+    from: material_uom
+    fields: {MATNR: material, MEINH: unit, UMREZ: numerator, UMREN: denominator, EAN11: ean, NUMTP: ean_category, LAENG: length, BREIT: width, HOEHE: height, MEABM: dimension_unit, VOLUM: volume, VOLEH: volume_unit, BRGEW: gross_weight, GEWEI: weight_unit}
+  MEAN:
+    from: material_ean
+    fields: {MATNR: material, MEINH: unit, LFNUM: seq, EAN11: ean, EANTP: ean_category, HPEAN: is_main}
+  MARC:
+    from: material_plant
+    fields: {MATNR: material, WERKS: plant, MMSTA: plant_status, MAABC: abc_indicator, EKGRP: purchasing_group, DISMM: mrp_type, DISPO: mrp_controller, DISGR: mrp_group, DISLS: lot_size, BESKZ: procurement_type, SOBSL: special_procurement, PLIFZ: planned_delivery_days, WEBAZ: gr_processing_days, DZEIT: inhouse_production_days, PERKZ: period_indicator, MINBE: reorder_point, EISBE: safety_stock, BSTMI: min_lot_size, BSTMA: max_lot_size, BSTFE: fixed_lot_size, BSTRF: rounding_value, MABST: max_stock, LGPRO: issue_storage_location, LGFSB: external_procurement_storage_location, MTVFP: availability_check, LADGR: loading_group, PRCTR: profit_centre, HERKL: country_of_origin, XCHPF: batch_managed, KORDB: source_list_required, SAUFT: repetitive_manufacturing, INSMK: post_to_inspection_stock, SSQSS: qm_control_key, QMATV: qm_inspection_setup, SERNP: serial_profile, BWTTY: valuation_category, LVORM: deletion_flag}
+  MARD:
+    from: material_storage
+    fields: {MATNR: material, WERKS: plant, LGORT: storage_location, LGPBE: storage_bin, DISKZ: mrp_indicator, LMINB: reorder_point, LBSTF: replenishment_qty, LVORM: deletion_flag}
+  MVKE:
+    from: material_sales
+    fields: {MATNR: material, VKORG: sales_org, VTWEG: distribution_channel, VMSTA: sales_status, AUMNG: min_order_qty, LFMNG: min_delivery_qty, VRKME: sales_unit, MTPOS: item_category_group, DWERK: delivering_plant, PRODH: product_hierarchy, KONDM: pricing_group, KTGRM: account_assignment_group, MVGR1: material_group_1, MVGR2: material_group_2, MVGR3: material_group_3, MVGR4: material_group_4, MVGR5: material_group_5, SKTOF: cash_discount, LVORM: deletion_flag}
+  MBEW:
+    from: material_valuation
+    fields: {MATNR: material, BWKEY: valuation_area, BWTAR: valuation_type, BKLAS: valuation_class, BWTTY: valuation_category, VPRSV: price_control, VERPR: moving_price, STPRS: standard_price, PEINH: price_unit, LVORM: deletion_flag}
+  MLAN:
+    from: material_tax
+    fields: {MATNR: material, ALAND: country, TAXM1: tax_class_1, TAXM2: tax_class_2, TAXM3: tax_class_3, TAXM4: tax_class_4, TAXM5: tax_class_5, TAXM6: tax_class_6, TAXM7: tax_class_7, TAXM8: tax_class_8, TAXM9: tax_class_9, TAXIM: tax_indicator_purchasing}
+  MLGN:
+    from: material_warehouse
+    fields: {MATNR: material, LGNUM: warehouse_number, LTKZA: stock_removal_indicator, LTKZE: stock_placement_indicator, LGBKZ: storage_section_indicator, LVSME: wm_unit, LHMG1: loading_qty_1, LHME1: loading_unit_1, LETY1: storage_unit_type_1, BSSKZ: special_movement, BLOCK: bulk_storage, LVORM: deletion_flag}
+  KSSK:
+    from: material_class
+    ddic: [KSSK, KLAH]       # CLASS is the class name (KLAH.CLASS); the destination resolves it to its own CLINT
+    fields: {OBJEK: material, KLART: class_type, CLASS: class_name}
+  AUSP:
+    from: material_characteristic
+    ddic: [AUSP, CABN]       # ATNAM is the characteristic name (CABN.ATNAM); the destination resolves its own ATINN
+    fields: {OBJEK: material, KLART: class_type, ATNAM: char_name, ATZHL: value_seq, ATWRT: value, ATFLV: value_from, ATFLB: value_to, ATAWE: unit}
+
+# The Migration Cockpit objects of this target map (api/services/migration/move_join reads them): object key ->
+#   name      the object's name as the header above cites it (the project names the object id; Meridian reads its
+#             staging structures from the destination, staging_load.discover)
+#   entities  the entities of this map the object's staging tables pair with
+#   category  rows of one document or task list type only: rows holding `field` by its value, rows of another
+#             entity of the object by the `header` row's `key`
+#   needs     the prerequisites a task list type has of its own (target:key), where the types share tables
+#   carries   the other slices' load order nodes ({slice}:{node}) this object carries
+#   source    where SAP names the object: [MO] and its page (the header above), or that it was not re-read
+slice: M2
+objects:
+  product: {source: "[MO] the list of the release in use; not re-read offline for this slice", name: Product, entities: [MARA, MAKT, MARM, MEAN, MARC, MARD, MVKE, MBEW, MLAN, MLGN, KSSK, AUSP], carries: ['material:MARC']}

@@ -1,0 +1,903 @@
+# The check registry of the SAP move slices M1-M5: one entry per consistency check a slice can emit, with the same
+# contract every YAML rule carries (checks/rules/**): severity, DAMA dimension, why it matters, the fix, the rule
+# authority and the source. Author: NXT Jidoku.
+#
+# The checks themselves stay where they run (the rule-shaped ones in canonical_business_partner.yaml and
+# canonical_documents.yaml `consistency`, the arithmetic and cross-model ones in material_move, finance_move,
+# documents_move and operations_move). This file describes them; api/services/migration/move_checks.py joins it onto
+# every finding, so a move finding reads like a rule finding in the dry run, the worklist, the readiness forecast
+# and Aletheia. tests/test_move_checks.py walks every id each slice can emit and fails on a missing or blank entry.
+#
+# Per model:
+#   module    the Meridian object (load_plan.OWNED_TABLES keys) a finding on a canonical table counts against in the
+#             worklist and the readiness forecast; `modules` overrides it per canonical table.
+#   defaults  fields an entry leaves out.
+#   checks    {id: entry}. An id with a `*` is a pattern (fnmatch): the reference checks documents_move builds from
+#             canonical_documents.yaml `references`.
+# Per entry:
+#   message         the finding's text in English as the slice writes it; {name} stands for a value the slice puts in
+#                   (the finding's message_vars). The interface translates it, why_it_matters and fix by the finding's
+#                   message_id (frontend/lib/v2/i18n/move, scripts/export_move_text.py); tests/test_move_checks.py
+#                   holds every slice's message to this text
+#   severity        critical | high | medium | low. A check the slice raises as an error (it blocks the load) is
+#                   critical or high; a warning is medium or low (a test holds this).
+#   dimension       completeness | validity | consistency | accuracy | uniqueness | timeliness
+#   why_it_matters  what goes wrong in the target if the finding is loaded as it is
+#   fix             what to change, and where
+#   rule_authority  s4hana_migration (SAP's Migration Objects pages state it) | sap_hard_constraint (the DDIC or CVI
+#                   makes it so) | best_practice (Meridian practice: the source says so)
+#   source          the citation; [MO] expands to the document named under `citations`
+#   tables          the canonical tables the check reads, for the per-key slices (material, finance, operations): a
+#                   table with no failing key still counts as checked, so every check has a pass rate
+#   checked         the denominator where it is not the rows of the finding's table: {distinct: [field], over: [tables]}
+#   needs           the check runs only with these: {param: name, equals: value} or {any: {params: [...], config:
+#                   [...]}} (config = the destination's configuration rows); otherwise it is reported as not run
+#
+# The rule-shaped slices (business partner, documents) report their own checked and failed counts per rule.
+
+citations:
+  "[MO]": 'SAP, "Migration Objects for SAP S/4HANA" (on-premise 1909),
+    https://help.sap.com/doc/69dd0f1ef0034261ab6e617e0b2beb21/1909.000/en-US/MigrationObjects_OP_EN.pdf'
+  "[CVI]": "SAP Note 2265093, S4TWL - Business Partner Approach (customer/vendor integration); CVI_CUST_LINK,
+    CVI_VEND_LINK, CVIC_CUST_TO_BP1 and CVIC_VEND_TO_BP1 in Meridian's ECC 6.0 DDIC bundle"
+  "[DDIC]": "Meridian's ECC 6.0 DDIC bundle (sap/dictionaries/ecc6/tables)"
+
+models:
+  # ── slice M1: business partner, customer, supplier (canonical_business_partner.yaml consistency) ─────────────
+  business_partner:
+    module: business_partner
+    modules: {customer: sd_customer_master, customer_company: sd_customer_master,
+              customer_sales_area: sd_customer_master, customer_partner_function: sd_customer_master,
+              supplier: accounts_payable, supplier_company: accounts_payable, supplier_purchasing: accounts_payable,
+              supplier_partner_function: accounts_payable}
+    defaults: {rule_authority: sap_hard_constraint, source: "[CVI]"}
+    checks:
+      CVI-CUST-BP:
+        message: "A customer with no partner in the move (CVI links every customer to one partner, CVI_CUST_LINK)"
+        severity: critical
+        dimension: consistency
+        why_it_matters: In S/4HANA every customer is a role of one business partner; a customer with no partner cannot be created, and CVI rejects it.
+        fix: Give the customer its partner in the source pack (bp_id), or load the partner first.
+      CVI-VEND-BP:
+        message: "A supplier with no partner in the move (CVI links every vendor to one partner, CVI_VEND_LINK)"
+        severity: critical
+        dimension: consistency
+        why_it_matters: In S/4HANA every supplier is a role of one business partner; a supplier with no partner cannot be created.
+        fix: Give the supplier its partner in the source pack (bp_id), or load the partner first.
+      CVI-LINK-ONE-BP:
+        message: "A supplier that names a customer (LFA1.KUNNR) is not the same partner as that customer"
+        severity: high
+        dimension: consistency
+        why_it_matters: A vendor that names its customer must land on the same partner, or the target holds two partners for one company and CVI links the wrong one.
+        fix: Join the supplier to the customer's partner (bp_id), or clear the vendor's customer reference in the source.
+      CVI-LINK-BOTH-WAYS:
+        message: "A customer names a supplier (KNA1.LIFNR) that does not name it back (LFA1.KUNNR)"
+        severity: high
+        dimension: consistency
+        why_it_matters: A one-sided customer and vendor link splits one company into two partners in the target.
+        fix: Set the vendor's customer reference (LFA1.KUNNR) to the customer, or clear the customer's vendor reference (KNA1.LIFNR).
+      CVI-SAME-NUMBER:
+        message: "The destination gives partners of this account group the customer's number (CVIC_CUST_TO_BP1 SAME_NUMBER), but the partner number differs"
+        severity: high
+        dimension: validity
+        why_it_matters: The target's number assignment for this account group gives the partner the customer's number; a different partner number makes the create fail.
+        fix: Send the customer number as the partner number, or change the account group's CVI number assignment in the target.
+      CVI-SAME-NUMBER-VEND:
+        message: "The destination gives partners of this account group the supplier's number (CVIC_VEND_TO_BP1 SAME_NUMBER), but the partner number differs"
+        severity: high
+        dimension: validity
+        why_it_matters: The target's number assignment for this account group gives the partner the supplier's number; a different partner number makes the create fail.
+        fix: Send the supplier number as the partner number, or change the account group's CVI number assignment in the target.
+      CVI-GROUPING:
+        message: "A partner with no BP grouping (the destination's CVIC_CUST_TO_BP1 or CVIC_VEND_TO_BP1 names none for its account group)"
+        severity: high
+        dimension: completeness
+        why_it_matters: The BP grouping decides the partner's number range; without one the partner cannot be created.
+        fix: Map the account group to a grouping in the target's CVI settings (CVIC_CUST_TO_BP1, CVIC_VEND_TO_BP1), or set the grouping in the pack.
+      CVI-ROLE-CUSTOMER:
+        message: "A customer whose partner has neither customer role (SAP standard roles FLCU00 FI customer, FLCU01 customer, through which CVI writes KNA1)"
+        severity: high
+        dimension: completeness
+        why_it_matters: CVI writes the customer (KNA1) only through a customer role; without FLCU00 or FLCU01 the customer data is not created.
+        fix: Add the FLCU00 or FLCU01 role to the partner in the source pack.
+      CVI-ROLE-SUPPLIER:
+        message: "A supplier whose partner has neither supplier role (SAP standard roles FLVN00 FI supplier, FLVN01 supplier, through which CVI writes LFA1)"
+        severity: high
+        dimension: completeness
+        why_it_matters: CVI writes the supplier (LFA1) only through a supplier role; without FLVN00 or FLVN01 the supplier data is not created.
+        fix: Add the FLVN00 or FLVN01 role to the partner in the source pack.
+      BP-NAME:
+        message: "An organisation without a name, or a person without a last name"
+        severity: high
+        dimension: completeness
+        rule_authority: best_practice
+        source: Meridian practice (canonical_business_partner.yaml name fields, BUT000 in [DDIC])
+        why_it_matters: A partner without a name cannot be found or used on documents, and the create is refused.
+        fix: Fill name1 for an organisation or the last name for a person in the source.
+      BP-ADDRESS:
+        message: "A partner with no address"
+        severity: high
+        dimension: completeness
+        rule_authority: best_practice
+        source: Meridian practice (bp_address, ADRC in [DDIC])
+        why_it_matters: A partner with no address has no country, so tax, output and payment data cannot be set.
+        fix: Map the partner's address in the source pack, or add it in the source system.
+
+  # ── slice M2: material (material_move.consistency) ──────────────────────────────────────────────────────────
+  material:
+    module: material_master
+    defaults: {rule_authority: best_practice,
+               source: "Meridian practice (canonical_material.yaml keys; MARA, MARC, MARD, MARM, MEAN, MBEW, MVKE in [DDIC])"}
+    checks:
+      view_without_material:
+        message: "a row of a material the basic data does not hold"
+        severity: high
+        dimension: consistency
+        tables: [material_description, material_uom, material_ean, material_text, material_plant, material_storage,
+                 material_warehouse, material_sales, material_tax, material_valuation, material_class,
+                 material_characteristic]
+        why_it_matters: A view of a material the load does not create fails in the Product object; the rest of the material's data goes with it.
+        fix: Move the material's basic data with it, or drop the view row from the source pack.
+      storage_without_plant:
+        message: "a storage location of a plant the material is not in"
+        severity: high
+        dimension: consistency
+        tables: [material_storage]
+        why_it_matters: A storage location sits under a plant of the material; without the plant view the storage location data cannot be created.
+        fix: Extend the material to the plant in the source, or drop the storage location row.
+      valuation_without_plant:
+        message: "valuation at plant level: the valuation area is not a plant of the material"
+        severity: high
+        dimension: consistency
+        tables: [material_valuation]
+        needs: {param: valuation_level, equals: plant}
+        why_it_matters: With valuation at plant level the valuation area is a plant; valuation data for a plant the material is not in cannot be created.
+        fix: Extend the material to the plant, or correct the valuation area.
+      delivering_plant_not_extended:
+        message: "the delivering plant is not a plant of the material"
+        severity: high
+        dimension: consistency
+        tables: [material_sales]
+        why_it_matters: Sales orders read the delivering plant from the sales view; a plant the material is not in stops order entry after go-live.
+        fix: Extend the material to the delivering plant, or clear the delivering plant in the sales view.
+      base_unit_missing:
+        message: "the units of measure do not include the base unit"
+        severity: high
+        dimension: completeness
+        tables: [material_uom]
+        why_it_matters: The units of measure must include the base unit; every conversion is stated against it.
+        fix: Add the base unit to the material's units of measure at 1/1.
+      base_unit_not_one:
+        message: "the base unit converts at other than 1/1"
+        severity: high
+        dimension: validity
+        tables: [material_uom]
+        why_it_matters: The base unit converts to itself at 1/1; any other ratio corrupts every quantity held in that unit.
+        fix: Set the base unit's numerator and denominator to 1.
+      conversion_missing:
+        message: "an alternative unit without a positive numerator and denominator"
+        severity: high
+        dimension: completeness
+        tables: [material_uom]
+        why_it_matters: An alternative unit without a positive conversion cannot be used; quantities in it are rejected or wrong.
+        fix: Fill a positive numerator and denominator for the alternative unit.
+      header_incomplete:
+        message: "needed to create: {fields}"
+        severity: critical
+        dimension: completeness
+        tables: [material]
+        why_it_matters: Material type, industry sector and base unit are needed to create a material; without them nothing of the material loads.
+        fix: Fill the missing header fields in the source, or default them in the pack.
+      no_description:
+        message: "a material without a description"
+        severity: high
+        dimension: completeness
+        tables: [material]
+        why_it_matters: A material without a description cannot be searched or read on documents, and the Product object requires one.
+        fix: Map the material's description in at least the logon language.
+      ean_unit_missing:
+        message: "an EAN of a unit the material does not have"
+        severity: high
+        dimension: consistency
+        tables: [material_ean]
+        why_it_matters: An EAN belongs to a unit of the material; an EAN of a unit the material lacks is refused.
+        fix: Add the unit to the material's units of measure, or drop the EAN.
+      batch_flag_differs:
+        message: "batch management differs between client and plant level: the destination's batch level (TCUCH) decides which one holds"
+        severity: medium
+        dimension: consistency
+        tables: [material_plant]
+        why_it_matters: The target's batch level decides whether client or plant batch management holds; a difference means one of the two flags is lost.
+        fix: Align the plant flag with the client flag, or confirm the target's batch level (TCUCH) keeps the plant one.
+      value_without_class:
+        message: "a characteristic value without a class assignment of that class type"
+        severity: high
+        dimension: consistency
+        tables: [material_characteristic]
+        why_it_matters: A characteristic value needs a class assignment of its class type; without it the value is not loaded.
+        fix: Move the material's class assignment with the values, or drop the values.
+
+  # ── slice M3: finance (finance_move.consistency) ─────────────────────────────────────────────────────────────
+  finance:
+    module: fi_gl
+    modules: {cost_centre: controlling, cost_centre_text: controlling, profit_centre: controlling,
+              profit_centre_text: controlling, fixed_asset: asset_accounting, asset_allocation: asset_accounting,
+              asset_depreciation_area: asset_accounting, asset_value: asset_accounting,
+              ar_open_item: accounts_receivable, ap_open_item: accounts_payable}
+    defaults: {rule_authority: s4hana_migration}
+    checks:
+      text_without_master:
+        message: "A text or company code row belongs to a master record that is not in the load"
+        severity: high
+        dimension: consistency
+        tables: [gl_account_text, cost_centre_text, profit_centre_text, gl_account_company]
+        rule_authority: best_practice
+        source: Meridian practice (canonical_finance.yaml keys; SKA1, SKAT, SKB1, CSKS, CSKT, CEPC in [DDIC])
+        why_it_matters: A text or company code row of an account, cost centre or profit centre the load does not create fails in its object.
+        fix: Move the master with its rows, or drop the rows from the source pack.
+      asset_row_without_master:
+        message: "An asset allocation, depreciation area or value row belongs to an asset that is not in the load"
+        severity: high
+        dimension: consistency
+        tables: [asset_allocation, asset_depreciation_area, asset_value]
+        source: "[MO] p.93-98"
+        why_it_matters: Time-dependent data, depreciation areas and values are structures of one Fixed asset object; without the master they cannot load.
+        fix: Move the asset master with its rows, or drop the rows.
+      value_without_area:
+        message: "asset values of a depreciation area the asset has no terms for"
+        severity: high
+        dimension: consistency
+        tables: [asset_value]
+        source: "[MO] p.93-98"
+        why_it_matters: Values are posted per depreciation area; a value of an area the asset has no terms for is refused.
+        fix: Add the depreciation area to the asset, or drop the value row.
+      acquisition_negative:
+        message: "The acquisition value is not positive"
+        severity: high
+        dimension: validity
+        tables: [asset_value]
+        source: "[MO] p.95"
+        why_it_matters: SAP takes the acquisition value as positive; a negative one stops the asset's transfer.
+        fix: Correct the sign of the acquisition value in the source.
+      depreciation_positive:
+        message: "A depreciation value is not negative"
+        severity: high
+        dimension: validity
+        tables: [asset_value]
+        source: "[MO] p.95"
+        why_it_matters: SAP takes depreciation as negative; a positive one stops the asset's transfer.
+        fix: Correct the sign of the depreciation values in the source.
+      depreciation_exceeds_acquisition:
+        message: "The depreciation is larger than the acquisition value"
+        severity: high
+        dimension: accuracy
+        tables: [asset_value]
+        source: "[MO] p.95"
+        why_it_matters: Accumulated depreciation above the acquisition value leaves a negative net book value, which SAP refuses.
+        fix: Correct the depreciation or the acquisition value so the net book value is not below zero.
+      acquisition_differs_from_leading_area:
+        message: "The acquisition value differs from the leading depreciation area's"
+        severity: medium
+        dimension: consistency
+        tables: [asset_value]
+        rule_authority: best_practice
+        source: Meridian practice (ANLC per depreciation area in [DDIC])
+        why_it_matters: Areas that differ from the leading area in acquisition value are usually a mapping slip; the parallel ledgers then disagree after go-live.
+        fix: Confirm the difference is intended (a parallel valuation), or align the value with the leading area.
+      cost_centre_without_profit_centre:
+        message: "The cost centre's profit centre is not in the load"
+        severity: high
+        dimension: consistency
+        tables: [cost_centre]
+        source: "[MO] p.130"
+        why_it_matters: The Cost center object needs its profit centre first; the create fails on a profit centre the target does not hold.
+        fix: Move the profit centre in the same move, or assign an existing one.
+      profit_centre_text_missing:
+        message: "The profit centre has no text, which the Profit center object requires"
+        severity: high
+        dimension: completeness
+        tables: [profit_centre]
+        source: "[MO] p.185"
+        why_it_matters: The Profit center object requires the profit centre text; without it the profit centre is not created.
+        fix: Map the profit centre text in the source pack.
+      house_bank_account_without_bank:
+        message: "A house bank account belongs to a house bank that is not in the load"
+        severity: high
+        dimension: consistency
+        tables: [house_bank_account]
+        rule_authority: sap_hard_constraint
+        source: Meridian practice (T012K under T012 in [DDIC])
+        why_it_matters: A house bank account belongs to a house bank; without the bank it cannot be created.
+        fix: Move the house bank with its accounts, or create the bank in the target first.
+      item_account_missing:
+        message: "an open item or balance on an account the company code level does not hold"
+        severity: high
+        dimension: consistency
+        tables: [gl_open_item, ar_open_item, ap_open_item, gl_balance]
+        source: "[MO] p.111-115, p.177-184"
+        why_it_matters: An open item or balance posts to an account of its company code; an account the target does not hold stops the posting.
+        fix: Move the account's company code data first, or map the item to an account the target holds.
+      not_a_reconciliation_account:
+        message: "an AR/AP item posts to an account that is not a reconciliation account of its type"
+        severity: high
+        dimension: validity
+        tables: [ar_open_item, ap_open_item]
+        source: "[MO] p.177-184"
+        why_it_matters: Customer and supplier items post through a reconciliation account of their type; any other account is refused.
+        fix: Map the item to the customer or supplier reconciliation account of the company code.
+      gl_item_not_open_item_managed:
+        message: "a G/L open item on an account without open item management"
+        severity: high
+        dimension: validity
+        tables: [gl_open_item]
+        source: "[MO] p.111-115"
+        why_it_matters: G/L open items load only to accounts with open item management; others go into the balance file.
+        fix: Move the item to the balance file, or set open item management on the account.
+      amount_invalid:
+        message: "an amount that is not a number, or a debit/credit indicator other than S or H"
+        severity: high
+        dimension: validity
+        tables: [gl_open_item, ar_open_item, ap_open_item, gl_balance]
+        source: "[MO] p.114, p.179"
+        why_it_matters: An amount that is not a number, or a debit/credit indicator other than S or H, makes the line unreadable and the document unbalanced.
+        fix: Correct the amount or the indicator in the source.
+      due_date_missing:
+        message: "an AR/AP open item without a baseline date for the due date"
+        severity: high
+        dimension: completeness
+        tables: [ar_open_item, ap_open_item]
+        source: "[MO] p.177-184"
+        why_it_matters: The due date is derived from the baseline date; without it dunning and payment runs cannot pick the item.
+        fix: Map the baseline date of the item.
+      balance_from_items:
+        message: "This account's balance is built from its open items, so its balance row must stay out of the balance file"
+        severity: medium
+        dimension: consistency
+        tables: [gl_balance]
+        source: "[MO] p.112"
+        why_it_matters: The open items build this account's balance; a balance row too would post the amount twice.
+        fix: Keep the balance row out of the balance file and load the open items.
+      items_off_balance:
+        message: "the account's open items do not add up to its balance"
+        severity: critical
+        dimension: accuracy
+        tables: [gl_balance]
+        source: "[MO] p.112"
+        why_it_matters: The account's open items do not add up to its balance, so the target's balance will not match the source's after the load.
+        fix: Find the missing or extra items for the account before the cutover.
+      asset_balance_in_gl:
+        message: "A G/L balance is on an asset balance sheet account; asset balances never go in the balance file"
+        severity: high
+        dimension: validity
+        tables: [gl_balance]
+        needs: {any: {config: [T095, T095B]}}
+        source: "[MO] p.111"
+        why_it_matters: Asset balance sheet accounts are posted by the Fixed asset object; a G/L balance on them doubles the asset values.
+        fix: Drop the balance of the asset balance sheet account from the balance file.
+      not_balanced:
+        message: "Debit and credit differ in a company code, so the migration clearing accounts would not total zero"
+        severity: critical
+        dimension: accuracy
+        tables: [company_code]
+        checked: {distinct: [company_code], over: [gl_open_item, ar_open_item, ap_open_item, gl_balance]}
+        source: "[MO] p.180"
+        why_it_matters: Debit and credit differ per company code, so the migration clearing accounts would not total zero after the load.
+        fix: Find the missing lines per company code, or name the migration clearing accounts in the pack parameters.
+
+  # ── slice M4: open documents (canonical_documents.yaml consistency, documents_move.consistency) ─────────────
+  documents:
+    module: mm_purchasing
+    modules: {sales_document: sd_sales_orders, sales_item: sd_sales_orders, sales_schedule_line: sd_sales_orders,
+              sales_partner: sd_sales_orders, delivery_item: sd_sales_orders, customer_material: sd_sales_orders,
+              condition_record: sd_sales_orders, condition_item: sd_sales_orders}
+    defaults: {rule_authority: best_practice,
+               source: "Meridian practice (canonical_documents.yaml; the DDIC fields each table names in [DDIC])"}
+    checks:
+      DOC-PO-ITEM-HEADER:
+        message: "A purchasing document item without its header"
+        severity: high
+        dimension: consistency
+        why_it_matters: An item without its document cannot be created; the Cockpit loads documents with their items.
+        fix: Move the document header with the item, or drop the item.
+      DOC-PO-SCHEDULE-ITEM:
+        message: "A schedule line without its purchasing document item"
+        severity: high
+        dimension: consistency
+        why_it_matters: A schedule line belongs to an item; without it the line is refused.
+        fix: Move the item with its schedule lines, or drop the line.
+      DOC-PO-ACCOUNT-ITEM:
+        message: "An account assignment without its purchasing document item"
+        severity: high
+        dimension: consistency
+        why_it_matters: An account assignment belongs to an item; without it the assignment is refused.
+        fix: Move the item with its account assignment, or drop the assignment.
+      DOC-PO-ACCOUNT-NEEDED:
+        message: "An item with an account assignment category but no account assignment"
+        severity: high
+        dimension: completeness
+        why_it_matters: An item with an account assignment category needs its account assignment, or the create fails.
+        fix: Map the item's account assignment, or clear the category for a stock item.
+      DOC-PO-CURRENCY:
+        message: "A purchasing document without a currency"
+        severity: high
+        dimension: completeness
+        why_it_matters: Prices have no meaning without the document currency; the create is refused.
+        fix: Map the document currency.
+      DOC-PO-SUPPLIER:
+        message: "A purchasing document with neither a supplier nor a supplying plant"
+        severity: high
+        dimension: completeness
+        why_it_matters: A purchasing document orders from a supplier or a supplying plant; with neither it cannot be created.
+        fix: Map the supplier, or the supplying plant for a stock transport order.
+      DOC-PO-VALIDITY:
+        message: "A contract or scheduling agreement whose validity starts after it ends"
+        severity: high
+        dimension: validity
+        why_it_matters: A validity that starts after it ends makes the contract or agreement unusable.
+        fix: Correct the validity dates in the source.
+      DOC-SO-ITEM-HEADER:
+        message: "A sales document item without its header"
+        severity: high
+        dimension: consistency
+        why_it_matters: An item without its sales document cannot be created.
+        fix: Move the document header with the item, or drop the item.
+      DOC-SO-SCHEDULE-ITEM:
+        message: "A schedule line without its sales document item"
+        severity: high
+        dimension: consistency
+        why_it_matters: A schedule line belongs to an item; without it the line is refused.
+        fix: Move the item with its schedule lines, or drop the line.
+      DOC-SO-PARTNER-DOCUMENT:
+        message: "A partner of a sales document the move does not hold"
+        severity: high
+        dimension: consistency
+        why_it_matters: A partner row of a document the load does not create is refused.
+        fix: Move the sales document with its partners, or drop the partner row.
+      DOC-SO-ITEM-CURRENCY:
+        message: "A sales item in another currency than its document (VBAP.WAERK is the document currency)"
+        severity: high
+        dimension: consistency
+        source: Meridian practice (VBAP.WAERK is the document currency, [DDIC])
+        why_it_matters: The item currency is the document currency; a different one corrupts the item values.
+        fix: Align the item currency with the document currency.
+      DOC-SO-CURRENCY:
+        message: "A sales document without a currency"
+        severity: high
+        dimension: completeness
+        why_it_matters: Prices have no meaning without the document currency; the create is refused.
+        fix: Map the document currency.
+      DOC-SO-VALIDITY:
+        message: "A sales contract whose validity starts after it ends"
+        severity: high
+        dimension: validity
+        why_it_matters: A validity that starts after it ends makes the contract unusable.
+        fix: Correct the validity dates in the source.
+      DOC-COND-ITEM-HEADER:
+        message: "A condition item without its condition record"
+        severity: high
+        dimension: consistency
+        why_it_matters: A condition item belongs to a condition record; without it the price is refused.
+        fix: Move the condition record with its items, or drop the item.
+      DOC-COND-VALIDITY:
+        message: "A condition record valid from after it is valid to"
+        severity: high
+        dimension: validity
+        why_it_matters: A condition valid from after it is valid to never applies.
+        fix: Correct the validity dates in the source.
+      DOC-COND-RATE-UNIT:
+        message: "A condition rate without its currency or percentage unit"
+        severity: high
+        dimension: completeness
+        why_it_matters: A rate without its currency or percentage unit cannot be priced.
+        fix: Map the rate unit of the condition item.
+      DOC-INFO-ORG-RECORD:
+        message: "Purchasing organisation data of an info record the move does not hold"
+        severity: high
+        dimension: consistency
+        why_it_matters: Purchasing organisation data belongs to an info record; without it the data is refused.
+        fix: Move the info record with its organisation data, or drop the row.
+      DOC-INFO-PRICE-CURRENCY:
+        message: "An info record price without a currency"
+        severity: high
+        dimension: completeness
+        why_it_matters: An info record price without a currency cannot be used for price proposals.
+        fix: Map the currency of the info record price.
+      DOC-SOURCE-VALIDITY:
+        message: "A source list entry valid from after it is valid to"
+        severity: high
+        dimension: validity
+        why_it_matters: A source list entry valid from after it is valid to never applies.
+        fix: Correct the validity dates in the source.
+      DOC-REF-*:
+        message: "{field} names a {what} neither the move nor the destination holds"
+        severity: high
+        dimension: consistency
+        why_it_matters: A document that names a supplier, customer or material the target will not hold fails when the Cockpit creates it.
+        fix: Move the partner or material in the same move (slices M1, M2), or confirm it exists in the target.
+      DOC-PO-OPEN-QTY:
+        message: "An order or scheduling agreement item with nothing open"
+        severity: high
+        dimension: validity
+        source: Meridian practice (EKET.MENGE less EKET.WEMNG, canonical_documents.yaml header)
+        why_it_matters: Only open documents are migrated; an item with nothing open would be created as a new open order.
+        fix: Check the open quantity derivation, or close the item in the source before cutover.
+      DOC-SO-OPEN-QTY:
+        message: "A sales order item with nothing open"
+        severity: high
+        dimension: validity
+        source: Meridian practice (VBAP.KWMENG less LIPS.LFIMG, canonical_documents.yaml header)
+        why_it_matters: Only open documents are migrated; an item with nothing open would be created as a new open order.
+        fix: Check the open quantity derivation, or close the item in the source before cutover.
+      DOC-PO-SCHEDULE-SUM:
+        message: "The open quantities of the schedule lines do not add up to the item's"
+        severity: high
+        dimension: accuracy
+        why_it_matters: The item's open quantity and its schedule lines disagree, so the target schedules a different quantity than the item holds.
+        fix: Recompute the schedule lines' open quantities, or correct the item's.
+      DOC-SO-SCHEDULE-SUM:
+        message: "The open quantities of the schedule lines do not add up to the item's"
+        severity: high
+        dimension: accuracy
+        why_it_matters: The item's open quantity and its schedule lines disagree, so the target confirms a different quantity than the item holds.
+        fix: Recompute the schedule lines' open quantities, or correct the item's.
+      DOC-PO-SCHEDULE-DATE:
+        message: "A schedule line without a date"
+        severity: high
+        dimension: completeness
+        why_it_matters: A schedule line without a delivery date cannot be planned or received against.
+        fix: Map the schedule line's delivery date.
+      DOC-SO-SCHEDULE-DATE:
+        message: "A schedule line without a date"
+        severity: high
+        dimension: completeness
+        why_it_matters: A schedule line without a date cannot be delivered against.
+        fix: Map the schedule line's date.
+      DOC-PO-EXPIRED:
+        message: "Ended before the cutover date {date}"
+        severity: high
+        dimension: timeliness
+        why_it_matters: A contract or agreement that ended before the cutover is not open; loading it creates a dead document.
+        fix: Drop it from the move, or correct its validity end.
+      DOC-SO-EXPIRED:
+        message: "Ended before the cutover date {date}"
+        severity: high
+        dimension: timeliness
+        why_it_matters: A sales contract that ended before the cutover is not open; loading it creates a dead document.
+        fix: Drop it from the move, or correct its validity end.
+      DOC-COND-EXPIRED:
+        message: "Ended before the cutover date {date}"
+        severity: high
+        dimension: timeliness
+        why_it_matters: A condition that ended before the cutover never prices again; loading it only adds noise.
+        fix: Drop it from the move, or correct its validity end.
+      DOC-SOURCE-EXPIRED:
+        message: "Ended before the cutover date {date}"
+        severity: high
+        dimension: timeliness
+        why_it_matters: A source list entry that ended before the cutover never sources again.
+        fix: Drop it from the move, or correct its validity end.
+
+  # ── slice M5: operations (operations_move.consistency) ───────────────────────────────────────────────────────
+  operations:
+    module: plant_maintenance
+    modules: {task_list_header: production_planning, task_list_sequence: production_planning,
+              task_list_operation: production_planning, material_task_list: production_planning,
+              bom_link: production_planning, equipment_bom_link: production_planning, bom_header: production_planning,
+              bom_item: production_planning, work_centre: production_planning, work_centre_text: production_planning,
+              work_centre_cost_centre: production_planning, production_version: production_planning,
+              inspection_characteristic: quality_management, inspection_method: quality_management,
+              master_inspection_characteristic: quality_management, mic_text: quality_management,
+              qm_info_record: quality_management, project: project_system, wbs_element: project_system}
+    defaults: {rule_authority: s4hana_migration}
+    checks:
+      text_without_master:
+        message: "A text, time segment or assignment row belongs to a master record that is not in the load"
+        severity: high
+        dimension: consistency
+        tables: [functional_location_text, equipment_text, equipment_time_segment, work_centre_text,
+                 work_centre_cost_centre, mic_text]
+        rule_authority: best_practice
+        source: Meridian practice (canonical_operations.yaml keys; IFLOTX, EQKT, EQUZ, CRTX, CRCO, QPMT in [DDIC])
+        why_it_matters: A text, time segment or assignment of a master the load does not create fails in its object.
+        fix: Move the master with its rows, or drop the rows.
+      superior_missing:
+        message: "the superior functional location, superordinate equipment or superior WBS element is in neither the load nor the destination"
+        severity: high
+        dimension: consistency
+        tables: [functional_location, equipment_time_segment, wbs_element]
+        source: "[MO] p.90, p.103, p.237"
+        why_it_matters: The superior must exist before the structure is built; otherwise the hierarchy breaks in the target.
+        fix: Move the superior in the same move, or confirm it exists in the target.
+      hierarchy_cycle:
+        message: "the hierarchy runs in a circle (functional locations, equipment, WBS elements, BOM explosion)"
+        severity: critical
+        dimension: consistency
+        tables: [functional_location, equipment, bom_link, wbs_element]
+        checked_from: {equipment: equipment_time_segment}
+        rule_authority: sap_hard_constraint
+        source: Meridian practice (a hierarchy is a tree; IFLOT.TPLMA, EQUZ.HEQUI, PRHI, STPO in [DDIC])
+        why_it_matters: A hierarchy that runs in a circle cannot be built or exploded; every object on the circle fails.
+        fix: Break the circle at the wrong superior reference in the source.
+      location_missing:
+        message: "A location and account assignment (ILOAN) is not in the load"
+        severity: high
+        dimension: consistency
+        tables: [functional_location, equipment_time_segment]
+        rule_authority: best_practice
+        source: Meridian practice (ILOA in [DDIC])
+        why_it_matters: The location and account assignment carries cost centre and plant section; without it the object loads without them.
+        fix: Move the location row (ILOA) with the object.
+      installed_location_missing:
+        message: "A piece of equipment is installed at a functional location that is neither in the load nor in the target"
+        severity: high
+        dimension: consistency
+        tables: [equipment_time_segment]
+        source: "[MO] p.90"
+        why_it_matters: Equipment installed at a functional location the target does not hold cannot be installed.
+        fix: Move the functional location first, or confirm it exists in the target.
+      installation_not_allowed:
+        message: "an equipment is installed at a functional location that does not allow it (IFLOT.IEQUI)"
+        severity: high
+        dimension: validity
+        tables: [equipment_time_segment]
+        rule_authority: sap_hard_constraint
+        source: Meridian practice (IFLOT.IEQUI in [DDIC])
+        why_it_matters: The functional location does not allow equipment to be installed; the installation is refused.
+        fix: Allow installation at the functional location, or install the equipment elsewhere.
+      single_installation_exceeded:
+        message: "more than one equipment installed at a functional location for single installation (IFLOT.EINZL)"
+        severity: high
+        dimension: uniqueness
+        tables: [functional_location]
+        rule_authority: sap_hard_constraint
+        source: Meridian practice (IFLOT.EINZL in [DDIC])
+        why_it_matters: The functional location takes one equipment only; the second installation is refused.
+        fix: Install one equipment only, or clear single installation on the functional location.
+      work_centre_missing:
+        message: "A work centre is neither in the load nor in the target"
+        severity: high
+        dimension: consistency
+        tables: [functional_location, equipment_time_segment, task_list_header, task_list_operation, maintenance_item]
+        source: "[MO] p.88, p.99, p.105, p.206"
+        why_it_matters: A work centre the target does not hold stops the object that names it.
+        fix: Move the work centre first, or confirm it exists in the target.
+      work_centre_cost_centre_missing:
+        message: "A work centre has no cost centre assignment; the assignment is required"
+        severity: high
+        dimension: completeness
+        tables: [work_centre]
+        source: "[MO] p.239"
+        why_it_matters: The cost centre assignment of a work centre is mandatory; without it the work centre is not created.
+        fix: Map the work centre's cost centre assignment.
+      measuring_point_object_missing:
+        message: "A measuring point's equipment or functional location is neither in the load nor in the target"
+        severity: high
+        dimension: consistency
+        tables: [measuring_point]
+        source: "[MO] p.77"
+        why_it_matters: A measuring point belongs to an equipment or functional location; without one it cannot be created.
+        fix: Move the equipment or functional location, or confirm it exists in the target.
+      measuring_point_result_missing:
+        message: "A measuring point has neither a characteristic nor a code group"
+        severity: high
+        dimension: completeness
+        tables: [measuring_point]
+        source: "[MO] p.77"
+        why_it_matters: A measuring point needs a characteristic or a code group for its results; without one it is refused.
+        fix: Map the characteristic or the code group.
+      counter_data_missing:
+        message: "A counter has no counter data (overflow reading or annual estimate)"
+        severity: high
+        dimension: completeness
+        tables: [measuring_point]
+        source: "[MO] p.77"
+        why_it_matters: A counter needs its overflow reading or annual estimate; without counter data it is refused.
+        fix: Map the counter overflow reading or the annual estimate.
+      bom_header_missing:
+        message: "a BOM link or item without its header"
+        severity: high
+        dimension: consistency
+        tables: [bom_link, equipment_bom_link, bom_item]
+        rule_authority: best_practice
+        source: Meridian practice (MAST, EQST, STPO under STKO in [DDIC])
+        why_it_matters: A BOM link or item without its header cannot be created.
+        fix: Move the BOM header with its links and items.
+      bom_without_items:
+        message: "A BOM header has no items; items are required"
+        severity: high
+        dimension: completeness
+        tables: [bom_header]
+        source: "[MO] p.27"
+        why_it_matters: Items are mandatory for a BOM; a header alone is not created.
+        fix: Move the BOM's items, or drop the empty BOM.
+      bom_alternatives:
+        message: "A material, plant and usage has more than one BOM alternative; the Migration Cockpit takes one"
+        severity: high
+        dimension: uniqueness
+        tables: [bom_link, equipment_bom_link]
+        source: "[MO] p.27"
+        why_it_matters: The Cockpit takes one alternative per material, plant and usage; the others are not loaded.
+        fix: Keep one alternative per material, plant and usage, and load the others by hand.
+      bom_item_category_unsupported:
+        message: "The BOM item category is one the Migration Cockpit object does not take (material BOM: L, N, D, R, T; equipment BOM: L, N, T)"
+        severity: high
+        dimension: validity
+        tables: [bom_item]
+        source: "[MO] p.27, p.86"
+        why_it_matters: The Cockpit object takes only its item categories; another category is refused.
+        fix: Map the item category to one the object takes (material BOM L, N, D, R, T; equipment BOM L, N, T).
+      bom_component_not_material:
+        message: "A BOM component is neither among the load's materials nor in the target"
+        severity: high
+        dimension: consistency
+        tables: [bom_item]
+        needs: {any: {params: [materials], config: [MARA]}}
+        source: "[MO] p.27"
+        why_it_matters: A component the target does not hold as a material stops the BOM.
+        fix: Move the component material in the same move (slice M2), or confirm it exists in the target.
+      task_list_row_without_header:
+        message: "An operation, sequence, material assignment or characteristic belongs to a task list that is not in the load"
+        severity: high
+        dimension: consistency
+        tables: [task_list_operation, task_list_sequence, material_task_list, inspection_characteristic]
+        rule_authority: best_practice
+        source: Meridian practice (PLPO, PLAS, MAPL, PLMK under PLKO in [DDIC])
+        why_it_matters: An operation, sequence, material assignment or characteristic of a task list the load does not create is refused.
+        fix: Move the task list header with its rows, or drop the rows.
+      task_list_without_operation:
+        message: "A task list has no operations; operations are required"
+        severity: high
+        dimension: completeness
+        tables: [task_list_header]
+        source: "[MO] p.88, p.121, p.206"
+        why_it_matters: Operations are mandatory for a task list; a header alone is not created.
+        fix: Move the task list's operations.
+      task_list_without_material:
+        message: "A routing or inspection plan has no material assignment; the assignment is required"
+        severity: high
+        dimension: completeness
+        tables: [task_list_header]
+        source: "[MO] p.121, p.206"
+        why_it_matters: A routing or inspection plan needs its material assignment; without it it is not created.
+        fix: Move the material assignment (MAPL) with the task list.
+      task_list_object_missing:
+        message: "an equipment or functional location task list without its object (EAPL/TAPL are not in the bundle: the template supplies it)"
+        severity: high
+        dimension: completeness
+        tables: [task_list_header]
+        source: "[MO] p.88, p.99"
+        why_it_matters: An equipment or functional location task list needs its object; the project's template must carry it.
+        fix: Fill the equipment or functional location of the task list in the Cockpit template.
+      routing_before_bom:
+        message: "The routing is valid from an earlier date than the material's BOM, so the BOM cannot be exploded"
+        severity: high
+        dimension: timeliness
+        tables: [material_task_list]
+        source: "[MO] p.206"
+        why_it_matters: The BOM must be valid from before the routing, or it cannot be exploded for the routing.
+        fix: Move the routing's valid-from date after the BOM's, or the BOM's before it.
+      inspection_mic_missing:
+        message: "An inspection characteristic names a master inspection characteristic that is neither in the load nor in the target"
+        severity: high
+        dimension: consistency
+        tables: [inspection_characteristic]
+        source: "[MO] p.121"
+        why_it_matters: An inspection characteristic naming a master inspection characteristic the target does not hold stops the inspection plan.
+        fix: Move the master inspection characteristic first, or confirm it exists in the target.
+      inspection_method_missing:
+        message: "An inspection characteristic names an inspection method that is neither in the load nor in the target"
+        severity: high
+        dimension: consistency
+        tables: [inspection_characteristic]
+        source: "[MO] p.121"
+        why_it_matters: An inspection characteristic naming an inspection method the target does not hold stops the inspection plan.
+        fix: Move the inspection method first, or confirm it exists in the target.
+      short_text_missing:
+        message: "A master inspection characteristic or inspection method has no short text; the short text is required"
+        severity: high
+        dimension: completeness
+        tables: [master_inspection_characteristic, inspection_method]
+        source: "[MO] p.119, p.170"
+        why_it_matters: The short text is mandatory; without it the master inspection characteristic or method is not created.
+        fix: Map the short text in the Cockpit template or the source pack.
+      production_version_bom_missing:
+        message: "The production version's BOM is neither in the load nor in the target"
+        severity: high
+        dimension: consistency
+        tables: [production_version]
+        source: "[MO] p.189"
+        why_it_matters: The production version names a BOM the target will not hold, so it cannot be created.
+        fix: Move the BOM in the same move, or confirm it exists in the target.
+      production_version_routing_missing:
+        message: "The production version's routing is neither in the load nor in the target"
+        severity: high
+        dimension: consistency
+        tables: [production_version]
+        source: "[MO] p.189"
+        why_it_matters: The production version names a routing the target will not hold, so it cannot be created.
+        fix: Move the routing in the same move, or confirm it exists in the target.
+      maintenance_item_without_plan:
+        message: "A maintenance item belongs to a plan that is not in the load"
+        severity: high
+        dimension: consistency
+        tables: [maintenance_item]
+        rule_authority: best_practice
+        source: Meridian practice (MPOS under MPLA in [DDIC])
+        why_it_matters: A maintenance item of a plan the load does not create is refused.
+        fix: Move the maintenance plan with its items.
+      maintenance_plan_without_item:
+        message: "A maintenance plan has no items; items are required"
+        severity: high
+        dimension: completeness
+        tables: [maintenance_plan]
+        source: "[MO] p.139"
+        why_it_matters: Item data is mandatory for a maintenance plan; a plan alone is not created.
+        fix: Move the plan's items.
+      maintenance_item_task_list_missing:
+        message: "The maintenance item's task list is neither in the load nor in the target"
+        severity: high
+        dimension: consistency
+        tables: [maintenance_item]
+        source: "[MO] p.137"
+        why_it_matters: The item's task list must exist; otherwise no work order can be generated from it.
+        fix: Move the task list first, or confirm it exists in the target.
+      maintenance_item_object_missing:
+        message: "The maintenance item's equipment or functional location is neither in the load nor in the target"
+        severity: high
+        dimension: consistency
+        tables: [maintenance_item]
+        source: "[MO] p.137"
+        why_it_matters: The item's equipment or functional location must exist; otherwise the item is refused.
+        fix: Move the equipment or functional location first, or confirm it exists in the target.
+      multiple_counter_plan:
+        message: "A multiple counter plan is outside what the Migration Cockpit object takes"
+        severity: high
+        dimension: validity
+        tables: [maintenance_plan]
+        source: "[MO] p.139"
+        why_it_matters: Multiple counter plans are out of the Cockpit object's scope and are not created by it.
+        fix: Create the multiple counter plan by hand in the target, and drop it from the move.
+      performance_counter_missing:
+        message: "A cycle's measuring point is not a counter in the load or in the target"
+        severity: high
+        dimension: consistency
+        tables: [maintenance_plan_cycle]
+        source: "[MO] p.139"
+        why_it_matters: A performance-based cycle needs a counter; a measuring point that is no counter stops the plan.
+        fix: Move the counter in the same move, or name a counter the target holds.
+      wbs_project_missing:
+        message: "The WBS element's project is neither in the load nor in the target"
+        severity: high
+        dimension: consistency
+        tables: [wbs_element]
+        source: "[MO] p.237"
+        why_it_matters: A WBS element needs its project definition first; without it the element is refused.
+        fix: Move the project in the same move, or confirm it exists in the target.
+      wbs_level_inconsistent:
+        message: "the WBS element's level is not its superior's level plus one"
+        severity: high
+        dimension: consistency
+        tables: [wbs_element]
+        rule_authority: best_practice
+        source: Meridian practice (PRPS.STUFE in [DDIC])
+        why_it_matters: A level that is not its superior's plus one builds a different hierarchy in the target.
+        fix: Recompute the levels from the superior references.
+      wbs_orphan:
+        message: "a WBS element below level 1 without a superior: the hierarchy is incomplete"
+        severity: high
+        dimension: completeness
+        tables: [wbs_element]
+        rule_authority: best_practice
+        source: Meridian practice (PRHI in [DDIC])
+        why_it_matters: A WBS element below level 1 without a superior leaves the hierarchy incomplete.
+        fix: Map the superior of the element, or move it to level 1.
+      info_record_material_missing:
+        message: "the quality info record's material is in neither the load nor the destination"
+        severity: high
+        dimension: consistency
+        tables: [qm_info_record]
+        needs: {any: {params: [materials], config: [MARA]}}
+        rule_authority: best_practice
+        source: Meridian practice (QINF.MATNR in [DDIC])
+        why_it_matters: A quality info record of a material the target does not hold cannot be created.
+        fix: Move the material in the same move (slice M2), or confirm it exists in the target.

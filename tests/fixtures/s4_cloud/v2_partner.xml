@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Synthetic OData V2 $metadata in the shape SAP Gateway services publish (sap: annotations, and vocabulary
+     annotations in an OData V4 Annotations block). Handwritten for tests: no customer data, no real service. -->
+<edmx:Edmx Version="1.0" xmlns:edmx="http://schemas.microsoft.com/ado/2007/06/edmx" xmlns:m="http://schemas.microsoft.com/ado/2007/08/dataservices/metadata" xmlns:sap="http://www.sap.com/Protocols/SAPData">
+  <edmx:Reference Uri="https://sap.github.io/odata-vocabularies/vocabularies/Common.xml" xmlns:edmx="http://docs.oasis-open.org/odata/ns/edmx">
+    <edmx:Include Namespace="com.sap.vocabularies.Common.v1" Alias="Common"/>
+  </edmx:Reference>
+  <edmx:DataServices m:DataServiceVersion="2.0">
+    <Schema Namespace="ZAPI_TEST_PARTNER_SRV" xml:lang="en" sap:schema-version="1" xmlns="http://schemas.microsoft.com/ado/2008/09/edm">
+      <EntityType Name="PartnerType" sap:content-version="1">
+        <Key><PropertyRef Name="Partner"/></Key>
+        <Property Name="Partner" Type="Edm.String" Nullable="false" MaxLength="10" sap:display-format="UpperCase" sap:label="Partner"/>
+        <Property Name="Grouping" Type="Edm.String" MaxLength="4" sap:label="Grouping" sap:value-list="standard"/>
+        <Property Name="Country" Type="Edm.String" MaxLength="3" sap:label="Country" sap:value-list="fixed-values"/>
+        <Property Name="BirthDate" Type="Edm.DateTime" Precision="0" sap:display-format="Date" sap:label="Birth date"/>
+        <Property Name="OpenTime" Type="Edm.Time" Precision="0" sap:label="Opens"/>
+        <Property Name="CreatedBy" Type="Edm.String" MaxLength="12" sap:label="Created by" sap:creatable="false" sap:updatable="false"/>
+        <Property Name="LegacyId" Type="Edm.String" MaxLength="20" sap:label="Legacy id" sap:updatable="false"/>
+        <Property Name="Street" Type="Edm.String" MaxLength="60" sap:label="Street" sap:field-control="Address_fc"/>
+        <Property Name="Address_fc" Type="Edm.Byte" sap:label="Field control" sap:creatable="false" sap:updatable="false"/>
+        <NavigationProperty Name="to_Role" Relationship="ZAPI_TEST_PARTNER_SRV.assoc_PartnerRole" FromRole="FromRole_assoc_PartnerRole" ToRole="ToRole_assoc_PartnerRole"/>
+      </EntityType>
+      <EntityType Name="PartnerRoleType" sap:content-version="1">
+        <Key><PropertyRef Name="Partner"/><PropertyRef Name="Role"/></Key>
+        <Property Name="Partner" Type="Edm.String" Nullable="false" MaxLength="10" sap:label="Partner"/>
+        <Property Name="Role" Type="Edm.String" Nullable="false" MaxLength="6" sap:label="Role"/>
+      </EntityType>
+      <Association Name="assoc_PartnerRole" sap:content-version="1">
+        <End Type="ZAPI_TEST_PARTNER_SRV.PartnerType" Multiplicity="1" Role="FromRole_assoc_PartnerRole"/>
+        <End Type="ZAPI_TEST_PARTNER_SRV.PartnerRoleType" Multiplicity="*" Role="ToRole_assoc_PartnerRole"/>
+      </Association>
+      <EntityContainer Name="ZAPI_TEST_PARTNER_SRV_Entities" m:IsDefaultEntityContainer="true" sap:supported-formats="atom json xlsx">
+        <EntitySet Name="Partner" EntityType="ZAPI_TEST_PARTNER_SRV.PartnerType" sap:deletable="false" sap:content-version="1"/>
+        <EntitySet Name="PartnerRole" EntityType="ZAPI_TEST_PARTNER_SRV.PartnerRoleType" sap:updatable="false" sap:content-version="1"/>
+      </EntityContainer>
+      <Annotations Target="ZAPI_TEST_PARTNER_SRV.PartnerType/Grouping" xmlns="http://docs.oasis-open.org/odata/ns/edm">
+        <Annotation Term="Common.ValueList">
+          <Record>
+            <PropertyValue Property="CollectionPath" String="GroupingVH"/>
+            <PropertyValue Property="Parameters">
+              <Collection>
+                <Record Type="Common.ValueListParameterInOut">
+                  <PropertyValue Property="LocalDataProperty" PropertyPath="Grouping"/>
+                  <PropertyValue Property="ValueListProperty" String="Code"/>
+                </Record>
+              </Collection>
+            </PropertyValue>
+          </Record>
+        </Annotation>
+      </Annotations>
+    </Schema>
+  </edmx:DataServices>
+</edmx:Edmx>

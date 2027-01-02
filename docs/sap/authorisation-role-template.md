@@ -1,5 +1,10 @@
 # SAP authorisation role template: read-only extraction
 
+The complete templates for every system type and role (read, write, load), generated from the SAP interface
+register with a public SAP source or an "unverified" mark on every line, are in
+[authorisations.md](authorisations.md) and the role tables under [auth/](auth/). This page explains the read role of
+an ABAP system and the choice of extraction path and table reader.
+
 A PFCG role for the RFC user Meridian connects with (ECC, S/4HANA on-premise,
 EWM). It grants reading only: no change authorisations, no dialog logon. Copy it
 into a role such as `Z_MERIDIAN_READ`, generate the profile and assign it to a
@@ -124,7 +129,13 @@ No `S_TABU_*` and no table reader is needed on this path.
 Live write-back (off by default, `MERIDIAN_LIVE_WRITEBACK_ENABLED`) needs change
 authorisations and must be a **separate** role on a **separate** user, approved
 by its own process. It is needed only when live write-back is turned on; the
-read-only role above stays as it is. It calls `BAPI_MATERIAL_SAVEDATA`,
+read-only role above stays as it is. Meridian enforces the split: each system
+holds a read credential (its connection, used for extraction) and a write
+credential (the system page, Write credential), and every live write logs on
+with the write credential through the live-write gate. A system without a write
+credential is refused every live write, and the write user cannot be the
+extraction user. Give the write user the `write` and `load` roles of
+`docs/sap/authorisations.md`. It calls `BAPI_MATERIAL_SAVEDATA`,
 `BAPI_BUPA_CENTRAL_CHANGE`, `BAPI_BUPA_ADDRESS_CHANGE`,
 `BAPI_BUPA_BANKDETAIL_CHANGE`, `BAPI_CUSTOMER_CHANGEFROMDATA1`,
 `BAPI_TRANSACTION_COMMIT` and `BAPI_TRANSACTION_ROLLBACK`, and needs the

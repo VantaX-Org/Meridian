@@ -1,0 +1,239 @@
+# SAP Fieldglass upload connectors Meridian loads (phase P4, docs/load/gaps.md R14): the six company-structure master data
+# uploads, transcribed from SAP's public SAP Fieldglass Connector Library (Integration Guide, 2026-11-06,
+# https://help.sap.com/doc/e7d299ced5014db7bf04be1237c8efdc/cloud/en-US/SAPFieldglassConnectorLibrary.pdf).
+# Page numbers are the guide's own. Nothing here is a tenant value: a tenant's own connector names, its custom
+# fields ([c] columns) and its column labels (the guide: "Column headers will always default to the upload user's
+# preferred language") come from the connector settings and the template downloaded from the tenant, stored per
+# system (api/services/fieldglass_store.py).
+#
+# The six: the Location, Job Code, Business Unit, Cost Center and Legal Entity uploads the Implementation Guide for
+# SAP Fieldglass Integration with SAP SuccessFactors Employee Central (2025-11-03, section 3.1, p.12,
+# https://help.sap.com/doc/9b89b291315541a3bbd4fbd513ac7d00/cloud/en-US/e2e92fdcd7014bf3861a47fab21a3bad_1.pdf)
+# names for master data, and the Site Upload the Location Upload's predecessors name ("Sites", p.149).
+#
+# Per column: name (the guide's column header), type (Text, Char, Decimal, Date), length (the guide's field length;
+# none where it gives none), required: yes (every record), no, conditional (the guide names a configuration or
+# header condition Meridian cannot see; a note says which), or a list of modification types the column is required
+# on ("Yes, for Adds only" is [A]); values: the closed list of valid values the guide gives; page.
+#
+# Left out, each a written gap in sap/fieldglass.py GAPS: the User Upload (15.18, p.2511-2561, predecessor of the
+# Business Unit and Legal Entity uploads), every other upload connector of the library, and the [c] custom fields
+# (their names and types are the tenant's; they come from the tenant's downloaded template).
+source: SAP Fieldglass Connector Library, 2026-11-06
+connectors:
+  legal_entity:
+    name: Legal Entity Upload
+    type_header: Legal Entity Upload
+    section: "5.25"
+    pages: 139-143
+    versions: [BULK-DELTA-V1.0, BULK-FULL-V1.0, API-A-V1.0]
+    predecessors: [Users]
+    unique: Code
+    header: [Type, Language, Comments]
+    download: {name: Legal Entity Download, section: "5.24"}
+    modification_types: [A, U, D]
+    columns:
+      - {name: Modification Type, type: Char, length: 1, required: [D], values: [A, U, D], page: 140}
+      - {name: Code, type: Text, length: 100, required: "yes", page: 140}
+      - {name: Name, type: Text, length: 100, required: [A], page: 140}
+      - {name: Description, type: Text, length: 1000, required: "no", page: 140}
+      - {name: Purchase Unit Code, type: Text, length: 100, required: conditional, page: 140,
+         note: a valid code of the Purchase Unit module}
+      - {name: Tax ID Label-1, type: Text, length: 100, required: conditional, page: 140,
+         note: on adds when the company configuration Source of Buyer Bill-to is set}
+      - {name: Tax ID Value-1, type: Text, length: 100, required: conditional, page: 140,
+         note: on adds when the company configuration Source of Buyer Bill-to is set}
+      - {name: Address 1, type: Text, length: 600, required: conditional, page: 141,
+         note: on adds when the company configuration Source of Buyer Bill-to is set}
+      - {name: Address 2, type: Text, length: 600, required: "no", page: 141}
+      - {name: City, type: Text, length: 50, required: conditional, page: 141,
+         note: on adds when the company configuration Source of Buyer Bill-to is set}
+      - {name: State/Province, type: Text, length: 50, required: "no", page: 141}
+      - {name: Country, type: Text, length: 50, required: conditional, page: 141,
+         note: "on adds when the company configuration Source of Buyer Bill-to is set; a valid ISO country code"}
+      - {name: Zip/Postal Code, type: Text, length: 50, required: "no", page: 141}
+      - {name: Remit-To Address Required, type: Text, length: 3, required: "no", values: ["Yes", "No"], page: 141}
+      - {name: Buyer Selects AP Code, type: Text, length: 3, required: conditional, values: ["Yes", "No"], page: 142}
+      - {name: Other, type: Text, length: 100, required: "no", page: 142}
+      - {name: System ID, type: Text, length: 500, required: conditional, page: 142,
+         note: when a System ID pick list is defined}
+      - {name: Original Code, type: Text, length: 400, required: "no", page: 142}
+      - {name: Associate All Purchase Units, type: Text, length: 3, required: conditional, values: ["Yes", "No"],
+         page: 142, note: the guide marks it Yes; the column is shown only when the Purchase unit configuration is on}
+      - {name: Purchase Unit, type: Text, length: 1000, required: conditional, page: 142,
+         note: the guide marks it Yes; the column is shown only when the Purchase unit configuration is on}
+      - {name: Ariba Realm ID, type: Text, length: 1000, required: "no", page: 143}
+      - {name: Buyer ANID, type: Text, length: 1000, required: "no", page: 143}
+  site:
+    name: Site Upload
+    type_header: Site Upload
+    section: "5.46"
+    pages: 263-271
+    versions: [API-V1.0, API-A-V1.0, BULK-FULL-V1.0]
+    predecessors: [Corporate Calendar]
+    unique: Code
+    header: [Type, Transaction, "Send Notification?", Language, Number Format, Comments]
+    download: {name: Site Download, section: "5.43"}
+    modification_types: [A, U, D]
+    columns:
+      - {name: Modification Type, type: Char, length: 1, required: [D], values: [A, U, D], page: 266}
+      - {name: Code, type: Text, length: 100, required: "yes", page: 266}
+      - {name: Name, type: Text, length: 100, required: [A], page: 266}
+      - {name: Currency, type: Text, length: 100, required: "yes", page: 266,
+         note: "one currency, several separated by ~, or [ALL]"}
+      - {name: Parent Site, type: Text, length: 100, required: "no", page: 267}
+      - {name: "Selectable Site?", type: Text, length: 3, required: "no", values: ["Yes", "No"], page: 267}
+      - {name: Corporate Calendar, type: Text, length: 100, required: [A], page: 267}
+      - {name: Description, type: Text, length: 100, required: "no", page: 267}
+      - {name: Address 1, type: Text, length: 600, required: "no", page: 267}
+      - {name: Address 2, type: Text, length: 600, required: "no", page: 267}
+      - {name: City, type: Text, length: 50, required: "no", page: 267}
+      - {name: State/Province, type: Text, length: 50, required: conditional, page: 267, note: when Country is USA}
+      - {name: Country, type: Text, length: 3, required: [A], page: 267}
+      - {name: Zip/Postal Code, type: Text, length: 20, required: conditional, page: 267}
+      - {name: Market Type, type: Char, length: 1, required: "no", values: [A, B, C, D], page: 268}
+      - {name: Associate All Purchase Units, type: Text, length: 3, required: conditional, values: ["Yes", "No"],
+         page: 268, note: the guide marks it Yes; the column is shown only when the Purchase unit configuration is on}
+      - {name: Purchase Unit, type: Text, length: 1000, required: conditional, page: 268,
+         note: the guide marks it Yes; the column is shown only when the Purchase unit configuration is on}
+      - {name: Hours per Day, type: Decimal, required: "no", page: 269}
+      - {name: Hours per Week, type: Decimal, required: "no", page: 269}
+      - {name: "Invoice Tax Information Required?", type: Text, length: 3, required: "no", values: ["Yes", "No"],
+         page: 269}
+      - {name: Invoice Tax Information Code, type: Text, length: 100, required: "no", page: 269}
+      - {name: "Allow Candidate Anonymity?", type: Text, length: 3, required: "no", values: ["Yes", "No"], page: 269}
+      - {name: Legal Entities Association, type: Text, length: 100, required: "no",
+         values: [None, Single, Multiple, All], page: 270}
+      - {name: Legal Entity, type: Text, length: 100, required: "no", page: 270,
+         note: "a valid Legal Entity code; several separated by ~"}
+      - {name: System ID, type: Text, length: 500, required: conditional, page: 271,
+         note: when a System ID pick list is defined}
+      - {name: Original Code, type: Text, length: 400, required: "no", page: 271}
+  location:
+    name: Location Upload
+    type_header: Location Upload
+    section: "5.28"
+    pages: 149-153
+    versions: [API-V1.0, API-A-V1.0, BULK-FULL-V1.0]
+    predecessors: [Sites]
+    unique: Code
+    header: [Type, Transaction, "Send Notification?", Number Format, Language, Comments]
+    download: {name: Location Download, section: "5.27"}
+    modification_types: [A, U, D]
+    columns:
+      - {name: Modification Type, type: Char, length: 1, required: [D], values: [A, U, D], page: 151}
+      - {name: Code, type: Text, length: 100, required: "yes", page: 151}
+      - {name: Name, type: Text, length: 200, required: [A], page: 152}
+      - {name: Site Code, type: Text, length: 100, required: [A], page: 152,
+         note: a valid site code; ignored when Site Association is All}
+      - {name: Site Association, type: Text, length: 100, required: conditional, values: [Single, Multiple, All],
+         page: 152, note: blank is Single}
+      - {name: Description, type: Text, length: 1000, required: "no", page: 152}
+      - {name: Address 1, type: Text, length: 600, required: "no", page: 152}
+      - {name: Address 2, type: Text, length: 600, required: "no", page: 152}
+      - {name: City, type: Text, length: 50, required: "no", page: 152}
+      - {name: State/Province, type: Text, length: 50, required: "no", page: 152}
+      - {name: Country, type: Text, length: 50, required: [A], page: 153}
+      - {name: Zip/Postal Code, type: Text, length: 20, required: "no", page: 153}
+  business_unit:
+    name: Business Unit Upload
+    type_header: Business Unit Upload
+    section: "5.9"
+    pages: 66-77
+    versions: [API-V1.0, API-A-V1.0, BULK-FULL-V1.0]
+    predecessors: [Users]
+    unique: Code
+    header: [Type, Transaction, Number Format, Date Format, Language, Comments]
+    download: {name: Business Unit Download, section: "5.6"}
+    modification_types: [A, I, U, D]
+    columns:
+      - {name: Modification Type, type: Char, length: 1, required: [D], values: [A, I, U, D], page: 69,
+         note: not applicable to the Bulk Full version}
+      - {name: Code, type: Text, length: 200, required: "yes", page: 69}
+      - {name: Name, type: Text, length: 200, required: [A], page: 69}
+      - {name: Parent Business Unit, type: Text, length: 200, required: [A], page: 69}
+      - {name: Legal Entities Association, type: Text, length: 100, required: conditional,
+         values: [None, Single, Multiple, All], page: 69}
+      - {name: Legal Entity, type: Text, required: conditional, page: 70, note: the guide gives no length limit}
+      - {name: Germany Rate Automation, type: Text, length: 3, required: "no", values: ["Yes", "No"], page: 70}
+      - {name: Salary Cap %, type: Decimal, required: "no", page: 70}
+      - {name: Industry, type: Text, length: 200, required: "no", page: 71}
+      - {name: General Ledger, type: Text, length: 100, required: "no", page: 71}
+      - {name: Escalation Preference, type: Text, length: 100, required: [A], page: 71}
+      - {name: Resource Coordinator Required Flag, type: Text, length: 3, required: "no", values: ["Yes", "No"],
+         page: 71}
+      - {name: Resource Coordinator Username, type: Text, length: 100, required: conditional, page: 72,
+         note: when Resource Coordinator Required Flag is Yes}
+      - {name: Distributor Required Flag, type: Text, length: 3, required: "no", values: ["Yes", "No"], page: 73}
+      - {name: Distributor Username, type: Text, length: 100, required: conditional, page: 74,
+         note: when Distributor Required Flag is Yes}
+      - {name: Remit-to Address Required, type: Text, length: 3, required: "no", values: ["Yes", "No"], page: 75}
+      - {name: Buyer Selects AP Code, type: Text, length: 3, required: conditional, values: ["Yes", "No"], page: 75}
+      - {name: System ID, type: Text, length: 500, required: conditional, page: 75,
+         note: when a System ID pick list is defined}
+      - {name: Original Code, type: Text, length: 400, required: "no", page: 76}
+  cost_center:
+    name: Cost Center Upload
+    type_header: Upload Cost Centers
+    section: "5.18"
+    pages: 101-119
+    versions: [API-A-V1.0, API-V1.0, BULK-DELTA-V1.0, BULK-FULL-V1.0]
+    predecessors: []
+    unique: Cost Center Code
+    header: [Type, Transaction, "Send Notification?", Language, Number Format, Date Format,
+             Suppress Owner Validation, "If Cost Center is not specified in the file, set status to", Comments]
+    download: {name: Cost Center Download, section: "5.15"}
+    modification_types: [A, U, D, I]
+    columns:
+      - {name: Modification Type, type: Char, length: 1, required: [D], values: [A, U, D, I], page: 104}
+      - {name: Cost Center Code, type: Text, length: 200, required: "yes", page: 105}
+      - {name: Cost Center Name, type: Text, length: 200, required: "yes", page: 105}
+      - {name: Cost Center Description, type: Text, length: 1000, required: "no", page: 105}
+      - {name: "Is this a Rebillable Cost Object?", type: Text, length: 3, required: "no", values: ["Yes", "No"],
+         page: 105}
+      - {name: Include Start Date and End Date for Cost Center, type: Text, length: 3, required: conditional,
+         values: ["Yes", "No"], page: 105, note: the guide marks it Yes and also lists blank as a valid value}
+      - {name: Cost Center Start Date, type: Date, required: conditional, page: 105}
+      - {name: Cost Center End Date, type: Date, required: conditional, page: 106}
+      - {name: Open to Associate, type: Text, length: 3, required: conditional, values: ["Yes"], page: 106}
+      - {name: Estimated Hours Usage, type: Decimal, required: "no", page: 106}
+      - {name: Environment, type: Text, length: 500, required: "no", page: 106}
+      - {name: Currency, type: Text, length: 100, required: "yes", page: 107,
+         note: "one currency, several separated by ~, or [ALL]"}
+      - {name: Owner, type: Text, length: 100, required: conditional, page: 107,
+         note: "not required when the header Suppress Owner Validation is True"}
+      - {name: Reason, type: Text, length: 100, required: [D, I], page: 107,
+         note: a reason of module Cost Center and type Closed}
+      - {name: Include All Task Flag, type: Text, length: 3, required: "no", values: ["Yes", "No"], page: 108}
+      - {name: Associated Task Codes, type: Text, length: 100, required: "no", page: 108}
+      - {name: Include All Expense Flag, type: Text, length: 3, required: "no", values: ["Yes", "No"], page: 108}
+      - {name: Associated Expense Codes, type: Text, length: 100, required: "no", page: 109}
+      - {name: Default Expense Codes, type: Text, length: 100, required: "no", page: 109}
+      - {name: Default Task Codes, type: Text, length: 100, required: "no", page: 109}
+      - {name: Legal Entity, type: Text, length: 100, required: conditional, page: 110}
+      - {name: Legal Entity Association, type: Text, length: 8, required: "no",
+         values: [Multiple, Single, None, All], page: 111}
+      - {name: Segmented Object Code, type: Text, length: 200, required: conditional, page: 111}
+      - {name: System ID, type: Text, length: 500, required: conditional, page: 111,
+         note: when a System ID pick list is defined}
+      - {name: Original Code, type: Text, length: 400, required: "no", page: 112}
+      - {name: Account Category, type: Text, length: 1000, required: conditional, page: 112,
+         note: when an Account Category pick list is defined}
+  job_code:
+    name: Job Code Upload
+    type_header: Job Code Upload
+    section: "6.35"
+    pages: 530-532
+    versions: [API-A-V1.0]
+    predecessors: []
+    unique: CODE
+    header: [Type, Language, Comments]
+    download: {name: Job Code Download, section: "6.34"}
+    modification_types: [A, U, I]
+    columns:
+      - {name: MODIFICATION TYPE, type: Char, length: 1, required: "yes", values: [A, U, I], page: 531}
+      - {name: CODE, type: Text, length: 100, required: "yes", page: 532}
+      - {name: NAME, type: Text, length: 100, required: [A], page: 532}
+      - {name: DESCRIPTION, type: Text, length: 1000, required: "no", page: 532}
+      - {name: REASON, type: Text, length: 100, required: [I], page: 532,
+         note: a valid reason; required when the modification type is I (inactivate)}

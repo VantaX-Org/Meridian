@@ -182,13 +182,14 @@
   --mx-prose-max: 72ch;
   --mx-r-chip: 4px;
   --mx-r-control: 8px;
-  --mx-r-card: 16px;
-  --mx-r-panel: 16px;
+  --mx-r-card: 10px;
+  --mx-r-panel: 12px;
   --mx-r-pill: 999px;
 
-  --mx-font-sans: var(--font-hanken), "Hanken Grotesk", "Noto Sans JP", "Hiragino Sans", "Yu Gothic UI", "Meiryo", system-ui, sans-serif;
-  --mx-font-display: var(--font-shoulders), "Big Shoulders Display", "Noto Sans JP", "Hiragino Sans", "Yu Gothic UI", "Meiryo", system-ui, sans-serif;
-  --mx-font-mono: var(--font-jbmono), "JetBrains Mono", ui-monospace, "Noto Sans JP", "Hiragino Sans", "Yu Gothic UI", "Meiryo", monospace;
+  /* DESIGN.md: one family, IBM Plex Sans, for UI and numerals; IBM Plex Mono for SAP identifiers only (app/fonts.ts) */
+  --mx-font-sans: var(--font-plex-sans), "IBM Plex Sans", "Noto Sans JP", "Hiragino Sans", "Yu Gothic UI", "Meiryo", system-ui, sans-serif;
+  --mx-font-display: var(--mx-font-sans);
+  --mx-font-mono: var(--font-plex-mono), "IBM Plex Mono", ui-monospace, "Noto Sans JP", "Hiragino Sans", "Yu Gothic UI", "Meiryo", monospace;
   --mx-fs-micro: 0.6875rem;
   --mx-fs-small: 0.75rem;
   --mx-fs-secondary: 0.8125rem;

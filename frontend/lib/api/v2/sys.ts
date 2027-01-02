@@ -6,13 +6,52 @@
  * answers come from lib/api/v2/fixtures/sys6b.ts.
  */
 import { v2Get, v2Send } from "./client";
-import type { ExtractionPath, ReadFunction, SAPSystem, SncQop, SyncProfile, SystemType, TestConnectionResponse } from "@/types/api";
+import type { ExtractionPath, InterfacePolicy, ReadFunction, SAPSystem, SncQop, SyncProfile, SystemType, TestConnectionResponse } from "@/types/api";
 import type { ConfigCompare, ProposeResult } from "@/lib/api/config-pairing";
 import type { ConfigDriftEntry } from "@/lib/api/config-intelligence";
 import type { DownloadScope } from "@/lib/api/system-objects";
 import type { ZAnomaly, ZAnomalyVerdict, ZCustomRule, ZCustomRuleBody, ZDormant, ZDrift, ZGhost, ZMapping, ZProfile, ZRegistryEntry, ZRegistryPatch, ZReport, ZRuleTemplate } from "@/lib/api/z-objects";
 
 export type { ConfigCompare, ProposeResult, ConfigDriftEntry, DownloadScope, ZAnomaly, ZDormant, ZDrift, ZGhost, ZMapping, ZProfile, ZRegistryEntry, ZReport, ZRuleTemplate, ZCustomRule };
+
+/* ---- SAP interfaces (clean-core register, policy and call ledger) ---- */
+
+export interface SapInterface {
+  id: string;
+  kind: "rfc" | "http";
+  access: string;
+  /** SAP's state: released, classicAPI, noAPI, notToBeReleased, deprecated, documented-rest, customer, not-listed, unverified. */
+  state: string;
+  /** Under the policy in force. */
+  allowed: boolean;
+  called: boolean;
+  purpose: string;
+  successors: string[];
+  alternative: string;
+  prohibited: string;
+  source: string;
+  unverified: boolean;
+  authorisation: string;
+  release_pce: string;
+  classification: string;
+}
+export interface SapInterfaceCall {
+  interface: string; kind: string; method: string; state: string; policy: string; technical_user: string;
+  calls: number; refused: number; errors: number; first_at: string | null; last_at: string | null;
+}
+export interface SapInterfaceRun { run_kind: string; run_id: string; recorded_at: string; calls: number; refused: number; errors: number; rows: SapInterfaceCall[] }
+export interface SystemInterfaces {
+  system_id: string;
+  system_type: string;
+  policy: InterfacePolicy;
+  policy_setting: InterfacePolicy | null;
+  deployment_default: InterfacePolicy;
+  source: { repository: string; commit: string; committed_at: string; licence: string };
+  interfaces: SapInterface[];
+  runs: SapInterfaceRun[];
+}
+/** GET /systems/{id}/interfaces */
+export const getSystemInterfaces = (id: string): Promise<SystemInterfaces> => v2Get(`/systems/${encodeURIComponent(id)}/interfaces`);
 
 /* ---- connection ---- */
 
@@ -63,6 +102,8 @@ export interface SystemPatch {
   extraction_path?: ExtractionPath;
   /** "" clears it (the deployment's default reader). */
   read_function?: ReadFunction | "";
+  /** "" clears it: the deployment's default interface policy. */
+  interface_policy?: InterfacePolicy | "";
   /** RFC only: the SAProuter string and SNC settings; "" clears a text field. No secret travels here. */
   saprouter?: string;
   snc_mode?: boolean;
@@ -78,6 +119,84 @@ export const updateSystem = (id: string, body: SystemPatch): Promise<SAPSystem> 
 /** PATCH /systems/{id}/migration-target: marks the system as the target of a paired move, or clears the mark. */
 export const setMigrationTarget = (id: string, enabled: boolean): Promise<{ id: string; migration_target: boolean }> =>
   v2Send("PATCH", `/systems/${encodeURIComponent(id)}/migration-target`, { enabled });
+/** One opening or closing of a production system to writes, as the audit log recorded it. */
+export interface ProductionWritesChange { enabled: boolean; actor: string | null; at: string }
+/** GET /systems/{id}/production-writes: the state and who changed it when, newest first (at most 20). */
+export interface ProductionWritesState {
+  id: string;
+  environment: string | null;
+  /** The live-write gate reads the environment as production. */
+  production: boolean;
+  production_writes_allowed: boolean;
+  changes: ProductionWritesChange[];
+}
+export const getProductionWrites = (id: string): Promise<ProductionWritesState> =>
+  v2Get<ProductionWritesState>(`/systems/${encodeURIComponent(id)}/production-writes`);
+/** PATCH /systems/{id}/production-writes (manage systems, audited). Either way it voids every approval given before,
+ *  because the setting is part of the target's fingerprint. */
+export const setProductionWrites = (id: string, enabled: boolean): Promise<{ id: string; production_writes_allowed: boolean }> =>
+  v2Send("PATCH", `/systems/${encodeURIComponent(id)}/production-writes`, { enabled });
+
+/**
+ * The live-write gate's two refusals of a production target (api/services/live_write_gate.py PRODUCTION_NOT_OPENED and
+ * PRODUCTION), verbatim: routes answer them as the detail and workers record them as the reason, so the sentence is the
+ * one carrier every path shares. tests/test_production_writes_ui_contract.py fails when the gate's words change.
+ */
+export const GATE_PRODUCTION_NOT_OPENED = "The target is a production system and no administrator has opened it to writes from Meridian (Systems, production writes); nothing was sent.";
+export const GATE_PRODUCTION = "The target is a production system; Meridian fills staging tables in non-production systems only.";
+/** The gate's refusals of a target without a write credential (api/services/write_credential.py NO_WRITE_CREDENTIAL
+ *  and NO_STAGING_WRITE), verbatim, held to the backend by the same test. */
+export const GATE_NO_WRITE_CREDENTIAL = "The target system has no write credential: Meridian writes to SAP only with a separate write user, never with the extraction user. An administrator sets it on the system page (Systems, write credential); nothing was sent.";
+export const GATE_NO_STAGING_WRITE = "The target system's write credential has no staging schema user: SQL into the Migration Cockpit's staging schema uses a separate write user of its own. An administrator sets it on the system page (Systems, write credential); nothing was sent.";
+/** The refusal code for a target the gate refused: `production_not_opened` (an administrator can open the system),
+ *  `production_refused` (a migration load, never allowed) or `write_credential_missing` (an administrator sets the
+ *  write credential); null for any other text. */
+export type ProductionRefusalCode = "production_not_opened" | "production_refused" | "write_credential_missing";
+export function productionRefusal(text: string | null | undefined): ProductionRefusalCode | null {
+  if (!text) return null;
+  if (text.includes(GATE_PRODUCTION_NOT_OPENED)) return "production_not_opened";
+  if (text.includes(GATE_PRODUCTION)) return "production_refused";
+  if (text.includes(GATE_NO_WRITE_CREDENTIAL) || text.includes(GATE_NO_STAGING_WRITE)) return "write_credential_missing";
+  return null;
+}
+
+/* ---- the separate SAP write credential of a system (api/routes/systems.py write-credential) ---- */
+
+/** The secrets a write credential holds; their values are never returned. */
+export type WriteSecret = "password" | "client_id" | "client_secret" | "private_key" | "api_key" | "staging_password";
+/** GET /systems/{id}/write-credential. */
+export interface WriteCredentialState {
+  id: string;
+  /** Stored: live writes to this system may go. Without one every live write is refused. */
+  set: boolean;
+  username: string | null;
+  staging_user: string | null;
+  /** The secrets stored (names only). */
+  stored: WriteSecret[];
+  needs_username: boolean;
+  /** The secrets this system's connection sends. */
+  needed: WriteSecret[];
+  /** The system has a Migration Cockpit staging schema. */
+  staging: boolean;
+  /** The extraction user, which the write user must differ from. */
+  read_username: string | null;
+  set_by: string | null;
+  rotated_at: string | null;
+}
+/** PUT body: a secret left out keeps the stored one; a new user name needs its secrets typed again. */
+export type WriteCredentialBody = { username?: string; staging_user?: string } & Partial<Record<WriteSecret, string>>;
+export const getWriteCredential = (id: string): Promise<WriteCredentialState> =>
+  v2Get<WriteCredentialState>(`/systems/${encodeURIComponent(id)}/write-credential`);
+/** PUT (manage systems, step-up, audited). */
+export const setWriteCredential = (id: string, body: WriteCredentialBody): Promise<WriteCredentialState> =>
+  v2Send<WriteCredentialState>("PUT", `/systems/${encodeURIComponent(id)}/write-credential`, body);
+/** DELETE (manage systems, audited): every live write to the system is refused afterwards. */
+export const clearWriteCredential = (id: string): Promise<WriteCredentialState> =>
+  v2Send<WriteCredentialState>("DELETE", `/systems/${encodeURIComponent(id)}/write-credential`);
+/** POST .../test: logs on with the write credential and pings; nothing is written. */
+export const testWriteCredential = (id: string): Promise<TestConnectionResponse> =>
+  v2Send<TestConnectionResponse>("POST", `/systems/${encodeURIComponent(id)}/write-credential/test`);
+
 /** DELETE /systems/{id}: the credentials and schedules go with it; extracted runs and findings stay. */
 export const deleteSystem = (id: string): Promise<void> => v2Send<void>("DELETE", `/systems/${encodeURIComponent(id)}`);
 /** POST /systems/test-connection: tries a draft that is not saved. */

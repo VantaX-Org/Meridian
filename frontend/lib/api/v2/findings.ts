@@ -79,3 +79,37 @@ export interface CauseCluster {
 export interface CauseClusters { version_id: string; records_read: number; truncated: boolean; clusters: CauseCluster[] }
 export const getRunCauseClusters = (runId: string, threshold = 0.8): Promise<CauseClusters> =>
   v2Get<CauseClusters>(`/runs/${encodeURIComponent(runId)}/cause-clusters`, { threshold });
+
+/** GET /findings/intel (api/services/finding_intel.py): what the finding card says beyond the finding. Every part is read
+ * from what Meridian stored, or is `unknown` with a reason code; nothing is guessed. */
+export interface IntelOrigin { origin?: string | null; tcode?: string | null; share?: number | null; share_low?: number | null; share_high?: number | null; analysed: number; total: number }
+export interface IntelRootCause {
+  kind: "config" | "data" | "data_and_config" | "origin" | "structural" | "unknown";
+  confidence?: string | null;
+  basis?: string | null;
+  detail: Record<string, unknown>;
+  origin?: IntelOrigin | null;
+  /** Records changed in SAP after a decision on them (open source-edit reviews). */
+  source_edits: number;
+  unknown_reason?: string | null;
+}
+export interface IntelFeature { feature?: string | null; system?: string | null; impact?: string | null; l1?: string | null; transactions: string[] }
+export interface IntelScore { before?: number | null; after?: number | null; delta?: number | null; breaches_cleared: string[]; verdict_before?: string | null; verdict_after?: string | null; gates_opened: number }
+export interface IntelImpact { features: IntelFeature[]; score?: IntelScore | null; downstream: string[]; blocks_load: boolean; unknown_reason?: string | null }
+export interface IntelGroup { predictor: string; words?: string | null; target_table?: string | null; target_field?: string | null; records: number; severity?: string | null; message?: { class?: string; number?: string; text?: string | null; support?: number } | null; learned_from_log: boolean; precision?: number | null }
+export interface IntelPrediction { state: "will_fail" | "no_failure_predicted" | "no_shadow_load" | "unreadable"; run_id?: string | null; records?: number | null; of?: number | null; groups: IntelGroup[] }
+export interface IntelFix {
+  status?: "pending" | "approved" | "rejected" | "engine" | "derivable" | "not_drafted" | "none" | null;
+  source?: string | null;
+  kind?: string | null;
+  basis?: { kind: string; object?: string | null; target?: string | null } | null;
+  steps: Record<string, unknown>[];
+  verification?: { failing: number; fixed: number; broken: number; still_failing?: number; rejected?: number; touched_passing?: number } | null;
+  confidence?: string | null;
+  instruction?: string | null;
+  workflow_status?: string | null;
+  reason?: string | null;
+}
+export interface FindingIntel { version_id: string; check_id: string; module: string; finding_type: string; root_cause: IntelRootCause; impact: IntelImpact; prediction: IntelPrediction; fix: IntelFix }
+export const getFindingIntel = (versionId: string, checkId: string): Promise<FindingIntel> =>
+  v2Get<FindingIntel>("/findings/intel", { version_id: versionId, check_id: checkId });

@@ -1072,7 +1072,8 @@ async def _enqueue_checks(db: AsyncSession, tenant_id: uuid.UUID, version_id: uu
 # (they strip it), so match optional whitespace (\t \r \n space) first.
 # A plain signed number ("-12.50", "+5") is data, not a formula: every column is read as text now, so a numeric
 # custom column would otherwise gain a quote it never had when it was parsed as numbers.
-_FORMULA_PREFIX = re.compile(r"^\s*(?:[=@]|[+\-](?!\d[\d.,]*$))")
+# A cell that starts with a tab or carriage return is neutralised whatever follows (OWASP CSV injection).
+_FORMULA_PREFIX = re.compile(r"^(?:[\t\r]|\s*(?:[=@]|[+\-](?!\d[\d.,]*$)))")
 
 
 def _is_corroborated_sap_mapping(src: str, tgt: str, module: str) -> bool:
@@ -1114,12 +1115,13 @@ def _read_frame(content: bytes, ext: str) -> pd.DataFrame:
             })
         df = pd.read_csv(io.StringIO(text), **_AS_TEXT)
     elif ext in ("xlsx", "xls"):
-        if ext == "xlsx":
-            from api.services.migration.workbook_formats import WorkbookError, check_zip_budget
-            try:
-                check_zip_budget(content)
-            except WorkbookError as e:
-                raise HTTPException(413, {"error": "workbook_too_large", "detail": str(e)})
+        from api.services import zip_guard
+        try:
+            # pandas opens any zip as xlsx, whatever the extension: guard every zip, refuse a .xlsx that is none
+            zip_guard.check(content) if ext == "xlsx" else zip_guard.check_if_zip(content)
+        except zip_guard.ZipRejected as e:
+            raise HTTPException(e.status, {"error": "workbook_too_large" if e.status == 413 else "unsafe_workbook",
+                                           "detail": str(e)})
         df = pd.read_excel(io.BytesIO(content), **_AS_TEXT)
     else:
         raise HTTPException(422, {"error": "invalid_file_type", "detail": "Unsupported extension"})
@@ -1151,7 +1153,9 @@ def _validate_magic_bytes(content: bytes, ext: str) -> None:
 
 
 def _sanitise_formula_injection(df: pd.DataFrame, mapped_columns: set[str]) -> pd.DataFrame:
-    """Prefix formula-injection chars (=, +, -, @) with single quote in string cells.
+    """Prefix formula-injection chars (=, +, -, @, and a leading tab or carriage return) with single quote in
+    string cells (object or pandas string dtype; selected by dtype, not select_dtypes("object"), whose string
+    matching pandas 3 deprecates with Pandas4Warning).
 
     Skips SAP-mapped columns in ``mapped_columns`` — those legitimately contain
     phone numbers beginning with '+', negative balances with '-', and email
@@ -1159,8 +1163,8 @@ def _sanitise_formula_injection(df: pd.DataFrame, mapped_columns: set[str]) -> p
     columns are sanitised.
     """
     injections_found = 0
-    for col in df.select_dtypes(include="object").columns:
-        if col in mapped_columns:
+    for col in df.columns:
+        if col in mapped_columns or not pd.api.types.is_string_dtype(df[col].dtype):
             continue
         mask = df[col].astype(str).str.match(_FORMULA_PREFIX)
         if mask.any():

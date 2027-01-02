@@ -2,6 +2,10 @@ import os
 
 from celery import Celery
 
+from api.secret_files import load_secret_files
+
+load_secret_files()  # NAME_FILE secrets (REDIS_URL_FILE and others) before anything reads the environment
+
 broker_url = os.getenv("REDIS_URL", "redis://redis:6379/0")
 
 # Extraction task time limit (run_extraction, run_sync): a full live read of a
@@ -128,6 +132,8 @@ import workers.tasks.run_health_check  # noqa: F401 — scheduled connection hea
 import workers.tasks.root_cause  # noqa: F401 — root cause by origin after analysis
 import workers.tasks.run_discovery  # noqa: F401 — source-system design discovery
 import workers.tasks.run_sf_preflight  # noqa: F401 — SF count, permission and feature probe
+import workers.tasks.run_s4_catalogue  # noqa: F401 — S/4HANA Cloud service $metadata read
+import workers.tasks.run_destination_load  # noqa: F401 — a load of the load contract, off the request
 import workers.tasks.run_config_intelligence  # noqa: F401 — config + Z-object intelligence per version
 import workers.tasks.revalidate_licence  # noqa: F401
 import workers.tasks.triage_sla  # noqa: F401 — SLA sweep + auto-assign
@@ -147,6 +153,7 @@ import workers.tasks.change_requests  # noqa: F401 — approved master data chan
 import workers.tasks.handoff_notices  # noqa: F401 — the emails of hand-off notices (batch waiting, approved, ...)
 import workers.tasks.verify_batches  # noqa: F401 — the next run's verdict on each fix batch it covered
 import workers.tasks.fix_mining  # learned rules from stewards' fixes (beat)
+import workers.tasks.fix_drafts_bulk  # noqa: F401 — verified fix drafts for every failing rule and move check (on request)
 import workers.tasks.digests  # noqa: F401 — scheduled digests and executive mailouts (beat)
 import workers.tasks.aletheia_records  # noqa: F401 — a run's records to the self-hosted engine sidecar
 import workers.tasks.academy  # noqa: F401 — Academy daily job: expiries, reminders, lapsed exams

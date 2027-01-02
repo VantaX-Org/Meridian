@@ -1,10 +1,11 @@
-# Meridian canonical views over SAP Concur Expense (REST v3.0).
+# Meridian canonical views over SAP Concur: Expense v3.0 (reports, entries), Identity v4.1 (users), Request v4.
 #
 # Rules address Concur data as TABLE.FIELD (e.g. CONCUR_REPORT.REPORT_ID).
 # A table's `source` is the REST path the Concur connector reads; a field's
 # `source` is the JSON property of each item. Properties come from
-# sap/concur.py (CONCUR_MODULE_ENDPOINTS) or SAP Concur's published v3.0
-# Expense Report / Entry / User reference; the connector drops properties a
+# sap/concur.py (CONCUR_MODULE_ENDPOINTS) or SAP Concur's published Expense
+# Report / Entry v3.0, Identity v4.1 and Request v4 references (nested objects
+# as dotted keys); the connector drops properties a
 # tenant does not return, so the rules that need them are not applicable.
 # Booleans are delivered as "true" / "false".
 # Types: STRING, DATETIME, DECIMAL, BOOLEAN. length 0 = not fixed.
@@ -61,33 +62,39 @@ tables:
       HAS_IMAGE:             {source: HasImage, type: BOOLEAN, description: Receipt image attached}
       IS_IMAGE_REQUIRED:     {source: IsImageRequired, type: BOOLEAN, description: Policy requires a receipt image}
   CONCUR_USER:
+    # Identity v4.1 Retrieve Users (https://developer.concur.com/api-reference/profile/v4.1.identity.html); sap/concur.py
+    # flattens each user to dotted keys and puts the work e-mail (else the first) in emails.value. Users v3.0
+    # (/api/v3.0/common/users) was decommissioned on 21 Jan 2025.
     description: Concur user profile
-    source: /api/v3.0/common/users
+    source: /profile/identity/v4.1/Users
     keys: [LOGIN_ID]
     fields:
-      LOGIN_ID:              {source: LoginID, type: STRING, description: Login ID}
-      FIRST_NAME:            {source: FirstName, type: STRING, description: First name}
-      LAST_NAME:             {source: LastName, type: STRING, description: Last name}
-      EMAIL:                 {source: EmailAddress, type: STRING, lowercase: true, description: E-mail address}
-      ACTIVE:                {source: Active, type: BOOLEAN, description: User is active}
-      EMPLOYEE_ID:           {source: EmployeeID, type: STRING, description: Employee ID}
-      ORG_UNIT:              {source: OrganizationUnit, type: STRING, description: Organisation unit}
-      COST_CENTER:           {source: CostCenter, type: STRING, description: Cost centre}
+      LOGIN_ID:              {source: userName, type: STRING, description: Login ID (userName)}
+      FIRST_NAME:            {source: name.givenName, type: STRING, description: First name}
+      LAST_NAME:             {source: name.familyName, type: STRING, description: Last name}
+      EMAIL:                 {source: emails.value, type: STRING, lowercase: true, description: E-mail address}
+      ACTIVE:                {source: active, type: BOOLEAN, description: User is active}
+      EMPLOYEE_ID:           {source: "urn:ietf:params:scim:schemas:extension:enterprise:2.0:User.employeeNumber", type: STRING, description: Employee number}
+      ORG_UNIT:              {source: "urn:ietf:params:scim:schemas:extension:enterprise:2.0:User.department", type: STRING, description: Department (enterprise extension)}
+      COST_CENTER:           {source: "urn:ietf:params:scim:schemas:extension:enterprise:2.0:User.costCenter", type: STRING, description: Cost centre}
   CONCUR_TRAVEL_REQUEST:
+    # Request v4 (https://developer.concur.com/api-reference/request/v4.endpoints.request-resources.html), read per
+    # Identity v4.1 user; owner.userName is added by sap/concur.py from that user's userName so requests join users.
+    # Request v3.0 (/api/v3.0/travelrequest/requests) was decommissioned (inaccessible from 9 Nov 2026).
     description: Travel request (module concur_travel)
-    source: /api/v3.0/travelrequest/requests
+    source: /travelrequest/v4/requests
     keys: [REQUEST_ID]
     invariants:
       - {kind: date_order, start: START_DATE, end: END_DATE}
       - {kind: non_negative, field: TOTAL_POSTED_AMOUNT}
     fields:
-      REQUEST_ID:            {source: ID, type: STRING, description: Travel request ID}
-      NAME:                  {source: Name, type: STRING, description: Request name}
-      OWNER_LOGIN_ID:        {source: OwnerLoginID, type: STRING, description: Traveller login ID}
-      APPROVAL_STATUS:       {source: ApprovalStatusName, type: STRING, description: Approval status (text)}
-      APPROVAL_STATUS_CODE:  {source: ApprovalStatusCode, type: STRING, description: Approval status code}
-      START_DATE:            {source: StartDate, type: DATETIME, description: Trip starts on}
-      END_DATE:              {source: EndDate, type: DATETIME, description: Trip ends on}
-      TOTAL_POSTED_AMOUNT:   {source: TotalPostedAmount, type: DECIMAL, description: Total posted amount}
-      CURRENCY_CODE:         {source: CurrencyCode, type: STRING, description: Currency (ISO 4217)}
-      PURPOSE:               {source: Purpose, type: STRING, description: Purpose of travel}
+      REQUEST_ID:            {source: id, type: STRING, description: Travel request ID}
+      NAME:                  {source: name, type: STRING, description: Request name}
+      OWNER_LOGIN_ID:        {source: owner.userName, type: STRING, description: Traveller login ID}
+      APPROVAL_STATUS:       {source: approvalStatus.name, type: STRING, description: Approval status (text)}
+      APPROVAL_STATUS_CODE:  {source: approvalStatus.code, type: STRING, description: Approval status code}
+      START_DATE:            {source: startDate, type: DATETIME, description: Trip starts on}
+      END_DATE:              {source: endDate, type: DATETIME, description: Trip ends on}
+      TOTAL_POSTED_AMOUNT:   {source: totalPostedAmount.value, type: DECIMAL, description: Total posted amount}
+      CURRENCY_CODE:         {source: totalPostedAmount.currency, type: STRING, description: Currency (ISO 4217)}
+      PURPOSE:               {source: businessPurpose, type: STRING, description: Purpose of travel}

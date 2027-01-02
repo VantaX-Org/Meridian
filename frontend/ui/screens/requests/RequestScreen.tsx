@@ -1,5 +1,6 @@
 "use client";
 
+import { ProductionRefusal } from "@/ui/screens/systems/ProductionWrites";
 import type { ReactNode } from "react";
 
 import { Flow, REQUEST_STEPS, requestFlow } from "@/ui/screens/flow";
@@ -53,6 +54,7 @@ function Overview({ d }: { d: RequestDetail }) {
       <Card title={r.title ?? r.id} sub={r.object_key ?? undefined}>
         <DataTable label={t("Request facts")} rows={rows} rowKey={(x) => x[0]} height={340}
           columns={[{ key: "k", label: t("Property"), render: (x) => x[0] }, { key: "v", label: t("Value"), render: (x) => x[1] ?? t("n/a") }]} />
+        <ProductionRefusal text={r.reason} systemId={r.target_system_id} />
       </Card>
       {r.critical_fields.length ? (
         <Card title={t("Critical fields touched")}>{r.critical_fields.map((f) => <Code key={f} code={f} />)}</Card>

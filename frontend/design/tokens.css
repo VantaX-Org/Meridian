@@ -123,9 +123,9 @@
   --m-grad-count-settle: linear-gradient(90deg, var(--m-accent-soft) 0%, transparent 100%);
 
   /* ---------- Type ---------- */
-  --m-font-ui: var(--font-hanken, system-ui), system-ui, sans-serif;
+  --m-font-ui: var(--font-plex-sans, system-ui), "IBM Plex Sans", system-ui, sans-serif;
   --m-font-sans: var(--m-font-ui);
-  --m-font-mono: var(--font-jbmono, ui-monospace), ui-monospace, monospace;
+  --m-font-mono: var(--font-plex-mono, ui-monospace), "IBM Plex Mono", ui-monospace, monospace;
 
   --m-text-hero: 96px;      --m-leading-hero: 88px;      /* the score: a plain large number */
   --m-text-verdict: 22px;   --m-leading-verdict: 30px;   /* verdict sentence */
@@ -150,8 +150,8 @@
   --m-page-pad: var(--m-space-8);
 
   /* ---------- Shape ---------- */
-  --m-radius-control: 10px;      /* buttons, inputs, menu items */
-  --m-radius-sheet: 16px;       /* cards, tables, dialogs, the score sheet */
+  --m-radius-control: 8px;       /* buttons, inputs, menu items: the same value as --mx-r-control (DESIGN.md) */
+  --m-radius-sheet: 10px;       /* cards outside .mx-root (auth, global error): the same value as --mx-r-card (DESIGN.md) */
   --m-radius-tile: 0px;         /* KPI columns (ruled, not boxed) */
   --m-radius-pill: 999px;
   --m-border: 1px;

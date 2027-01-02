@@ -1,14 +1,16 @@
 import localFont from "next/font/local";
 
-/** Noon line faces, self-hosted (SIL OFL): Big Shoulders Display 800/900 for numbers and headlines, Hanken Grotesk for text, JetBrains Mono for codes. CSS variables feed --mx-font-* in ui/tokens.css. */
-export const shoulders = localFont({
+/** The faces DESIGN.md names, self-hosted (SIL OFL, app/_fonts/IBMPlex-OFL.txt): IBM Plex Sans 400, 500 and 600 for
+ * the interface and its numerals, IBM Plex Mono for SAP identifiers only. CSS variables feed --mx-font-* in
+ * ui/tokens.css and --m-font-* in design/tokens.css. */
+export const plexSans = localFont({
   src: [
-    { path: "./_fonts/big-shoulders-display-latin-800-normal.woff2", weight: "800" },
-    { path: "./_fonts/big-shoulders-display-latin-900-normal.woff2", weight: "900" },
+    { path: "./_fonts/IBMPlexSans-latin-400.woff2", weight: "400" },
+    { path: "./_fonts/IBMPlexSans-latin-500.woff2", weight: "500" },
+    { path: "./_fonts/IBMPlexSans-latin-600.woff2", weight: "600" },
   ],
-  variable: "--font-shoulders",
+  variable: "--font-plex-sans",
   display: "swap",
 });
-export const hanken = localFont({ src: "./_fonts/hanken-grotesk-latin-wght-normal.woff2", weight: "400 700", variable: "--font-hanken", display: "swap" });
-export const jbmono = localFont({ src: "./_fonts/JetBrainsMono-latin-wght.woff2", weight: "500", variable: "--font-jbmono", display: "swap", preload: false });
-export const plexClass = `${shoulders.variable} ${hanken.variable} ${jbmono.variable}`;
+export const plexMono = localFont({ src: "./_fonts/IBMPlexMono-latin-400.woff2", weight: "400", variable: "--font-plex-mono", display: "swap", preload: false });
+export const plexClass = `${plexSans.variable} ${plexMono.variable}`;

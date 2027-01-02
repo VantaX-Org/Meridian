@@ -440,7 +440,41 @@ def after_approval(session, tid: str, cr: dict, actor_id: Optional[str], actor_l
         return transition(session, tid, cr, "approved", actor_id, actor_label, reason, notify=True, decided_at=now,
                           delivery="export", reason=reason, export=export_file(cr, reason))
     cr = transition(session, tid, cr, "approved", actor_id, actor_label, notify=False, decided_at=now)
+    bind_approval(session, tid, cr, actor_id)
     return transition(session, tid, cr, "creating", actor_id, actor_label, delivery="sap", sap_phase=None)
+
+
+def payload_sha256(cr: dict) -> str:
+    """sha256 of what a request writes: its kind, object, key, target and payload as approved."""
+    import hashlib
+
+    return hashlib.sha256(json.dumps({k: cr.get(k) for k in ("kind", "object", "object_key", "target_system_id",
+                                                              "payload")}, sort_keys=True, default=str).encode()
+                          ).hexdigest()
+
+
+def bind_approval(session, tid: str, cr: dict, approver: Optional[str]) -> None:
+    """Keep the approval as the live-write gate checks it at send time (api/services/live_write_gate.py): the
+    approver, the sha256 of the payload and the target system as it is now."""
+    from api.services.live_write_gate import bound_targets
+
+    session.execute(text(
+        "UPDATE change_requests SET approved_sha256 = :sha, approved_by = CAST(:u AS uuid), "
+        "bound_targets = CAST(:b AS jsonb) WHERE id = CAST(:i AS uuid) AND tenant_id = CAST(:t AS uuid)"),
+        {"sha": payload_sha256(cr), "u": approver, "i": cr["id"], "t": tid,
+         "b": json.dumps(bound_targets(session, tid, [cr.get("target_system_id")]))})
+
+
+def approval_of(session, tid: str, cr: dict) -> Any:
+    """The request's approval as the live-write gate reads it."""
+    from api.services.live_write_gate import Approval
+
+    row = session.execute(text(
+        "SELECT approved_sha256, approved_by::text AS approved_by, bound_targets FROM change_requests "
+        "WHERE id = CAST(:i AS uuid) AND tenant_id = CAST(:t AS uuid)"), {"i": cr["id"], "t": tid}).mappings().first()
+    if row is None or not row["approved_by"]:
+        return None
+    return Approval("approved", row["approved_by"], row["approved_sha256"], row["bound_targets"])
 
 
 def on_decided(session, tid: str, cr: dict, res: dict, actor_id: Optional[str], actor_label: Optional[str],
@@ -457,6 +491,42 @@ def on_decided(session, tid: str, cr: dict, res: dict, actor_id: Optional[str], 
 # ── in SAP (the worker) ───────────────────────────────────────────────────────
 
 
+def target_gateway(session, tid: str, system_id: Optional[str]) -> tuple[str, Any]:
+    """(the target's system type, its SAP Gateway connector or None). An S/4HANA on-premise target with a Gateway URL
+    creates through SAP's released APIs (sap/bapi_create.create_released); every other target, and one whose Gateway
+    cannot be set up, keeps the RFC connection alone. The Gateway logs on with the write credential. No request is
+    sent here."""
+    from api.services.connectivity_manager import ConnectivityManager, connect_onprem_odata
+    from sap.base import SAPConnectorError
+
+    if not system_id:
+        return "", None
+    mgr = ConnectivityManager(session, tid)
+    try:
+        row = mgr._load_system(str(system_id))
+    except SAPConnectorError:
+        return "", None
+    if row.system_type != "s4hana_onprem" or not getattr(row, "base_url", None):
+        return row.system_type, None
+    # a create is a live write: the Gateway logs on with the write credential, like the RFC connection the live-write
+    # gate opened for it (api/services/write_credential.py), never with the extraction user
+    from api.services import write_credential
+    from api.services.live_write_gate import LiveWriteRefused
+
+    try:
+        params = write_credential.write_params(session, tid, str(system_id))
+    except LiveWriteRefused:
+        return row.system_type, None
+    try:
+        return row.system_type, connect_onprem_odata(params)
+    except SAPConnectorError as e:
+        logger.warning("change request: the Gateway of the S/4HANA target could not be set up (%s)", type(e).__name__)
+        return row.system_type, None
+    finally:
+        for key in ("password", "client_secret"):
+            params.pop(key, None)
+
+
 def run_in_sap(session, tid: str, cr: dict, conn: Any, persist_phase) -> dict:
     """Create or change the record on ``conn`` (connected). Returns {status, sap_key, sap_result, reason, export?}
     for the caller to store; never raises a connector error for a refused record (it is in the result)."""
@@ -464,7 +534,13 @@ def run_in_sap(session, tid: str, cr: dict, conn: Any, persist_phase) -> dict:
     if cr["kind"] == "create":
         from sap.bapi_create import create
 
-        r = create(conn, cr["object"], payload, on_phase=persist_phase).as_dict()
+        system_type, gateway = target_gateway(session, tid, cr.get("target_system_id"))
+        try:
+            r = create(conn, cr["object"], payload, on_phase=persist_phase, system_type=system_type,
+                       odata=gateway).as_dict()
+        finally:
+            if gateway is not None:
+                gateway.close()
         if r["unavailable"]:
             return {"status": "approved", "sap_result": r, "reason": r["unavailable"], "delivery": "export",
                     "export": export_file(cr, r["unavailable"])}

@@ -42,6 +42,7 @@ from api.services.rbac import (Scope, _grants_allow, actions_for, current_user_i
 from api.services.record_issues import scope_of
 from api.services.run_context import latest_run
 from api.middleware.licence import licensed_module
+from checks import rule_sources
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/v1/work", tags=["work"], dependencies=[Depends(licensed_module())])
@@ -2150,7 +2151,8 @@ def _sheet_detail(r: dict) -> dict:
     from api.services import fix_sheet as fs
 
     return {"record_context": ctx, **fs.context_fields(r.get("context")), "how_to_fix": how, "why": why or None,
-            "authority": r.get("rule_authority") or rule.get("rule_authority"), "suggestion_basis": basis}
+            "authority": rule_sources.describe(rule_sources.source_of(r.get("check_id")), why_text),
+            "suggestion_basis": basis}
 
 
 async def _with_context(db: AsyncSession, tenant: Tenant, rows, version_key: str = "context_version") -> list[dict]:
@@ -2185,7 +2187,9 @@ async def _with_context(db: AsyncSession, tenant: Tenant, rows, version_key: str
 async def _sheet_key(db: AsyncSession, tenant: Tenant) -> bytes:
     """The key that signs a fix sheet's stamp and row checks: the tenant's own secret, so a sheet from another
     tenant never matches. A rotated secret makes older sheets stale (export a fresh one)."""
-    secret = (await db.execute(text("SELECT jwt_secret FROM tenants WHERE id = :t"), {"t": str(tenant.id)})).scalar()
+    from api.services.crypto import tenant_jwt_secret
+
+    secret = await tenant_jwt_secret(db, tenant.id)
     # ponytail: a tenant without a jwt_secret signs with its id, which catches edits by mistake but not a forger who
     # knows the id; give every tenant a secret (local auth already does) to close it.
     return str(secret or tenant.id).encode()
@@ -2339,7 +2343,9 @@ def _readable(rows, value_at_risk: bool = False, key: bytes = b"") -> tuple[list
         ColumnSpec(key="severity", header="Severity"),
         ColumnSpec(key="how_to_fix", header="How to fix", help="The rule's instruction for this record or value."),
         ColumnSpec(key="why", header="Why it matters", help="What breaks in SAP while the value stays wrong."),
-        ColumnSpec(key="authority", header="Rule source", help="The standard or SAP note the rule follows."),
+        ColumnSpec(key="authority", header="Rule source",
+                   help="Where the rule comes from: the SAP citation it carries, the SAP dictionary object that proves "
+                        "it (check table, domain, key), or Meridian practice with its reason."),
         ColumnSpec(key="current_text", header="Current value"),
         ColumnSpec(key="possible", header="Possible values"),
         ColumnSpec(key="suggested_text", header="Suggested value"),
@@ -2514,6 +2520,12 @@ async def import_sheet(
         raise HTTPException(status_code=413, detail="The file is larger than 25 MB.")
     if content[:4] != b"PK\x03\x04":
         raise HTTPException(status_code=422, detail="This is not an .xlsx file.")
+    from api.services import zip_guard
+
+    try:
+        zip_guard.check(content)
+    except zip_guard.ZipRejected as e:
+        raise HTTPException(status_code=e.status, detail=str(e))
     try:
         wb = load_workbook(io.BytesIO(content), read_only=True, data_only=True)
     except Exception:

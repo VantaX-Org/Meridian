@@ -25,9 +25,12 @@ export function Verdict({ v }: { v: string | null | undefined }) {
   return <Badge tone={statusOf(v ?? "not_run").tone}>{verdictLabel(v)}</Badge>;
 }
 
-export function Gate({ loading, error, retry, children, what }: { loading: boolean; error: boolean; retry?: () => void; children: ReactNode; what: string }) {
+/** Loading, error or the body. `page`: the Gate stands in for the whole page (it wraps the PageHeader), so its error
+ * heading is the page's one h1; inside a card or a tab it is a plain line under the page's own title. */
+export function Gate({ loading, error, retry, children, what, page = false }: { loading: boolean; error: boolean; retry?: () => void; children: ReactNode; what: string; page?: boolean }) {
   if (loading) return <Skeleton lines={8} label={t("Loading {what}", { what })} />;
-  if (error) return <ErrorState heading={t("{what} could not be loaded", { what })} retryLabel={t("Try again")} onRetry={retry} page />;
+  const h = t("{what} could not be loaded", { what });
+  if (error) return <ErrorState heading={h.charAt(0).toLocaleUpperCase() + h.slice(1)} retryLabel={t("Try again")} onRetry={retry} page={page} />;
   return <>{children}</>;
 }
 

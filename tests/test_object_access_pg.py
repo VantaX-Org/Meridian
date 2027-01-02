@@ -85,7 +85,8 @@ def _modules(payload) -> set[str]:
     def walk(n):
         if isinstance(n, dict):
             for k, v in n.items():
-                if k in object_access._ITEM_KEYS and isinstance(v, str):
+                # a module under an object key; the same keys also carry SAP names (a rule's "object": "LAND1")
+                if k in object_access._ITEM_KEYS and isinstance(v, str) and v in object_access.known_modules():
                     out.add(v)
                 if k in object_access.known_modules():
                     out.add(k)

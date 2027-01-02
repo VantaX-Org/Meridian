@@ -17,6 +17,7 @@ from tests.test_writeback_safety import ReadRFC
 from tests.test_writeback_batch_route_pg import HEADERS, ME, drive, seal_approval
 from workers.db import tenant_session
 from workers.tasks import run_batch_writeback as worker
+from tests.write_credential_fixture import add_write_credential
 
 pytestmark = pytest.mark.skipif(not os.getenv("MERIDIAN_TEST_DB_URL"), reason="requires MERIDIAN_TEST_DB_URL")
 URL = os.environ.get("MERIDIAN_TEST_DB_URL", "")
@@ -39,6 +40,7 @@ def env(monkeypatch):
                        "VALUES (:s, :t, 'ECC', 'ecc', 'sap-host', '100', '00')"), {"s": sid, "t": tid})
         c.execute(text("INSERT INTO system_credentials (id, system_id, encrypted_password) "
                        "VALUES (gen_random_uuid(), :s, 'enc')"), {"s": sid})
+        add_write_credential(c, tid, sid)
         c.execute(text("INSERT INTO remediation_batches (id, tenant_id, name, status, created_by, approved_by) "
                        "VALUES (:b, :t, 'Lead times', 'approved', gen_random_uuid(), gen_random_uuid())"),
                   {"b": bid, "t": tid})

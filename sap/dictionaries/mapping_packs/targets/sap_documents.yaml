@@ -1,0 +1,204 @@
+# Canonical documents model (../canonical_documents.yaml) to an ECC 6.0 or S/4HANA on-premise destination: open
+# purchasing and sales documents and their info records, source lists, conditions and customer-material info
+# (slice M4). Author: NXT Jidoku.
+#
+# Every entity is a DDIC table and every property a field of it in Meridian's ECC 6.0 DDIC bundle
+# (sap/dictionaries/ecc6/tables); a test checks each, and each against the S/4HANA bundle. The rows are not written
+# to these tables: they go into the Migration Cockpit's staging tables of the object the project names (POST
+# /runs/{id}/staging/template with ``pack``, then the staging load). staging_load.discover reads the object's staging
+# tables and fields from the destination (/1LT/DS_MAPPING, DDIF_FIELDINFO_GET, docs/load/gaps.md R9) and
+# staging_load.suggest / cockpit_templates.pair put each entity on the staging table sharing the most field names.
+#
+# SAP's migration objects for this data, as SAP Help Portal "Migration Objects for SAP S/4HANA" (on-premise, the
+# list of the release in use) names them: Purchasing info record (with conditions), Source list, Purchase contract,
+# Scheduling agreement, Purchase order (only open PO), Pricing condition (general), Customer-material info record,
+# Sales order (only open SO), Sales contract. Their object IDs and staging structures differ per release and are
+# not written here: the project names the object and Meridian reads its structures from the destination. The list
+# was not re-read offline for this slice (api/services/migration/documents_move.OBJECTS says the same): check the
+# pairing on the project's own object before relying on it.
+#
+# What an open document carries: the open quantity, not the ordered one (EKPO.MENGE, EKET.MENGE, VBAP.KWMENG,
+# VBEP.WMENG take open_quantity; EKPO.KTMNG and VBAP.ZMENG a contract's open target quantity plus the open
+# quantity of the release orders moved with it, load_target_quantity, as those release against it again). The goods received,
+# delivered and invoiced quantities stay in the source (history is not migrated by an open-item object).
+#
+# Keys (mapping_packs.to_target), as targets/sap_master_data.yaml:
+#   where         the canonical rows a spec takes (each condition table takes its own condition_table number)
+#   values        constants (VBKD's header row is item 000000)
+#   value_maps    canonical value to the DDIC's own (a flag is X or blank)
+#   config_codes  codes the customer configures: a value the destination's configuration rows do not hold is
+#                 reported (unmapped_target_values), never changed
+#   load_order    edges for documents_move.load_order: info records before their conditions and before orders,
+#                 source lists before orders, conditions before the documents priced with them, header before item
+#                 before schedule line. `together` entities load in the record of the one named (a condition's
+#                 key table and items with its header; a sales document's business data and partners with it).
+#
+# Not sent: MANDT, the creation fields (ERDAT, ERNAM, AEDAT), the status and history fields the destination sets
+# (EKET.WEMNG, VBUK/VBUP, EKBE), EKKN.MENGE (a quantity split over account assignments is kept as VPROZ; a
+# quantity distribution is re-entered on the open quantity, a written gap), the document numbers a destination
+# assigns internally (the number range of the document type decides; the source number is sent and a project with
+# internal numbering maps it in the Cockpit).
+
+target: sap_documents
+version: 1
+date_format: dats
+catalogue: ddic              # validated against the destination release's DDIC bundle (mapping_packs.offline_catalogue)
+
+value_maps:
+  EINE.UEBTK: &flag {"true": X, "false": ""}
+  EINE.WEBRE: *flag
+  EORD.FLIFN: *flag
+  EORD.NOTKZ: *flag
+  KNMT.UEBTK: *flag
+  EKKO.KUFIX: *flag
+  EKPO.WEPOS: *flag
+  EKPO.REPOS: *flag
+  EKPO.WEBRE: *flag
+  EKPO.UEBTK: *flag
+
+config_codes:
+  EINE.EKORG: {table: T024E, column: EKORG}
+  EINE.WERKS: {table: T001W, column: WERKS}
+  EINE.EKGRP: {table: T024, column: EKGRP}
+  EINE.WAERS: {table: TCURC, column: WAERS}
+  EORD.WERKS: {table: T001W, column: WERKS}
+  EORD.EKORG: {table: T024E, column: EKORG}
+  KONH.KSCHL: {table: T685, column: KSCHL}
+  KONP.KSCHL: {table: T685, column: KSCHL}
+  KNMT.VKORG: {table: TVKO, column: VKORG}
+  KNMT.VTWEG: {table: TVTW, column: VTWEG}
+  EKKO.BSART: {table: T161, column: BSART}
+  EKKO.BUKRS: {table: T001, column: BUKRS}
+  EKKO.EKORG: {table: T024E, column: EKORG}
+  EKKO.EKGRP: {table: T024, column: EKGRP}
+  EKKO.WAERS: {table: TCURC, column: WAERS}
+  EKKO.ZTERM: {table: T052, column: ZTERM}
+  EKKO.INCO1: {table: TINC, column: INCO1}
+  EKPO.PSTYP: {table: T163, column: PSTYP}
+  EKPO.KNTTP: {table: T163K, column: KNTTP}
+  EKPO.WERKS: {table: T001W, column: WERKS}
+  EKPO.MEINS: {table: T006, column: MSEHI}
+  VBAK.AUART: {table: TVAK, column: AUART}
+  VBAK.VKORG: {table: TVKO, column: VKORG}
+  VBAK.VTWEG: {table: TVTW, column: VTWEG}
+  VBAK.SPART: {table: TSPA, column: SPART}
+  VBAK.WAERK: {table: TCURC, column: WAERS}
+  VBAP.PSTYV: {table: TVAP, column: PSTYV}
+  VBAP.WERKS: {table: T001W, column: WERKS}
+  VBAP.VRKME: {table: T006, column: MSEHI}
+  VBEP.ETTYP: {table: TVEP, column: ETTYP}
+  VBPA.PARVW: {table: TPAR, column: PARVW}
+
+together: {KONP: KONH, A004: KONH, A005: KONH, A016: KONH, A017: KONH, A018: KONH, A304: KONH, A305: KONH, VBKD: VBAK, VBPA: VBAK}
+
+load_order:
+  - {before: EINA, after: EINE, reason: purchasing organisation data extends an existing info record}
+  - {before: EINE, after: KONH, reason: an info record condition (A017/A018) prices an existing info record, required: false}
+  - {before: EORD, after: EKKO, reason: "an order of a material whose plant requires a source list (MARC.KORDB) needs its entry"}
+  - {before: EKPO, after: EORD, reason: a source list entry that names a contract or scheduling agreement (EORD.EBELN) needs it, required: false}
+  - {before: EINE, after: EKPO, reason: an order item takes price and tolerances from the info record (EKPO.INFNR)}
+  - {before: KONH, after: EKKO, reason: conditions price the documents created after them}
+  - {before: KONH, after: VBAK, reason: conditions price the documents created after them}
+  - {before: KNMT, after: VBAP, reason: an item entered with the customer's material number (VBAP.KDMAT) needs the info record}
+  - {before: EKKO, after: EKPO, reason: an item belongs to a header}
+  - {before: EKPO, after: EKET, reason: a schedule line belongs to an item}
+  - {before: EKPO, after: EKKN, reason: an account assignment belongs to an item}
+  - {before: VBAK, after: VBAP, reason: an item belongs to a header}
+  - {before: VBAP, after: VBEP, reason: a schedule line belongs to an item}
+
+entities:
+  EINA:
+    from: info_record
+    fields: {INFNR: info_record, LIFNR: supplier, MATNR: material, MATKL: material_group, TXZ01: short_text, MEINS: order_unit, UMREZ: numerator, UMREN: denominator, IDNLF: supplier_material, MFRNR: manufacturer}
+  EINE:
+    from: info_record_org
+    fields: {INFNR: info_record, EKORG: purchasing_org, ESOKZ: category, WERKS: plant, EKGRP: purchasing_group, WAERS: currency, NETPR: net_price, PEINH: price_unit, BPRME: order_price_unit, APLFZ: planned_delivery_days, MINBM: min_qty, NORBM: standard_qty, UEBTO: overdelivery_tolerance, UNTTO: underdelivery_tolerance, UEBTK: unlimited_overdelivery, MWSKZ: tax_code, INCO1: incoterms, INCO2: incoterms_place, WEBRE: gr_based_iv, BSTAE: confirmation_control}
+  EORD:
+    from: source_list
+    fields: {MATNR: material, WERKS: plant, ZEORD: seq, VDATU: valid_from, BDATU: valid_to, LIFNR: supplier, FLIFN: fixed, EBELN: agreement, EBELP: agreement_item, RESWK: procurement_plant, NOTKZ: blocked, EKORG: purchasing_org, AUTET: mrp_usage, MEINS: order_unit}
+  KONH:
+    from: condition_record
+    fields: {KNUMH: condition_record, KAPPL: application, KVEWE: usage, KOTABNR: condition_table, KSCHL: condition_type, DATAB: valid_from, DATBI: valid_to}
+  KONP:
+    from: condition_item
+    fields: {KNUMH: condition_record, KOPOS: seq, KAPPL: application, KSCHL: condition_type, KBETR: rate, KONWA: rate_unit, KPEIN: pricing_unit, KMEIN: condition_unit, KRECH: calculation_type, STFKZ: scale_type, ZTERM: payment_terms}
+  A004:
+    from: condition_record
+    where: "condition_table == '004'"
+    fields: {KNUMH: condition_record, KAPPL: application, KSCHL: condition_type, VKORG: sales_org, VTWEG: distribution_channel, MATNR: material, DATAB: valid_from, DATBI: valid_to}
+  A005:
+    from: condition_record
+    where: "condition_table == '005'"
+    fields: {KNUMH: condition_record, KAPPL: application, KSCHL: condition_type, VKORG: sales_org, VTWEG: distribution_channel, KUNNR: customer, MATNR: material, DATAB: valid_from, DATBI: valid_to}
+  A016:
+    from: condition_record
+    where: "condition_table == '016'"
+    fields: {KNUMH: condition_record, KAPPL: application, KSCHL: condition_type, EVRTN: contract, EVRTP: contract_item, DATAB: valid_from, DATBI: valid_to}
+  A017:
+    from: condition_record
+    where: "condition_table == '017'"
+    fields: {KNUMH: condition_record, KAPPL: application, KSCHL: condition_type, LIFNR: supplier, MATNR: material, EKORG: purchasing_org, WERKS: plant, ESOKZ: info_record_category, DATAB: valid_from, DATBI: valid_to}
+  A018:
+    from: condition_record
+    where: "condition_table == '018'"
+    fields: {KNUMH: condition_record, KAPPL: application, KSCHL: condition_type, LIFNR: supplier, MATNR: material, EKORG: purchasing_org, ESOKZ: info_record_category, DATAB: valid_from, DATBI: valid_to}
+  A304:
+    from: condition_record
+    where: "condition_table == '304'"
+    fields: {KNUMH: condition_record, KAPPL: application, KSCHL: condition_type, VKORG: sales_org, VTWEG: distribution_channel, MATNR: material, KFRST: release_status, DATAB: valid_from, DATBI: valid_to}
+  A305:
+    from: condition_record
+    where: "condition_table == '305'"
+    fields: {KNUMH: condition_record, KAPPL: application, KSCHL: condition_type, VKORG: sales_org, VTWEG: distribution_channel, KUNNR: customer, MATNR: material, KFRST: release_status, DATAB: valid_from, DATBI: valid_to}
+  KNMT:
+    from: customer_material
+    fields: {VKORG: sales_org, VTWEG: distribution_channel, KUNNR: customer, MATNR: material, KDMAT: customer_material, POSTX: description, MINLF: min_delivery_qty, MEINS: sales_unit, WERKS: plant, LPRIO: delivery_priority, KZTLF: partial_delivery, UEBTO: overdelivery_tolerance, UNTTO: underdelivery_tolerance, UEBTK: unlimited_overdelivery}
+  EKKO:
+    from: purchase_document
+    fields: {EBELN: document, BSTYP: category, BSART: document_type, BUKRS: company_code, EKORG: purchasing_org, EKGRP: purchasing_group, LIFNR: supplier, RESWK: supplying_plant, WAERS: currency, WKURS: exchange_rate, KUFIX: fixed_exchange_rate, BEDAT: document_date, KDATB: valid_from, KDATE: valid_to, KTWRT: target_value, ZTERM: payment_terms, INCO1: incoterms, INCO2: incoterms_place, IHREZ: your_reference, UNSEZ: our_reference, SPRAS: language}
+  EKPO:
+    from: purchase_item
+    fields: {EBELN: document, EBELP: item, PSTYP: item_category, KNTTP: account_assignment_category, MATNR: material, TXZ01: short_text, MATKL: material_group, BUKRS: company_code, WERKS: plant, LGORT: storage_location, MENGE: open_quantity, MEINS: order_unit, KTMNG: load_target_quantity, NETPR: net_price, PEINH: price_unit, BPRME: order_price_unit, MWSKZ: tax_code, INFNR: info_record, IDNLF: supplier_material, KONNR: contract, KTPNR: contract_item, BANFN: requisition, BNFPO: requisition_item, BEDNR: tracking_number, WEPOS: gr_expected, REPOS: ir_expected, WEBRE: gr_based_iv, UEBTO: overdelivery_tolerance, UNTTO: underdelivery_tolerance, UEBTK: unlimited_overdelivery, INCO1: incoterms, INCO2: incoterms_place}
+  EKET:
+    from: purchase_schedule_line
+    fields: {EBELN: document, EBELP: item, ETENR: schedule_line, EINDT: delivery_date, MENGE: open_quantity, BANFN: requisition, BNFPO: requisition_item, CHARG: batch}
+  EKKN:
+    from: purchase_account_assignment
+    fields: {EBELN: document, EBELP: item, ZEKKN: seq, VPROZ: percentage, SAKTO: gl_account, GSBER: business_area, KOSTL: cost_center, KOKRS: controlling_area, AUFNR: order, ANLN1: asset, ANLN2: asset_sub, PS_PSP_PNR: wbs_element, NPLNR: network, PRCTR: profit_center, VBELN: sales_order, VBELP: sales_order_item}
+  VBAK:
+    from: sales_document
+    fields: {VBELN: document, VBTYP: category, AUART: document_type, VKORG: sales_org, VTWEG: distribution_channel, SPART: division, VKBUR: sales_office, VKGRP: sales_group, KUNNR: sold_to, AUDAT: document_date, VDATU: requested_delivery_date, WAERK: currency, BSTNK: customer_po, BSTDK: customer_po_date, AUGRU: order_reason, LIFSK: delivery_block, FAKSK: billing_block, GUEBG: valid_from, GUEEN: valid_to, IHREZ: your_reference}
+  VBKD:
+    from: sales_document
+    values: {POSNR: "000000"}
+    fields: {VBELN: document, ZTERM: payment_terms, INCO1: incoterms, INCO2: incoterms_place, PRSDT: pricing_date}
+  VBAP:
+    from: sales_item
+    fields: {VBELN: document, POSNR: item, MATNR: material, ARKTX: description, PSTYV: item_category, UEPOS: higher_item, KWMENG: open_quantity, ZMENG: load_target_quantity, VRKME: sales_unit, WERKS: plant, LGORT: storage_location, VSTEL: shipping_point, ROUTE: route, NETPR: net_price, KPEIN: pricing_unit, KMEIN: pricing_uom, WAERK: currency, KDMAT: customer_material, VGBEL: reference_document, VGPOS: reference_item, CHARG: batch, PRCTR: profit_center}
+  VBEP:
+    from: sales_schedule_line
+    fields: {VBELN: document, POSNR: item, ETENR: schedule_line, ETTYP: category, EDATU: date, WMENG: open_quantity, VRKME: sales_unit, LIFSP: delivery_block}
+  VBPA:
+    from: sales_partner
+    fields: {VBELN: document, POSNR: item, PARVW: partner_function, KUNNR: customer, LIFNR: supplier, PERNR: personnel, PARNR: contact}
+
+# The Migration Cockpit objects of this target map (api/services/migration/move_join reads them): object key ->
+#   name      the object's name as the header above cites it (the project names the object id; Meridian reads its
+#             staging structures from the destination, staging_load.discover)
+#   entities  the entities of this map the object's staging tables pair with
+#   category  rows of one document or task list type only: rows holding `field` by its value, rows of another
+#             entity of the object by the `header` row's `key`
+#   needs     the prerequisites a task list type has of its own (target:key), where the types share tables
+#   carries   the other slices' load order nodes ({slice}:{node}) this object carries
+#   source    where SAP names the object: [MO] and its page (the header above), or that it was not re-read
+slice: M4
+objects:
+  info_record: {source: "[MO] the list of the release in use; not re-read offline for this slice", name: Purchasing info record (with conditions), entities: [EINA, EINE, KONH, KONP, A017, A018]}
+  source_list: {source: "[MO] the list of the release in use; not re-read offline for this slice", name: Source list, entities: [EORD]}
+  purchase_contract: {source: "[MO] the list of the release in use; not re-read offline for this slice", name: Purchase contract, entities: [EKKO, EKPO, EKKN], category: {field: BSTYP, value: K, header: EKKO, key: EBELN}}
+  scheduling_agreement: {source: "[MO] the list of the release in use; not re-read offline for this slice", name: Scheduling agreement, entities: [EKKO, EKPO, EKET, EKKN], category: {field: BSTYP, value: L, header: EKKO, key: EBELN}}
+  purchase_order: {source: "[MO] the list of the release in use; not re-read offline for this slice", name: Purchase order (only open PO), entities: [EKKO, EKPO, EKET, EKKN], category: {field: BSTYP, value: F, header: EKKO, key: EBELN}}
+  pricing_condition: {source: "[MO] the list of the release in use; not re-read offline for this slice", name: Pricing condition (general), entities: [KONH, KONP, A004, A005, A016, A304, A305]}
+  customer_material: {source: "[MO] the list of the release in use; not re-read offline for this slice", name: Customer-material info record, entities: [KNMT]}
+  sales_order: {source: "[MO] the list of the release in use; not re-read offline for this slice", name: Sales order (only open SO), entities: [VBAK, VBKD, VBAP, VBEP, VBPA], category: {field: VBTYP, value: C, header: VBAK, key: VBELN}}
+  sales_contract: {source: "[MO] the list of the release in use; not re-read offline for this slice", name: Sales contract, entities: [VBAK, VBKD, VBAP, VBPA], category: {field: VBTYP, value: G, header: VBAK, key: VBELN}}

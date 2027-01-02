@@ -135,7 +135,7 @@
         "expect": "Schedules"
       },
       {
-        "route": "/s/{system_id}?tab=schedules",
+        "route": "/s/{system_id}?tab=extractions",
         "control": null,
         "expect": "Schedules"
       }

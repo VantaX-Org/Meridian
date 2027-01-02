@@ -13,7 +13,9 @@ logger = logging.getLogger("meridian.llm_logger")
 def _get_sync_engine():
     url = os.getenv("DATABASE_URL_SYNC", os.getenv("DATABASE_URL", ""))
     url = url.replace("postgresql+asyncpg://", "postgresql://")
-    return create_engine(url)
+    from db.tls import sync_connect_args
+
+    return create_engine(url, connect_args=sync_connect_args())
 
 
 def log_llm_call(

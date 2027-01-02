@@ -101,8 +101,18 @@ def test_a_refused_role_rolls_back_the_partner_too():
     assert sap.names() == [bc.BP_CREATE, bc.BP_CREATE, bc.ROLE_ADD_2, bw.ROLLBACK] and not r.committed
 
 
-def test_older_releases_use_role_add_and_a_separate_address_call():
+def test_a_release_without_role_add_2_exports_and_never_calls_the_noapi_fallback():
+    """BAPI_BUPA_ROLE_ADD is noAPI in SAP's classification (successor BAPI_BUPA_ROLE_ADD_2): Meridian no longer
+    falls back to it; a release without the successor gets the export with the reason (clean-core slice C7)."""
     sap = FakeSAP(missing=(bc.ROLE_ADD_2,), bp_address=False, cvi=None)
     r = bc.create(sap, "customer", CUST)
-    assert sap.names() == [bc.BP_CREATE, bc.BP_CREATE, bc.ADDRESS_ADD, bc.ROLE_ADD, bw.COMMIT]
+    assert sap.names() == [] and not r.committed
+    assert r.unavailable and "BAPI_BUPA_ROLE_ADD_2 is not available" in r.unavailable
+    assert "BAPI_BUPA_ROLE_ADD" not in {n for n, _ in sap.calls} - {"RFC_GET_FUNCTION_INTERFACE"}
+
+
+def test_a_separate_address_call_on_releases_whose_create_takes_no_address():
+    sap = FakeSAP(bp_address=False, cvi=None)
+    r = bc.create(sap, "customer", CUST)
+    assert sap.names() == [bc.BP_CREATE, bc.BP_CREATE, bc.ADDRESS_ADD, bc.ROLE_ADD_2, bw.COMMIT]
     assert r.key == "PARTNER=0000100042" and "could not read the customer number" in r.note

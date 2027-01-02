@@ -46,12 +46,13 @@ PAGES_PER_WALK = 5
 def mint_token(db_url: str) -> str:
     from sqlalchemy import create_engine, text
 
+    from api.services.crypto import tenant_jwt_secret_sync
     from api.services.local_auth import create_access_token
 
     eng = create_engine(db_url)
     with eng.begin() as c:
         c.execute(text("SELECT set_config('app.tenant_id', :t, true)"), {"t": TENANT})
-        secret = c.execute(text("SELECT jwt_secret FROM tenants WHERE id = :t"), {"t": TENANT}).scalar()
+        secret = tenant_jwt_secret_sync(c, TENANT)  # opens a value sealed with MERIDIAN_DATA_KEY
         user = c.execute(text("SELECT id::text, email, role, token_version FROM users WHERE tenant_id = :t "
                               "AND role IN ('platform_admin', 'admin') AND is_active ORDER BY created_at LIMIT 1"),
                          {"t": TENANT}).fetchone()

@@ -1,0 +1,392 @@
+# SAP finance master data and open items (ECC 6.0 or S/4HANA on-premise) to the canonical finance model (slice M3).
+# Author: NXT Jidoku.
+#
+# Every table and field name is in Meridian's SAP standard DDIC bundle (sap/dictionaries/ecc6/tables) and is checked
+# against it (mapping_packs.validate; tests/test_finance_move.py). The maps are the inverse of the `sap` column of
+# canonical_finance.yaml, one map per source table.
+#
+# Codes stay as the source holds them. Chart of accounts (T004), company code (T001), account group (T077S),
+# controlling area (TKA01), asset class (ANKA), depreciation key (T090NA), document type (T003), posting key (TBSL)
+# and currency (TCURC) are customer configuration: this pack ships no value map for them. A project that renames a
+# code adds a target-side map keyed by the destination structure (SKA1.KTOPL: {old: new}); the destination's own
+# configuration rows then check every value (targets/sap_finance.yaml config_codes) and a value neither the map nor
+# the configuration knows is reported (unmapped_target_values), never guessed.
+#
+# Open items:
+# - G/L: BSIS rows with open item management (XOPVW 'X'). BSIS also holds the line items of accounts without open
+#   item management; those are not migrated as items: their account moves as a balance (gl_balance).
+# - Customer and vendor: BSID and BSIK without noted items (BSTAT 'S'). The Cockpit does not migrate noted items
+#   nor special G/L type W ("FI - Accounts payable open item", [MO] p.177-178: they are posted by hand).
+# Asset values: ANLC rows of every fiscal year the extract carries; the parameter asset_transfer_year, when set,
+# keeps only that year (the Cockpit takes the cumulative values at the start of the transfer year and the values
+# posted in it, [MO] p.94-97).
+# Not fed here: profit_centre_text (CEPCT is not in the bundle) and gl_balance (GLT0 and FAGLFLEXT are not in the
+# bundle). Both come from the project's collection template.
+
+pack: sap_finance
+version: 1
+title: SAP finance master data and open items to the canonical finance model
+canonical: finance
+source:
+  type: sap
+  dictionary: ecc6
+  modules: [fi_gl, controlling, asset_accounting, accounts_receivable, accounts_payable]
+target: sap_finance
+parameters:
+  asset_transfer_year: ""
+
+maps:
+  - to: gl_account
+    from: SKA1
+    fields:
+      chart_of_accounts: KTOPL
+      gl_account: SAKNR
+      balance_sheet_account: XBILK
+      pl_statement_type: GVTYP
+      account_group: KTOKS
+      group_account: BILKT
+      trading_partner: VBUND
+      functional_area: FUNC_AREA
+      blocked_creation: XSPEA
+      blocked_posting: XSPEB
+      blocked_planning: XSPEP
+      deletion_flag: XLOEV
+  - to: gl_account_text
+    from: SKAT
+    fields:
+      chart_of_accounts: KTOPL
+      gl_account: SAKNR
+      language: SPRAS
+      short_text: TXT20
+      long_text: TXT50
+  - to: gl_account_company
+    from: SKB1
+    fields:
+      company_code: BUKRS
+      gl_account: SAKNR
+      currency: WAERS
+      only_local_currency: XSALH
+      exchange_rate_difference_key: KDFSL
+      tax_category: MWSKZ
+      posting_without_tax: XMWNO
+      reconciliation_type: MITKZ
+      alternative_account: ALTKT
+      open_item_managed: XOPVW
+      line_item_display: XKRES
+      sort_key: ZUAWA
+      field_status_group: FSTAG
+      post_automatically_only: XINTB
+      supplement_automatic_postings: XNKON
+      planning_level: FDLEV
+      house_bank: HBKID
+      house_bank_account: HKTID
+      authorization_group: BEGRU
+      blocked_posting: XSPEB
+      deletion_flag: XLOEB
+  - to: cost_element
+    from: CSKB
+    fields:
+      controlling_area: KOKRS
+      cost_element: KSTAR
+      date_to: DATBI
+      date_from: DATAB
+      category: KATYP
+      default_cost_centre: KOSTL
+      unit: MSEHI
+  - to: cost_centre
+    from: CSKS
+    fields:
+      controlling_area: KOKRS
+      cost_centre: KOSTL
+      date_to: DATBI
+      date_from: DATAB
+      company_code: BUKRS
+      business_area: GSBER
+      category: KOSAR
+      person_responsible: VERAK
+      department: ABTEI
+      currency: WAERS
+      hierarchy_area: KHINR
+      profit_centre: PRCTR
+      country: LAND1
+      region: REGIO
+      tax_jurisdiction: TXJCD
+      language: SPRAS
+      lock_actual_primary: BKZKP
+      lock_actual_secondary: BKZKS
+      lock_actual_revenue: BKZER
+      lock_plan_primary: PKZKP
+      lock_plan_secondary: PKZKS
+      lock_plan_revenue: PKZER
+  - to: cost_centre_text
+    from: CSKT
+    fields:
+      controlling_area: KOKRS
+      cost_centre: KOSTL
+      date_to: DATBI
+      language: SPRAS
+      name: KTEXT
+      description: LTEXT
+  - to: profit_centre
+    from: CEPC
+    fields:
+      controlling_area: KOKRS
+      profit_centre: PRCTR
+      date_to: DATBI
+      date_from: DATAB
+      person_responsible: VERAK
+      department: ABTEI
+      currency: WAERS
+      hierarchy_area: KHINR
+      company_code: BUKRS
+      segment: SEGMENT
+      country: LAND1
+      region: REGIO
+      tax_jurisdiction: TXJCD
+      language: SPRAS
+      locked: LOCK_IND
+  - to: fixed_asset
+    from: ANLA
+    fields:
+      company_code: BUKRS
+      asset: ANLN1
+      subnumber: ANLN2
+      asset_class: ANLKL
+      account_determination: KTOGR
+      description: TXT50
+      description_2: TXA50
+      inventory_number: INVNR
+      serial_number: SERNR
+      quantity: MENGE
+      unit: MEINS
+      capitalisation_date: AKTIV
+      first_acquisition_date: ZUGDT
+      deactivation_date: DEAKT
+      vendor: LIFNR
+      manufacturer: HERST
+      country_of_origin: LAND1
+      original_acquisition_year: URJHR
+      original_value: URWRT
+      trading_partner: VBUND
+      evaluation_group_1: ORD41
+      evaluation_group_2: ORD42
+      evaluation_group_3: ORD43
+      evaluation_group_4: ORD44
+      deletion_flag: XLOEV
+  - to: asset_allocation
+    from: ANLZ
+    fields:
+      company_code: BUKRS
+      asset: ANLN1
+      subnumber: ANLN2
+      date_to: BDATU
+      date_from: ADATU
+      cost_centre: KOSTL
+      profit_centre: PRCTR
+      segment: SEGMENT
+      business_area: GSBER
+      plant: WERKS
+      location: STORT
+      room: RAUMN
+      functional_area: FKBER
+      tax_jurisdiction: TXJCD
+  - to: asset_depreciation_area
+    from: ANLB
+    fields:
+      company_code: BUKRS
+      asset: ANLN1
+      subnumber: ANLN2
+      depreciation_area: AFABE
+      date_to: BDATU
+      date_from: ADATU
+      depreciation_key: AFASL
+      useful_life_years: NDJAR
+      useful_life_periods: NDPER
+      depreciation_start: AFABG
+      special_depreciation_start: SAFBG
+      interest_start: ZINBG
+      scrap_value: SCHRW
+      scrap_value_percent: SCHRW_PROZ
+      ordinary_depreciation_percent: NAPRZ
+      index_series: WBIND
+      negative_values_allowed: XNEGA
+  - to: asset_value
+    from: ANLC
+    where: "GJAHR.str.startswith(@asset_transfer_year)"   # blank keeps every year
+    fields:
+      company_code: BUKRS
+      asset: ANLN1
+      subnumber: ANLN2
+      fiscal_year: GJAHR
+      depreciation_area: AFABE
+      acquisition_value: KANSW
+      ordinary_depreciation: KNAFA
+      special_depreciation: KSAFA
+      unplanned_depreciation: KAAFA
+      transferred_reserves: KMAFA
+      investment_support: KINVZ
+      revaluation: KAUFW
+      year_acquisitions: ANSWL
+      year_ordinary_depreciation: NAFAG
+      year_special_depreciation: SAFAG
+      year_unplanned_depreciation: AAFAG
+      last_period_posted: AFBLPE
+  - to: bank
+    from: BNKA
+    fields:
+      bank_country: BANKS
+      bank_key: BANKL
+      name: BANKA
+      region: PROVZ
+      street: STRAS
+      city: ORT01
+      swift: SWIFT
+      bank_group: BGRUP
+      bank_number: BNKLZ
+      branch: BRNCH
+      deletion_flag: LOEVM
+  - to: house_bank
+    from: T012
+    fields:
+      company_code: BUKRS
+      house_bank: HBKID
+      bank_country: BANKS
+      bank_key: BANKL
+      phone: TELF1
+      tax_number: STCD1
+      contact_person: NAME1
+      language: SPRAS
+  - to: house_bank_account
+    from: T012K
+    fields:
+      company_code: BUKRS
+      house_bank: HBKID
+      account_id: HKTID
+      bank_account: BANKN
+      control_key: BKONT
+      currency: WAERS
+      gl_account: HKONT
+      alternative_account_number: BNKN2
+  - to: gl_open_item
+    from: BSIS
+    where: "XOPVW == 'X'"
+    fields:
+      company_code: BUKRS
+      gl_account: HKONT
+      fiscal_year: GJAHR
+      document: BELNR
+      line: BUZEI
+      assignment: ZUONR
+      document_type: BLART
+      document_date: BLDAT
+      posting_date: BUDAT
+      period: MONAT
+      reference: XBLNR
+      posting_key: BSCHL
+      debit_credit: SHKZG
+      currency: WAERS
+      amount: WRBTR
+      amount_local: DMBTR
+      amount_local_2: DMBE2
+      amount_local_3: DMBE3
+      tax_code: MWSKZ
+      text: SGTXT
+      value_date: VALUT
+      business_area: GSBER
+      cost_centre: KOSTL
+      profit_centre: PRCTR
+      segment: SEGMENT
+      trading_partner: VBUND
+      open_item_managed: XOPVW
+  - to: ar_open_item
+    from: BSID
+    where: "BSTAT != 'S'"
+    fields:
+      company_code: BUKRS
+      customer: KUNNR
+      special_gl: UMSKZ
+      fiscal_year: GJAHR
+      document: BELNR
+      line: BUZEI
+      assignment: ZUONR
+      document_type: BLART
+      document_date: BLDAT
+      posting_date: BUDAT
+      period: MONAT
+      reference: XBLNR
+      posting_key: BSCHL
+      debit_credit: SHKZG
+      currency: WAERS
+      amount: WRBTR
+      amount_local: DMBTR
+      amount_local_2: DMBE2
+      amount_local_3: DMBE3
+      reconciliation_account: HKONT
+      tax_code: MWSKZ
+      text: SGTXT
+      baseline_date: ZFBDT
+      payment_terms: ZTERM
+      discount_days_1: ZBD1T
+      discount_days_2: ZBD2T
+      net_days: ZBD3T
+      discount_percent_1: ZBD1P
+      discount_percent_2: ZBD2P
+      payment_method: ZLSCH
+      payment_block: ZLSPR
+      house_bank: HBKID
+      invoice_reference: REBZG
+      dunning_block: MANSP
+      dunning_level: MANST
+      last_dunned: MADAT
+      business_area: GSBER
+      profit_centre: PRCTR
+      trading_partner: VBUND
+  - to: ap_open_item
+    from: BSIK
+    where: "BSTAT != 'S'"
+    fields:
+      company_code: BUKRS
+      vendor: LIFNR
+      special_gl: UMSKZ
+      fiscal_year: GJAHR
+      document: BELNR
+      line: BUZEI
+      assignment: ZUONR
+      document_type: BLART
+      document_date: BLDAT
+      posting_date: BUDAT
+      period: MONAT
+      reference: XBLNR
+      posting_key: BSCHL
+      debit_credit: SHKZG
+      currency: WAERS
+      amount: WRBTR
+      amount_local: DMBTR
+      amount_local_2: DMBE2
+      amount_local_3: DMBE3
+      reconciliation_account: HKONT
+      tax_code: MWSKZ
+      text: SGTXT
+      baseline_date: ZFBDT
+      payment_terms: ZTERM
+      discount_days_1: ZBD1T
+      discount_days_2: ZBD2T
+      net_days: ZBD3T
+      discount_percent_1: ZBD1P
+      discount_percent_2: ZBD2P
+      payment_method: ZLSCH
+      payment_block: ZLSPR
+      house_bank: HBKID
+      invoice_reference: REBZG
+      withholding_tax_code: QSSKZ
+      purchase_order: EBELN
+      purchase_order_item: EBELP
+      business_area: GSBER
+      profit_centre: PRCTR
+      trading_partner: VBUND
+
+value_maps: {}
+derive: []
+defaults: {}
+history: {mode: none}
+merge_policy: {template: fill_blanks}

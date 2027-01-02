@@ -9,6 +9,9 @@
 ARG BASE_IMAGE
 FROM ${BASE_IMAGE}
 
+# The published api/worker images run as uid 10001; installing the SDK and building PyRFC needs root.
+USER root
+
 COPY nwrfcsdk/ /opt/nwrfcsdk/
 ENV SAPNWRFC_HOME=/opt/nwrfcsdk \
     LD_LIBRARY_PATH=/opt/nwrfcsdk/lib
@@ -29,3 +32,6 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
     && apt-get purge -y gcc g++ && apt-get autoremove -y \
     && rm -rf /var/lib/apt/lists/* \
     && python -c "import pyrfc; print('pyrfc', pyrfc.__version__)"
+
+# Back to the published images' non-root runtime user (CIS Docker Benchmark 4.1).
+USER 10001:10001

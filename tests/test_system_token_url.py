@@ -19,7 +19,7 @@ class _Row:
     def fetchone(self):
         return (SID, "BTP", "btp", None, None, None, None, "https://api.example", None,
                 "oauth2_client_credentials", None, "PRD", True, "2026-01-01", "2026-01-02",
-                "source", None, self.token_url, "table_reader", None, None, False, None, None, None)
+                "source", None, self.token_url, "table_reader", None, None, False, None, None, None, None)
 
 
 class _Stored:
@@ -29,6 +29,11 @@ class _Stored:
     def fetchone(self):
         return ("btp", "oauth2_client_credentials", "enc-id", "enc-secret", None, None,
                 None, None, None, "https://api.example", self.token_url, None, False, None, None, None)
+
+
+class _None:
+    def fetchone(self):
+        return None
 
 
 class _DB:
@@ -43,6 +48,8 @@ class _DB:
             return _Stored(self.token_url)
         if sql.startswith("UPDATE sap_systems SET") and params and "token_url" in params:
             self.token_url = params["token_url"]
+        if sql.startswith("DELETE FROM system_write_credentials"):  # this system has no write credential to drop
+            return _None()
         return _Row(self.token_url)
 
     async def commit(self):

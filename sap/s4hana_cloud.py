@@ -31,6 +31,7 @@ import httpx
 import pandas as pd
 
 from .base import CloudConnectionParams, CloudSAPConnector, SAPConnectorError
+from .egress import pinned_client, require_https, same_origin_link
 
 logger = logging.getLogger(__name__)
 
@@ -221,9 +222,12 @@ class S4HanaCloudConnector(CloudSAPConnector):
     server returns a full page without a next link.
     """
 
+    INTERFACE_SYSTEM = "s4hana_cloud"  # register entries are matched for this system type
+
     _LABEL = "S/4HANA Cloud"
     MODULE_ENTITIES: dict[str, list[dict[str, Any]]] = S4HC_MODULE_ENTITIES
     _PING_PATH = "/sap/opu/odata4/sap/"
+    _REQUIRE_HTTPS = True  # base and token URL https only (sap/egress.py); the on-premise Gateway subclass may use http
 
     def __init__(self) -> None:
         self._client: httpx.Client | None = None
@@ -252,6 +256,7 @@ class S4HanaCloudConnector(CloudSAPConnector):
                 f"{self._LABEL} requires auth_type 'oauth2_client_credentials', "
                 f"got '{params.auth_type}'."
             )
+        self._check_urls(params)
 
         try:
             self._access_token = self._get_oauth_token(params)
@@ -259,11 +264,7 @@ class S4HanaCloudConnector(CloudSAPConnector):
                 "Accept": "application/json",
                 "Authorization": f"Bearer {self._access_token}",
             }
-            self._client = httpx.Client(
-                base_url=base_url,
-                headers=headers,
-                timeout=120.0,
-            )
+            self._client = pinned_client(base_url, self._LABEL, headers=headers, timeout=120.0)
             logger.info(f"{self._LABEL}: connected via OAuth to %s", base_url)
 
         except httpx.HTTPError as exc:
@@ -272,6 +273,13 @@ class S4HanaCloudConnector(CloudSAPConnector):
             raise SAPConnectorError(
                 f"{self._LABEL} connection failed: {safe_msg}"
             ) from exc
+
+    def _check_urls(self, params: CloudConnectionParams) -> None:
+        """SAPConnectorError before any secret is sent when the base or token URL is not https (sap/egress.py)."""
+        if self._REQUIRE_HTTPS:
+            require_https(params.base_url, self._LABEL)
+            if params.token_url:
+                require_https(params.token_url, self._LABEL, "token URL")
 
     def _get_oauth_token(self, params: CloudConnectionParams) -> str:
         """Exchange SAP BTP client credentials for a bearer token.
@@ -334,6 +342,7 @@ class S4HanaCloudConnector(CloudSAPConnector):
         select: list[str] | None = None,
         filter_expr: str | None = None,
         top: int = 0,
+        service_path: str | None = None,
     ) -> pd.DataFrame:
         """Read an OData V4 entity set with pagination.
 
@@ -342,6 +351,8 @@ class S4HanaCloudConnector(CloudSAPConnector):
             select:     List of fields for $select. None = all fields.
             filter_expr: OData $filter expression string.
             top:        Maximum rows to return. 0 = no limit (all pages).
+            service_path: the released service the set belongs to (a stored service document's path); None looks
+                        it up in the module map.
 
         Returns:
             pd.DataFrame with the entity set data.
@@ -353,7 +364,7 @@ class S4HanaCloudConnector(CloudSAPConnector):
         assert self._client is not None
 
         # Resolve service path from module entities if available
-        service_path = self._resolve_service_path(entity_set)
+        service_path = (service_path or self._resolve_service_path(entity_set)).rstrip("/")
 
         params: dict[str, str] = {}
         if select:
@@ -395,10 +406,10 @@ class S4HanaCloudConnector(CloudSAPConnector):
                 params = {**params, "$skip": str(skip)}
                 continue
             if next_link and remaining > 0:
-                # nextLink may be absolute or relative
-                if next_link.startswith(("http://", "https://")):
-                    base = self._params.base_url.rstrip("/") if self._params else ""
-                    next_link = next_link.replace(base, "", 1)
+                # nextLink may be absolute or relative; an absolute one is followed only on the base URL's origin
+                if next_link.startswith(("http://", "https://", "//")):
+                    base = self._params.base_url.rstrip("/") if self._params else str(self._client.base_url)
+                    next_link = same_origin_link(base, next_link, self._LABEL).replace(base, "", 1)
                 url = next_link
                 params = {}  # pagination URL includes all params
             else:
@@ -550,6 +561,36 @@ class S4HanaCloudConnector(CloudSAPConnector):
         except Exception:
             logger.debug(f"{self._LABEL} ping failed", exc_info=True)
             return False
+
+    def service_metadata(self, service_path: str) -> str:
+        """The $metadata document of one released OData service (V2 or V4), its path relative to the base URL
+        (``/sap/opu/odata4/sap/<service>/srvd_a2x/sap/<entity>/0001``). A GET only; the client's default Accept is
+        JSON, which $metadata refuses, so XML is asked for."""
+        self._ensure_connected()
+        resp = self._request_with_retry("GET", f"{service_path.rstrip('/')}/$metadata",
+                                        headers={"Accept": "application/xml"})
+        return resp.text
+
+    def send(self, method: str, path: str, *, headers: Optional[dict[str, str]] = None,
+             content: Optional[bytes] = None, params: Optional[dict[str, str]] = None) -> httpx.Response:
+        """One request as it is, its response whatever the status (sap/s4_load.py reads it). Never retried: a
+        $batch that reached the system must not be sent twice. Only a 401 is sent again, once, with a new token:
+        the system refused it unprocessed. Raises SAPConnectorError when no response came (a write is then in
+        doubt)."""
+        self._ensure_connected()
+        assert self._client is not None
+        for attempt in (1, 2):
+            try:
+                resp = self._client.request(method, path, headers=headers, content=content, params=params or None)
+            except httpx.HTTPError as exc:
+                secret = self._params.client_secret if self._params else ""
+                raise SAPConnectorError(f"{self._LABEL} request failed: {self._mask_secret(str(exc), secret)}") from exc
+            if resp.status_code == 401 and attempt == 1 and self._params and self._params.token_url:
+                self._access_token = self._get_oauth_token(self._params)
+                self._client.headers["Authorization"] = f"Bearer {self._access_token}"
+                continue
+            return resp
+        return resp
 
     # ------------------------------------------------------------------
     # Close

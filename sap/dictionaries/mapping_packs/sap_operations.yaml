@@ -1,0 +1,603 @@
+# SAP plant maintenance, production planning, quality management and project system master data (ECC 6.0 or
+# S/4HANA on-premise) to the canonical operations model (slice M5). Author: NXT Jidoku.
+#
+# Every table and field name is in Meridian's SAP standard DDIC bundle (sap/dictionaries/ecc6/tables) and is checked
+# against it (mapping_packs.validate; tests/test_operations_move.py). The maps are the inverse of the `sap` column of
+# canonical_operations.yaml, one map per source table.
+#
+# Codes stay as the source holds them: this pack ships no value map. A project that renames a code adds a
+# target-side map keyed by the destination structure (EQUI.EQTYP: {old: new}); the destination's own configuration
+# rows then check every value (targets/sap_operations.yaml config_codes) and a value neither the map nor the
+# configuration knows is reported (unmapped_target_values), never guessed.
+#
+# Change states: task lists (PLKO, PLAS, PLPO, MAPL, PLMK) and BOMs (STKO, STPO, STAS) keep one row per change state
+# (internal counter ZAEHL, STKOZ, STPOZ, STASZ). The maps keep the last state per key (`latest`) and leave out rows
+# flagged for deletion (LOEKZ, LKENZ). Work centre tables are read for work centres only (OBJTY 'A'; 'FH' rows are
+# production resources/tools).
+#
+# Derived: the names of what a row references by the source's internal number (work centre by CRHD.OBJID, the
+# functional location an equipment or item is installed at by ILOA.ILOAN, a measuring point's object by OBJNR, a
+# WBS element's project by PSPHI and its superior by PRHI.UP), and the alternative a BOM item belongs to (STAS).
+# Not fed here: task_list_object (EAPL and TAPL are not in the bundle) and inspection_method_text (QMTT is not in the
+# bundle). Both come from the project's collection template.
+
+pack: sap_operations
+version: 1
+title: SAP plant maintenance, production planning, quality and project master data to the canonical operations model
+canonical: operations
+source:
+  type: sap
+  dictionary: ecc6
+  modules: [plant_maintenance, production_planning, quality_management, project_system]
+target: sap_operations
+parameters: {}
+
+maps:
+  - to: functional_location
+    from: IFLOT
+    fields:
+      functional_location: TPLNR
+      category: FLTYP
+      structure_indicator: TPLKZ
+      superior_functional_location: TPLMA
+      reference_location: TRPNR
+      object_type: EQART
+      start_up_date: DATAB
+      planning_plant: IWERK
+      planner_group: INGRP
+      work_centre_id: LGWID
+      installation_allowed: IEQUI
+      single_installation: EINZL
+      location_id: ILOAN
+      object_number: OBJNR
+      position: POSNR
+      language: MLANG
+      authorization_group: BEGRU
+      inventory_number: INVNR
+      size: GROES
+      gross_weight: BRGEW
+      weight_unit: GEWEI
+      acquisition_value: ANSWT
+      currency: WAERS
+      acquisition_date: ANSDT
+      manufacturer: HERST
+      manufacturer_country: HERLD
+      construction_year: BAUJJ
+      construction_month: BAUMM
+      model_number: TYPBZ
+      manufacturer_serial: SERGE
+      manufacturer_part: MAPAR
+      construction_type: SUBMT
+  - to: functional_location_text
+    from: IFLOTX
+    fields:
+      functional_location: TPLNR
+      language: SPRAS
+      description: PLTXT
+  - to: location
+    from: ILOA
+    fields:
+      location_id: ILOAN
+      functional_location: TPLNR
+      maintenance_plant: SWERK
+      location: STORT
+      room: MSGRP
+      plant_section: BEBER
+      abc_indicator: ABCKZ
+      sort_field: EQFNR
+      company_code: BUKRS
+      business_area: GSBER
+      controlling_area: KOKRS
+      cost_centre: KOSTL
+      asset: ANLNR
+      asset_subnumber: ANLUN
+      wbs_element_id: PROID
+      standing_order: DAUFN
+      settlement_order: AUFNR
+      sales_organisation: VKORG
+      distribution_channel: VTWEG
+      division: SPART
+  - to: equipment
+    from: EQUI
+    fields:
+      equipment: EQUNR
+      category: EQTYP
+      object_type: EQART
+      authorization_group: BEGRU
+      inventory_number: INVNR
+      size: GROES
+      gross_weight: BRGEW
+      weight_unit: GEWEI
+      acquisition_date: ANSDT
+      acquisition_value: ANSWT
+      currency: WAERS
+      vendor: ELIEF
+      warranty_date: GWLDT
+      manufacturer: HERST
+      manufacturer_country: HERLD
+      model_number: TYPBZ
+      manufacturer_serial: SERGE
+      construction_year: BAUJJ
+      construction_month: BAUMM
+      start_up_date: INBDT
+      material: MATNR
+      serial_number: SERNR
+      object_number: OBJNR
+      language: EQASP
+  - to: equipment_text
+    from: EQKT
+    fields:
+      equipment: EQUNR
+      language: SPRAS
+      description: EQKTX
+  - to: equipment_time_segment
+    from: EQUZ
+    fields:
+      equipment: EQUNR
+      date_to: DATBI
+      segment: EQLFN
+      date_from: DATAB
+      planning_plant: IWERK
+      planner_group: INGRP
+      work_centre_id: GEWRK
+      superior_equipment: HEQUI
+      position: HEQNR
+      technical_id: TIDNR
+      location_id: ILOAN
+  - to: measuring_point
+    from: IMPTT
+    fields:
+      point: POINT
+      object_number: MPOBJ
+      position: PSORT
+      description: PTTXT
+      category: MPTYP
+      characteristic_id: ATINN
+      decimals: DECIM
+      exponent: EXPON
+      target_value: DESIR
+      lower_limit: MRMIN
+      upper_limit: MRMAX
+      unit: MRNGU
+      counter: INDCT
+      counter_reverse: INDRV
+      counter_overflow: CJUMP
+      annual_estimate: PYEAR
+      catalog_type: CODCT
+      code_group: CODGR
+      valuation_code_sufficient: CDSUF
+      inactive: INACT
+      deletion_flag: LVORM
+  - to: maintenance_plan
+    from: MPLA
+    fields:
+      plan: WARPL
+      text: WPTXT
+      strategy: STRAT
+      category: MPTYP
+      scheduling_period: ABRHO
+      scheduling_unit: HUNIT
+      call_horizon: HORIZ
+      shift_late: VSPOS
+      shift_early: VSNEG
+      tolerance_late: TOPOS
+      tolerance_early: TONEG
+      cycle_factor: SFAKT
+      scheduling_indicator: STICH
+      start_date: STADT
+      start_counter: SZAEH
+      and_or: ANDOR
+      factory_calendar: FABKL
+      call_confirm: CALL_CONFIRM
+      deletion_flag: LVORM
+  - to: maintenance_plan_cycle
+    from: MMPT
+    fields:
+      plan: WARPL
+      seq: NUMMER
+      cycle: ZYKL1
+      unit: ZEIEH
+      text: PAK_TEXT
+      point: POINT
+      offset: OFFSET
+      package: ZAEHL
+  - to: maintenance_item
+    from: MPOS
+    fields:
+      item: WAPOS
+      plan: WARPL
+      strategy: WSTRA
+      text: PSTXT
+      equipment: EQUNR
+      task_list_type: PLNTY
+      task_list_group: PLNNR
+      task_list_counter: PLNAL
+      planner_group: WPGRP
+      work_centre_id: GEWRK
+      planning_plant: IWERK
+      location_id: ILOAN
+      order_type: AUART
+      activity_type: ILART
+      priority: PRIOK
+      business_area: GSBER
+      wbs_element_id: PSPEL
+      system_condition: ANLZU
+      category: MITYP
+  - to: task_list_header
+    from: PLKO
+    where: "LOEKZ != 'X'"
+    latest: ZAEHL
+    fields:
+      task_list_type: PLNTY
+      group: PLNNR
+      counter: PLNAL
+      valid_from: DATUV
+      description: KTEXT
+      usage: VERWE
+      plant: WERKS
+      status: STATU
+      unit: PLNME
+      lot_from: LOSVN
+      lot_to: LOSBS
+      planner_group: VAGRP
+      strategy: STRAT
+      planning_plant: IWERK
+      system_condition: ANLZU
+      assembly: ISTRU
+      work_centre_id: ARBID
+  - to: task_list_sequence
+    from: PLAS
+    where: "LOEKZ != 'X'"
+    latest: ZAEHL
+    fields:
+      task_list_type: PLNTY
+      group: PLNNR
+      counter: PLNAL
+      sequence: PLNFL
+      node: PLNKN
+  - to: task_list_operation
+    from: PLPO
+    where: "LOEKZ != 'X'"
+    latest: ZAEHL
+    fields:
+      task_list_type: PLNTY
+      group: PLNNR
+      node: PLNKN
+      valid_from: DATUV
+      operation: VORNR
+      control_key: STEUS
+      work_centre_id: ARBID
+      plant: WERKS
+      standard_text: KTSCH
+      text: LTXA1
+      base_quantity: BMSCH
+      unit: MEINH
+      activity_type_1: LAR01
+      unit_1: VGE01
+      standard_value_1: VGW01
+      activity_type_2: LAR02
+      unit_2: VGE02
+      standard_value_2: VGW02
+      activity_type_3: LAR03
+      unit_3: VGE03
+      standard_value_3: VGW03
+      work: ARBEI
+      work_unit: ARBEH
+      people: ANZZL
+      duration: DAUNO
+      duration_unit: DAUNE
+  - to: material_task_list
+    from: MAPL
+    where: "LOEKZ != 'X'"
+    latest: ZAEHL
+    fields:
+      material: MATNR
+      plant: WERKS
+      task_list_type: PLNTY
+      group: PLNNR
+      counter: PLNAL
+      valid_from: DATUV
+  - to: inspection_characteristic
+    from: PLMK
+    where: "LOEKZ != 'X'"
+    latest: ZAEHL
+    fields:
+      task_list_type: PLNTY
+      group: PLNNR
+      node: PLNKN
+      char_no: MERKNR
+      valid_from: GUELTIGAB
+      mic: VERWMERKM
+      mic_plant: QPMK_ZAEHL
+      mic_version: MKVERSION
+      text: KURZTEXT
+      control_indicators: STEUERKZ
+      method: PMETHODE
+      method_plant: QMTB_WERKS
+      method_version: PMTVERSION
+      decimals: STELLEN
+      unit: MASSEINHSW
+      target_value: SOLLWERT
+      upper_limit: TOLERANZOB
+      lower_limit: TOLERANZUN
+      sampling_procedure: STICHPRVER
+      selected_set: AUSWMENGE1
+  - to: bom_link
+    from: MAST
+    fields:
+      material: MATNR
+      plant: WERKS
+      usage: STLAN
+      bom_number: STLNR
+      alternative: STLAL
+      lot_from: LOSVN
+      lot_to: LOSBS
+  - to: equipment_bom_link
+    from: EQST
+    fields:
+      equipment: EQUNR
+      plant: WERKS
+      usage: STLAN
+      bom_number: STLNR
+      alternative: STLAL
+  - to: bom_header
+    from: STKO
+    where: "LOEKZ != 'X'"
+    latest: STKOZ
+    fields:
+      bom_category: STLTY
+      bom_number: STLNR
+      alternative: STLAL
+      valid_from: DATUV
+      base_quantity: BMENG
+      base_unit: BMEIN
+      status: STLST
+      text: STKTX
+      laboratory: LABOR
+  - to: bom_item
+    from: STPO
+    where: "LKENZ != 'X'"
+    latest: STPOZ
+    fields:
+      bom_category: STLTY
+      bom_number: STLNR
+      node: STLKN
+      valid_from: DATUV
+      item: POSNR
+      category: POSTP
+      component: IDNRK
+      quantity: MENGE
+      unit: MEINS
+      fixed_quantity: FMENG
+      sort_string: SORTF
+      scrap_percent: AUSCH
+      costing_relevant: SANKA
+      production_relevant: SANFE
+      spare_part: ERSKZ
+      text_1: POTX1
+      text_2: POTX2
+      issue_location: LGORT
+  - to: bom_item_selection
+    from: STAS
+    where: "LKENZ != 'X'"
+    latest: STASZ
+    fields:
+      bom_category: STLTY
+      bom_number: STLNR
+      alternative: STLAL
+      node: STLKN
+      valid_from: DATUV
+  - to: work_centre
+    from: CRHD
+    where: "OBJTY == 'A'"
+    fields:
+      object_type: OBJTY
+      work_centre_id: OBJID
+      work_centre: ARBPL
+      plant: WERKS
+      category: VERWE
+      date_from: BEGDA
+      date_to: ENDDA
+      person_responsible: VERAN
+      task_list_usage: PLANV
+      location: STAND
+      standard_value_key: VGWTS
+      control_key: STEUS
+      suitability: QUALF
+      capacity_id: KAPID
+      deletion_flag: LVORM
+  - to: work_centre_text
+    from: CRTX
+    where: "OBJTY == 'A'"
+    fields:
+      object_type: OBJTY
+      work_centre_id: OBJID
+      language: SPRAS
+      description: KTEXT
+  - to: work_centre_cost_centre
+    from: CRCO
+    where: "OBJTY == 'A'"
+    fields:
+      object_type: OBJTY
+      work_centre_id: OBJID
+      activity_set: LASET
+      date_to: ENDDA
+      activity_no: LANUM
+      date_from: BEGDA
+      controlling_area: KOKRS
+      cost_centre: KOSTL
+      activity_type: LSTAR
+      formula: FORML
+  - to: production_version
+    from: MKAL
+    fields:
+      material: MATNR
+      plant: WERKS
+      version: VERID
+      text: TEXT1
+      valid_from: ADATU
+      valid_to: BDATU
+      bom_alternative: STLAL
+      bom_usage: STLAN
+      task_list_type: PLNTY
+      task_list_group: PLNNR
+      task_list_counter: ALNAL
+      lot_from: BSTMI
+      lot_to: BSTMA
+      production_line: MDV01
+      repetitive: SERKZ
+      issue_location: ELPRO
+      receiving_location: ALORT
+      lock: MKSP
+  - to: inspection_method
+    from: QMTB
+    fields:
+      plant: WERKS
+      method: PMTNR
+      version: VERSION
+      valid_from: GUELTIGAB
+      search_field: SORTFELD
+      status: LOEKZ
+      inspector_qualification: PRFQL
+  - to: master_inspection_characteristic
+    from: QPMK
+    fields:
+      plant: ZAEHLER
+      mic: MKMNR
+      version: VERSION
+      valid_from: GUELTIGAB
+      status: LOEKZ
+      control_indicators: STEUERKZ
+      search_field: SORTFELD
+      weighting: MERKGEW
+      decimals: STELLEN
+      unit: MASSEINHSW
+      target_value: SOLLWERT
+      upper_limit: TOLERANZOB
+      lower_limit: TOLERANZUN
+      tolerance_key: TOLERANZSL
+      characteristic_id: ATINN
+  - to: mic_text
+    from: QPMT
+    fields:
+      plant: ZAEHLER
+      mic: MKMNR
+      version: VERSION
+      language: SPRACHE
+      text: KURZTEXT
+  - to: qm_info_record
+    from: QINF
+    where: "LOEKZ != 'X'"
+    fields:
+      material: MATNR
+      counter: ZAEHL
+      supplier: LIEFERANT
+      plant: WERK
+      release_until: FREI_DAT
+      release_quantity_active: FREI_MGKZ
+      release_quantity: FREI_MNG
+      unit: ME
+      block_reason: SPERRGRUND
+      block_function: SPERRFKT
+      qm_system: QSSYSFAM
+      qm_system_valid_to: QSSYSDAT
+      inspection_control: NOINSP
+      revision: REVLV
+  - to: project
+    from: PROJ
+    fields:
+      project: PSPID
+      project_number: PSPNR
+      description: POST1
+      profile: PROFL
+      person_responsible: VERNR
+      applicant: ASTNR
+      company_code: VBUKR
+      business_area: VGSBR
+      controlling_area: VKOKR
+      profit_centre: PRCTR
+      currency: PWHIE
+      start_date: PLFAZ
+      finish_date: PLSEZ
+      plant: WERKS
+      factory_calendar: KALID
+      network_profile: VPROF
+      budget_profile: BPROF
+      planning_profile: PPROF
+      status_profile: STSPD
+      object_class: SCOPE
+      location: STORT
+      deletion_flag: LOEVM
+  - to: wbs_element
+    from: PRPS
+    fields:
+      wbs: POSID
+      wbs_number: PSPNR
+      project_number: PSPHI
+      description: POST1
+      short_id: POSKI
+      level: STUFE
+      person_responsible: VERNR
+      applicant: ASTNR
+      company_code: PBUKR
+      business_area: PGSBR
+      controlling_area: PKOKR
+      profit_centre: PRCTR
+      project_type: PRART
+      planning_element: PLAKZ
+      account_assignment_element: BELKZ
+      billing_element: FAKKZ
+      requesting_cost_centre: AKSTL
+      responsible_cost_centre: FKSTL
+      plant: WERKS
+      factory_calendar: FABKL
+      priority: PSPRI
+      object_class: SCOPE
+      statistical: XSTAT
+      equipment: EQUNR
+      functional_location: TPLNR
+      location: STORT
+      deletion_flag: LOEVM
+  - to: wbs_hierarchy
+    from: PRHI
+    fields:
+      wbs_number: POSNR
+      project_number: PSPHI
+      up: UP
+      down: DOWN
+      left: LEFT
+      right: RIGHT
+
+value_maps: {}
+
+derive:
+  - set: functional_location.work_centre
+    from: [{lookup: work_centre.work_centre, match: {work_centre_id: work_centre_id}}]
+  - set: equipment_time_segment.work_centre
+    from: [{lookup: work_centre.work_centre, match: {work_centre_id: work_centre_id}}]
+  - set: equipment_time_segment.functional_location
+    from: [{lookup: location.functional_location, match: {location_id: location_id}}]
+  - set: measuring_point.equipment
+    from: [{lookup: equipment.equipment, match: {object_number: object_number}}]
+  - set: measuring_point.functional_location
+    from: [{lookup: functional_location.functional_location, match: {object_number: object_number}}]
+  - set: maintenance_item.functional_location
+    from: [{lookup: location.functional_location, match: {location_id: location_id}}]
+  - set: maintenance_item.work_centre
+    from: [{lookup: work_centre.work_centre, match: {work_centre_id: work_centre_id}}]
+  - set: task_list_header.work_centre
+    from: [{lookup: work_centre.work_centre, match: {work_centre_id: work_centre_id}}]
+  - set: task_list_operation.work_centre
+    from: [{lookup: work_centre.work_centre, match: {work_centre_id: work_centre_id}}]
+  - set: bom_item.alternative   # ponytail: the first alternative of an item shared by several; the Cockpit takes one alternative per material, plant and usage ([MO] p.27)
+    from: [{lookup: bom_item_selection.alternative, match: {bom_category: bom_category, bom_number: bom_number, node: node}, agg: first}]
+  - set: wbs_element.project
+    from: [{lookup: project.project, match: {project_number: project_number}}]
+  - set: wbs_element.parent_number
+    from: [{lookup: wbs_hierarchy.up, match: {wbs_number: wbs_number}}]
+  - set: wbs_element.parent_wbs
+    from: [{lookup: wbs_element.wbs, match: {parent_number: wbs_number}}]
+
+defaults: {}
+history: {mode: none}
+merge_policy: {template: fill_blanks}

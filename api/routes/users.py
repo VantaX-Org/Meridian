@@ -503,8 +503,10 @@ def invite_users_role(body: InviteUserBody) -> str:
 async def _mint_invite_token(db: AsyncSession, tenant: Tenant, user_id: str) -> str:
     """A fresh invite JWT (7 days, INVITE_TTL_DAYS) for the user, or "" when the tenant has no jwt_secret
     yet (legacy bootstrap edge-case: the email then links to /sign-in)."""
-    row = (await db.execute(text("SELECT jwt_secret FROM tenants WHERE id = :tid"), {"tid": str(tenant.id)})).fetchone()
-    return create_invite_token(user_id, str(tenant.id), row[0]) if row and row[0] else ""
+    from api.services.crypto import tenant_jwt_secret
+
+    secret = await tenant_jwt_secret(db, tenant.id)
+    return create_invite_token(user_id, str(tenant.id), secret) if secret else ""
 
 
 def _accept_url(token: str) -> str:
@@ -724,7 +726,9 @@ async def reset_user_password(db: AsyncSession, tenant: Tenant, request: Request
     row = await _password_target(db, tenant, request, user_id)
     if not row[3]:
         raise HTTPException(status_code=409, detail=NO_PASSWORD_DETAIL)
-    secret = (await db.execute(text("SELECT jwt_secret FROM tenants WHERE id = :t"), {"t": str(tenant.id)})).scalar()
+    from api.services.crypto import tenant_jwt_secret
+
+    secret = await tenant_jwt_secret(db, tenant.id)
     if not secret:
         raise HTTPException(status_code=503, detail="Sign-in is not configured yet. Sign in once as an admin first.")
     version = (await db.execute(

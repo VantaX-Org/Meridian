@@ -1037,9 +1037,12 @@ export interface MdmHistoryResponse {
 }
 
 /* -- System Types (Extended) -- */
-export type SystemType = "ecc" | "s4hana_onprem" | "s4hana_cloud" | "successfactors" | "concur" | "ariba" | "btp" | "ewm";
+export type SystemType = "ecc" | "s4hana_onprem" | "s4hana_cloud" | "successfactors" | "concur" | "ariba" | "btp" | "ewm" | "fieldglass";
 export type AuthType = "rfc" | "basic" | "oauth2_client_credentials" | "oauth2_saml" | "api_key";
 export type HealthStatus = "healthy" | "degraded" | "unreachable" | "auth_failed" | "unknown";
+
+/** Which SAP interfaces Meridian may call on a system (sap/interfaces.yaml): released, classic or any. */
+export type InterfacePolicy = "released" | "classic" | "any";
 
 export interface SAPSystemExtended {
   id: string;
@@ -1071,6 +1074,9 @@ export interface SAPSystemExtended {
   last_analysis_at: string | null;
   role: "source" | "target";
   migration_target?: boolean;
+  /** A production system an administrator opened to writes from Meridian (write-back, golden records, change requests,
+   *  SuccessFactors moves). Migration loads never write to production. PATCH /systems/{id}/production-writes. */
+  production_writes_allowed?: boolean;
   target_system_id: string | null;
   /** ABAP systems: how tables are read (sap/extraction_plan.py EXTRACTION_PATHS). Others: table_reader. */
   extraction_path?: ExtractionPath;
@@ -1083,6 +1089,8 @@ export interface SAPSystemExtended {
   snc_partnername?: string | null;
   snc_qop?: SncQop | null;
   snc_myname?: string | null;
+  /** Clean-core interface policy; null: the deployment default (MERIDIAN_INTERFACE_POLICY, else any). */
+  interface_policy?: InterfacePolicy | null;
 }
 
 /** SNC quality of protection: 1 authentication, 2 integrity, 3 privacy, 8 SAP default, 9 maximum; "" none set. */

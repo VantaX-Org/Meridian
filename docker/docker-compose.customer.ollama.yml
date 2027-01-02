@@ -12,6 +12,14 @@ services:
         max-size: "50m"
         max-file: "5"
     image: ghcr.io/vantax-org/meridian-ollama:{{MODEL_TAG}}
+    # No capabilities and no privilege gain. Not read-only: Ollama may write its key and state under
+    # /root/.ollama, which here is the image's own baked model directory rather than a volume, and that has
+    # not been run read-only yet (tests/test_container_hardening.py lists the exception).
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    pids_limit: 1024
+    ulimits:
+      nofile: {soft: 65536, hard: 65536}
     # No volume over /root/.ollama: the model is baked into the image, and a named
     # volume would mask it (Docker seeds a fresh volume from the image only once,
     # so the baked blobs went missing — "total blobs: 0" — forcing a runtime pull).
@@ -50,6 +58,7 @@ services:
       resources:
         limits:
           cpus: "3.0"
+          pids: 1024  # Compose requires it equal to pids_limit above once a deploy limit is set
     # Uncomment to enable NVIDIA GPU acceleration (merge into the deploy key above):
     #   resources:
     #     reservations:

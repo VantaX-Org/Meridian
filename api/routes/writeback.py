@@ -16,7 +16,7 @@ import json
 import logging
 import uuid
 from datetime import datetime, timedelta, timezone
-from typing import NoReturn, Optional
+from typing import Any, NoReturn, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, Field
@@ -25,6 +25,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.deps import Tenant, get_db, get_tenant
 from api.services.rbac import current_user_label, require_any_permission, require_permission
+from api.services.step_up import require_step_up
+from api.server_error import refused_as_http
 
 router = APIRouter(prefix="/api/v1", tags=["writeback"])
 logger = logging.getLogger("meridian.writeback")
@@ -277,15 +279,19 @@ async def create_writeback(
     # Non-dry-run: create pending approval record (4-eyes requirement). The request freezes the exact fix rows it
     # asks approval for (record_fixes, with their sha256) and the system they go to; the approval runs only those.
     approval_id = str(uuid.uuid4())
+    # the request binds the system as it is now; the approval runs only against that (api/services/live_write_gate.py)
+    from api.services.live_write_gate import bound_targets_async
+    bound = await bound_targets_async(db, tenant_id, [str(body.system_id)])
     await db.execute(
         text("""
             INSERT INTO write_back_log
                 (id, tenant_id, finding_id, version_id, requested_by, dry_run,
-                 records_updated, sap_host, system_id, record_fixes, fixes_sha256, status, expires_at, created_at)
+                 records_updated, sap_host, system_id, record_fixes, fixes_sha256, status, expires_at, created_at,
+                 bound_targets)
             SELECT :log_id, :tid, :fid,
                 (SELECT version_id FROM findings WHERE id = :fid AND tenant_id = :tid),
                 :requested_by, false, :count, :host, CAST(:sid AS uuid), CAST(:fixes AS jsonb), :sha, 'pending',
-                now() + make_interval(days => :ttl), now()
+                now() + make_interval(days => :ttl), now(), CAST(:bound AS jsonb)
         """),
         {
             "log_id": approval_id,
@@ -298,6 +304,7 @@ async def create_writeback(
             "fixes": json.dumps(valid_fixes, default=str),
             "sha": fixes_sha256(valid_fixes),
             "ttl": APPROVAL_TTL_DAYS,
+            "bound": json.dumps(bound),
         },
     )
     from api.services import blast
@@ -409,8 +416,9 @@ class ApproveWritebackBody(BaseModel):
 @router.post(
     "/writeback/approve/{approval_id}",
     response_model=ApprovalResponse,
-    dependencies=[Depends(require_permission("approve"))],
+    dependencies=[Depends(require_permission("approve")), Depends(require_step_up)],
 )
+@refused_as_http
 async def approve_writeback(
     request: Request,
     approval_id: str,
@@ -451,20 +459,17 @@ async def approve_writeback(
                               "changes. Read them, then approve again with confirm_open_documents.",
                     "blast": _blast_view(a)})
 
+    from api.services import live_write_gate as gate
     from api.config import settings
-    if not settings.live_writeback_enabled:
-        raise HTTPException(
-            status_code=409,
-            detail="Live SAP write-back is off on this deployment (setting MERIDIAN_LIVE_WRITEBACK_ENABLED). "
-                   "Until an administrator turns it on, deliver the fixes with the export (LSMW / BAPI file) "
-                   "from the finding or cleaning queue.",
-        )
-
-    from api.services.sandbox import held_back
-    if await held_back(db, tenant_id, "write_back", "bapi", approval_id):  # sandbox mode: nothing leaves (115)
+    if not settings.live_writeback_enabled:  # the gate's switch, in this screen's words
+        raise gate.LiveWriteRefused(409, "Live SAP write-back is off on this deployment (setting "
+                                         "MERIDIAN_LIVE_WRITEBACK_ENABLED). Until an administrator turns it on, "
+                                         "deliver the fixes with the export (LSMW / BAPI file) from the finding or "
+                                         "cleaning queue.", "off")
+    if await gate.admit(db, tenant_id, "bapi_fix", approval_id):  # sandbox mode: nothing leaves (115)
         await db.commit()
-        raise HTTPException(status_code=409, detail="Sandbox mode is on: nothing is written back to SAP. "
-                                                    "Exit the sandbox to apply this write-back.")
+        raise gate.LiveWriteRefused(409, "Sandbox mode is on: nothing is written back to SAP. "
+                                         "Exit the sandbox to apply this write-back.", "sandbox")
 
     # The claim: pending -> approved in one statement. Only one approval ever gets the row back.
     claimed = (await db.execute(
@@ -473,7 +478,7 @@ async def approve_writeback(
              WHERE id = :aid AND tenant_id = :tid AND status = 'pending' AND approved_by IS NULL
                AND dry_run = false AND requested_by IS DISTINCT FROM :approver
                AND (expires_at IS NULL OR expires_at > now())
-            RETURNING finding_id, system_id, record_fixes, fixes_sha256
+            RETURNING finding_id, system_id, record_fixes, fixes_sha256, requested_by, bound_targets
         """),
         {"aid": approval_id, "tid": tenant_id, "approver": approving_user},
     )).fetchone()
@@ -481,7 +486,7 @@ async def approve_writeback(
         await db.rollback()
         await _refuse_claim(db, tenant_id, approval_id, approving_user)
     await db.commit()
-    finding_id, system_id, snapshot, snapshot_sha = claimed
+    finding_id, system_id, snapshot, snapshot_sha, requested_by, bound = claimed
 
     async def _close(status: str, errors: list[str], records: Optional[list] = None, applied: int = 0) -> None:
         await db.execute(text("""
@@ -552,19 +557,43 @@ async def approve_writeback(
             errors.append("The SAP system of this request has no stored credentials any more; register and connect "
                           "it before write-back")
         else:
+            def _connect(write: dict) -> Any:
+                """The RFC connector, logged on with the system's write credential the gate hands over (never the
+                extraction user of ``params``)."""
+                from api.services.write_credential import rfc_params
+
+                conn = get_connector().__enter__()  # the connector itself, as the with block gave it
+                try:
+                    conn.connect(rfc_params(write))
+                except BaseException:
+                    conn.close()
+                    raise
+                return conn
+
             def _apply() -> tuple[list[dict], list[str]]:
                 """Synchronous RFC work on a worker thread (asyncio.to_thread): this handler is ``async def``,
-                so calling it directly would block the event loop for every request for the whole round-trip."""
+                so calling it directly would block the event loop for every request for the whole round-trip.
+                The write goes through the live-write gate: the switch and sandbox again, the approver other than
+                the requester, the frozen fixes and the system as they were at submit, the request's lock, a ping."""
+                from workers.db import get_sync_engine, tenant_session
+
+                approval = gate.Approval("approved", approving_user, snapshot_sha, bound)
                 try:
-                    with get_connector() as conn:
-                        conn.connect(params)
+                    with tenant_session(get_sync_engine(), tenant_id) as s, gate.opened(
+                            s, "bapi_fix", tenant_id, target_id=system_id, subject=approval_id, approval=approval,
+                            starter=str(requested_by) if requested_by else None,
+                            content_sha256=fixes_sha256(snapshot), connect=_connect) as conn:
                         return apply_records(conn, module, by_record, based_on), []
                 except SAPConnectorError as e:
                     if "pyrfc_not_installed" in str(e):
                         return [], ["PyRFC not installed"]
                     return [], [f"RFC connection failed: {e}"]
 
-            records, conn_errors = await asyncio.to_thread(_apply)
+            try:
+                records, conn_errors = await asyncio.to_thread(_apply)
+            except gate.LiveWriteRefused as e:  # nothing was sent: the request is closed with the reason
+                await _close("blocked", [e.detail])
+                raise
             errors.extend(conn_errors)
             applied = sum(1 for r in records if r["committed"])
             errors.extend(record_errors(records, support))
@@ -718,8 +747,6 @@ class RetryRequest(BaseModel):
                                                          "someone has looked in SAP and found the change not there")
 
 
-_LIVE_OFF = ("Live SAP write-back is off on this deployment (setting MERIDIAN_LIVE_WRITEBACK_ENABLED). Until an "
-             "administrator turns it on, deliver the fixes with the export (LSMW / BAPI file).")
 
 
 async def _approved_batch(db: AsyncSession, tenant: Tenant, batch_id: uuid.UUID) -> tuple[dict, list[dict]]:
@@ -744,7 +771,7 @@ async def _system_params(db: AsyncSession, tenant_id: str, system_id: str):
     """Connection parameters of a registered ABAP system with stored credentials, or None."""
     row = (await db.execute(text("""
         SELECT s.host, s.client, s.sysnr, c.encrypted_password, s.saprouter, s.snc_mode, s.snc_partnername,
-               s.snc_qop, s.snc_myname, s.username
+               s.snc_qop, s.snc_myname, s.username, s.interface_policy
           FROM sap_systems s JOIN system_credentials c ON c.system_id = s.id
          WHERE s.tenant_id = :tid AND CAST(s.id AS text) = :sid
            AND s.system_type IN ('ecc', 's4hana_onprem', 'ewm')
@@ -866,13 +893,12 @@ async def _run_out(db: AsyncSession, tenant: Tenant, run: dict) -> RunOut:
                   started_at=run["started_at"], finished_at=run["finished_at"])
 
 
+@refused_as_http
 async def _send_guards(request: Request, db: AsyncSession, tenant: Tenant, batch_id: uuid.UUID):
     """The guards of a send, in the request: live write-back on, approved batch, not its creator, no sandbox hold."""
-    from api.config import settings
-    from api.services.sandbox import held_back
+    from api.services import live_write_gate as gate
 
-    if not settings.live_writeback_enabled:
-        raise HTTPException(status_code=409, detail=_LIVE_OFF)
+    gate.require_enabled("batch_writeback")
     from api.routes.remediation import APPROVAL_TTL_DAYS, items_sha256
 
     b, items = await _approved_batch(db, tenant, batch_id)
@@ -915,10 +941,10 @@ async def _send_guards(request: Request, db: AsyncSession, tenant: Tenant, batch
         if blast.needs_second_approver(a, "enforce") and not stepped:
             raise HTTPException(status_code=409, detail="Open documents were found after this batch was approved. "
                                                         "Send it back and approve it again.")
-    if await held_back(db, str(tenant.id), "write_back", "bapi", str(batch_id)):
+    if await gate.admit(db, str(tenant.id), "batch_writeback", str(batch_id)):
         await db.commit()
-        raise HTTPException(status_code=409, detail="Sandbox mode is on: nothing is written back to SAP. "
-                                                    "Exit the sandbox to send this batch.")
+        raise gate.LiveWriteRefused(409, "Sandbox mode is on: nothing is written back to SAP. "
+                                         "Exit the sandbox to send this batch.", "sandbox")
     return b, items, user
 
 
@@ -934,7 +960,7 @@ def _enqueue(run_id: str, tenant_id: str) -> None:
 @router.post(
     "/writeback/batches/{batch_id}/send",
     response_model=RunOut,
-    dependencies=[Depends(require_permission("approve"))],
+    dependencies=[Depends(require_permission("approve")), Depends(require_step_up)],
 )
 async def send_batch_writeback(
     request: Request,
@@ -985,12 +1011,16 @@ async def send_batch_writeback(
         errors.append(f"{len(done & by_record.keys())} record(s) were sent by an earlier run and are not sent again")
 
     run_id = str(uuid.uuid4())
+    from workers.tasks.run_batch_writeback import records_sha256
+    # what the worker may send: the approved changes as frozen here; it checks this hash before every slice
+    sha = records_sha256([(system_id, module, key, changes, based_on.get((system_id, module, key)))
+                          for (system_id, module, key), changes in todo.items()])
     try:
         await db.execute(text(
             "INSERT INTO writeback_runs (id, tenant_id, batch_id, status, requested_by, requested_label, export_only, "
-            "errors) VALUES (:id, :tid, :bid, 'queued', :u, :l, :eo, CAST(:errs AS jsonb))"),
+            "errors, records_sha256) VALUES (:id, :tid, :bid, 'queued', :u, :l, :eo, CAST(:errs AS jsonb), :sha)"),
             {"id": run_id, "tid": tenant_id, "bid": batch_id, "u": user, "l": current_user_label(), "eo": export_only,
-             "errs": json.dumps(errors)})
+             "errs": json.dumps(errors), "sha": sha})
         await db.execute(text(
             "INSERT INTO writeback_run_records (tenant_id, run_id, seq, system_id, module, record_key, changes, "
             "based_on) VALUES (:tid, :r, :seq, :sys, :m, :k, CAST(:c AS jsonb), CAST(:b AS jsonb))"),
@@ -1063,7 +1093,7 @@ async def get_batch_run_records(
 @router.post(
     "/writeback/batches/{batch_id}/run/resume",
     response_model=RunOut,
-    dependencies=[Depends(require_permission("approve"))],
+    dependencies=[Depends(require_permission("approve")), Depends(require_step_up)],
 )
 async def resume_batch_run(request: Request, batch_id: uuid.UUID, db: AsyncSession = Depends(get_db),
                            tenant: Tenant = Depends(get_tenant)):
@@ -1121,7 +1151,7 @@ async def cancel_batch_run(batch_id: uuid.UUID, db: AsyncSession = Depends(get_d
 @router.post(
     "/writeback/batches/{batch_id}/run/retry-failed",
     response_model=RunOut,
-    dependencies=[Depends(require_permission("approve"))],
+    dependencies=[Depends(require_permission("approve")), Depends(require_step_up)],
 )
 async def retry_failed_batch_run(
     request: Request,

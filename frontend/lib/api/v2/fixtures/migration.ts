@@ -3,7 +3,8 @@
  * business partner data against S/4HANA, their gaps, the records that will not load, and an editable field map and
  * value map. Writes change the in-memory map until the page reloads.
  */
-import type { FieldMapping, LoadEvent, TargetTemplate, ValueEntry, WorkbookReport } from "../migration";
+import type { FieldMapping, LoadEvent, MoveFinding, MovePrerequisite, TargetTemplate, ValueEntry, WorkbookReport } from "../migration";
+import moveEn from "@/lib/v2/i18n/move/en.json";
 
 const refuse = (detail: string, code = 409): never => {
   throw Object.assign(new Error(detail), { status: code, response: { status: code, data: { detail } } });
@@ -13,6 +14,8 @@ export const NONE_MIGRATION = Symbol("not a migration path");
 
 const ECC = "a1b2c3d4-0001-4000-8000-000000000001";
 const S4 = "a1b2c3d4-0002-4000-8000-000000000002";
+const S4C = "a1b2c3d4-0004-4000-8000-000000000004"; // fixtures/runs.ts S4C_ID: an S/4HANA Cloud target
+const CNQ = "a1b2c3d4-0005-4000-8000-000000000005"; // fixtures/runs.ts CNQ_ID: a SAP Concur target
 
 let runs = [
   {
@@ -33,6 +36,18 @@ let runs = [
     target_release: "s4hana", target_connected: true, modules: ["material_master"], status: "analysed",
     readiness_verdict: "conditional", readiness_score: 90.3, critical_count: 0, records_total: 12_000, records_blocked: 410,
     error_detail: null, created_at: "2026-07-21T07:00:00Z", completed_at: "2026-07-21T07:12:00Z",
+  },
+  {
+    id: "mig-0004", mode: "source_to_destination", source_system_id: ECC, dest_system_id: S4C, source_version_id: "v-mm",
+    target_release: "s4hana", target_connected: true, modules: ["business_partner"], status: "analysed",
+    readiness_verdict: "conditional", readiness_score: 88.0, critical_count: 0, records_total: 3, records_blocked: 0,
+    error_detail: null, created_at: "2026-08-03T07:00:00Z", completed_at: "2026-08-03T07:05:00Z",
+  },
+  {
+    id: "mig-0005", mode: "source_to_destination", source_system_id: ECC, dest_system_id: CNQ, source_version_id: "v-mm",
+    target_release: "concur", target_connected: true, modules: ["hcm"], status: "analysed",
+    readiness_verdict: "conditional", readiness_score: 89.0, critical_count: 0, records_total: 3, records_blocked: 0,
+    error_detail: null, created_at: "2026-08-04T07:00:00Z", completed_at: "2026-08-04T07:05:00Z",
   },
 ];
 
@@ -150,17 +165,31 @@ const loadEvents: LoadEvent[] = [{
 
 /** Load approvals by run. The fixture runs were prepared by someone else, so the signed-in fixture user may decide. */
 const loadDecisions: Record<string, { decision: "approved" | "rejected"; at: string; comment: string | null }> = {};
+/** The last filled workbook dry-run per run, as migration_runs.staging_filled keeps it; decisions keyed run|sha256. */
+const filledChecks: Record<string, { sha256: string; name: string; at: string; tables: Record<string, number>; ok: boolean; checks_failed: number; target_errors: number; target_warnings: number }> = {};
+const decision = (d: { decision: "approved" | "rejected"; at: string; comment: string | null } | undefined) => ({
+  decision: d?.decision ?? null, decided_by: d ? "u-me" : null, decided_by_label: d ? "Alex Example" : null,
+  decided_at: d?.at ?? null, comment: d?.comment ?? null,
+});
 const loadApproval = (id: string) => {
-  const d = loadDecisions[id];
+  const w = filledChecks[id];
   return {
     run_id: id, prepared_by: "u-prep", prepared_by_label: "Pat Preparer", prepared_at: "2026-08-02T09:00:00Z",
-    decision: d?.decision ?? null, decided_by: d ? "u-me" : null, decided_by_label: d ? "Alex Example" : null,
-    decided_at: d?.at ?? null, comment: d?.comment ?? null,
+    ...decision(loadDecisions[id]),
+    workbook: w ? { ...w, uploaded_by: "u-prep", uploaded_by_label: "Pat Preparer", uploaded_at: w.at, ...decision(loadDecisions[`${id}|${w.sha256}`]) } : null,
   };
 };
 
 export function migrationRead(path: string, params: Record<string, unknown> = {}): unknown {
   if (path === "/migration/runs") return { runs };
+  const sdb = stagingDbWrite("GET", path, {});
+  if (sdb !== NONE_MIGRATION) return sdb;
+  const lf = loadFamilyRead(path);
+  if (lf !== NONE_MIGRATION) return lf;
+  const s4 = s4Read(path);
+  if (s4 !== NONE_MIGRATION) return s4;
+  const cl = cloudRead(path);
+  if (cl !== NONE_MIGRATION) return cl;
   if (path === "/migration/load-order") {
     const want = String(params.modules ?? "").split(",").filter(Boolean);
     const all = [
@@ -187,7 +216,11 @@ export function migrationRead(path: string, params: Record<string, unknown> = {}
       const rows = records.filter((x) => x.status === params.status);
       return { total: params.status === "load_fail" ? r.records_blocked : (r.records_total ?? 0) - (r.records_blocked ?? 0), rows };
     }
-    if (rest === "/staging") return stagingReport([]);
+    if (rest === "/staging/paths") return stagingPaths(r.dest_system_id);
+    const sql = params.path === "hana_sql" ? { path: "hana_sql", rows_sha256: ROWS_SHA, checks: stagingChecks.map((c) => ({ ...c, transport: "sql", defaults: { ERSDA: 212 }, numc_padded: { BSTME: 40 }, numc_not_digits: {}, not_null_blank: {} })) } : {};
+    if (rest === "/staging") return params.pack ? { ...stagingReport([]), ...moveCheck(String(params.pack), params.move_object ? String(params.move_object) : undefined), ...sql } : { ...stagingReport([]), ...sql };
+    if (rest === "/staging/move-order") return moveOrder(String(params.pack ?? ""), params.move_object ? String(params.move_object) : undefined);
+    if (rest === "/staging/reconcile") return { result: stagingRecon[r.id] ?? null };
     if (rest === "/load-approval") return loadApproval(r.id);
     if (rest === "/reconciliation") return r.id === "mig-0002" ? recon : r.id === "mig-0003" ? reconNoTarget : NONE_MIGRATION;
     if (rest === "/reconciliation/records" && r.id === "mig-0002") {
@@ -198,8 +231,8 @@ export function migrationRead(path: string, params: Record<string, unknown> = {}
     return NONE_MIGRATION;
   }
   const pack = /^\/migration\/mapping-packs\/([^/]+)$/.exec(path);
-  if (pack) return { pack: pack[1], version: null, body: FIXTURE_PACK_BODY, sha256: "f1x", versions: [] };
-  if (path === "/migration/mapping-packs") return { packs: [{ pack: "generic_hr_csv", title: "Flat HR or payroll export (file or database table) to the canonical HR model", shipped: true, source_type: "file", latest_version: null }, { pack: "sap_hcm_infotypes", title: "SAP HCM infotypes to the canonical HR model", shipped: true, source_type: "sap", latest_version: null }, { pack: "sf_to_sf", title: "SuccessFactors to the canonical HR model (another tenant)", shipped: true, source_type: "sf", latest_version: null }], canonical: [] };
+  if (pack) return { pack: pack[1], version: null, body: FIXTURE_PACK_BODY, sha256: "f1x", versions: [], canonical: movePacks.find((p) => p.pack === pack[1])?.canonical ?? "hr", canonical_tables: [] };
+  if (path === "/migration/mapping-packs") return { packs: movePacks, canonical: [], models: { hr: [], material: ["material", "material_plant"], finance: ["gl_account", "ar_open_item"], documents: ["purchase_document", "purchase_item"] } };
   const tp = /^\/migration\/templates\/([^/]+)(\/fields)?$/.exec(path);
   if (tp) return tp[2] ? { fields: templateFields } : { module: tp[1], templates: tp[1] === "material_master" ? templates : [] };
   if (path === "/migration/field-map") return { mappings: fieldMap.filter((f) => (!params.module || f.module === params.module) && (!params.dest_system_type || f.dest_system_type === params.dest_system_type)) };
@@ -208,15 +241,138 @@ export function migrationRead(path: string, params: Record<string, unknown> = {}
 }
 
 const stagingChecks = [
-  { table: "MARA", staging_table: "/MIGNOW/S_MARA", rows: 4_020, ok: true, columns: ["MATNR", "MTART"], unknown_columns: [], missing_keys: [], blank_keys: {}, too_long: {}, tab_or_newline_values: 0, rows_over_512: 0 },
-  { table: "MARC", staging_table: "/MIGNOW/S_MARC", rows: 9_811, ok: true, columns: ["MATNR", "WERKS"], unknown_columns: [], missing_keys: [], blank_keys: {}, too_long: {}, tab_or_newline_values: 0, rows_over_512: 0 },
+  { table: "MARA", staging_table: "/MIGNOW/S_MARA", rows: 4_020, ok: true, columns: ["MATNR", "MTART"], unknown_columns: [], missing_keys: [], blank_keys: {}, too_long: {}, tab_or_newline_values: 0, rows_over_512: 0, target_errors: 0, target_warnings: 12, target_rules: [{ rule: "DDT-FIX-MARA-MTART", records: 12, severity: "medium", message: "MARA.MTART is not a material type of the target (T134)" }] },
+  { table: "MARC", staging_table: "/MIGNOW/S_MARC", rows: 9_811, ok: true, columns: ["MATNR", "WERKS"], unknown_columns: [], missing_keys: [], blank_keys: {}, too_long: {}, tab_or_newline_values: 0, rows_over_512: 0, target_errors: 0, target_warnings: 0, target_rules: [] },
 ];
-function stagingReport(results: unknown[]) {
-  return { checks: stagingChecks, unmatched: [], ok: stagingChecks.every((c) => c.ok), function: "Z_MIG_STAGE_LOAD", results };
+// ── the staging paths (slice C8): the Cockpit's own file by default, SQL into the SAP HANA staging schema, the legacy module ──
+const KBA = "https://userapps.support.sap.com/sap/support/knowledge/en/3588725";
+const stagingDbs: Record<string, { host: string; port: number; user: string; schema: string; encrypt: boolean; validate_certificate: boolean } | null> = {
+  [S4]: { host: "hana-staging.example.internal", port: 30015, user: "MERIDIAN_STAGING", schema: "MIG_STAGING", encrypt: true, validate_certificate: true },
+};
+const SYSTEM_NAMES: Record<string, [string, string, string]> = { [S4]: ["S/4HANA quality", "s4hana_onprem", "QAS"], [S4C]: ["S/4HANA Cloud test", "s4hana_cloud", "QAS"], [CNQ]: ["Concur test", "concur", "QAS"] };
+function stagingPaths(dest: string | null) {
+  const [name, type, env] = dest ? SYSTEM_NAMES[dest] ?? ["Target", "s4hana_onprem", "QAS"] : ["", "", ""];
+  const db = dest ? stagingDbs[dest] ?? null : null;
+  const cloud = type === "s4hana_cloud";
+  const s4 = type === "s4hana_onprem" || cloud;
+  const hanaWhy = !dest ? "The run has no target system." : !s4 ? "SAP documents SQL into a remote SAP HANA staging schema for S/4HANA targets only."
+    : !db ? `The target has no SAP HANA staging schema yet: set it under Systems (staging database)${cloud ? ", the SAP HANA Cloud schema the Cockpit reaches through SAP_COM_0678." : "."}` : null;
+  return {
+    default: "cockpit_file" as const, driver_installed: true, staging_db: db,
+    target: dest ? { id: dest, name, system_type: type, environment: env } : null,
+    paths: [
+      { id: "cockpit_file" as const, available: true, reason: null, certifiable: true, writes: false, source: `KBA 3588725: XML or CSV template files fill the staging tables (${KBA})`, interface: null,
+        unverified: cloud ? ["The Migrate Your Data template layout was verified on a synthetic template only (api/services/migration/cockpit_templates.py)"] : [] },
+      { id: "hana_sql" as const, available: hanaWhy === null, reason: hanaWhy, certifiable: true, writes: true, source: `KBA 3588725: SQL into a remote SAP HANA staging schema (${KBA})`, interface: "hana.staging_schema.sql",
+        unverified: [...(cloud ? ["SAP_COM_0678 (Migration Cockpit Integration) is cited from KBA 3588725 by the certification research; its setup steps were not verified"] : []),
+          "hdbcli's connection properties encrypt and sslValidateCertificate and Connection.setautocommit are taken from SAP's HANA client reference, not run against SAP HANA here"] },
+      { id: "function_module" as const, available: false, reason: "Off: no MERIDIAN_STAGING_LOAD_FUNCTION is configured (legacy, not certifiable).", certifiable: false, writes: true,
+        source: "A function module the customer writes: not an SAP-documented way to fill staging tables", interface: "customer.staging_load_function", unverified: [] },
+    ],
+  };
+}
+const ROWS_SHA = "9c2e4a7f1b3d5c8e0a6f2b4d7e9c1a3f5b8d0e2c4a6f8b1d3e5c7a9f0b2d4e6a";
+function stagingDbOut(sid: string) {
+  const db = stagingDbs[sid] ?? null;
+  return { id: sid, staging_db: db, has_password: !!db };
+}
+export function stagingDbWrite(method: string, path: string, body: Record<string, unknown>): unknown {
+  const m = /^\/systems\/([^/]+)\/staging-database$/.exec(path);
+  if (!m) return NONE_MIGRATION;
+  const sid = decodeURIComponent(m[1]);
+  if (method === "GET") return stagingDbOut(sid);
+  if (method === "DELETE") { stagingDbs[sid] = null; return stagingDbOut(sid); }
+  if (method === "PUT") {
+    if (!stagingDbs[sid] && !body.password) return refuse("A new staging database needs its password.", 422);
+    if (SYSTEM_NAMES[sid]?.[1] === "s4hana_cloud" && (!body.encrypt || !body.validate_certificate)) return refuse("SAP HANA Cloud takes encrypted connections only: keep TLS and certificate validation on.", 422);
+    stagingDbs[sid] = { host: String(body.host), port: Number(body.port), user: String(body.user), schema: String(body.schema), encrypt: !!body.encrypt, validate_certificate: !!body.validate_certificate };
+    return stagingDbOut(sid);
+  }
+  return NONE_MIGRATION;
+}
+
+function stagingReport(results: unknown[], source: "run" | "filled" = "run") {
+  return { checks: stagingChecks, unmatched: [], ok: stagingChecks.every((c) => c.ok), function: "Z_MIG_STAGE_LOAD", results, source, rows_sha256: ROWS_SHA, target_rules: { rules: 1_204, not_run: 3 } };
+}
+const stagingRecon: Record<string, unknown> = {};
+
+// ── the move slices M1-M5 (move_join): packs with their Cockpit objects, consistency, load order, read-back ──
+// Every text is the server's English as scripts/export_move_text.py writes it (lib/v2/i18n/move/en.json), by its id.
+const EN = moveEn as Record<string, string>;
+const hrPack = (pack: string, source_type: string) => ({ pack, title: EN[`pack.${pack}`], shipped: true, source_type, latest_version: null, canonical: "hr", target: "successfactors", slice: null, objects: [], gaps: [] });
+const obj = (target: string, key: string, entities: string[]) => ({ key, name: EN[`object.${target}:${key}`], entities });
+const gapsOf = (target: string) => Object.keys(EN).filter((k) => k.startsWith(`gap.${target}.`)).map((k) => ({ key: k.slice(`gap.${target}.`.length), text: EN[k] }));
+const movePacks = [
+  hrPack("generic_hr_csv", "file"),
+  hrPack("sap_hcm_infotypes", "sap"),
+  hrPack("sf_to_sf", "sf"),
+  { pack: "sap_material", title: EN["pack.sap_material"], shipped: true, source_type: "sap", latest_version: null, canonical: "material", target: "sap_material", slice: "M2",
+    objects: [obj("sap_material", "product", ["MARA", "MAKT", "MARM", "MEAN", "MARC", "MARD", "MVKE", "MBEW", "MLAN", "MLGN", "KSSK", "AUSP"])],
+    gaps: gapsOf("sap_material") },
+  { pack: "sap_finance", title: EN["pack.sap_finance"], shipped: true, source_type: "sap", latest_version: null, canonical: "finance", target: "sap_finance", slice: "M3",
+    objects: [obj("sap_finance", "gl_account", ["SKA1", "SKAT", "SKB1", "CSKB"]), obj("sap_finance", "profit_center", ["CEPC"]), obj("sap_finance", "cost_center", ["CSKS", "CSKT"]), obj("sap_finance", "ar_open_item", ["BSID"])],
+    gaps: gapsOf("sap_finance") },
+  { pack: "sap_documents", title: EN["pack.sap_documents"], shipped: true, source_type: "sap", latest_version: null, canonical: "documents", target: "sap_documents", slice: "M4",
+    objects: [obj("sap_documents", "purchase_order", ["EKKO", "EKPO", "EKET", "EKKN"]), obj("sap_documents", "source_list", ["EORD"])],
+    gaps: gapsOf("sap_documents") },
+];
+const pre = (ref: string, entity: string, via_id: string): MovePrerequisite => ({ objects: [ref], names: [EN[`object.${ref}`]], entity, via: EN[via_id], via_id });
+const CUSTOMER_PRE = pre("sap_master_data:customer", "bp:customer", "via.sap_finance.BSID.bp:customer");
+const GL_PRE = pre("sap_finance:gl_account", "SKA1", "via.sap_finance.BSID.SKA1");
+const PC_PRE = pre("sap_finance:profit_center", "CEPC", "via.sap_finance.CSKS.CEPC");
+const moveLoaded = ["sap_finance:gl_account"];
+function moveOrder(pack: string, object?: string) {
+  const o = (ref: string, slice: string, wave: number, prerequisites: MovePrerequisite[]) => {
+    const [target, key] = ref.split(":");
+    return { ref, target, key, name: EN[`object.${ref}`], slice, wave, prerequisites };
+  };
+  const objs = [
+    o("sap_master_data:customer", "M1", 1, []),
+    o("sap_finance:gl_account", "M3", 1, []),
+    o("sap_finance:profit_center", "M3", 1, []),
+    o("sap_finance:cost_center", "M3", 2, [PC_PRE]),
+    o("sap_finance:ar_open_item", "M3", 3, [GL_PRE, CUSTOMER_PRE]),
+  ].map((x) => ({ ...x, missing: x.prerequisites.filter((p) => !p.objects.some((r) => moveLoaded.includes(r))) }));
+  const target = movePacks.find((p) => p.pack === pack)?.target ?? "sap_finance";
+  const ref = object ? `${target}:${object}` : null;
+  return { pack, target, objects: objs, entities: ["KNA1", "SKA1", "CEPC", "CSKS", "BSID"], loaded: moveLoaded, object: ref, missing: objs.find((x) => x.ref === ref)?.missing ?? [] };
+}
+/** A registry entry as move_checks.shape sends it, on synthetic keys. */
+function finding(model: string, id: string, f: Pick<MoveFinding, "table" | "level" | "failed" | "checked" | "pass_rate" | "keys" | "severity" | "dimension" | "rule_authority" | "module">): MoveFinding {
+  const base = `check.${model}.${id}`;
+  const cite = EN[`${base}.source`];
+  const MO = "SAP, \"Migration Objects for SAP S/4HANA\" (on-premise 1909), https://help.sap.com/doc/69dd0f1ef0034261ab6e617e0b2beb21/1909.000/en-US/MigrationObjects_OP_EN.pdf";
+  return { id, ...f, message: EN[`${base}.message`], message_id: base, message_vars: {}, table_text: EN[`table.${model}.${f.table}`] ?? "", why_it_matters: EN[`${base}.why`], fix: EN[`${base}.fix`], cite,
+    source: cite.replace(/\[MO\]( p\.)?/g, (_m, p: string | undefined) => (p ? `${MO}, p.` : MO)).replace("[DDIC]", "Meridian's ECC 6.0 DDIC bundle (sap/dictionaries/ecc6/tables)") };
+}
+function moveCheck(pack: string, object?: string) {
+  const blocking = pack === "sap_finance";
+  // the registry's own entries (sap/dictionaries/migration/move_checks.yaml) on synthetic keys
+  const findings: MoveFinding[] = blocking
+    ? [finding("finance", "not_balanced", { table: "company_code", level: "error", failed: 1, checked: 2, pass_rate: 50, keys: ["1000|EUR"], severity: "critical", dimension: "accuracy", rule_authority: "s4hana_migration", module: "fi_gl" }),
+       finding("finance", "balance_from_items", { table: "gl_balance", level: "warning", failed: 3, checked: 12, pass_rate: 75, keys: ["1000|0000140000", "1000|0000160000", "1000|0000191100"], severity: "medium", dimension: "consistency", rule_authority: "s4hana_migration", module: "fi_gl" })]
+    : [finding("material", "batch_flag_differs", { table: "material_plant", level: "warning", failed: 2, checked: 40, pass_rate: 95, keys: ["000000000000004711|P100", "000000000000004712|P100"], severity: "medium", dimension: "consistency", rule_authority: "best_practice", module: "material_master" })];
+  const errors = findings.filter((f) => f.level === "error").reduce((n, f) => n + f.failed, 0);
+  const order = moveOrder(pack, object);
+  return {
+    ok: stagingChecks.every((c) => c.ok) && !errors,
+    move: { pack, target: order.target, object: order.object, consistency_source: "run", missing_prerequisites: order.missing,
+      consistency: { checks: findings.length + 4, rows_checked: 180, pass_rate: blocking ? 97.78 : 98.89, evaluated: findings.map((f) => ({ id: f.id, table: f.table, checked: f.checked, failed: f.failed })),
+        errors, warnings: findings.filter((f) => f.level !== "error").reduce((n, f) => n + f.failed, 0), not_run: [], findings },
+      issues: { status: "written", version_id: "fx-run-1", scope: "fx-ecc", checks: findings.length + 4, failing_records: findings.reduce((n, f) => n + f.keys.length, 0), created: findings.length, reopened: 0, resolved: 0 } },
+  };
 }
 
 export function migrationWrite(method: string, path: string, body: unknown): unknown {
   const b = (body ?? {}) as Record<string, unknown>;
+  const sdb = stagingDbWrite(method, path, b);
+  if (sdb !== NONE_MIGRATION) return sdb;
+  const lf = loadFamilyWrite(method, path, b);
+  if (lf !== NONE_MIGRATION) return lf;
+  const s4 = s4Write(method, path, b);
+  if (s4 !== NONE_MIGRATION) return s4;
+  const cl = cloudWrite(method, path, b);
+  if (cl !== NONE_MIGRATION) return cl;
   const pv = /^\/migration\/mapping-packs\/([^/]+)(\/validate)?$/.exec(path);
   if (pv && method === "POST" && pv[2]) return { valid: true, errors: [], warnings: [{ level: "warning", where: "maps hr_export to job", name: "hr_export.division", message: "the source profile has no such column: the field stays blank (source.absent_columns: blank)" }], checked: { source: Boolean(b.columns), target: Boolean(b.target_system_id) }, counts: { errors: 0, warnings: 1 } };
   if (pv && method === "PUT") return { pack: pv[1], version: 1, sha256: "f1x" };
@@ -225,14 +381,48 @@ export function migrationWrite(method: string, path: string, body: unknown): unk
   if (method === "POST" && /^\/migration\/runs\/[^/]+\/staging\/load$/.test(path)) {
     const test = b.testrun !== false;
     const ok = stagingChecks.filter((c) => c.ok).map((c) => ({ table: c.staging_table, status: test ? "checked" : "written", rows: test ? 0 : c.rows, messages: [], validation: c }));
-    return { ...stagingReport(ok), ok: stagingChecks.every((c) => c.ok) };
+    const sql = b.path !== "function_module";
+    return { ...stagingReport(ok), ok: stagingChecks.every((c) => c.ok), path: sql ? "hana_sql" : "function_module", rows_sha256: ROWS_SHA,
+      ...(test ? {} : { finish: { committed: true, rolled_back: false } }) };
   }
+  const sr = /^\/migration\/runs\/([^/]+)\/staging\/(target-rules|filled|filled\/load|reconcile)$/.exec(path);
+  if (method === "POST" && sr) {
+    const filled = b.filled !== undefined;
+    if (sr[2] === "target-rules") return { summary: { rules: 1_204 }, gaps: [], system_id: ECC, staging_tables: 2, mandatory: b.template ? 6 : 0, params: {}, rules: [] };
+    if (sr[2] === "filled") {
+      const name = b.filled instanceof File ? b.filled.name : "filled.xlsx";
+      const rep = stagingReport([], "filled");
+      filledChecks[sr[1]] = {
+        sha256: "3f9a1c0e7b2d4a6f8e1c3b5d7f9a2c4e6b8d0f1a3c5e7b9d2f4a6c8e0b1d3f5a", name, at: new Date().toISOString(),
+        tables: Object.fromEntries(stagingChecks.map((c) => [c.table, c.rows])), ok: stagingChecks.every((c) => c.ok),
+        checks_failed: stagingChecks.filter((c) => !c.ok).length, target_errors: 0, target_warnings: 12,
+      };
+      return { ...rep, workbook: filledChecks[sr[1]] };
+    }
+    if (sr[2] === "filled/load") {
+      const test = b.testrun !== "false";
+      const w = filledChecks[sr[1]];
+      if (!test && !(w && loadDecisions[`${sr[1]}|${w.sha256}`]?.decision === "approved")) return refuse("No one has approved this workbook yet. A second user approves the file after its dry run; the run's approval does not cover a workbook.");
+      return stagingReport(stagingChecks.map((c) => ({ table: c.staging_table, status: test ? "checked" : "written", rows: test ? 0 : c.rows, messages: [] })), "filled");
+    }
+    const rows = stagingChecks.reduce((n, c) => n + c.rows, 0);
+    const move = typeof b.pack === "string" && b.pack ? { pack: b.pack, target: "sap_finance", ok: false, parts: [
+      { name: "finance_masters", kind: "masters", records: 212, found: 211, missing: 1, differ: 0, unreadable: {}, rows: [{ entity: "SKA1", key: "KTOPL=SYNC|SAKNR=0000100000", found: false, diff: [] }], notes: [] },
+      { name: "finance_totals", kind: "totals", records: 48, found: 48, missing: 0, differ: 1, unreadable: {}, rows: [{ entity: "BSID", key: "BUKRS=1000|HKONT=0000140000|WAERS=EUR", found: true, diff: ["WRBTR", "DMBTR"] }], notes: ["Accounts without line item display have no rows in BSIS."] },
+    ] } : null;
+    stagingRecon[sr[1]] = { move, summary: { records: rows, found: rows - 4, missing: 4, records_with_diffs: 0, unreadable_tables: {} }, records: [{ record_key: "MATNR=000000000000004711", module: "/MIGNOW/S_MARA", found: false, diff_fields: [] }], records_truncated: false, undo: { items: 0, not_undoable: rows, reasons: ["Loaded through the Migration Cockpit's staging tables."], notes: [] }, not_undoable: [{ reason: "Loaded through the Migration Cockpit's staging tables.", count: rows }], source: filled ? "filled" : "run", by: null, at: new Date().toISOString() };
+    return stagingRecon[sr[1]];
+  }
+  if (method === "POST" && /^\/sap-loads\/staging\/[^/]+\/undo$/.test(path)) return refuse("Nothing of this load can be undone through SAP.");
   const la = /^\/migration\/runs\/([^/]+)\/load-approval$/.exec(path);
   if (method === "POST" && la) {
-    if (loadDecisions[la[1]]) return refuse("This load already has a decision.");
+    const sha = typeof b.workbook_sha256 === "string" ? b.workbook_sha256 : "";
+    if (sha && filledChecks[la[1]]?.sha256 !== sha) return refuse("That workbook is not the last one checked on this run: reload the page and decide on the workbook shown.");
+    const key = sha ? `${la[1]}|${sha}` : la[1];
+    if (loadDecisions[key]) return refuse("This load already has a decision.");
     const comment = typeof b.comment === "string" && b.comment.trim() ? b.comment.trim() : null;
     if (b.decision === "rejected" && !comment) return refuse("A rejection needs a comment.", 422);
-    loadDecisions[la[1]] = { decision: b.decision === "rejected" ? "rejected" : "approved", at: new Date().toISOString(), comment };
+    loadDecisions[key] = { decision: b.decision === "rejected" ? "rejected" : "approved", at: new Date().toISOString(), comment };
     return loadApproval(la[1]);
   }
   const ex = /^\/migration\/runs\/([^/]+)\/extract-target$/.exec(path);
@@ -317,4 +507,236 @@ export function fixtureSourceDryRun(pack: string) {
     profiles: { hr_export: { rows: 3, columns: ["employee_id", "effective_date", "department", "job_title"], date_cells_unparsed: 0, columns_missing: [] } },
     canonical_rows: { job: 3, person: 2 },
   };
+}
+
+// ── S/4HANA Cloud OData load (slices P2.1 to P2.5), shaped like api/routes/s4_load.py and sf_target_rules.py ──
+
+type S4Doc = { service: string; scenario: string | null; service_path: string | null; metadata_hash: string | null; fetched_at: string | null; version: string | null; sets: number; loadable_sets: number; value_lists_read: number | null; value_list_errors: Record<string, string> };
+const s4Docs: S4Doc[] = [
+  { service: "ZAPI_TEST_ITEM", scenario: "SAP_COM_0000", service_path: "/sap/opu/odata4/sap/zapi_test_item/0001", metadata_hash: "9c1e", fetched_at: "2026-08-03T07:10:00Z", version: "4.0", sets: 3, loadable_sets: 1, value_lists_read: null, value_list_errors: {} },
+];
+const s4Item = (id: string, name: string) => ({ ItemID: id, Name: name, Category: "A", Region: "R1" });
+const s4Recon: Record<string, unknown> = {};
+let s4Loaded: { entity_set: string; record_key: string; operation: string | null; status: string; http_code: number | null; message: string | null; target_key: string | null; updated_at: string | null }[] = [];
+
+// SAP Fieldglass (api/routes/fieldglass_load.py): one synthetic connector, answered for any system id
+const fgCols = [{ name: "Code", type: "Text", required: "yes" }, { name: "Name", type: "Text", required: "yes" }, { name: "Active", type: "Yes/No", required: "no" }];
+const fgConn = { object: "cost_center", name: "Cost Center Upload", section: "5.18", pages: "1-2", versions: ["API-A-V1.0", "BULK-DELTA-V1.0", "BULK-FULL-V1.0"], predecessors: [], unique: "Code", connector: null as string | null, download: null as string | null, download_standard: "Cost Center Download", version: null as string | null, template: false, columns: fgCols, custom: [], extra: [], missing: [], refusal: "the upload connector name is not set" as string | null };
+let fgUploads: { object: string; status: string; records: number; http_code: number | null; message: string | null; file_sha256: string; uploaded_at: string }[] = [];
+
+function fgRead(path: string): unknown {
+  if (/^\/systems\/[^/]+\/fieldglass\/connectors$/.test(path)) return { connectors: [fgConn], gaps: ["the Integration Audit Trail has no documented API: per-record results are read back through the download connectors"], catalogue_hash: "fg:1" };
+  if (/^\/migration\/runs\/[^/]+\/fieldglass\/uploads$/.test(path)) return { uploads: fgUploads };
+  return NONE_MIGRATION;
+}
+
+function fgWrite(method: string, path: string, b: Record<string, unknown>): unknown {
+  if (method === "PUT" && /^\/systems\/[^/]+\/fieldglass\/connectors\/[^/]+$/.test(path)) {
+    fgConn.connector = (b.connector_name as string) || fgConn.connector;
+    fgConn.version = (b.version as string) || fgConn.version;
+    fgConn.refusal = !fgConn.connector ? "the upload connector name is not set" : !fgConn.version ? "the connector version is not set" : fgConn.version === "BULK-FULL-V1.0" ? "BULK-FULL deletes every record missing from the file" : null;
+    return fgConn;
+  }
+  if (method === "POST" && /^\/systems\/[^/]+\/fieldglass\/target-rules$/.test(path)) return { rules: 6, by_family: { required: 2, max_length: 2, enum: 1, key_unique: 1 }, gaps: [], metadata_hash: "fg:1" };
+  const m = /^\/migration\/runs\/([^/]+)\/fieldglass(\/.*)$/.exec(path);
+  if (method !== "POST" || !m) return NONE_MIGRATION;
+  const id = m[1];
+  const recs = (b.records ?? {}) as Record<string, Record<string, unknown>[]>;
+  const rows = recs.cost_center ?? [];
+  const sha = "5b1f0c9e7a3d2b4f6e8a0c1d3e5f7a9b1c3d5e7f9a1b3c5d7e9f1a3b5c7d9e1f";
+  if (m[2] === "/file/read") return { object: "cost_center", records: { cost_center: [{ Code: "CC1", Name: "Stores" }, { Code: "CC2", Name: "Workshop" }] }, unknown_columns: [], records_sha256: sha };
+  if (m[2] === "/dry-run") {
+    const bad = rows.filter((r) => !r.Name).map((r) => `Code=${String(r.Code)}`);
+    filledChecks[id] = { sha256: sha, name: `Fieldglass records: cost_center ${rows.length}`, at: new Date().toISOString(), tables: { cost_center: rows.length }, ok: bad.length === 0, checks_failed: 0, target_errors: bad.length, target_warnings: 0 };
+    return { sets: { cost_center: { records: rows.length, errors: bad.length, warnings: 0 } }, records: { cost_center: Object.fromEntries(bad.map((k) => [k, [{ rule: "FGT-REQ-cost_center-Name", severity: "high", message: "Name is required and blank" }]])) }, not_run: {}, ok: bad.length === 0, test_run: "SAP Fieldglass documents no test-run mode for uploads.", records_sha256: sha, order: ["cost_center"] };
+  }
+  if (m[2] === "/upload") {
+    const w = filledChecks[id];
+    if (!(w && loadDecisions[`${id}|${w.sha256}`]?.decision === "approved")) return refuse("No one has approved these records yet. A second user approves the exact records after their dry run.");
+    fgUploads = [{ object: "cost_center", status: "received", records: rows.length, http_code: 200, message: null, file_sha256: "9e2a", uploaded_at: new Date().toISOString() }];
+    return { status: "completed", uploads: fgUploads };
+  }
+  if (m[2] === "/reconcile") return { summary: { records: rows.length, found: rows.length, missing: 0, records_with_diffs: 0 }, records: [], records_truncated: false, undo: { items: 0, not_undoable: rows.length, reasons: [], notes: [] }, not_undoable: [], source: "fieldglass", by: null, at: new Date().toISOString() };
+  return NONE_MIGRATION;
+}
+
+function s4Read(path: string): unknown {
+  const fg = fgRead(path);
+  if (fg !== NONE_MIGRATION) return fg;
+  const d = /^\/systems\/([^/]+)\/service-documents$/.exec(path);
+  if (d) return d[1] === S4C ? s4Docs : [];
+  if (/^\/migration\/runs\/[^/]+\/s4-load\/records$/.test(path)) {
+    const counts: Record<string, number> = {};
+    for (const r of s4Loaded) counts[r.status] = (counts[r.status] ?? 0) + 1;
+    return { counts, records: s4Loaded };
+  }
+  return NONE_MIGRATION;
+}
+
+function s4Write(method: string, path: string, b: Record<string, unknown>): unknown {
+  const fg = fgWrite(method, path, b);
+  if (fg !== NONE_MIGRATION) return fg;
+  const put = /^\/systems\/([^/]+)\/service-documents\/([^/]+)$/.exec(path);
+  if (method === "PUT" && put) {
+    const doc: S4Doc = { service: decodeURIComponent(put[2]), scenario: (b.scenario as string) || null, service_path: (b.service_path as string) || null, metadata_hash: b.edmx ? "f00d" : null, fetched_at: b.edmx ? new Date().toISOString() : null, version: b.edmx ? "4.0" : null, sets: b.edmx ? 1 : 0, loadable_sets: b.edmx ? 1 : 0, value_lists_read: null, value_list_errors: {} };
+    const i = s4Docs.findIndex((x) => x.service === doc.service);
+    if (i >= 0) s4Docs[i] = doc; else s4Docs.push(doc);
+    return doc;
+  }
+  if (method === "POST" && /^\/systems\/[^/]+\/service-documents\/refresh$/.test(path)) return { task_id: "t-s4-refresh", status: "queued" };
+  if (method === "POST" && /^\/systems\/[^/]+\/service-documents\/value-lists$/.test(path)) {
+    for (const x of s4Docs) { x.value_lists_read = 1; x.value_list_errors = {}; }
+    return { task_id: "t-s4-values", status: "queued" };
+  }
+  if (method === "POST" && new RegExp(`^/systems/${S4C}/target-rules$`).test(path)) {
+    return { summary: { rules: 14, by_family: { required: 3, max_length: 5, type: 3, enum: 1, value_list: 1, key_unique: 1 } }, gaps: ["field control Item.Note: dynamic (a path); mandatory or read-only per record is judged by the destination only"], params: {}, metadata_hash: "odata:9c1e", generated_at: new Date().toISOString() };
+  }
+  const m = /^\/migration\/runs\/([^/]+)\/s4-load(\/.*)?$/.exec(path);
+  if (method !== "POST" || !m) return NONE_MIGRATION;
+  const id = m[1];
+  const rest = m[2] ?? "";
+  if (rest === "/template/read") {
+    return {
+      records: { Item: [s4Item("I7", "Hydraulic hose"), s4Item("I8", "Seal kit"), { ItemID: "I9", Name: "Filter", Category: "Z", Region: "R1" }] },
+      sets: { Item: { sheet: "Item", rows: 3, cells: 10 } },
+      refused: [{ sheet: "Item", row: 6, field: "Name", reason: "The value holds the Excel error #REF!; type the value itself." }],
+      skipped: {}, ignored: {}, records_sha256: "7d2e4b9a1c3f5e7a9b1d3f5a7c9e1b3d5f7a9c1e3b5d7f9a1c3e5b7d9f1a3c5e",
+    };
+  }
+  const recs = (b.records ?? {}) as Record<string, Record<string, unknown>[]>;
+  const n = Object.values(recs).reduce((k, v) => k + v.length, 0);
+  if (rest === "") {
+    const sha = "7d2e4b9a1c3f5e7a9b1d3f5a7c9e1b3d5f7a9c1e3b5d7f9a1c3e5b7d9f1a3c5e";
+    // a blank Region breaks a required rule (blocking); a category outside the value list is a warning
+    const bad = (recs.Item ?? []).filter((r) => !r.Region).map((r) => `ItemID=${String(r.ItemID)}`);
+    const warn = (recs.Item ?? []).filter((r) => r.Region && r.Category === "Z").map((r) => `ItemID=${String(r.ItemID)}`);
+    filledChecks[id] = { sha256: sha, name: `OData records: Item ${n}`, at: new Date().toISOString(), tables: { Item: n }, ok: bad.length === 0, checks_failed: 0, target_errors: bad.length, target_warnings: warn.length };
+    return {
+      sets: { Item: { records: n, service: "ZAPI_TEST_ITEM", creatable: true, updatable: true, unknown_properties: [], errors: bad.length, warnings: warn.length } },
+      records: { Item: Object.fromEntries([
+        ...bad.map((k) => [k, [{ rule: "S4T-REQ-Item-Region", severity: "high", message: "Item.Region is required on insert by the destination and blank" }]]),
+        ...warn.map((k) => [k, [{ rule: "S4T-VL-Item-Category", severity: "medium", message: "Item.Category is not a value of CategoryVH.CategoryCode in the destination" }]]),
+      ]) },
+      not_run: {}, ok: bad.length === 0, records_sha256: sha, test_run: "SAP documents no test-run mode for the released OData APIs of S/4HANA Cloud Public Edition (docs/load/gaps.md R10).",
+    };
+  }
+  if (rest === "/load") {
+    const w = filledChecks[id];
+    if (!(w && loadDecisions[`${id}|${w.sha256}`]?.decision === "approved")) return refuse("No one has approved these records yet. A second user approves the exact records after their dry run.");
+    const rows = Object.entries(recs).flatMap(([set, rs]) => rs.map((r, i) => ({ set, key: r.ItemID ? `ItemID=${String(r.ItemID)}` : `row:${i + 1}`, op: r.ItemID === "I7" ? "update" : "create", status: r.ItemID === "I7" ? "updated" : "created", http_code: r.ItemID === "I7" ? 204 : 201, message: "", target_key: r.ItemID ? `ItemID=${String(r.ItemID)}` : null })));
+    s4Loaded = rows.map((r) => ({ entity_set: r.set, record_key: r.key, operation: r.op, status: r.status, http_code: r.http_code, message: r.message, target_key: r.target_key, updated_at: new Date().toISOString() }));
+    return { status: "completed", sets: { Item: { created: rows.filter((r) => r.status === "created").length, updated: rows.filter((r) => r.status === "updated").length } }, records: rows, records_truncated: false };
+  }
+  if (rest === "/reconcile") {
+    s4Recon[id] = { summary: { records: n, found: n, missing: 0, records_with_diffs: 1, unreadable_tables: {} }, records: [{ record_key: "ItemID=I8", module: "Item", found: true, diff_fields: ["Name"] }], records_truncated: false, undo: { items: 0, not_undoable: n, reasons: ["An OData load into S/4HANA Cloud has no undo in Meridian yet."], notes: [] }, not_undoable: [], source: "odata", by: null, at: new Date().toISOString() };
+    return s4Recon[id];
+  }
+  return NONE_MIGRATION;
+}
+
+// ── SAP Ariba and SAP Concur load (api/routes/cloud_load.py): a Concur target, three UPS users ─────────────────────
+const CNQ_SHA = "4c1a9e2b7d3f5a1c9e7b3d5f1a3c5e7b9d1f3a5c7e9b1d3f5a7c9e1b3d5f7a9c";
+const ENT = "urn:ietf:params:scim:schemas:extension:enterprise:2.0:User";
+const cnqUser = (login: string, emp: string, given: string) => ({ userName: login, active: "true", "name.givenName": given, "name.familyName": "Test", "emails.value": login, [`${ENT}:companyId`]: "c-test", [`${ENT}:employeeNumber`]: emp });
+let cloudLoaded: { object: string; record_key: string; operation: string | null; status: string; http_code: number | null; message: string | null; target_key: string | null; provision_id: string | null; updated_at: string | null }[] = [];
+const cloudRecon: Record<string, unknown> = {};
+
+function cloudRead(path: string): unknown {
+  if (!/^\/migration\/runs\/[^/]+\/cloud-load\/records$/.test(path)) return NONE_MIGRATION;
+  const counts: Record<string, number> = {};
+  for (const r of cloudLoaded) counts[r.status] = (counts[r.status] ?? 0) + 1;
+  return { counts, records: cloudLoaded };
+}
+
+function cloudWrite(method: string, path: string, b: Record<string, unknown>): unknown {
+  if (method === "POST" && new RegExp(`^/systems/${CNQ}/target-rules$`).test(path)) {
+    return { summary: { rules: 248, by_family: { required: 30, max_length: 180, enum: 28, format: 10 } }, gaps: [], params: {}, metadata_hash: "layouts:concur-ups4-lib4-emp2021", generated_at: new Date().toISOString() };
+  }
+  const m = /^\/migration\/runs\/([^/]+)\/cloud-load(\/.*)?$/.exec(path);
+  if (method !== "POST" || !m) return NONE_MIGRATION;
+  const id = m[1];
+  const rest = m[2] ?? "";
+  if (rest === "/template/read") {
+    return {
+      // a file named *bad* holds a user without a family name, which the dry run refuses
+      records: { Users: [cnqUser("ann@a.example", "E1", "Ann"), cnqUser("bo@b.example", "E2", "Bo"), { ...cnqUser("cy@c.example", "E3", "Cy"), ...(/bad/.test((b.filled as File | undefined)?.name ?? "") ? { "name.familyName": "" } : {}) }] },
+      refused: [{ sheet: "Users", row: 6, field: "userName", reason: "The value holds the Excel error #REF!; type the value itself." }],
+      skipped: {}, ignored: {}, records_sha256: CNQ_SHA,
+    };
+  }
+  const recs = (b.records ?? {}) as Record<string, Record<string, unknown>[]>;
+  const users = recs.Users ?? [];
+  if (rest === "") {
+    const bad = users.filter((r) => !r["name.familyName"]).map((r) => `userName=${String(r.userName)}`);
+    filledChecks[id] = { sha256: CNQ_SHA, name: `concur records: Users ${users.length}`, at: new Date().toISOString(), tables: { Users: users.length }, ok: bad.length === 0, checks_failed: 0, target_errors: bad.length, target_warnings: 0 };
+    return {
+      system_type: "concur", sets: { Users: { records: users.length, label: "Users (UPS v4)", unknown_columns: [], errors: bad.length, warnings: 0 } },
+      records: { Users: Object.fromEntries(bad.map((k) => [k, [{ rule: "CNQ-REQ-Users-name.familyName", severity: "high", message: "Users (UPS v4): name.familyName is required", family: "required" }]])) },
+      not_run: {}, ok: bad.length === 0, records_sha256: CNQ_SHA, order: [], warnings: [],
+      route_conflicts: [],
+    };
+  }
+  if (rest === "/load") {
+    const w = filledChecks[id];
+    if (!(w && loadDecisions[`${id}|${w.sha256}`]?.decision === "approved")) return refuse("No one has approved these records yet. A second user approves the exact records after their dry run.");
+    const rows = users.map((r) => ({ set: "Users", key: `userName=${String(r.userName)}`, op: "create", status: r.userName === "bo@b.example" ? "pending" : "created", http_code: 202, message: "", target_key: r.userName === "bo@b.example" ? null : `u-${String(r.userName)}` }));
+    cloudLoaded = rows.map((r) => ({ object: r.set, record_key: r.key, operation: r.op, status: r.status, http_code: r.http_code, message: r.message, target_key: r.target_key, provision_id: "p-0001", updated_at: new Date().toISOString() }));
+    return { status: "completed", sets: { Users: { created: rows.filter((r) => r.status === "created").length, pending: rows.filter((r) => r.status === "pending").length } }, records: rows, records_truncated: false };
+  }
+  if (rest === "/reconcile") {
+    cloudRecon[id] = { summary: { records: users.length, found: users.length - 1, missing: 0, records_with_diffs: 1, unreadable_tables: {} }, records: [{ record_key: "userName=ann@a.example", module: "Users", found: true, diff_fields: ["name.givenName"] }], records_truncated: false, undo: { items: 0, not_undoable: users.length, reasons: [], notes: [] }, not_undoable: [], source: "concur_api", by: null, at: new Date().toISOString() };
+    return cloudRecon[id];
+  }
+  return NONE_MIGRATION;
+}
+
+// ── the load contract's route family (api/routes/loads.py): answered by the destination handlers above ──────────
+const LOAD_FAMILY = /^\/runs\/([^/]+)\/load(?:\/([a-z0-9_]+)\/(.+))?$/;
+const loadDestinations: Record<string, string> = { [S4C]: "s4hana_cloud", [CNQ]: "concur" };
+const loadJobs: Record<string, { job_id: string; run_id: string; destination: string; status: string; result: unknown }> = {};
+// the old route each stage of a destination answers through in fixture mode
+const oldLoadPath = (id: string, dest: string, stage: string, b: Record<string, unknown> = {}): string | null => {
+  // the staging load names the dry run's payload: the workbook's sha256 loads the workbook, else the run's rows
+  if (dest === "staging") return stage !== "load" ? null : filledChecks[id]?.sha256 === b.records_sha256 ? `/migration/runs/${id}/staging/filled/load` : `/migration/runs/${id}/staging/load`;
+  const base = dest === "fieldglass" ? `/migration/runs/${id}/fieldglass` : ["s4hana_cloud", "btp"].includes(dest)
+    ? `/migration/runs/${id}/s4-load` : ["ariba", "concur"].includes(dest) ? `/migration/runs/${id}/cloud-load` : null;
+  if (!base) return null;
+  if (stage === "dry-run") return dest === "fieldglass" ? `${base}/dry-run` : base;
+  if (stage === "load") return dest === "fieldglass" ? `${base}/upload` : `${base}/load`;
+  if (stage === "records") return dest === "fieldglass" ? `${base}/uploads` : `${base}/records`;
+  if (stage === "reconcile") return `${base}/reconcile`;
+  return null;
+};
+
+function loadFamilyRead(path: string): unknown {
+  const m = LOAD_FAMILY.exec(path);
+  if (!m) return NONE_MIGRATION;
+  const [, id, dest, stage] = m;
+  if (!dest) {
+    const run = runs.find((r) => r.id === id);
+    const d = run?.dest_system_id ? loadDestinations[run.dest_system_id] ?? null : null;
+    return { run_id: id, system_type: d, destination: d, destinations: [] };
+  }
+  const job = /^jobs\/(.+)$/.exec(stage);
+  if (job) return loadJobs[decodeURIComponent(job[1])] ?? refuse("No such load job.", 404);
+  const old = oldLoadPath(id, dest, stage);
+  if (!old || stage !== "records") return NONE_MIGRATION;
+  const got = migrationRead(old) as Record<string, unknown>;
+  if (dest === "fieldglass") return { counts: {}, records: [], files: (got as { uploads: unknown[] }).uploads };
+  const rows = (got.records ?? []) as Record<string, unknown>[];
+  return { counts: got.counts, records: rows.map((r) => ({ destination: dest, object: r.entity_set ?? r.object, record_key: r.record_key, operation: r.operation, status: r.status, http_code: r.http_code, message: r.message, target_key: r.target_key, provision_id: r.provision_id ?? null, payload_sha256: null, file_sha256: null, updated_at: r.updated_at })) };
+}
+
+function loadFamilyWrite(method: string, path: string, b: Record<string, unknown>): unknown {
+  const m = LOAD_FAMILY.exec(path);
+  if (!m || method !== "POST" || !m[2]) return NONE_MIGRATION;
+  const [, id, dest, stage] = m;
+  const old = oldLoadPath(id, dest, stage, b);
+  if (!old) return refuse(`The ${stage} stage of ${dest} runs elsewhere.`, 409);
+  const got = migrationWrite("POST", old, dest === "staging" ? { ...b, testrun: old.endsWith("filled/load") ? "false" : false } : b);
+  if (stage !== "load") return got;
+  // the worker's job, already finished: a fixture has no queue
+  const job = { job_id: `job-${Object.keys(loadJobs).length + 1}`, run_id: id, destination: dest, status: String((got as { status?: string }).status ?? "completed"), result: got };
+  loadJobs[job.job_id] = job;
+  return job;
 }

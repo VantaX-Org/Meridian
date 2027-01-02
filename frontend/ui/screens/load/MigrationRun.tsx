@@ -20,7 +20,12 @@ import { invalidateLoad, useRecon, useRecords, useRun } from "./hooks";
 import { ShadowLoad, MessageCode } from "./ShadowLoad";
 import { useEvidenceColumn } from "./EvidenceColumn";
 import { KeyMappingBlock } from "./KeyMappingBlock";
-import { ReconRecords, StagingLoad, TargetWorkbook, ValueMapping } from "./RunExtras";
+import { ReconRecords, TargetWorkbook, ValueMapping } from "./RunExtras";
+import { CockpitLoad } from "./CockpitLoad";
+import { S4CloudLoad } from "./S4CloudLoad";
+import { FieldglassLoad } from "./FieldglassLoad";
+import { CloudFileLoad } from "./CloudFileLoad";
+import { getSystemsExtended } from "@/lib/api/v2/runs";
 import { modeLabel } from "./MigrationRuns";
 import { displayKey } from "@/lib/v2/work";
 import { useCrumbs, Flow } from "@/ui/screens/flow";
@@ -46,6 +51,9 @@ export function MigrationRun({ id }: { id: string }) {
   const extract = useMutation({ mutationFn: () => extractMigrationTarget(id), onSuccess: () => { toast(t("Target extraction started"), "info"); invalidateLoad(qc); }, onError: bad });
   const remove = useMutation({ mutationFn: () => deleteMigrationRun(id), onSuccess: () => { invalidateLoad(qc); router.push(href("/load/runs")); }, onError: bad });
   const dry = run?.mode === "s4_dry_run";
+  const fx = useFixture();
+  const systems = useQuery({ queryKey: ["v2", "systems", fx], queryFn: getSystemsExtended, staleTime: 30000, enabled: tab === "stage" });
+  const destType = (systems.data ?? []).find((x) => x.id === run?.dest_system_id)?.system_type;
 
   useAletheiaScope({
     key: `load/run/${id}`,
@@ -59,7 +67,7 @@ export function MigrationRun({ id }: { id: string }) {
 
   const crumbs = useCrumbs();
   return (
-    <Gate loading={q.isLoading} error={q.isError} retry={() => void q.refetch()} what={t("the run")}>
+    <Gate loading={q.isLoading} error={q.isError} retry={() => void q.refetch()} what={t("the run")} page>
       <PageHeader crumbs={crumbs("load", t("Run {run}", { run: id }), { label: t("Migration runs"), href: href("/load/runs") })} stepper={<Flow label={t("Migration run")} at={run?.readiness_verdict ? 3 : 2} steps={[t("Analyse"), t("Extract the target"), t("Review the gaps"), t("Decide")]}
         states={run?.status === "failed" ? { 1: "error" } : run?.readiness_verdict === "no-go" ? { 3: "blocked" } : undefined}
         hints={run?.status === "failed" ? { 1: run.error_detail ? t("Failed: {why}. Extract the target again.", { why: run.error_detail }) : t("The extract failed. Extract the target again.") }
@@ -92,7 +100,7 @@ export function MigrationRun({ id }: { id: string }) {
           { id: "records", label: t("Records") },
           { id: "approval", label: t("Approval") },
           { id: "files", label: t("Load files") },
-          { id: "stage", label: t("Staging load") },
+          { id: "stage", label: t("Target load") },
           { id: "workbook", label: t("Target workbook") },
         ]} />
         <div id={`mx-run-panel-${tab}`} role="tabpanel">
@@ -104,7 +112,14 @@ export function MigrationRun({ id }: { id: string }) {
           {tab === "records" ? <Records id={id} /> : null}
           {tab === "approval" ? <Approval id={id} /> : null}
           {tab === "files" ? <Files id={id} dry={!!dry} /> : null}
-          {tab === "stage" ? <StagingLoad id={id} /> : null}
+          {tab === "stage" ? (
+            <Gate loading={systems.isLoading} error={systems.isError} retry={() => void systems.refetch()} what={t("the target system")}>
+              {run?.dest_system_id && (destType === "s4hana_cloud" || destType === "btp") ? <S4CloudLoad id={id} systemId={run.dest_system_id} btp={destType === "btp"} />
+                : run?.dest_system_id && destType === "fieldglass" ? <FieldglassLoad id={id} systemId={run.dest_system_id} />
+                : run?.dest_system_id && (destType === "ariba" || destType === "concur") ? <CloudFileLoad id={id} systemId={run.dest_system_id} kind={destType} />
+                : <CockpitLoad id={id} />}
+            </Gate>
+          ) : null}
           {tab === "workbook" ? <TargetWorkbook versionId={run?.source_version_id ?? null} /> : null}
         </div>
       </Card>

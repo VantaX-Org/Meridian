@@ -8,3 +8,22 @@
 .mx-root .sy-banner[data-tone="bad"] { color: var(--mx-bad-ink); }
 .mx-root .sy-host button { flex: none; white-space: nowrap; }
 .mx-root dd:has(> .sy-host) { min-inline-size: 0; flex: 1; display: flex; justify-content: flex-end; }
+/* Production writes (ProductionWrites.tsx): the state on a card, the confirmation sheet and a gate refusal. */
+.mx-root .sy-prod { display: flex; flex-direction: column; gap: var(--mx-s2); padding: var(--mx-s3); border-radius: var(--mx-r-control); background: var(--mx-recess); }
+.mx-root .sy-prod p { margin: 0; }
+.mx-root .sy-prod-h { display: flex; align-items: center; gap: var(--mx-s2); flex-wrap: wrap; }
+.mx-root .sy-prod-list { margin: 0; padding-inline-start: var(--mx-s5); display: flex; flex-direction: column; gap: var(--mx-s1); color: var(--mx-ink-2); }
+.mx-root .sy-prod-sheet h3 { margin: var(--mx-s2) 0 0; font-size: var(--mx-fs-body); line-height: var(--mx-lh-body); font-weight: var(--mx-w-heading); }
+.mx-root .sy-prod-sheet p { margin: 0; }
+.mx-root .sy-ack { display: flex; align-items: flex-start; gap: var(--mx-s2); min-block-size: var(--mx-h-control); padding-block: var(--mx-s2); cursor: pointer; }
+.mx-root .sy-ack input { inline-size: var(--mx-s4); block-size: var(--mx-s4); margin-block-start: var(--mx-s1); accent-color: var(--mx-accent); flex: none; }
+.mx-root .sy-ack input:focus-visible { outline: 2px solid var(--mx-focus); outline-offset: 2px; }
+.mx-root .sy-refusal { display: flex; flex-direction: column; align-items: flex-start; gap: var(--mx-s2); padding: var(--mx-s3); border-radius: var(--mx-r-control); background: var(--mx-watch-soft); color: var(--mx-ink); }
+.mx-root .sy-refusal p { margin: 0; }
+.mx-root .sy-prod-sheet h2 { margin: 0; font-size: var(--mx-fs-title); line-height: var(--mx-lh-title); font-weight: var(--mx-w-heading); }
+/* System page: each former tab inside a merged tab is a section with its own h2 (SystemSection.tsx). */
+.mx-root .sy-section { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--mx-s4); min-inline-size: 0; scroll-margin-block-start: var(--mx-s6); }
+.mx-root .sy-section + .sy-section { padding-block-start: var(--mx-s6); border-block-start: 1px solid var(--mx-border); }
+.mx-root .sy-section-h { margin: 0; font-size: var(--mx-fs-title); line-height: var(--mx-lh-title); font-weight: var(--mx-w-heading); overflow-wrap: anywhere; }
+.mx-root .sy-section:focus-visible { outline: 2px solid var(--mx-focus); outline-offset: 2px; }
+.mx-root .sy-panel { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--mx-s6); min-inline-size: 0; }

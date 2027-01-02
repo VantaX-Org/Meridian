@@ -31,8 +31,12 @@ CVI_TABLES = {
 }
 
 
+BAPIS_PROBED = (BPC, BPA, BPB)
+
+
 class VendorRFC(FakeRFC):
-    """FakeRFC plus RFC_FUNCTION_SEARCH (``functions`` present), table reads, and a release without ``no_param``."""
+    """FakeRFC whose RFC_GET_FUNCTION_INTERFACE answers FU_NOT_FOUND for a function outside ``functions`` (the
+    existence probe), table reads, and a release without ``no_param``."""
 
     def __init__(self, functions=(BPC, BPA, BPB), tables=None, no_param=(), **kw):
         super().__init__(**kw)
@@ -43,12 +47,11 @@ class VendorRFC(FakeRFC):
         self.reads: list[tuple[str, str]] = []
 
     def execute_bapi(self, call):
-        if call.bapi_name == "RFC_FUNCTION_SEARCH":
+        if call.bapi_name == "RFC_GET_FUNCTION_INTERFACE" and call.params["FUNCNAME"] in BAPIS_PROBED:
             name = call.params["FUNCNAME"]
             self.searched.append(name)
             if name not in self.functions:
-                raise SAPConnectorError("NOTHING_FOUND")
-            return {"FUNCTIONS": [{"FUNCNAME": name, "GROUPNAME": "X"}]}
+                raise SAPConnectorError("FU_NOT_FOUND")
         r = super().execute_bapi(call)
         if call.bapi_name == "RFC_GET_FUNCTION_INTERFACE":
             r = {"PARAMS": [p for p in r["PARAMS"] if p["PARAMETER"] not in self.no_param]}
@@ -105,7 +108,9 @@ def test_cvi_vendor_fields_are_mapped_to_business_partner_calls():
     # each BAPI simulated (no TESTRUN on these: called, then rolled back), then the real calls and one commit
     assert conn.names() == [BPC, bw.ROLLBACK, BPA, bw.ROLLBACK, BPB, bw.ROLLBACK, BPC, BPA, BPB, bw.COMMIT]
     assert sorted(conn.searched) == sorted([BPC, BPA, BPB])
-    assert [t for t, _ in conn.reads] == ["CVI_VEND_LINK", "BUT000", "LFA1", "BUT020", "BUT0BK"]
+    # the vendor lookup, then the before-image (LFA1 and LFBK by the vendor key) before anything is sent
+    assert [t for t, _ in conn.reads] == ["CVI_VEND_LINK", "BUT000", "LFA1", "BUT020", "BUT0BK", "LFA1", "LFBK"]
+    assert set(r.before) == {"LFA1.NAME1", "LFA1.ORT01", "LFBK.KOINH"}
 
 
 def test_the_address_number_in_the_record_key_is_used_and_checked_against_the_partner():

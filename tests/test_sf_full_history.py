@@ -1,6 +1,7 @@
 """history="full": SF effective-dated entities read from 1900-01-01 to 9999-12-31 and keyed on their
 $metadata date key, Foundation objects and picklists pulled along, CDHDR/CDPOS archived on ABAP.
 Synthetic metadata and values only; no system is contacted."""
+import httpx
 import pandas as pd
 import pytest
 
@@ -51,7 +52,7 @@ def test_read_entity_set_sends_from_and_to_date():
             return {"d": {"results": []}}
 
     c = SuccessFactorsConnector.__new__(SuccessFactorsConnector)
-    c._client = object()
+    c._client = httpx.Client()
     c._ensure_connected = lambda: None
     c._request_with_retry = lambda method, url, params=None: sent.append(dict(params)) or Resp()
     c.read_entity_set("Position", select=["code"], **FULL_HISTORY)

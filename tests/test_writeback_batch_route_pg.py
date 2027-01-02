@@ -4,6 +4,7 @@ The check says per field whether a BAPI carries it and sends nothing; the send (
 batch creator, only with live write-back on) simulates, commits on a clean RETURN, returns SAP's RETURN messages per
 record and moves the batch to Sent to SAP. GET /settings says whether live write-back is on.
 """
+import json
 import os
 import uuid
 
@@ -16,6 +17,7 @@ from api.main import app
 from tests.route_auth import patch_tenant
 from tests.test_bapi_writeback import FakeRFC
 from tests.test_writeback_safety import ReadRFC
+from tests.write_credential_fixture import add_write_credential
 
 pytestmark = pytest.mark.skipif(not os.getenv("MERIDIAN_TEST_DB_URL"), reason="requires MERIDIAN_TEST_DB_URL")
 
@@ -34,6 +36,7 @@ def _batch(created_by: str, status: str = "approved"):
                        "VALUES (:s, :t, 'ECC', 'ecc', 'sap-host', '100', '00')"), {"s": sid, "t": tid})
         c.execute(text("INSERT INTO system_credentials (id, system_id, encrypted_password) "
                        "VALUES (gen_random_uuid(), :s, 'enc')"), {"s": sid})
+        add_write_credential(c, tid, sid)
         c.execute(text("INSERT INTO remediation_batches (id, tenant_id, name, status, created_by, approved_by) "
                        "VALUES (:b, :t, 'Lead times', :st, CAST(:u AS uuid), gen_random_uuid())"),
                   {"b": bid, "t": tid, "st": status, "u": created_by})
@@ -50,7 +53,11 @@ def seal_approval(c, bid) -> None:
     from api.routes.remediation import items_sha256
 
     items = [dict(r) for r in c.execute(text("SELECT * FROM remediation_items WHERE batch_id = :b"), {"b": bid}).mappings()]
-    c.execute(text("UPDATE remediation_batches SET approved_sha256 = :h WHERE id = :b"), {"h": items_sha256(items), "b": bid})
+    from api.services.live_write_gate import bound_targets
+    c.execute(text("UPDATE remediation_batches SET approved_sha256 = :h, bound_targets = CAST(:bt AS jsonb) "
+                   "WHERE id = :b"), {"h": items_sha256(items), "b": bid,
+                                      "bt": json.dumps(bound_targets(c, items[0]["tenant_id"] if items else "",
+                                                                     {i["scope"] for i in items}))})
 
 
 def _drop(engine, tid, sid):
