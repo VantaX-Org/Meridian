@@ -9,7 +9,7 @@ No route calls the destination:
 the catalogue and values come from what a pre-flight, discovery, run or service-document refresh stored."""
 from __future__ import annotations
 
-from typing import Any, Optional
+from typing import Any, Awaitable, Callable, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.concurrency import run_in_threadpool
@@ -160,7 +160,7 @@ async def _gen_abap(db: AsyncSession, tenant: Tenant, system_id: str, st: Option
     h = await _ddic_hash(db, system_id)
     staging = {t: [f.model_dump() for f in fs] for t, fs in body.staging.items()}
     return await run_in_threadpool(lambda: ddic_target_rules.generate(
-        dictionary, ddic_target_rules.scope(dictionary, st), staging, params)), h
+        dictionary, ddic_target_rules.scope(dictionary, str(st)), staging, params)), h
 
 
 async def _gen_sf(db: AsyncSession, tenant: Tenant, system_id: str, st: Optional[str], body: TargetRulesBody,
@@ -214,9 +214,9 @@ async def _check_sf(db: AsyncSession, tenant: Tenant, system_id: str, st: Option
 
 
 # rule source (destinations.Destination.rules_source) to its generator and its dry run
-GENERATORS = {"layouts": _gen_layouts, "odata": _gen_odata, "abap": _gen_abap, "sf": _gen_sf,
+GENERATORS: dict[str, Callable[..., Awaitable[tuple[dict, str]]]] = {"layouts": _gen_layouts, "odata": _gen_odata, "abap": _gen_abap, "sf": _gen_sf,
               "fieldglass": _fieldglass}
-CHECKS = {"layouts": _check_layouts, "odata": _check_odata, "abap": _check_abap, "sf": _check_sf,
+CHECKS: dict[str, Callable[..., Awaitable[dict]]] = {"layouts": _check_layouts, "odata": _check_odata, "abap": _check_abap, "sf": _check_sf,
           "fieldglass": _fieldglass}
 
 

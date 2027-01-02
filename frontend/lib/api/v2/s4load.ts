@@ -7,16 +7,18 @@
  *   POST   /systems/{id}/target-rules                      (generate the target rules from the documents)
  *   POST   /migration/runs/{id}/s4-load/template           (the collection template, one sheet per loadable set)
  *   POST   /migration/runs/{id}/s4-load/template/read      (a filled template back as {set: [payload]})
- *   POST   /migration/runs/{id}/s4-load                    (dry run: the target rules on the records, nothing sent)
- *   POST   /migration/runs/{id}/s4-load/load               (the load, behind every server guard and four eyes)
- *   GET    /migration/runs/{id}/s4-load/records            (per-record status)
- *   POST   /migration/runs/{id}/s4-load/reconcile          (read each record back by key)
+ * and, through the load contract's route family (./loads.ts), with the destination s4hana_cloud or btp:
+ *   POST   /runs/{id}/load/{destination}/dry-run           (dry run: the target rules on the records, nothing sent)
+ *   POST   /runs/{id}/load/{destination}/load              (queues the load behind every server guard and four eyes)
+ *   GET    /runs/{id}/load/{destination}/records           (per-record status)
+ *   POST   /runs/{id}/load/{destination}/reconcile         (read the approved records back by key)
  */
 import { uploadApiClient } from "@/lib/api/client";
 import { v2Get, v2Send } from "./client";
 import { v2Download } from "./download";
 import { fixtureActive } from "./fixture";
 import { fixtureWrite } from "./fixtures";
+import { getLoadRecords, loadAndWait, loadDryRun, loadReconcile, runDestination } from "./loads";
 import type { StagingReconcile } from "./migration";
 
 export type S4Records = Record<string, Record<string, unknown>[]>;
@@ -34,7 +36,7 @@ export interface S4DryRun {
   ok: boolean; records_sha256: string;
 }
 export interface S4RecordResult { set: string; key: string; op: string | null; status: string; http_code: number | null; message: string; target_key: string | null }
-export interface S4LoadOut { status: string; reason?: string; sets?: Record<string, Record<string, number>>; records: S4RecordResult[]; records_truncated: boolean; dry_run?: S4DryRun }
+export interface S4LoadOut { status: string; reason?: string; sets?: Record<string, Record<string, number>>; records: S4RecordResult[]; records_truncated: boolean; dry_run?: S4DryRun; job_id?: string }
 export interface S4StoredRecord { entity_set: string; record_key: string; operation: string | null; status: string; http_code: number | null; message: string | null; target_key: string | null; updated_at: string | null }
 export interface S4Cell { sheet: string; row: number; field: string; reason: string }
 export interface S4TemplateRead {
@@ -64,7 +66,12 @@ export async function readS4Template(id: string, file: File): Promise<S4Template
   const { data } = await uploadApiClient.post<S4TemplateRead>(`/api/v1${run(id)}/template/read`, form, { headers: { "Content-Type": "multipart/form-data" } });
   return data;
 }
-export const s4DryRun = (id: string, records: S4Records) => v2Send<S4DryRun>("POST", run(id), { records });
-export const s4Load = (id: string, records: S4Records) => v2Send<S4LoadOut>("POST", `${run(id)}/load`, { records });
-export const getS4LoadRecords = (id: string) => v2Get<{ counts: Record<string, number>; records: S4StoredRecord[] }>(`${run(id)}/records`);
-export const s4Reconcile = (id: string, records: S4Records) => v2Send<StagingReconcile>("POST", `${run(id)}/reconcile`, { records });
+export const s4DryRun = async (id: string, records: S4Records) => loadDryRun<S4DryRun>(id, await runDestination(id), records);
+/** Queues the load and waits for the worker: the answer is the load's result, as before, with its job id. */
+export const s4Load = async (id: string, records: S4Records) => loadAndWait<S4LoadOut>(id, await runDestination(id), { records });
+export async function getS4LoadRecords(id: string): Promise<{ counts: Record<string, number>; records: S4StoredRecord[] }> {
+  const got = await getLoadRecords(id, await runDestination(id));
+  return { counts: got.counts, records: got.records.map((r) => ({ entity_set: r.object, record_key: r.record_key, operation: r.operation, status: r.status, http_code: r.http_code, message: r.message, target_key: r.target_key, updated_at: r.updated_at })) };
+}
+/** The records are a cross-check only: the server compares the approved records of the last load. */
+export const s4Reconcile = async (id: string, records: S4Records) => loadReconcile<StagingReconcile>(id, await runDestination(id), records);

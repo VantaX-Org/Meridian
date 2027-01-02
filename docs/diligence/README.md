@@ -50,8 +50,8 @@ bash scripts/diligence_audit.sh --full
 | Figure | Value | Source |
 |---|---|---|
 | Rules | 19,486 (17,956 enabled, 1,530 DDIC-derived and shipped disabled), 46 modules, 28 check classes | `scripts/diligence_counts.py` |
-| API | 1,258 operations on 1,100 paths; 187 route modules; 175 routers registered | `--openapi`, `api/main.py` |
-| Migrations | 226 files, head `260`, one linear chain | `db/migrations/versions/` |
+| API | 1,258 operations on 1,100 paths; 188 route modules; 176 routers registered | `--openapi`, `api/main.py` |
+| Migrations | 227 files, head `264`, one linear chain | `db/migrations/versions/` |
 | Row-level security | 285 of 285 tenant tables enabled, 284 forced (`audit_chain_head` is written only by an owner-run trigger); 288 tables with RLS in total | `--rls` |
 | Roles and permissions | 16 roles, 30 actions | `api/services/rbac.py` |
 | Beat schedule | 47 entries | `workers/scheduler.py` |

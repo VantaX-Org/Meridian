@@ -185,3 +185,40 @@ def test_the_worker_sends_a_job_once_and_records_a_refusal(seeded, monkeypatch):
     audit = s.execute(text("SELECT count(*) FROM audit_log WHERE tenant_id = :t AND action = 's4_load' "
                            "AND method = 'TASK'"), {"t": tid}).scalar()
     assert audit == 2
+
+
+def test_a_second_load_request_is_refused_while_one_is_queued(seeded, monkeypatch):
+    """api/routes/loads.enqueue, the request side of POST /runs/{id}/load/{destination}/load: the job is recorded and
+    handed to the worker; a second request for the same run and destination is refused with 409 and sends nothing;
+    records that are not the approved ones are refused before any job exists."""
+    import workers.db as wdb
+    from api.routes import loads
+    from api.services import jobs as registry
+    from api.services.migration import destinations as dst
+    from workers.celery_app import celery_app
+
+    s, tid, rid = seeded
+    s.execute(text("UPDATE migration_runs SET status = 'analysed' WHERE id = :r"), {"r": rid})
+    s.commit()
+    monkeypatch.setattr(wdb, "get_sync_engine", lambda: s.get_bind())
+    monkeypatch.setattr(registry, "start_job", lambda *a, **k: None)
+    tasks: list = []
+    monkeypatch.setattr(celery_app, "send_task", lambda name, args: tasks.append((name, args)))
+    d = dst.get("s4hana_cloud")
+    with pytest.raises(dst.LoadRefused) as e:
+        loads.enqueue(tid, rid, d, B, records_hash(A), {}, None)
+    assert e.value.status == 409 and not tasks
+    out = loads.enqueue(tid, rid, d, A, records_hash(A), {"changeset_size": 1}, None)
+    assert out["status"] == "queued" and tasks == [(task_name(), [tid, out["job_id"]])]
+    assert ledger.payload(s, tid, records_hash(A)) == A  # kept for the worker under the approved sha256
+    with pytest.raises(dst.LoadRefused) as e:
+        loads.enqueue(tid, rid, d, None, records_hash(A), {}, None)
+    assert e.value.status == 409 and "queued or running" in e.value.detail and len(tasks) == 1
+    with pytest.raises(dst.LoadRefused) as e:  # a BTP destination is not this run's target
+        loads.enqueue(tid, rid, dst.get("btp"), A, records_hash(A), {}, None)
+    assert e.value.status == 422
+
+
+def task_name() -> str:
+    from workers.tasks.run_destination_load import TASK
+    return TASK

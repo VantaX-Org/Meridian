@@ -138,9 +138,22 @@ class LoadRecordOut(BaseModel):
     updated_at: Optional[datetime] = None
 
 
+class LoadFileOut(BaseModel):
+    """One upload file of a file-based destination (Fieldglass), its records counted."""
+    object: str
+    status: str
+    records: int
+    http_code: Optional[int] = None
+    message: Optional[str] = None
+    file_sha256: Optional[str] = None
+    uploaded_at: Optional[datetime] = None
+
+
 class LoadRecordsOut(BaseModel):
     counts: dict[str, int]
     records: list[LoadRecordOut]
+    files: Optional[list[LoadFileOut]] = Field(default=None, description="a file-based destination: each file sent, "
+                                                                           "newest first")
 
 
 class ReconciliationsOut(BaseModel):
@@ -280,7 +293,13 @@ async def ledger_records(db: AsyncSession, tenant: Tenant, run_id: uuid.UUID, de
                          status: Optional[str]) -> dict:
     from api.services.migration import load_ledger as ledger
     await _set_rls(db, tenant.id)
-    return await db.run_sync(lambda s: ledger.records(s, str(tenant.id), run_id, dest.name, status))
+
+    def read(s: Any) -> dict:
+        out = ledger.records(s, str(tenant.id), run_id, dest.name, status)
+        if dest.name == "fieldglass":
+            out["files"] = ledger.files(s, str(tenant.id), run_id, dest.name)
+        return out
+    return await db.run_sync(read)
 
 
 def deprecated(successor: str) -> Callable[[Response], None]:

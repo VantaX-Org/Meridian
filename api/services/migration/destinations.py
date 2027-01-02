@@ -131,6 +131,18 @@ class Destination:
     unknown_key: ClassVar[str] = "unknown_columns"
     name_cap: ClassVar[int] = 180               # characters of the set counts in that name
 
+    # the ten stages: annotated only, so a subclass that leaves one out has no value for it (the contract test)
+    extract: Any
+    canonical: Any
+    clean: Any
+    target_map: Any
+    rules: Any
+    dry_run: Any
+    approve: Any
+    load: Any
+    reconcile: Any
+    undo: Any
+
     @classmethod
     def stage(cls, name: str) -> Stage:
         if name not in STAGES:
