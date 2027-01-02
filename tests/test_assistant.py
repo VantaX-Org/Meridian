@@ -627,3 +627,29 @@ def test_sentinel_steady_says_when_the_spiking_check_is_off():
     out = ask("Has quality drifted?", src=Steady())
     assert out["intent"] == "sentinel" and "nothing is out of the ordinary" in out["answer"]
     assert "spiking novelty check is off (not configured)" in out["answer"] and out["grounded"]
+
+
+# ── scored router: parameters, confidence, safe fallback ──
+def test_top_n_and_horizon_extracted():
+    m = a.match("show me the top 3 weakest objects")
+    assert m.intent == "weakest_objects" and m.top_n == 3
+    assert a.match("top 500 worst objects").top_n == 20  # clamped
+    f = a.match("forecast the score in 2 weeks")
+    assert f.intent == "forecast" and f.horizon_days == 14
+    assert a.match("will we be ready next month?").horizon_days == 30
+
+
+def test_score_and_margin_reported():
+    m = a.match("which rules should we fix first")
+    assert m.intent == "top_rules" and m.score >= 2.0 and m.margin >= 0
+    assert a.match("help").intent == "help"
+
+
+def test_unrelated_falls_back_to_retrieval():
+    for q in ("what is the weather in Cape Town", "tell me a joke", ""):
+        assert a.match(q).intent is None
+
+
+def test_match_is_deterministic():
+    q = "top 5 critical rules failing in material"
+    assert a.match(q) == a.match(q)

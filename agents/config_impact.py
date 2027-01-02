@@ -10,6 +10,7 @@ Output is written to AgentState as:
 """
 
 import logging
+import math
 import pathlib
 from functools import lru_cache
 from typing import Any
@@ -63,6 +64,47 @@ def _load_impact_rules() -> dict[str, list[dict[str, Any]]]:
 
     logger.info("Loaded %d config impact rules (%d unique check_ids)", len(rules_list), len(index))
     return index
+
+
+# Scoring weights. Deterministic: the same findings always give the same score.
+_IMPACT_WEIGHT = {"full_block": 1.0, "degraded": 0.5, "cosmetic": 0.1}
+_SEVERITY_WEIGHT = {"critical": 1.0, "high": 0.7, "medium": 0.4, "low": 0.15}
+_SHARE_SATURATION = 0.10  # this share of records failing counts as fully affected
+_COUNT_SATURATION = 5.0  # log10(1 + failing records) at which absolute volume counts as fully affected
+
+
+def finding_weight(impact_type: str, severity: str, affected: float, total: float) -> float:
+    """0-1 weight of one finding on one feature: the rule's impact type, the finding's severity and how many records
+    actually fail (70% share of records, 30% absolute volume). Zero failing records weigh nothing, whatever the rule."""
+    if not affected or affected <= 0:
+        return 0.0
+    share = min(1.0, affected / total) if total and total > 0 else 1.0
+    record = 0.7 * min(1.0, share / _SHARE_SATURATION) + 0.3 * min(1.0, math.log10(1 + affected) / _COUNT_SATURATION)
+    return _IMPACT_WEIGHT.get(impact_type, 0.1) * _SEVERITY_WEIGHT.get(str(severity).lower(), 0.4) * record
+
+
+def score_features(impact_results: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Score each (module, feature) 0-100 from its findings: 1 - product(1 - weight), so independent failures
+    compound without any one exceeding 100. Sorted worst first, with the findings that drove each score."""
+    grouped: dict[tuple[str, str], list[tuple[float, dict]]] = {}
+    for r in impact_results:
+        w = finding_weight(r.get("impact_type", ""), r.get("finding_severity", ""),
+                           float(r.get("affected_count") or 0), float(r.get("total_count") or 0))
+        grouped.setdefault((r["module"], r["target_feature"]), []).append((w, r))
+    out = []
+    for (module, feature), items in grouped.items():
+        keep = 1.0
+        for w, _ in items:
+            keep *= 1 - w
+        top = sorted(items, key=lambda it: (-it[0], it[1]["check_id"]))[:3]
+        out.append({
+            "module": module, "feature": feature, "target_system": items[0][1].get("target_system", ""),
+            "score": round(100 * (1 - keep), 1),
+            "affected_records": max(int(r.get("affected_count") or 0) for _, r in items),
+            "drivers": [{"check_id": r["check_id"], "weight": round(w, 3), "affected": r.get("affected_count", 0)}
+                        for w, r in top if w > 0],
+        })
+    return sorted(out, key=lambda x: (-x["score"], x["module"], x["feature"]))
 
 
 def _worst_impact(current: str, incoming: str) -> str:
@@ -208,6 +250,7 @@ def config_impact_node(state: AgentState) -> dict[str, Any]:
     return {
         "config_impact_results": impact_results,
         "config_impact_summary": summary,
+        "config_impact_scores": score_features(impact_results),
     }
 
 
