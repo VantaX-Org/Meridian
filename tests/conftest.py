@@ -4,6 +4,7 @@ import ipaddress
 import os
 import socket
 import zlib
+from typing import Optional
 from urllib.parse import urlsplit
 
 import pytest
@@ -123,6 +124,35 @@ def _sf_rate_budget_simulated(monkeypatch: pytest.MonkeyPatch) -> None:
         return guards.setdefault((host.lower(), company_id or ""), sf.RateGuard(clock=clock, sleep=clock.sleep))
 
     monkeypatch.setattr(sf, "rate_guard", guard)
+
+
+class _WindowCounters:
+    """The part of Redis the API's rate limiter uses (incr, expire, get), in memory."""
+
+    def __init__(self) -> None:
+        self.counts: dict[str, int] = {}
+
+    def incr(self, key: str) -> int:
+        self.counts[key] = self.counts.get(key, 0) + 1
+        return self.counts[key]
+
+    def expire(self, key: str, ttl: int) -> bool:
+        return True
+
+    def get(self, key: str) -> Optional[int]:
+        return self.counts.get(key)
+
+
+@pytest.fixture(autouse=True)
+def _rate_limits_per_test(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Each test gets its own rate-limit counters (api/services/rate_limiter.py), so the fixed-window buckets of one
+    test, or of another test process on the same Redis, never push a later request into a 429. The limits still
+    apply inside a test; tests/test_rate_limiter.py and the route tests that count to the limit patch get_redis
+    themselves."""
+    from api.services import rate_limiter
+
+    counters = _WindowCounters()
+    monkeypatch.setattr(rate_limiter, "get_redis", lambda: counters)
 
 
 # ---------------------------------------------------------------------------------------------------------------------
