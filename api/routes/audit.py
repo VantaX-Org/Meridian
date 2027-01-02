@@ -38,7 +38,7 @@ async def _set_rls(db: AsyncSession, tenant_id: uuid.UUID) -> None:
 
 
 _COLUMNS = ("id, actor_user_id, actor_email, action, entity_type, entity_id, method, path, "
-            "status_code, ip, user_agent, before_json, after_json, created_at")
+            "status_code, ip, user_agent, before_json, after_json, created_at, chain_seq, prev_hash, row_hash, payload_hash")
 _EXPORT_MAX = 100_000
 # Rows fetched per round trip while streaming the CSV export (keyset paged on created_at, id).
 _EXPORT_BATCH = 2_000

@@ -23,6 +23,8 @@ import sys
 import uuid
 from typing import Any
 
+from api.utils.log_masking import MaskingFilter
+
 try:
     from pythonjsonlogger import jsonlogger  # type: ignore
 except ImportError:  # pragma: no cover — optional dep guarded in requirements.txt
@@ -106,6 +108,7 @@ def configure_logging() -> None:
     handler = logging.StreamHandler(sys.stdout)
     handler._meridian_structured = True  # type: ignore[attr-defined]
     handler.addFilter(_ContextFilter())
+    handler.addFilter(MaskingFilter())  # secrets and e-mail addresses never reach stdout
 
     if log_format == "json":
         if jsonlogger is None:
