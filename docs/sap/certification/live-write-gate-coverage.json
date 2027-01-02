@@ -124,24 +124,6 @@
   ],
   "sites": [
     {
-      "file": "api/routes/cloud_load.py",
-      "function": "api.routes.cloud_load._load_work",
-      "reached_through": "live_write_gate.opened",
-      "target": "<module>.load"
-    },
-    {
-      "file": "api/routes/fieldglass_load.py",
-      "function": "api.routes.fieldglass_load._upload_work",
-      "reached_through": "live_write_gate.opened",
-      "target": "sap.fieldglass.upload"
-    },
-    {
-      "file": "api/routes/s4_load.py",
-      "function": "api.routes.s4_load._load_work",
-      "reached_through": "live_write_gate.opened",
-      "target": "sap.s4_load.load"
-    },
-    {
       "file": "api/routes/writeback.py",
       "function": "api.routes.writeback.apply_records",
       "reached_through": "sender api.routes.writeback.apply_records",
@@ -170,6 +152,24 @@
       "function": "api.services.golden_writeback.write_target",
       "reached_through": "sender api.services.golden_writeback.write_target",
       "target": "sap.bapi_writeback.write_record"
+    },
+    {
+      "file": "api/services/migration/destinations.py",
+      "function": "api.services.migration.destinations.Fieldglass.send",
+      "reached_through": "live_write_gate.opened",
+      "target": "sap.fieldglass.upload"
+    },
+    {
+      "file": "api/services/migration/destinations.py",
+      "function": "api.services.migration.destinations.S4HanaCloud.send",
+      "reached_through": "live_write_gate.opened",
+      "target": "sap.s4_load.load"
+    },
+    {
+      "file": "api/services/migration/destinations.py",
+      "function": "api.services.migration.destinations._CloudLayouts.send",
+      "reached_through": "live_write_gate.opened",
+      "target": "<module>.load"
     },
     {
       "file": "api/services/migration/instance_move.py",

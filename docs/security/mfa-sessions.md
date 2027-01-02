@@ -80,8 +80,8 @@ step-up within the last five minutes (`api/services/step_up.py`, `STEP_UP_SECOND
 
 The routes that carry the step-up are listed in `tests/test_step_up_routes.py`: every write-back approval, send, resume
 and retry; the remediation batch and golden-record write-back approvals; change request approval and retry; the
-migration load approval and every load (S/4HANA Cloud, Ariba and Concur, Fieldglass, the staging tables, except a test
-run, and the Migration Cockpit file hand-off, which gives an approved file to SAP); the instance move live approval, live runs, deltas, resumes, retries, the undo approval and the live undo;
+migration load approval and every load (the load contract's `POST /api/v1/runs/{run_id}/load/{destination}/load`
+and its deprecated aliases for S/4HANA Cloud, Ariba and Concur, Fieldglass; the staging tables, except a test run, and the Migration Cockpit file hand-off, which gives an approved file to SAP); the instance move live approval, live runs, deltas, resumes, retries, the undo approval and the live undo;
 opening a production system to writes (closing it never needs one); the session policy; and an MFA reset. The same test
 fails when a route reaches the live-write gate (`gate.admit`) without being on the list.
 

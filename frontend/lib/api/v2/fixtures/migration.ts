@@ -184,6 +184,8 @@ export function migrationRead(path: string, params: Record<string, unknown> = {}
   if (path === "/migration/runs") return { runs };
   const sdb = stagingDbWrite("GET", path, {});
   if (sdb !== NONE_MIGRATION) return sdb;
+  const lf = loadFamilyRead(path);
+  if (lf !== NONE_MIGRATION) return lf;
   const s4 = s4Read(path);
   if (s4 !== NONE_MIGRATION) return s4;
   const cl = cloudRead(path);
@@ -365,6 +367,8 @@ export function migrationWrite(method: string, path: string, body: unknown): unk
   const b = (body ?? {}) as Record<string, unknown>;
   const sdb = stagingDbWrite(method, path, b);
   if (sdb !== NONE_MIGRATION) return sdb;
+  const lf = loadFamilyWrite(method, path, b);
+  if (lf !== NONE_MIGRATION) return lf;
   const s4 = s4Write(method, path, b);
   if (s4 !== NONE_MIGRATION) return s4;
   const cl = cloudWrite(method, path, b);
@@ -684,4 +688,53 @@ function cloudWrite(method: string, path: string, b: Record<string, unknown>): u
     return cloudRecon[id];
   }
   return NONE_MIGRATION;
+}
+
+// ── the load contract's route family (api/routes/loads.py): answered by the destination handlers above ──────────
+const LOAD_FAMILY = /^\/runs\/([^/]+)\/load(?:\/([a-z0-9_]+)\/(.+))?$/;
+const loadDestinations: Record<string, string> = { [S4C]: "s4hana_cloud", [CNQ]: "concur" };
+const loadJobs: Record<string, { job_id: string; run_id: string; destination: string; status: string; result: unknown }> = {};
+// the old route each stage of a destination answers through in fixture mode
+const oldLoadPath = (id: string, dest: string, stage: string): string | null => {
+  const base = dest === "fieldglass" ? `/migration/runs/${id}/fieldglass` : ["s4hana_cloud", "btp"].includes(dest)
+    ? `/migration/runs/${id}/s4-load` : ["ariba", "concur"].includes(dest) ? `/migration/runs/${id}/cloud-load` : null;
+  if (!base) return null;
+  if (stage === "dry-run") return dest === "fieldglass" ? `${base}/dry-run` : base;
+  if (stage === "load") return dest === "fieldglass" ? `${base}/upload` : `${base}/load`;
+  if (stage === "records") return dest === "fieldglass" ? `${base}/uploads` : `${base}/records`;
+  if (stage === "reconcile") return `${base}/reconcile`;
+  return null;
+};
+
+function loadFamilyRead(path: string): unknown {
+  const m = LOAD_FAMILY.exec(path);
+  if (!m) return NONE_MIGRATION;
+  const [, id, dest, stage] = m;
+  if (!dest) {
+    const run = runs.find((r) => r.id === id);
+    const d = run?.dest_system_id ? loadDestinations[run.dest_system_id] ?? null : null;
+    return { run_id: id, system_type: d, destination: d, destinations: [] };
+  }
+  const job = /^jobs\/(.+)$/.exec(stage);
+  if (job) return loadJobs[decodeURIComponent(job[1])] ?? refuse("No such load job.", 404);
+  const old = oldLoadPath(id, dest, stage);
+  if (!old || stage !== "records") return NONE_MIGRATION;
+  const got = migrationRead(old) as Record<string, unknown>;
+  if (dest === "fieldglass") return { counts: {}, records: [], files: (got as { uploads: unknown[] }).uploads };
+  const rows = (got.records ?? []) as Record<string, unknown>[];
+  return { counts: got.counts, records: rows.map((r) => ({ destination: dest, object: r.entity_set ?? r.object, record_key: r.record_key, operation: r.operation, status: r.status, http_code: r.http_code, message: r.message, target_key: r.target_key, provision_id: r.provision_id ?? null, payload_sha256: null, file_sha256: null, updated_at: r.updated_at })) };
+}
+
+function loadFamilyWrite(method: string, path: string, b: Record<string, unknown>): unknown {
+  const m = LOAD_FAMILY.exec(path);
+  if (!m || method !== "POST" || !m[2]) return NONE_MIGRATION;
+  const [, id, dest, stage] = m;
+  const old = oldLoadPath(id, dest, stage);
+  if (!old) return refuse(`The ${stage} stage of ${dest} runs elsewhere.`, 409);
+  const got = migrationWrite("POST", old, b);
+  if (stage !== "load") return got;
+  // the worker's job, already finished: a fixture has no queue
+  const job = { job_id: `job-${Object.keys(loadJobs).length + 1}`, run_id: id, destination: dest, status: String((got as { status: string }).status), result: got };
+  loadJobs[job.job_id] = job;
+  return job;
 }

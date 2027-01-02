@@ -32,6 +32,7 @@ STEP_UP_ROUTES = [
     ("POST", "/api/v1/migration/runs/{run_id}/s4-load/load", "dep"),
     ("POST", "/api/v1/migration/runs/{run_id}/cloud-load/load", "dep"),
     ("POST", "/api/v1/migration/runs/{run_id}/fieldglass/upload", "dep"),
+    ("POST", "/api/v1/runs/{run_id}/load/{destination}/load", "dep"),
     ("POST", "/api/v1/migration/runs/{run_id}/staging/load", "helper:_guarded"),
     ("POST", "/api/v1/migration/runs/{run_id}/staging/filled/load", "helper:_guarded"),
     ("POST", "/api/v1/migration/runs/{run_id}/staging/template/cockpit-file", "dep"),

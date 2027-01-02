@@ -123,6 +123,7 @@ const IDS: Record<string, string> = {
   project: "default",
   recon_id: "mr-1",
   job_id: "job-1",
+  destination: "s4hana_cloud",
   // Wave 5: the sample review, intent check, contract, layer and key the fixtures keep
   review_id: "gr-1",
   intent_id: "ic-1",

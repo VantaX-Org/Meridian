@@ -51,7 +51,6 @@ from __future__ import annotations
 
 import email
 import email.policy
-import hashlib
 import json
 import uuid
 from typing import Any, Optional
@@ -193,9 +192,8 @@ def dry_run(cat: dict, rules: list[dict], records: dict[str, list[dict]], values
     return out
 
 
-def records_hash(records: dict[str, list[dict]]) -> str:
-    """What a four-eyes approval names: the records, canonical JSON."""
-    return hashlib.sha256(json.dumps(records, sort_keys=True, default=str).encode()).hexdigest()
+# What a four-eyes approval names: one definition for every destination (sap/cloud_layouts.py).
+from sap.cloud_layouts import records_hash  # noqa: E402,F401
 
 
 # ── key predicates ───────────────────────────────────────────────────────────
