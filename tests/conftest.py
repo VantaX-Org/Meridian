@@ -69,3 +69,35 @@ def _outbound_dns_offline(monkeypatch: pytest.MonkeyPatch) -> None:
     from api.services import outbound_url
 
     monkeypatch.setattr(outbound_url, "_resolve", lambda host, port: ["8.8.8.8"])
+
+
+class SimClock:
+    """A clock that only moves when something sleeps on it: a wait costs no real time."""
+
+    def __init__(self) -> None:
+        import threading
+
+        self.now = 0.0
+        self._lock = threading.Lock()
+
+    def __call__(self) -> float:
+        return self.now
+
+    def sleep(self, seconds: float) -> None:
+        with self._lock:
+            self.now += max(0.0, seconds)
+
+
+@pytest.fixture(autouse=True)
+def _sf_rate_budget_simulated(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Each test gets its own SuccessFactors tenant budgets (sap.successfactors.rate_guard) on a simulated clock, so
+    a suite that sends hundreds of calls neither waits a minute per 17 upserts nor shares a budget with the test
+    before it. tests/test_sf_rate_budget.py drives the guard itself."""
+    from sap import successfactors as sf
+
+    clock, guards = SimClock(), {}
+
+    def guard(host: str, company_id: str) -> "sf.RateGuard":
+        return guards.setdefault((host.lower(), company_id or ""), sf.RateGuard(clock=clock, sleep=clock.sleep))
+
+    monkeypatch.setattr(sf, "rate_guard", guard)
