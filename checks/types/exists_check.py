@@ -56,7 +56,8 @@ class ExistsCheck(BaseCheck):
         cols = self.columns()
         populated = pd.Series(True, index=df.index)
         for c in cols:
-            populated &= ~is_blank(df[c])
+            # an all-zero string is the NUMC initial value (KNVP.PARNR 0000000000): no reference
+            populated &= ~is_blank(df[c]) & ~df[c].astype("string").str.strip().str.fullmatch(r"0+").fillna(False)
         target = self.rule.get("_target_values")
         if target is None:
             target = pa.array([], pa.large_string())
