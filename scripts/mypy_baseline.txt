@@ -282,7 +282,6 @@ workers/email_backends/microsoft_graph.py:error: Argument 3 to "MicrosoftGraphEm
 workers/email_backends/microsoft_graph.py:error: Argument 4 to "MicrosoftGraphEmailClient" has incompatible type "str | None"; expected "str"  [arg-type]
 workers/email_backends/microsoft_graph.py:error: Library stubs not installed for "requests"  [import-untyped]
 workers/scheduler.py:error: Library stubs not installed for "croniter"  [import-untyped]
-workers/tasks/change_requests.py:error: Argument 1 to "connect" of "SAPConnector" has incompatible type "Any | None"; expected "SAPConnectionParams"  [arg-type]
 workers/tasks/handoff_notices.py:error: Incompatible types in assignment (expression has type "str | None", variable has type "str")  [assignment]
 workers/tasks/process_schedules.py:error: Library stubs not installed for "croniter"  [import-untyped]
 workers/tasks/report_schedules.py:error: Argument "send_email" to "deliver" has incompatible type "Callable[..., bool] | None"; expected "Callable[..., bool]"  [arg-type]

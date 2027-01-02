@@ -5,7 +5,7 @@ Written by `scripts/diligence_counts.py` (via `bash scripts/diligence_audit.sh`)
 ```json
 {
   "api": {
-    "include_router_calls": 174,
+    "include_router_calls": 175,
     "middleware": [
       "MetricsMiddleware",
       "SecurityHeadersMiddleware",
@@ -17,8 +17,8 @@ Written by `scripts/diligence_counts.py` (via `bash scripts/diligence_audit.sh`)
       "TenantMiddleware",
       "LocalAuthMiddleware"
     ],
-    "route_modules": 186,
-    "service_modules": 321
+    "route_modules": 187,
+    "service_modules": 325
   },
   "celery_beat_entries": 47,
   "code_size": {
@@ -27,36 +27,36 @@ Written by `scripts/diligence_counts.py` (via `bash scripts/diligence_audit.sh`)
       "lines": 2278
     },
     "api": {
-      "files": 534,
-      "lines": 176342
+      "files": 540,
+      "lines": 177860
     },
     "checks": {
       "files": 64,
       "lines": 11999
     },
     "db": {
-      "files": 238,
-      "lines": 25387
+      "files": 241,
+      "lines": 25633
     },
     "frontend (ts, tsx)": {
-      "files": 1676,
-      "lines": 206433
+      "files": 1684,
+      "lines": 207606
     },
     "llm": {
-      "files": 2,
-      "lines": 513
+      "files": 3,
+      "lines": 668
     },
     "sap": {
-      "files": 49,
-      "lines": 23339
+      "files": 51,
+      "lines": 24175
     },
     "scripts": {
-      "files": 34,
-      "lines": 8707
+      "files": 36,
+      "lines": 8934
     },
     "tests (py)": {
-      "files": 1145,
-      "lines": 163128
+      "files": 1163,
+      "lines": 167028
     },
     "updater": {
       "files": 1,
@@ -64,7 +64,7 @@ Written by `scripts/diligence_counts.py` (via `bash scripts/diligence_audit.sh`)
     },
     "workers": {
       "files": 101,
-      "lines": 20883
+      "lines": 21094
     }
   },
   "frontend": {
@@ -72,22 +72,22 @@ Written by `scripts/diligence_counts.py` (via `bash scripts/diligence_audit.sh`)
     "react": "19.2.3"
   },
   "migrations": {
-    "files": 223,
+    "files": 226,
     "head": [
-      "257"
+      "260"
     ],
-    "newest_file": "257_cloud_file_api_load.py"
+    "newest_file": "260_seal_jwt_secret.py"
   },
   "openapi": {
     "by_method": {
       "delete": 56,
-      "get": 684,
-      "patch": 26,
+      "get": 686,
+      "patch": 27,
       "post": 413,
       "put": 79
     },
-    "operations": 1258,
-    "paths": 1100,
+    "operations": 1261,
+    "paths": 1103,
     "scim_operations": 17
   },
   "rbac": {
@@ -146,7 +146,7 @@ Written by `scripts/diligence_counts.py` (via `bash scripts/diligence_audit.sh`)
   },
   "rls": {
     "alembic_head": [
-      "257"
+      "260"
     ],
     "rls_tables": [
       "academy_assignments",
@@ -365,6 +365,7 @@ Written by `scripts/diligence_counts.py` (via `bash scripts/diligence_audit.sh`)
       "run_input_bundles",
       "s4_load_records",
       "s4_service_documents",
+      "sap_interface_calls",
       "sap_systems",
       "saved_views",
       "scim_group_members",
@@ -437,8 +438,8 @@ Written by `scripts/diligence_counts.py` (via `bash scripts/diligence_audit.sh`)
       "z_object_registry",
       "z_object_rules"
     ],
-    "tables": 296,
-    "tables_with_tenant_id": 284,
+    "tables": 297,
+    "tables_with_tenant_id": 285,
     "tables_without_tenant_id": [
       [
         "academy_course_versions",
@@ -489,12 +490,12 @@ Written by `scripts/diligence_counts.py` (via `bash scripts/diligence_audit.sh`)
         false
       ]
     ],
-    "tenant_tables_rls_enabled": 284,
-    "tenant_tables_rls_forced": 283,
+    "tenant_tables_rls_enabled": 285,
+    "tenant_tables_rls_forced": 284,
     "tenant_tables_rls_not_forced": [
       "audit_chain_head"
     ],
-    "tenant_tables_with_policy": 284,
+    "tenant_tables_with_policy": 285,
     "tenant_tables_without_rls": []
   },
   "rules": {
@@ -617,9 +618,9 @@ Written by `scripts/diligence_counts.py` (via `bash scripts/diligence_audit.sh`)
       "work.spec.ts"
     ],
     "playwright_tests_declared (static count of test( calls)": 264,
-    "pytest_collect_summary": "38982/39008 tests collected (26 deselected) in 1952.92s (0:32:32)",
-    "pytest_files": 1105,
-    "pytest_files_postgres (_pg.py)": 230,
+    "pytest_collect_summary": "38982/39008 tests collected (26 deselected) in 1952.92s (0:32:32) (last --collect run, before the 2027-01-02 merges)",
+    "pytest_files": 1123,
+    "pytest_files_postgres (_pg.py)": 232,
     "pytest_items_collected": 38982,
     "pytest_items_in_postgres_files": 1172,
     "pytest_items_per_directory": {
@@ -634,7 +635,7 @@ Written by `scripts/diligence_counts.py` (via `bash scripts/diligence_audit.sh`)
       "tests/services": 67,
       "tests/workers": 10
     },
-    "vitest_files": 578
+    "vitest_files": 582
   }
 }
 ```
