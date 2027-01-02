@@ -13,7 +13,7 @@ import { t, useInterfaceLang } from "@/lib/v2/i18n";
 import { PATHS } from "@/lib/next/nav-defaults";
 import { DemoBar, PageMetaDefaults, EnvBadge, Sheet, Standalone, useDocumentLang } from "@/ui/kit";
 import { useRegisteredCommands } from "@/ui/kit/paletteContext";
-import { AletheiaDock, AletheiaProvider, AppShell, CommandPalette, phoneTabs, SheetHost, ToastHost, useAletheia } from "@/ui/kit";
+import { AletheiaDock, AletheiaProvider, AppShell, CommandPalette, phoneTabs, SheetHost, StepUpHost, ToastHost, useAletheia } from "@/ui/kit";
 import { SHEETS } from "@/ui/sheets";
 import { Banners, FailedJobLine, HealthWord, usePaletteSearch, ViewAsSheet } from "@/ui/shell/parts";
 import { CHORD_MAP, envOf, useShellMeta, LocaleClock, MentionsBadge, NotificationsBell, searchHint, SystemSwitcher, useCurrentSystem } from "@/ui/shell/global";
@@ -221,7 +221,7 @@ export function Frame({ children }: { children: ReactNode }) {
   if (path === "/status" || path.startsWith("/share/")) {
     return <Standalone><Suspense fallback={null}><ToastHost><SheetHost sheets={SHEETS} closeLabel={t("Close")}>{children}</SheetHost></ToastHost></Suspense></Standalone>;
   }
-  const inner = <Suspense fallback={null}><ChatHost><ToastHost><SheetHost sheets={SHEETS} closeLabel={t("Close")}><Shell>{children}</Shell></SheetHost></ToastHost></ChatHost></Suspense>;
+  const inner = <Suspense fallback={null}><ChatHost><ToastHost><SheetHost sheets={SHEETS} closeLabel={t("Close")}><Shell>{children}</Shell></SheetHost><StepUpHost /></ToastHost></ChatHost></Suspense>;
   if (fx) return <Root><DemoBar />{inner}</Root>;
   return (
     <AuthGuard>

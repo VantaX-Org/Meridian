@@ -77,6 +77,10 @@ class Tenant(Base):
     # OIDC sign-in (migration 098; api/services/oidc.py): issuer, client_id, client_secret_encrypted, display_name,
     # allowed_domains, default_role, enforce. NULL until an admin configures it.
     sso_config = Column(JSONB, nullable=True)
+    # Session lifetimes and two-step sign-in (migration 261; api/services/local_auth.SessionPolicy).
+    session_idle_minutes = Column(Integer, nullable=False, server_default="30")
+    session_absolute_hours = Column(Integer, nullable=False, server_default="12")
+    mfa_required = Column(Boolean, nullable=False, server_default=text("false"))
 
     versions = relationship("AnalysisVersion", back_populates="tenant")
     findings = relationship("Finding", back_populates="tenant")
@@ -644,6 +648,13 @@ class User(Base):
     password_changed_at = Column(DateTime(timezone=True), nullable=True)
     # OIDC `sub` of the linked identity (migration 098); unique per tenant where set.
     external_subject = Column(Text, nullable=True)
+    # Two-step sign-in (migration 261; api/routes/auth_mfa.py): the sealed TOTP secret, an enrolment awaiting its
+    # first code, when it was confirmed, the last time step accepted and the Argon2id hashes of unused recovery codes.
+    mfa_secret = Column(Text, nullable=True)
+    mfa_pending_secret = Column(Text, nullable=True)
+    mfa_enabled_at = Column(DateTime(timezone=True), nullable=True)
+    mfa_last_step = Column(BigInteger, nullable=True)
+    mfa_recovery_hashes = Column(ARRAY(Text), nullable=True)
     # Validated by api/routes/preferences.py (theme, density, locale, saved views, ...).
     preferences = Column(JSONB, nullable=False, server_default=text("'{}'::jsonb"))
     # The person this user reports to, for the workflow assignee rule "requester's manager" (migration 119).

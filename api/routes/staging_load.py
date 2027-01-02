@@ -72,6 +72,7 @@ from api.middleware.licence import licensed_module
 from api.routes.migration import _audit, _load_approval, _read_workbook, _set_rls
 from api.routes.sap_load_reconcile import ReconcileOut
 from api.services.rbac import current_user_id, require_permission, scope_from_path
+from api.services.step_up import require_step_up
 from api.server_error import refused_as_http
 
 router = APIRouter(prefix="/api/v1/migration", tags=["migration"], dependencies=[Depends(licensed_module())])
@@ -694,8 +695,11 @@ async def _guarded(db: AsyncSession, tenant: Tenant, request: Request, run_id: u
                    filled: Optional[tuple[bytes, str]] = None, pack: Optional[str] = None,
                    move_object: Optional[str] = None, path: str = "hana_sql") -> dict:
     """A test run or load behind every guard: the server flag, the path, the sandbox and, for a real load, the
-    four-eyes approval of exactly these rows or this workbook; then the worker, which adds check_safety, the PRD
-    refusal, auth_preflight and the rows' hash checked again on what it sends."""
+    four-eyes approval of exactly these rows or this workbook and a step-up of the person within five minutes
+    (api/services/step_up.py); then the worker, which adds check_safety, the PRD refusal, auth_preflight and the rows'
+    hash checked again on what it sends."""
+    if not testrun:
+        await require_step_up(request)
     from api.services import live_write_gate as gate
 
     await _set_rls(db, tenant.id)
@@ -1093,9 +1097,11 @@ async def staging_cockpit_file(
     db: AsyncSession = Depends(get_db),
     tenant: Tenant = Depends(get_tenant),
     _role: str = Depends(require_permission("export", scope=scope_from_path)),
+    _step_up: None = Depends(require_step_up),
 ):
     """Path cockpit_file, the default hand-off: the approved filled collection workbook written into the project's
-    Cockpit template, in the template's own format: the file to upload in the Migration Cockpit. The workbook must
+    Cockpit template, in the template's own format: the file to upload in the Migration Cockpit. It hands an approved
+    file to SAP, so it asks for a step-up like every live send (api/services/step_up.py). The workbook must
     be the one the run last dry-ran, approved by a user other than the one downloading, on the run's target as it is
     now (live_write_gate.check_handoff). Answers the file's sha256 (X-Meridian-File-Sha256) and audits it with the
     workbook's, so the file uploaded in the Cockpit can be traced to the approval. A formula or Excel error is

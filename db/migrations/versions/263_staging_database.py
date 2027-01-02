@@ -1,7 +1,7 @@
 """The Migration Cockpit's remote SAP HANA staging schema per target system
 
 Revision ID: 263
-Revises: 260
+Revises: 261
 Create Date: 2027-01-02
 
 sap_systems.staging_db holds the staging schema a target's Migration Cockpit uses, for the staging path hana_sql
@@ -16,7 +16,7 @@ from collections.abc import Sequence
 from alembic import op
 
 revision: str = "263"
-down_revision: str | None = "260"
+down_revision: str | None = "261"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

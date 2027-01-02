@@ -42,6 +42,7 @@ from api.middleware.licence import licensed_module
 from api.routes.migration import _audit, _load_approval, _set_rls
 from api.routes.staging_load import StagingReconcileOut
 from api.services.rbac import current_user_id, require_permission, scope_from_path
+from api.services.step_up import require_step_up
 from api.server_error import refused_as_http
 
 router = APIRouter(prefix="/api/v1", tags=["migration"], dependencies=[Depends(licensed_module())])
@@ -447,7 +448,8 @@ def _upload_work(tenant_id: str, run_id: uuid.UUID, body: FgRecords, starter: Op
 @refused_as_http
 async def fieldglass_upload(run_id: uuid.UUID, body: FgRecords, request: Request, db: AsyncSession = Depends(get_db),
                             tenant: Tenant = Depends(get_tenant),
-                            _role: str = Depends(require_permission("apply", scope=scope_from_path))) -> dict:
+                            _role: str = Depends(require_permission("apply", scope=scope_from_path)),
+                            _step_up: None = Depends(require_step_up)) -> dict:
     """Upload the records to the run's Fieldglass target, one file per connector. Every guard of the module
     docstring applies; the approval names these exact records."""
     from api.services import live_write_gate as gate

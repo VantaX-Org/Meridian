@@ -44,8 +44,10 @@ export function SetPasswordForm({ title, lead, gate, submitLabel, missingToken, 
       const { email } = await submit(token, password);
       try {
         // Sign straight in with the password just chosen, so the link never ends on a second login screen.
-        await login(email, password);
-        router.replace("/");
+        const result = await login(email, password);
+        // Two-step sign-in on: the sign-in page asks for the code with the email already filled in.
+        if ("challenge" in result) router.replace(`${redirect}&email=${encodeURIComponent(email)}`);
+        else router.replace("/");
       } catch {
         // Sign-in refused (single sign-on enforced, account locked): the sign-in page says the password was set
         // (?reset=1 or ?invited=1) with the email already filled in.

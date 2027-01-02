@@ -505,6 +505,8 @@ def _client(monkeypatch, refuse=None):
         yield _NoDB()
     app.dependency_overrides[get_db] = _db
     app.dependency_overrides[get_tenant] = lambda: Tenant(uuid.uuid4(), "T", [])
+    from api.services.step_up import require_step_up
+    app.dependency_overrides[require_step_up] = lambda: None  # the step-up itself: tests/test_step_up_routes.py
     return TestClient(app, raise_server_exceptions=False), calls
 
 
