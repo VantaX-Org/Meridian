@@ -22,6 +22,7 @@ from api.services.config_pairing import enqueue_config_load, pair_error
 from api.services.rbac import Scope, _as_uuid, current_user_label, require_permission, require_scope, scope_from_path
 from api.services.version_status import finished_sql
 from sap.base import rfc_route_params
+from sap.egress import HTTPS_ONLY_TYPES, url_refusal
 from api.services.connectivity_manager import (
     RFC_SYSTEM_TYPES,
     CLOUD_SYSTEM_TYPES,
@@ -824,7 +825,12 @@ _SECRET_KEYS = ("password", "client_id", "client_secret", "api_key", "private_ke
 def _sf_urls(system_type: str, base_url: Optional[str], token_url: Optional[str]) -> dict:
     """A SuccessFactors base URL as ``https://<API host>`` (any /odata/v2 path dropped) and a token URL checked against
     the same host rules; 400 when either is not https, carries credentials or is not a SuccessFactors API host.
-    Other system types, and fields not sent (None) or cleared (""), are returned unchanged."""
+    Other system types, and fields not sent (None) or cleared (""), are returned unchanged; the other cloud types'
+    base and token URLs must be https (400 otherwise, sap/egress.py)."""
+    if system_type in HTTPS_ONLY_TYPES:
+        for value, what in ((base_url, "base URL"), (token_url, "token URL")):
+            if value and value.strip() and (msg := url_refusal(value, what)):
+                raise HTTPException(status_code=400, detail=msg)
     if system_type != "successfactors":
         return {}
     from sap.successfactors import normalise_base_url

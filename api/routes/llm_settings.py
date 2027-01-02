@@ -17,6 +17,7 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.deps import Tenant, get_db, get_tenant
+from api.routes.systems import _reenter_message
 from api.services.rbac import require_permission
 
 router = APIRouter(prefix="/api/v1/settings", tags=["settings"])
@@ -171,6 +172,41 @@ def _get_env_config() -> dict:
     }
 
 
+# Where build_llm_from_config sends a key when no base URL is given (same env names as llm/provider.py), and the
+# providers that then fall back to a key from the environment for a URL the caller chose.
+_ENV_BASE_URL = {"azure_openai": "AZURE_OPENAI_ENDPOINT", "custom": "CUSTOM_LLM_BASE_URL"}
+_ENV_KEY = {"azure_openai": "AZURE_OPENAI_API_KEY", "custom": "CUSTOM_LLM_API_KEY"}
+
+
+def _llm_endpoint(provider: str, base_url: str) -> tuple[str, str]:
+    """Where a key for this config goes: the provider and, for the providers that take one, the base URL.
+    Anthropic, OpenAI and Google ignore base_url (llm/provider.py): their key only ever goes to the vendor's API."""
+    if provider in ("anthropic", "openai", "google"):
+        return provider, ""
+    import os
+    url = str(base_url or SUPPORTED_PROVIDERS.get(provider, {}).get("default_base_url", "")
+              or os.getenv(_ENV_BASE_URL.get(provider, "_"), ""))
+    return provider, url.strip().rstrip("/")
+
+
+def _endpoint_change(stored: dict, provider: str, base_url: str) -> list[str]:
+    """The endpoint fields (provider, base_url) whose new value sends a key somewhere the saved config does not.
+    ``stored`` is tenants.llm_config; without a saved provider the environment's config is the saved one."""
+    import os
+    saved = _llm_endpoint(str(stored.get("provider") or os.getenv("LLM_PROVIDER", "ollama")),
+                          str(stored.get("base_url") or ""))
+    new = _llm_endpoint(provider, base_url)
+    if new == saved:
+        return []
+    return ["provider"] if new[0] != saved[0] else ["base_url"]
+
+
+async def _stored_llm_config(db: AsyncSession, tenant_id: str) -> dict:
+    await db.execute(text(f"SET app.tenant_id = \'{tenant_id}\'"))
+    row = (await db.execute(text("SELECT llm_config FROM tenants WHERE id = :tid"), {"tid": tenant_id})).fetchone()
+    return row[0] if row and isinstance(row[0], dict) else {}
+
+
 async def _get_jwt_secret(db: AsyncSession, tenant_id: str) -> str:
     """Fetch the tenant's jwt_secret for encryption."""
     result = await db.execute(
@@ -297,6 +333,12 @@ async def update_llm_config(
     if not body.model:
         body.model = prov_info["default_model"]
 
+    # A changed endpoint never inherits the saved key (security review M2): the same rule as SAP connection secrets.
+    changed = [] if body.api_key else _endpoint_change(await _stored_llm_config(db, str(tenant.id)),
+                                                        body.provider, body.base_url)
+    if changed and prov_info["requires_api_key"]:
+        raise HTTPException(status_code=422, detail=_reenter_message(changed, ["api_key"]))
+
     jwt_secret = await _get_jwt_secret(db, str(tenant.id))
 
     config: dict = {
@@ -322,7 +364,7 @@ async def update_llm_config(
             {"tid": str(tenant.id)},
         )
         existing_key = existing.scalar()
-        if existing_key:
+        if existing_key and not changed:  # a keyless provider on a new endpoint drops the old key
             config["api_key_encrypted"] = existing_key
 
     flag = await db.execute(
@@ -388,23 +430,28 @@ async def test_llm_connection_endpoint(
 ):
     """Test an LLM provider connection without saving. Admin only.
 
-    If api_key is empty, uses the existing saved key from the database.
+    If api_key is empty, the saved key is used, but only for the saved endpoint (provider and base URL). When the
+    request names another endpoint, the saved key, or a key from the environment, is never sent to it (security
+    review M2, ASVS V12.6.1): a provider that needs a key answers 422 until one is typed, a keyless one (local
+    Ollama, a custom endpoint) is tested without a key.
     """
     if body.provider not in SUPPORTED_PROVIDERS:
         raise HTTPException(status_code=400, detail=f"Unsupported provider: {body.provider}")
 
     api_key = body.api_key
     if not api_key:
-        jwt_secret = await _get_jwt_secret(db, str(tenant.id))
-        await db.execute(text(f"SET app.tenant_id = \'{str(tenant.id)}\'"))
-        result = await db.execute(
-            text("SELECT llm_config FROM tenants WHERE id = :tid"),
-            {"tid": str(tenant.id)},
-        )
-        row = result.fetchone()
-        if row and row[0] and row[0].get("api_key_encrypted"):
+        import os
+        stored = await _stored_llm_config(db, str(tenant.id))
+        changed = _endpoint_change(stored, body.provider, body.base_url)
+        if changed:
+            held = bool(stored.get("api_key_encrypted")) or bool(os.getenv(_ENV_KEY.get(body.provider, "_")))
+            if held and SUPPORTED_PROVIDERS[body.provider]["requires_api_key"]:
+                raise HTTPException(status_code=422, detail=_reenter_message(changed, ["api_key"]))
+            if body.provider == "custom":
+                api_key = "not-required"  # a keyless test: without it the builder falls back to CUSTOM_LLM_API_KEY
+        elif stored.get("api_key_encrypted"):
             from api.services.crypto import decrypt_api_key
-            api_key = decrypt_api_key(row[0]["api_key_encrypted"], jwt_secret)
+            api_key = decrypt_api_key(stored["api_key_encrypted"], await _get_jwt_secret(db, str(tenant.id)))
 
     try:
         from llm.provider import build_llm_from_config, safe_invoke
