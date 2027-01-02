@@ -32,11 +32,11 @@ Read: `y` when the current extraction plan pulls the field. Rules: all / enabled
 
 | Table | Field | Description | Read | Rules | Rule IDs | Gap note |
 |---|---|---|---|---|---|---|
-| CONCUR_USER | LOGIN_ID | Login ID |  | 9 / 9 | CNU001, CNU002, CNU015, CNU022, CNU028, CNU032 +3 more |  |
+| CONCUR_USER | LOGIN_ID | Login ID (userName) |  | 9 / 9 | CNU001, CNU002, CNU015, CNU022, CNU028, CNU032 +3 more |  |
 | CONCUR_USER | FIRST_NAME | First name |  | 7 / 7 | CNU009, CNU018, CNU021, CNU024, CNU027, CNU038 +1 more |  |
 | CONCUR_USER | LAST_NAME | Last name |  | 7 / 7 | CNU008, CNU019, CNU020, CNU025, CNU027, CNU039 +1 more |  |
 | CONCUR_USER | EMAIL | E-mail address |  | 7 / 7 | CNU005, CNU006, CNU017, CNU023, CNU026, CNU028 +1 more |  |
 | CONCUR_USER | ACTIVE | User is active |  | 8 / 8 | CNU005, CNU007, CNU010, CNU011, CNU012, CNU013 +2 more |  |
-| CONCUR_USER | EMPLOYEE_ID | Employee ID |  | 10 / 10 | CNU003, CNU004, CNU012, CNU013, CNU016, CNU026 +4 more |  |
-| CONCUR_USER | ORG_UNIT | Organisation unit |  | 4 / 4 | CNU011, CNU030, CNU037, CNU042 |  |
+| CONCUR_USER | EMPLOYEE_ID | Employee number |  | 10 / 10 | CNU003, CNU004, CNU012, CNU013, CNU016, CNU026 +4 more |  |
+| CONCUR_USER | ORG_UNIT | Department (enterprise extension) |  | 4 / 4 | CNU011, CNU030, CNU037, CNU042 |  |
 | CONCUR_USER | COST_CENTER | Cost centre |  | 6 / 6 | CNU007, CNU010, CNU013, CNU026, CNU029, CNU037 |  |

@@ -52,13 +52,10 @@ STEP_UP_ROUTES = [
 
 
 def _routes() -> dict[tuple[str, str], APIRoute]:
-    from api.main import app
+    from tests.test_all_routes_guarded import _routes as every_route  # descends into included routers
 
-    out: dict[tuple[str, str], APIRoute] = {}
-    for r in app.routes:
-        if isinstance(r, APIRoute):
-            for m in r.methods:
-                out[(m, r.path)] = r
+    out = {(m, path): r for path, r, _ in every_route() for m in r.methods}
+    assert len(out) > 100, "route enumeration found almost nothing; the FastAPI router layout changed"
     return out
 
 

@@ -22,7 +22,7 @@ The extraction plan reads exactly the fields rules reference, plus keys and join
 
 | Table | Description | Fields | With rule | Coverage |
 |---|---|---|---|---|
-| ARIBA_CONTRACT | Contract (contract compliance) | 10 | 10 | 100.0% |
+| ARIBA_CONTRACT | Contract workspace (SAP Ariba Contracts) | 10 | 10 | 100.0% |
 
 ## Fields
 
@@ -34,11 +34,11 @@ Read: `y` when the current extraction plan pulls the field. Rules: all / enabled
 |---|---|---|---|---|---|---|
 | ARIBA_CONTRACT | CONTRACT_ID | Contract ID |  | 5 / 5 | ARC001, ARC002, ARC027, ARC032, ARC035 |  |
 | ARIBA_CONTRACT | TITLE | Title |  | 6 / 6 | ARC017, ARC027, ARC031, ARC037, ARC041, ARC042 |  |
-| ARIBA_CONTRACT | STATUS | Status |  | 11 / 11 | ARC010, ARC018, ARC019, ARC025, ARC026, ARC029 +5 more |  |
+| ARIBA_CONTRACT | STATUS | Contract status |  | 11 / 11 | ARC010, ARC018, ARC019, ARC025, ARC026, ARC029 +5 more |  |
 | ARIBA_CONTRACT | EFFECTIVE_DATE | Effective from |  | 7 / 6 | ARC004, ARC012, ARC023, ARC025, ARC028, ARC036 +1 more |  |
 | ARIBA_CONTRACT | EXPIRATION_DATE | Expires on |  | 10 / 9 | ARC003, ARC004, ARC010, ARC011, ARC024, ARC026 +4 more |  |
 | ARIBA_CONTRACT | OWNER | Contract owner |  | 5 / 5 | ARC009, ARC015, ARC029, ARC034, ARC042 |  |
 | ARIBA_CONTRACT | SUPPLIER | Supplier ID |  | 8 / 8 | ARC005, ARC006, ARC014, ARC028, ARC031, ARC034 +2 more |  |
 | ARIBA_CONTRACT | CONTRACT_AMOUNT | Contract amount |  | 7 / 6 | ARC007, ARC013, ARC021, ARC022, ARC033, ARC040 +1 more |  |
-| ARIBA_CONTRACT | CURRENCY_CODE | Currency (ISO 4217) |  | 3 / 3 | ARC008, ARC013, ARC033 |  |
-| ARIBA_CONTRACT | COMPLIANCE_STATUS | Compliance status |  | 4 / 4 | ARC016, ARC020, ARC030, ARC038 |  |
+| ARIBA_CONTRACT | CURRENCY_CODE | Currency (ISO 4217); no documented property |  | 3 / 3 | ARC008, ARC013, ARC033 |  |
+| ARIBA_CONTRACT | COMPLIANCE_STATUS | Compliance status; no documented property |  | 4 / 4 | ARC016, ARC020, ARC030, ARC038 |  |

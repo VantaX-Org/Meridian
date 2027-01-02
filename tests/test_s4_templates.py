@@ -165,13 +165,9 @@ def test_template_route_builds_from_stored_documents_and_prefills_through_the_pa
 
 
 def test_template_routes_need_export_and_are_typed():
-    from api.main import app
-    from fastapi.routing import APIRoute
+    from tests.test_all_routes_guarded import _routes
     want = {"/api/v1/migration/runs/{run_id}/s4-load/template", "/api/v1/migration/runs/{run_id}/s4-load/template/read"}
-    found = {}
-    for rt in app.routes:
-        if isinstance(rt, APIRoute) and rt.path in want:
-            found[rt.path] = rt
+    found = {path: r for path, r, _ in _routes() if path in want}
     assert set(found) == want
     assert found["/api/v1/migration/runs/{run_id}/s4-load/template/read"].response_model is not None
 
