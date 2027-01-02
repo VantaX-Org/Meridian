@@ -44,7 +44,9 @@ Each system has an interface policy. A system without one uses the deployment's 
 without that, `any`.
 
 - `released` allows only released objects, classic APIs and documented REST APIs. The generic table readers, ODP over
-  RFC, customer function modules, `BAPI_MATERIAL_GETINTNUMBER` and `BAPI_BUPA_ROLE_ADD` are refused.
+  RFC, customer function modules, `BAPI_MATERIAL_GETINTNUMBER` and `BAPI_BUPA_ROLE_ADD` are refused. Tables are then
+  read through SAP's released CDS successors or ODP through OData, and S/4HANA creates go through SAP's released APIs
+  (`docs/sap/released-reads.md`).
 - `classic` allows every SAP interface in the register except those SAP prohibits for third-party use (ODP over RFC,
   SAP Note 3255746) and customer code.
 - `any` allows every interface, including paths not in the register, and still counts each call.
@@ -60,6 +62,11 @@ every HTTP request of a cloud connector passes event hooks that the connector at
 refused call is never sent. It raises `InterfacePolicyError`, whose message names the interface, its SAP state, the
 successor SAP names (or a documented alternative when SAP names none) and, for a table read, the table's own state
 and successor.
+
+Two entries take their paths from the deployment instead of the register (`paths_from_env`), because the service is
+the customer's own: `s4op.odata.released_views` (`MERIDIAN_RELEASED_VIEW_SERVICE`), which also lets through only
+entity sets named after a released CDS view (`released_sets_only`), and `odp.odata` (`MERIDIAN_ODP_ODATA_SERVICES`).
+Without the setting, those entries match nothing and the paths are refused as unregistered.
 
 ## The call ledger
 

@@ -64,10 +64,15 @@ class S4OnPremODataConnector(S4HanaCloudConnector):
     _PING_PATH = f"{BP_SERVICE}/"
     _REQUIRE_HTTPS = False  # an internal Gateway may be http; the client is still pinned to its origin
 
-    def __init__(self, sap_client: str = "", transport: Optional[httpx.BaseTransport] = None) -> None:
+    def __init__(self, sap_client: str = "", transport: Optional[httpx.BaseTransport] = None,
+                 system_type: str = "s4hana_onprem") -> None:
         """``sap_client``: the SAP client sent as ``sap-client`` (empty: the Gateway's default client).
-        ``transport``: an httpx transport (tests use httpx.MockTransport)."""
+        ``transport``: an httpx transport (tests use httpx.MockTransport). ``system_type``: the system's type, which
+        the interface register's HTTP entries are matched for (an ECC Gateway serves ODP through OData)."""
         super().__init__()
+        if system_type != self.INTERFACE_SYSTEM:
+            from .interface_register import InterfaceGuard
+            object.__setattr__(self, "_interface_guard", InterfaceGuard(system_type))
         self._sap_client = (sap_client or "").strip()
         self._transport = transport
 

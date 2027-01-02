@@ -110,7 +110,7 @@ def test_extraction_path_round_trip(app_engine):  # noqa: F811
         assert params["client"] == "200" and params["password"] == "pw"
         params = m._build_connection_params(m._load_system(ecc_id))
         assert params["extraction_path"] == "auto" and params["read_function"] == ""
-        assert "base_url" not in params
+        assert params["base_url"] == ""  # an ECC Gateway serves ODP through OData (sap/odp_odata.py); none set here
     with owner.begin() as c:
         c.execute(text("DELETE FROM sap_systems WHERE tenant_id = :t"), {"t": tid})
         c.execute(text("DELETE FROM tenants WHERE id = :t"), {"t": tid})
