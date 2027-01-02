@@ -41,7 +41,7 @@ TAL = Qlik Talend Data Quality.
 | 15 | Standardisation | INF, TRI, IS | have | have | api/services/standardisers.py:9 `title_case`, :37 `legal_suffix` |
 | 16 | Address verification against postal reference data | INF, TRI, ATA | partial | have | Postcode, city and region against the customer's own postal reference file, loaded on site per country: upload api/routes/system_objects.py:629 `upload_postal_codes` (replaces only the countries in the file, audited, :709 `_store_reference`), list per country with load time :774 `reference_lists`; rules PX- (postcode unknown for its country), PC- (city does not match the postcode), PR- (region does not match the postcode) generated for KNA1, LFA1, ADRC and PA0006 at checks/country_rules.py:153, :168, evaluated at checks/types/country_format_check.py:34; countries without a list are skipped. Storage under forced tenant RLS (migration 237). Street-level verification is not covered |
 | 17 | ISO and SAP reference code lists | ATA, TAL | have | have | api/services/reference_data.py:69 `by_id` |
-| 18 | Tax number and IBAN checksums | INF (IBAN); VAT checksum not documented for any listed product | partial | have | IBAN checks/types/format_check.py:19 `valid_iban`; EU VAT checksums for 15 member states checks/types/format_check.py:506 `valid_eu_vat` (this PR); rules BKT286 and BKT287 in checks/rules/ecc/banking_tax.yaml |
+| 18 | Tax number and IBAN checksums | INF (IBAN); VAT checksum not documented for any listed product | partial | have | IBAN checks/types/format_check.py:19 `valid_iban`; EU VAT checksums for all 27 member states checks/types/format_check.py:631 `valid_eu_vat` (15 in this PR, the other 12 in the follow-up); rules BKT286 and BKT287 in checks/rules/ecc/banking_tax.yaml |
 | 19 | Third-party data enrichment (firmographics, geocodes) | ATA, TRI | missing | missing | None |
 | 20 | Cross-field and cross-object rules | MDG (BRFplus), COL (SQL), SYN | have | have | checks/types/cross_field_check.py:100 |
 | 21 | Dimension scorecards | MDG, IS, ATA | have | have | api/services/scoring.py:25 `scoring_dimension`, :31 |
@@ -159,16 +159,20 @@ tests/checks/test_country_rules.py, frontend/ui/screens/systems/ReferenceTab.tes
 
 ## Open gaps, ranked by effect on SAP data quality
 
-1. VAT checksums for the remaining member states (row 18). ES, IE, CZ, SK, HU, LT, LV, EE, CY, MT,
-   RO and BG get a shape check only. Their algorithms were not added because they could not be
-   verified against published examples in this pass. No algorithm was guessed.
-2. Relationship discovery (row 4). Referential checks run on known SAP relations. Inference of
+1. Relationship discovery (row 4). Referential checks run on known SAP relations. Inference of
    undocumented links (for example Z-table keys) is not built. The SAP dictionary already holds
    check tables, so the value is lower than on non-SAP sources.
-3. Third-party enrichment (row 19). Needs an external data provider and a licence decision.
-4. Street-level address verification (row 16, beyond postcode, city and region). It needs a
+2. Third-party enrichment (row 19). Needs an external data provider and a licence decision.
+3. Street-level address verification (row 16, beyond postcode, city and region). It needs a
    street directory per country, which is licensed data much larger than a postal code list.
    Meridian ships no licensed reference data, so it waits for a customer who holds one.
+
+Closed on 2027-01-02: VAT checksums for the remaining member states (row 18). ES, IE, CZ, SK, HU, LT, LV,
+EE, CY, MT, RO and BG now have their check-digit rule, so all 27 member states are checksummed.
+Each algorithm was cross-checked against python-stdnum (used as a reference only, not a
+dependency) on its documented examples and 3000 generated numbers per state. The one known
+difference: where a VAT number can be a personal ID (CZ and SK birth number, LV personal
+code, RO CNP, BG EGN) only the check digit is verified, not the embedded birth date.
 
 ## Sources
 

@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/lib/api/licence", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/api/licence")>()),
-  getLicenceManifest: vi.fn().mockResolvedValue({ valid: false, status: "not_yet_checked", expiry_date: null, tenant_id: null }),
+  getLicenceStatus: vi.fn().mockResolvedValue({ valid: false, status: "not_yet_checked", expiry_date: null, tenant_id: null }),
 }));
 
 import LicenceErrorPage from "../page";

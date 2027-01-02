@@ -114,8 +114,12 @@ jobs:
           ADMIN_NAME=Smoke
           INTERNAL_API_URL=http://api:8000
           DB_PASSWORD=smoke_db_password
-          DATABASE_URL=postgresql+asyncpg://meridian:smoke_db_password@db:5432/meridian
-          DATABASE_URL_SYNC=postgresql://meridian:smoke_db_password@db:5432/meridian
+          # as meridian-deploy.sh writes it: the app runs as meridian_app (no superuser, no BYPASSRLS; the API,
+          # worker and beat refuse to start otherwise), migrations as the owner meridian
+          MERIDIAN_APP_PASSWORD=smoke_app_password
+          DATABASE_URL=postgresql+asyncpg://meridian_app:smoke_app_password@db:5432/meridian
+          DATABASE_URL_SYNC=postgresql://meridian_app:smoke_app_password@db:5432/meridian
+          DATABASE_URL_MIGRATE=postgresql://meridian:smoke_db_password@db:5432/meridian
           REDIS_URL=redis://redis:6379/0
           MINIO_ACCESS_KEY=meridian
           MINIO_PASSWORD=smoke_minio_password

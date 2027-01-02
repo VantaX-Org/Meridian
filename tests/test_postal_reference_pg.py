@@ -101,6 +101,11 @@ async def test_an_upload_replaces_its_countries_keeps_the_others_and_is_audited(
                                   content=b"ZA,2196\n")).status_code == 404
         listed = (await client.get(base, headers=headers("viewer"))).json()
         assert [x["kind"] for x in listed] == ["postal-codes"] and listed[0]["records"] == 2
+        # the merged list is capped, not just one upload: DE's row stays, so two more FR rows make 3 > 2
+        monkeypatch.setattr("api.routes.system_objects._REF_MAX_ROWS", 2)
+        full = await client.post(f"{base}/postal-codes", headers=headers(), content=b"FR,75001\nFR,75002\n")
+        assert full.status_code == 413 and "already loaded" in full.json()["detail"]
+        monkeypatch.setattr("api.routes.system_objects._REF_MAX_ROWS", 2_000_000)
     stored = q(owner, "SELECT e->>'COUNTRY', e->>'POSTCODE', e->>'CITY' FROM config_snapshots, "
                       "jsonb_array_elements(config_data) e WHERE tenant_id = :t AND config_table = 'REF_POSTAL' "
                       "ORDER BY 1, 2", t=s["tid"])

@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 vi.mock("next/font/local", () => ({ default: () => ({ variable: "font-inter-var", className: "" }) }));
 vi.mock("@/lib/api/licence", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/api/licence")>()),
-  getLicenceManifest: vi.fn().mockResolvedValue({ valid: false, status: "expired", expiry_date: null, tenant_id: "dep-test" }),
+  getLicenceStatus: vi.fn().mockResolvedValue({ valid: false, status: "expired", expiry_date: null, tenant_id: "dep-test" }),
 }));
 
 import AuthLayout from "../layout";

@@ -5,8 +5,8 @@ Revises: 236
 Create Date: 2027-01-02
 
 config_snapshots holds each system's configuration and the reference lists a customer uploads on site (official
-postal codes REF_POSTAL, SWIFT directory REF_BIC; api/routes/system_objects.py). It was created in 032 with RLS
-enabled but not forced and a USING-only policy that errors when no tenant is set. It now gets the policy every newer
+postal codes REF_POSTAL, SWIFT directory REF_BIC; api/routes/system_objects.py). It was created in 032 with a
+USING-only policy that errors when no tenant is set (039 already forces RLS on it). It now gets the policy every newer
 table carries (as 236 did for the Aletheia tables): forced, tenant_isolation, USING and WITH CHECK on the session's
 tenant with missing_ok, so a session without a tenant reads and writes nothing. tenant_id is already NOT NULL.
 """
@@ -32,6 +32,5 @@ def upgrade() -> None:
 
 def downgrade() -> None:
     op.execute("DROP POLICY IF EXISTS tenant_isolation ON config_snapshots")
-    op.execute("ALTER TABLE config_snapshots NO FORCE ROW LEVEL SECURITY")
     op.execute("CREATE POLICY config_snapshots_rls ON config_snapshots "
                "USING (tenant_id = current_setting('app.tenant_id')::uuid)")

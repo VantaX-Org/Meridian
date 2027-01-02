@@ -38,6 +38,8 @@ ALLOWLIST = {
     ("GET", "/api/v1/theme"),
     ("GET", "/api/v1/theme/logo"),
     ("GET", "/api/v1/status/page"),
+    ("GET", "/api/v1/licence/status"),
+    # Any signed-in user: the shell gates menus and features with the manifest (a session is required).
     ("GET", "/api/v1/licence"),
     # The caller's own effective permissions; the frontend needs it to decide what to show.
     ("GET", "/api/v1/me/permissions"),

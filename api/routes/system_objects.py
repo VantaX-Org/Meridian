@@ -594,6 +594,9 @@ async def trends(system_id: uuid.UUID, object: Optional[str] = None, all_series:
 _REF_COUNTRY = r"^[A-Z0-9]{2,3}$"
 _REF_POSTCODE = r"^[A-Z0-9][A-Z0-9 \-]{0,9}$"
 _REF_MAX_ROWS = 2_000_000
+# A stored list is one jsonb value (Postgres caps one at 256 MB). Countries loaded one file at a time add up, so the
+# merged list, not just the upload, is held under this size.
+_REF_MAX_BYTES = 200 * 1024 * 1024
 _REF_MAX_BYTES = 64 * 1024 * 1024
 # accepted header names per column of the postal code CSV (ours, then SAP's KNA1/LFA1 and ADRC names)
 _POSTAL_HEADER = ({"country", "land1"}, {"postcode", "postal_code", "pstlz", "post_code1"},
@@ -720,6 +723,19 @@ async def _store_reference(db: AsyncSession, tenant: Tenant, system_id: uuid.UUI
         raise HTTPException(404, "System not found")
     loaded = datetime.now(timezone.utc).isoformat(timespec="seconds")
     data = [{**r, "LOADED": loaded} for r in data]
+    payload = json.dumps(data)
+    kept_rows, kept_bytes = (await db.execute(text(
+        "SELECT count(*), coalesce(sum(octet_length(e::text)), 0) FROM config_snapshots c, "
+        "jsonb_array_elements(c.config_data) e WHERE c.tenant_id = :tid AND c.system_id = :sid "
+        "AND c.module = 'reference' AND c.config_table = :tbl "
+        "AND (CAST(:all AS boolean) IS FALSE AND NOT (e->>'COUNTRY' = ANY(CAST(:keep_out AS text[]))))"),
+        {"tid": str(tenant.id), "sid": str(system_id), "tbl": table, "all": not replace_countries,
+         "keep_out": replace_countries or []})).one()
+    if kept_rows + len(data) > _REF_MAX_ROWS or kept_bytes + len(payload) > _REF_MAX_BYTES:
+        raise HTTPException(413, f"With the countries already loaded this list would hold {kept_rows + len(data):,} "
+                                 f"rows ({(kept_bytes + len(payload)) // (1024 * 1024)} MB). The limit is "
+                                 f"{_REF_MAX_ROWS:,} rows and {_REF_MAX_BYTES // (1024 * 1024)} MB: delete countries "
+                                 "you no longer need, or load this list for a different system.")
     keep = ("(SELECT coalesce(jsonb_agg(e), '[]'::jsonb) FROM jsonb_array_elements(config_snapshots.config_data) e "
             "WHERE NOT (e->>'COUNTRY' = ANY(CAST(:keep_out AS text[])))) || " if replace_countries else "")
     before = (await db.execute(text(
@@ -734,7 +750,7 @@ async def _store_reference(db: AsyncSession, tenant: Tenant, system_id: uuid.UUI
         ON CONFLICT (tenant_id, system_id, module, config_table)
         DO UPDATE SET config_data = {keep}EXCLUDED.config_data, source = 'reference', synced_at = now()
         RETURNING jsonb_array_length(config_data)
-    """), {"tid": str(tenant.id), "sid": str(system_id), "tbl": table, "data": json.dumps(data), "cnt": len(data),
+    """), {"tid": str(tenant.id), "sid": str(system_id), "tbl": table, "data": payload, "cnt": len(data),
            "keep_out": replace_countries or []})).scalar()
     await db.execute(text("UPDATE config_snapshots SET record_count = :n WHERE tenant_id = :tid AND system_id = :sid "
                           "AND module = 'reference' AND config_table = :tbl"),
@@ -763,7 +779,7 @@ _SUMMARY_SQL = """
 
 def _summary_out(r: Any) -> ReferenceSummary:
     synced = r[2].isoformat(timespec="seconds") if r[2] else None
-    per = [ReferenceCountry(country=x["country"], records=x["records"], loaded_at=x["loaded_at"] or synced)
+    per = [ReferenceCountry(country=x["country"], records=x["records"], loaded_at=x["loaded_at"])
            for x in (r[3] or []) if x.get("country")]
     return ReferenceSummary(kind=_REFERENCE_KINDS.get(r[0], r[0]), records=r[1] or 0,
                             countries=[x.country for x in per], loaded_at=synced, by_country=per)

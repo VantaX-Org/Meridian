@@ -5085,19 +5085,31 @@ rules:
     LFA1.LAND1: &eu_vat_checksum
     - AT
     - BE
+    - BG
+    - CY
+    - CZ
     - DE
     - DK
+    - EE
+    - ES
     - FI
     - FR
     - GR
     - HR
+    - HU
+    - IE
     - IT
+    - LT
     - LU
+    - LV
+    - MT
     - NL
     - PL
     - PT
+    - RO
     - SE
     - SI
+    - SK
   message: Vendor VAT number (LFA1.STCEG) fails the national check digit
   why_it_matters: Each of these EU countries builds a check digit into its VAT number. A number that fails it was mistyped or
     made up, so the VIES lookup fails and the vendor cannot be confirmed as a taxable business.
