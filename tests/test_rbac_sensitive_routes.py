@@ -70,6 +70,10 @@ SENSITIVE: list[tuple[str, str, str]] = [
     ("POST", "/api/v1/migration/runs/{run_id}/staging/filled", "export"),
     ("POST", "/api/v1/migration/runs/{run_id}/staging/template", "export"),
     ("POST", "/api/v1/migration/runs/{run_id}/staging/reconcile", "apply"),
+    # the staging paths (slice C8): the approved Cockpit file hand-off and the SAP HANA staging schema of a target
+    ("POST", "/api/v1/migration/runs/{run_id}/staging/template/cockpit-file", "export"),
+    ("PUT", "/api/v1/systems/{system_id}/staging-database", "manage_systems"),
+    ("DELETE", "/api/v1/systems/{system_id}/staging-database", "manage_systems"),
     ("PUT", "/api/v1/migration/mapping-packs/{pack_id}", "manage_rules"),
     # Fieldglass upload files, upload and read-back (phase P4)
     ("PUT", "/api/v1/systems/{system_id}/fieldglass/connectors/{obj}", "manage_systems"),
@@ -232,7 +236,7 @@ TENANT_B = uuid.uuid4()
 def _app(monkeypatch: pytest.MonkeyPatch, tenant: list[uuid.UUID]) -> TestClient:
     from api.routes import (admin_tools, api_keys, auth_oidc, cloud_load, ewm_load, fieldglass_load, grid_export,
                             licence, mapping_packs, report_library, retention, roles, sandbox, scim_admin,
-                            staging_load, stewardship, subject_requests, upload, users, work)
+                            staging_load, stewardship, subject_requests, systems, upload, users, work)
 
     monkeypatch.setenv("MERIDIAN_DEV_ROLE_HEADER", "1")
 
@@ -245,7 +249,7 @@ def _app(monkeypatch: pytest.MonkeyPatch, tenant: list[uuid.UUID]) -> TestClient
                    sandbox.router, scim_admin.router, retention.router, admin_tools.router, upload.router,
                    work.router, grid_export.router, report_library.router, stewardship.router, subject_requests.router,
                    ewm_load.router, fieldglass_load.router, cloud_load.router, staging_load.router,
-                   mapping_packs.router):
+                   mapping_packs.router, systems.router):
         app.include_router(router)
 
     async def _db():

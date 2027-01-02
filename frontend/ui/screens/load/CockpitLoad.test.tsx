@@ -17,10 +17,13 @@ beforeEach(() => {
   window.history.replaceState(null, "", "/load/runs/mig-0002?fixture=1");
 });
 afterEach(() => undo());
+/** The live SQL path: the dry run of the run's cleaned tables against the target's staging tables. */
+const pickSql = async () => fireEvent.click(await screen.findByRole("radio", { name: /SQL into the SAP HANA staging schema/ }));
 
 describe("CockpitLoad", () => {
   it("walks the target rules, the checks with the target's findings, the reconcile and a refused undo", async () => {
     renderScreen(<CockpitLoad id="mig-0002" />);
+    await pickSql();
     expect(await screen.findByText("Not reconciled yet")).toBeTruthy();
     expect((screen.getByRole("button", { name: "Draft an undo" }) as HTMLButtonElement).disabled).toBe(true);
     // the staging checks carry the target rules' findings and the rule that found them
@@ -40,15 +43,17 @@ describe("CockpitLoad", () => {
 
   it("a filled workbook is checked in place of the run's tables", async () => {
     renderScreen(<CockpitLoad id="mig-0002" />);
+    await pickSql();
     const input = screen.getByLabelText("The filled collection workbook") as HTMLInputElement;
     fireEvent.change(input, { target: { files: [new File(["x"], "filled.xlsx")] } });
-    expect(await screen.findByText("Checks and loads the filled workbook")).toBeTruthy();
+    expect(await screen.findByText("SQL into the SAP HANA staging schema: checks and loads the filled workbook")).toBeTruthy();
     await waitFor(() => expect(screen.getByRole("button", { name: "Load the run's cleaned tables instead" })).toBeTruthy());
   });
 
   it("shows the approver which workbook they approve and binds the decision to it", async () => {
     renderScreen(<CockpitLoad id="mig-0003" />);
     expect(await screen.findByText("No workbook checked yet")).toBeTruthy();
+    await pickSql();
     fireEvent.change(screen.getByLabelText("The filled collection workbook"), { target: { files: [new File(["x"], "plant_1000_filled.xlsx")] } });
     expect(await screen.findByText("3f9a1c0e7b2d")).toBeTruthy();
     expect(screen.getAllByText("plant_1000_filled.xlsx").length).toBe(2); // the drop zone and the approval panel
@@ -69,6 +74,7 @@ describe("CockpitLoad", () => {
   });
   it("a move pack groups by model, picks an object, shows its load order, gaps and blocking consistency, and reads the target back", async () => {
     renderScreen(<CockpitLoad id="mig-0002" />);
+    await pickSql();
     const packSel = (await screen.findByLabelText("Mapping pack")) as HTMLSelectElement;
     await waitFor(() => expect(packSel.querySelector("optgroup[label='Finance master data and open items']")).toBeTruthy());
     expect((screen.getByLabelText("Object of the pack") as HTMLSelectElement).disabled).toBe(true);

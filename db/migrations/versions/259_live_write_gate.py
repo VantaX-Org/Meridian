@@ -1,7 +1,7 @@
 """The live-write gate (api/services/live_write_gate.py): approvals bound to the target as it was when approved
 
 Revision ID: 259
-Revises: 257
+Revises: 258
 Create Date: 2027-01-02
 
 Every approval that lets Meridian write to a customer's SAP system now keeps the targets it covers, as
@@ -28,7 +28,7 @@ from collections.abc import Sequence
 from alembic import op
 
 revision: str = "259"
-down_revision: str | None = "257"
+down_revision: str | None = "258"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

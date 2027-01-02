@@ -134,7 +134,7 @@ def test_called_by_files_name_the_interface():
     for e in ir.register().entries:
         for f in e.called_by:
             text = (ROOT / f).read_text(encoding="utf-8")
-            if e.kind == "rfc":
+            if e.kind in ("rfc", "sql"):
                 assert e.id in text or (e.name_from_env and e.name_from_env in text), f"{e.id} not named in {f}"
             else:
                 strings = [s for _, s in _strings(ast.parse(text))]

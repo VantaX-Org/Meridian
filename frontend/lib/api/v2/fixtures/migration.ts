@@ -181,6 +181,8 @@ const loadApproval = (id: string) => {
 
 export function migrationRead(path: string, params: Record<string, unknown> = {}): unknown {
   if (path === "/migration/runs") return { runs };
+  const sdb = stagingDbWrite("GET", path, {});
+  if (sdb !== NONE_MIGRATION) return sdb;
   const s4 = s4Read(path);
   if (s4 !== NONE_MIGRATION) return s4;
   const cl = cloudRead(path);
@@ -211,7 +213,9 @@ export function migrationRead(path: string, params: Record<string, unknown> = {}
       const rows = records.filter((x) => x.status === params.status);
       return { total: params.status === "load_fail" ? r.records_blocked : (r.records_total ?? 0) - (r.records_blocked ?? 0), rows };
     }
-    if (rest === "/staging") return params.pack ? { ...stagingReport([]), ...moveCheck(String(params.pack), params.move_object ? String(params.move_object) : undefined) } : stagingReport([]);
+    if (rest === "/staging/paths") return stagingPaths(r.dest_system_id);
+    const sql = params.path === "hana_sql" ? { path: "hana_sql", rows_sha256: ROWS_SHA, checks: stagingChecks.map((c) => ({ ...c, transport: "sql", defaults: { ERSDA: 212 }, numc_padded: { BSTME: 40 }, numc_not_digits: {}, not_null_blank: {} })) } : {};
+    if (rest === "/staging") return params.pack ? { ...stagingReport([]), ...moveCheck(String(params.pack), params.move_object ? String(params.move_object) : undefined), ...sql } : { ...stagingReport([]), ...sql };
     if (rest === "/staging/move-order") return moveOrder(String(params.pack ?? ""), params.move_object ? String(params.move_object) : undefined);
     if (rest === "/staging/reconcile") return { result: stagingRecon[r.id] ?? null };
     if (rest === "/load-approval") return loadApproval(r.id);
@@ -237,6 +241,53 @@ const stagingChecks = [
   { table: "MARA", staging_table: "/MIGNOW/S_MARA", rows: 4_020, ok: true, columns: ["MATNR", "MTART"], unknown_columns: [], missing_keys: [], blank_keys: {}, too_long: {}, tab_or_newline_values: 0, rows_over_512: 0, target_errors: 0, target_warnings: 12, target_rules: [{ rule: "DDT-FIX-MARA-MTART", records: 12, severity: "medium" }] },
   { table: "MARC", staging_table: "/MIGNOW/S_MARC", rows: 9_811, ok: true, columns: ["MATNR", "WERKS"], unknown_columns: [], missing_keys: [], blank_keys: {}, too_long: {}, tab_or_newline_values: 0, rows_over_512: 0, target_errors: 0, target_warnings: 0, target_rules: [] },
 ];
+// ── the staging paths (slice C8): the Cockpit's own file by default, SQL into the SAP HANA staging schema, the legacy module ──
+const KBA = "https://userapps.support.sap.com/sap/support/knowledge/en/3588725";
+const stagingDbs: Record<string, { host: string; port: number; user: string; schema: string; encrypt: boolean; validate_certificate: boolean } | null> = {
+  [S4]: { host: "hana-staging.example.internal", port: 30015, user: "MERIDIAN_STAGING", schema: "MIG_STAGING", encrypt: true, validate_certificate: true },
+};
+const SYSTEM_NAMES: Record<string, [string, string, string]> = { [S4]: ["S/4HANA quality", "s4hana_onprem", "QAS"], [S4C]: ["S/4HANA Cloud test", "s4hana_cloud", "QAS"], [CNQ]: ["Concur test", "concur", "QAS"] };
+function stagingPaths(dest: string | null) {
+  const [name, type, env] = dest ? SYSTEM_NAMES[dest] ?? ["Target", "s4hana_onprem", "QAS"] : ["", "", ""];
+  const db = dest ? stagingDbs[dest] ?? null : null;
+  const cloud = type === "s4hana_cloud";
+  const s4 = type === "s4hana_onprem" || cloud;
+  const hanaWhy = !dest ? "The run has no target system." : !s4 ? "SAP documents SQL into a remote SAP HANA staging schema for S/4HANA targets only."
+    : !db ? `The target has no SAP HANA staging schema yet: set it under Systems (staging database)${cloud ? ", the SAP HANA Cloud schema the Cockpit reaches through SAP_COM_0678." : "."}` : null;
+  return {
+    default: "cockpit_file" as const, driver_installed: true, staging_db: db,
+    target: dest ? { id: dest, name, system_type: type, environment: env } : null,
+    paths: [
+      { id: "cockpit_file" as const, available: true, reason: null, certifiable: true, writes: false, source: `KBA 3588725: XML or CSV template files fill the staging tables (${KBA})`, interface: null,
+        unverified: cloud ? ["The Migrate Your Data template layout was verified on a synthetic template only (api/services/migration/cockpit_templates.py)"] : [] },
+      { id: "hana_sql" as const, available: hanaWhy === null, reason: hanaWhy, certifiable: true, writes: true, source: `KBA 3588725: SQL into a remote SAP HANA staging schema (${KBA})`, interface: "hana.staging_schema.sql",
+        unverified: [...(cloud ? ["SAP_COM_0678 (Migration Cockpit Integration) is cited from KBA 3588725 by the certification research; its setup steps were not verified"] : []),
+          "hdbcli's connection properties encrypt and sslValidateCertificate and Connection.setautocommit are taken from SAP's HANA client reference, not run against SAP HANA here"] },
+      { id: "function_module" as const, available: false, reason: "Off: no MERIDIAN_STAGING_LOAD_FUNCTION is configured (legacy, not certifiable).", certifiable: false, writes: true,
+        source: "A function module the customer writes: not an SAP-documented way to fill staging tables", interface: "customer.staging_load_function", unverified: [] },
+    ],
+  };
+}
+const ROWS_SHA = "9c2e4a7f1b3d5c8e0a6f2b4d7e9c1a3f5b8d0e2c4a6f8b1d3e5c7a9f0b2d4e6a";
+function stagingDbOut(sid: string) {
+  const db = stagingDbs[sid] ?? null;
+  return { id: sid, staging_db: db, has_password: !!db };
+}
+export function stagingDbWrite(method: string, path: string, body: Record<string, unknown>): unknown {
+  const m = /^\/systems\/([^/]+)\/staging-database$/.exec(path);
+  if (!m) return NONE_MIGRATION;
+  const sid = decodeURIComponent(m[1]);
+  if (method === "GET") return stagingDbOut(sid);
+  if (method === "DELETE") { stagingDbs[sid] = null; return stagingDbOut(sid); }
+  if (method === "PUT") {
+    if (!stagingDbs[sid] && !body.password) return refuse("A new staging database needs its password.", 422);
+    if (SYSTEM_NAMES[sid]?.[1] === "s4hana_cloud" && (!body.encrypt || !body.validate_certificate)) return refuse("SAP HANA Cloud takes encrypted connections only: keep TLS and certificate validation on.", 422);
+    stagingDbs[sid] = { host: String(body.host), port: Number(body.port), user: String(body.user), schema: String(body.schema), encrypt: !!body.encrypt, validate_certificate: !!body.validate_certificate };
+    return stagingDbOut(sid);
+  }
+  return NONE_MIGRATION;
+}
+
 function stagingReport(results: unknown[], source: "run" | "filled" = "run") {
   return { checks: stagingChecks, unmatched: [], ok: stagingChecks.every((c) => c.ok), function: "Z_MIG_STAGE_LOAD", results, source, target_rules: { rules: 1_204, not_run: 3 } };
 }
@@ -298,6 +349,8 @@ function moveCheck(pack: string, object?: string) {
 
 export function migrationWrite(method: string, path: string, body: unknown): unknown {
   const b = (body ?? {}) as Record<string, unknown>;
+  const sdb = stagingDbWrite(method, path, b);
+  if (sdb !== NONE_MIGRATION) return sdb;
   const s4 = s4Write(method, path, b);
   if (s4 !== NONE_MIGRATION) return s4;
   const cl = cloudWrite(method, path, b);
@@ -310,7 +363,9 @@ export function migrationWrite(method: string, path: string, body: unknown): unk
   if (method === "POST" && /^\/migration\/runs\/[^/]+\/staging\/load$/.test(path)) {
     const test = b.testrun !== false;
     const ok = stagingChecks.filter((c) => c.ok).map((c) => ({ table: c.staging_table, status: test ? "checked" : "written", rows: test ? 0 : c.rows, messages: [], validation: c }));
-    return { ...stagingReport(ok), ok: stagingChecks.every((c) => c.ok) };
+    const sql = b.path !== "function_module";
+    return { ...stagingReport(ok), ok: stagingChecks.every((c) => c.ok), path: sql ? "hana_sql" : "function_module", rows_sha256: ROWS_SHA,
+      ...(test ? {} : { finish: { committed: true, rolled_back: false } }) };
   }
   const sr = /^\/migration\/runs\/([^/]+)\/staging\/(target-rules|filled|filled\/load|reconcile)$/.exec(path);
   if (method === "POST" && sr) {

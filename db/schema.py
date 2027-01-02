@@ -756,6 +756,9 @@ class SAPSystem(Base):
     # Clean-core interface policy (migration 258, sap/interface_register.py): released | classic | any;
     # NULL = MERIDIAN_INTERFACE_POLICY, else any
     interface_policy = Column(Text, nullable=True)
+    # The Migration Cockpit's remote SAP HANA staging schema (migration 263, api/services/migration/staging_hana.py):
+    # host, port, user, schema, encrypt, validate_certificate, and password_encrypted (credential_store)
+    staging_db = Column(JSONB, nullable=True)
 
     credentials = relationship("SystemCredential", back_populates="system", cascade="all, delete-orphan")
     sync_profiles = relationship("SyncProfile", back_populates="system", cascade="all, delete-orphan")

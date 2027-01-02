@@ -47,16 +47,16 @@ correctly-fill-data-into-xml-template/), the layout ``from_template`` reads. **V
 that shape only:** no real Migrate Your Data template was available to this slice; check one from the customer's
 tenant before relying on it. ``from_template``, ``build`` and ``to_cockpit`` take it as they take an on-premise one (POST
 /runs/{id}/staging/template with the template, then /staging/template/cockpit-file); with a template they connect to
-nothing. The staging-table route is not built for S/4HANA Cloud: its staging tables are generated "in a separate
-remote SAP HANA database" that the customer subscribes to, connects and fills ("Loads data into the remote SAP HANA
-database to fill the staging tables"), and the data reaches S/4HANA Cloud through that integration [SAP Learning,
-"Migrating Data to SAP S/4HANA Cloud Public Edition with a Remote SAP HANA Database":
+nothing. Its staging tables are generated "in a separate remote SAP HANA database" that the customer subscribes
+to, connects and fills ("Loads data into the remote SAP HANA database to fill the staging tables"), and the data
+reaches S/4HANA Cloud through that integration [SAP Learning, "Migrating Data to SAP S/4HANA Cloud Public Edition with a
+Remote SAP HANA Database":
 https://learning.sap.com/courses/exploring-core-sap-cloud-implementation-tasks/migrating-data-to-sap-s-4hana-cloud-public-edition-with-a-remote-sap-hana-database_c3504312-0162-4748-9e01-74db0c22b0af;
-the database connection and its IP allow-list: KBA 3244236, https://userapps.support.sap.com/sap/support/knowledge/en/3244236].
-SAP documents no API on S/4HANA Cloud that writes the staging tables; the write is SQL into the customer's own HANA
-database, and Meridian has no SAP HANA database connector. **Gap:** a staging writer for that database (a HANA SQL
-connection the customer grants, the staging table names the Migrate Your Data app shows) is not built; until then the
-customer loads through the template file.
+the database connection and its IP allow-list: KBA 3244236, https://userapps.support.sap.com/sap/support/knowledge/en/3244236;
+the communication scenario SAP_COM_0678: KBA 3588725, as cited by the certification research]. SAP documents no API
+on S/4HANA Cloud that writes the staging tables; the write is SQL into the customer's own SAP HANA Cloud schema:
+staging path ``hana_sql`` (api/services/migration/staging_hana.py), for a target with a staging schema set. Without
+one, the customer loads through this template file (path ``cockpit_file``, the default).
 """
 from __future__ import annotations
 

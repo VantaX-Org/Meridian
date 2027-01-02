@@ -32,7 +32,8 @@ describe("MigrationRun", () => {
     window.history.replaceState(null, "", "/load/runs/mig-0002?fixture=1&role=admin");
     renderScreen(<MigrationRun id="mig-0002" />);
     fireEvent.click(await screen.findByRole("tab", { name: /Target load/ }));
-    expect(await screen.findByText("/MIGNOW/S_MARC")).toBeTruthy();
+    fireEvent.click(await screen.findByRole("radio", { name: /SQL into the SAP HANA staging schema/ }));
+    expect((await screen.findAllByText("/MIGNOW/S_MARC")).length).toBeGreaterThan(0);
     fireEvent.click(screen.getByRole("button", { name: "Test run" }));
     expect((await screen.findAllByText("Checked")).length).toBe(2);
     fireEvent.click(screen.getByRole("button", { name: "Load into staging" }));
@@ -45,9 +46,10 @@ describe("MigrationRun", () => {
     window.history.replaceState(null, "", "/load/runs/mig-0002?fixture=1&role=viewer");
     renderScreen(<MigrationRun id="mig-0002" />);
     fireEvent.click(await screen.findByRole("tab", { name: /Target load/ }));
+    fireEvent.click(await screen.findByRole("radio", { name: /SQL into the SAP HANA staging schema/ }));
     const btn = await screen.findByRole("button", { name: "Load into staging" });
     expect(btn.hasAttribute("disabled")).toBe(true);
     expect(btn.parentElement?.getAttribute("title")).toMatch(/cannot load/);
-    expect(within(document.body).getByText("/MIGNOW/S_MARA")).toBeTruthy();
+    expect(within(document.body).getAllByText("/MIGNOW/S_MARA").length).toBeGreaterThan(0);
   });
 });
