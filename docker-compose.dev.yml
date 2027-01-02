@@ -18,6 +18,8 @@ services:
       context: .
       dockerfile: docker/Dockerfile.api.prod
     command: uvicorn api.main:app --host 0.0.0.0 --port 8000 --reload
+    # Development only: source is bind-mounted and reloaded, so the root filesystem stays writable here.
+    read_only: false
     extra_hosts:
       - "host.docker.internal:host-gateway"
     env_file: .env
@@ -32,7 +34,7 @@ services:
       - DATABASE_URL=postgresql+asyncpg://meridian:${DB_PASSWORD:-password}@db:5432/meridian
       - DATABASE_URL_SYNC=postgresql://meridian:${DB_PASSWORD:-password}@db:5432/meridian
       # ── Redis ───────────────────────────────────────────────
-      - REDIS_URL=redis://redis:6379/0
+      - REDIS_URL=redis://:${REDIS_PASSWORD}@redis:6379/0
       # ── MinIO ───────────────────────────────────────────────
       - MINIO_ENDPOINT=minio:9000
       - MINIO_ACCESS_KEY=${MINIO_ACCESS_KEY:-meridian}
@@ -92,6 +94,7 @@ services:
       context: .
       dockerfile: docker/Dockerfile.api.prod
     command: ["celery", "-A", "workers.celery_app", "worker", "--loglevel=info", "--concurrency=2"]
+    read_only: false
     extra_hosts:
       - "host.docker.internal:host-gateway"
     env_file: .env
@@ -123,6 +126,7 @@ services:
       - ./sap:/app/sap
 
   frontend:
+    read_only: false  # npm install and next dev write outside the mounted volumes
     image: node:20-alpine@sha256:fb4cd12c85ee03686f6af5362a0b0d56d50c58a04632e6c0fb8363f609372293
     working_dir: /app
     command: sh -c "npm install --include=dev && npm run dev"
@@ -144,6 +148,12 @@ services:
     # Disable the local Ollama container in dev mode (uses Ollama Cloud instead)
     profiles:
       - gpu
+
+  # The one-shot jobs run the locally built image in development.
+  migrate:
+    image: meridian-api-dev
+  volume-init:
+    image: meridian-api-dev
 
 volumes:
   frontend_node_modules:

@@ -145,6 +145,8 @@ DB_PASS=$(openssl rand -hex 16 2>/dev/null || head -c 32 /dev/urandom | base64 |
 MINIO_PASS=$(openssl rand -hex 16 2>/dev/null || head -c 32 /dev/urandom | base64 | tr -dc 'a-z0-9' | head -c 16)
 CRED_KEY=$(openssl rand -hex 32 2>/dev/null || head -c 32 /dev/urandom | base64 | tr -dc 'A-Za-z0-9' | head -c 32)
 UPDATER_SECRET=$(openssl rand -hex 32 2>/dev/null || head -c 32 /dev/urandom | base64 | tr -dc 'A-Za-z0-9' | head -c 32)
+DATA_KEY=$(openssl rand -hex 32)
+REDIS_PASS=$(openssl rand -hex 24)
 
 if [[ "$OFFLINE" == "true" ]]; then
   LICENCE_MODE="offline"
@@ -240,7 +242,8 @@ DATABASE_URL=postgresql+asyncpg://meridian:${DB_PASS}@db:5432/meridian
 DATABASE_URL_SYNC=postgresql://meridian:${DB_PASS}@db:5432/meridian
 
 # ── Redis ─────────────────────────────────────────────────
-REDIS_URL=redis://redis:6379/0
+REDIS_PASSWORD=${REDIS_PASS}
+REDIS_URL=redis://:${REDIS_PASS}@redis:6379/0
 
 # ── MinIO (object storage) ────────────────────────────────
 MINIO_ACCESS_KEY=meridian
@@ -255,6 +258,8 @@ NEXT_PUBLIC_AUTH_MODE=local
 
 # ── SAP Connection ────────────────────────────────────────
 CREDENTIAL_MASTER_KEY=${CRED_KEY}
+# Seals stored session secrets, the SSO client secret and the LLM key. Keep a copy with your backups.
+MERIDIAN_DATA_KEY=${DATA_KEY}
 
 # ── Updater sidecar (self-update — internal network only) ─
 UPDATER_SHARED_SECRET=${UPDATER_SECRET}
@@ -283,12 +288,15 @@ chmod +x "${PKG_DIR}/scripts/meridian-deploy.sh"
 install -m 0755 "${ROOT_DIR}/scripts/nginx-https.sh" "${PKG_DIR}/scripts/nginx-https.sh"
 # and this one to give containers MERIDIAN_DNS_1/2 from .env
 install -m 0755 "${ROOT_DIR}/scripts/dns-overlay.sh" "${PKG_DIR}/scripts/dns-overlay.sh"
+install -m 0755 "${ROOT_DIR}/scripts/ensure-secrets.sh" "${PKG_DIR}/scripts/ensure-secrets.sh"
+install -m 0755 "${ROOT_DIR}/scripts/secrets-to-files.sh" "${PKG_DIR}/scripts/secrets-to-files.sh"
 
 # ── Copy docker config files (needed by meridian-deploy.sh) ─────────────────
 echo "→ Adding docker configuration files..."
 cp "${ROOT_DIR}/docker/docker-compose.customer.yml" "${PKG_DIR}/docker/docker-compose.customer.yml"
 cp "${ROOT_DIR}/docker/docker-compose.customer.ollama.yml" "${PKG_DIR}/docker/docker-compose.customer.ollama.yml"
 cp "${ROOT_DIR}/docker/docker-compose.updater.yml" "${PKG_DIR}/docker/docker-compose.updater.yml"
+cp "${ROOT_DIR}/docker/docker-compose.secrets.yml" "${PKG_DIR}/docker/docker-compose.secrets.yml"
 cp "${ROOT_DIR}/docker/nginx/meridian.conf" "${PKG_DIR}/docker/nginx/meridian.conf"
 
 # ── Generate README ──────────────────────────────────────────────────────────
@@ -380,7 +388,7 @@ ${START_CMD}
 ### 5. Run Database Migrations
 
 \`\`\`bash
-docker compose exec api alembic upgrade head
+docker compose run --rm migrate
 \`\`\`
 
 ### 6. Create Admin User
@@ -405,7 +413,7 @@ Open the dashboard: **http://localhost:3000**
 
 \`\`\`bash
 ${UPDATE_CMD}
-docker compose exec api alembic upgrade head
+docker compose run --rm migrate
 \`\`\`
 
 ## Support

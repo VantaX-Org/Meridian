@@ -38,7 +38,8 @@ from api.deps import Tenant, get_db, get_sync_engine_or_create, get_tenant
 from api.middleware.licence import get_cached_manifest
 from api.routes.auth import DEV_TENANT_ID, _set_auth_cookie, cookie_secure
 from api.services import oidc
-from api.services.crypto import decrypt_api_key, encrypt_api_key
+from api.services.crypto import (decrypt_api_key, encrypt_api_key, store_jwt_secret, tenant_jwt_secret,
+                                 tenant_jwt_secret_sync)
 from api.services.local_auth import create_access_token, generate_jwt_secret
 from api.services.rate_limiter import rate_limit
 from api.services.rbac import require_permission, write_audit
@@ -128,7 +129,7 @@ def oidc_start(request: Request, next: str | None = None) -> RedirectResponse:
     with engine.connect() as conn:
         conn.execute(text("SELECT set_config('app.tenant_id', :t, false)"), {"t": DEV_TENANT_ID})
         cfg = oidc.load_config(conn, DEV_TENANT_ID)
-        jwt_secret = conn.execute(text("SELECT jwt_secret FROM tenants WHERE id = :t"), {"t": DEV_TENANT_ID}).scalar()
+        jwt_secret = tenant_jwt_secret_sync(conn, DEV_TENANT_ID)
     if not oidc.is_configured(cfg) or cfg is None or not jwt_secret:
         return _error_redirect("not_configured")
     try:
@@ -226,7 +227,7 @@ def oidc_callback(request: Request, code: str | None = None, state: str | None =
         with engine.connect() as conn:
             conn.execute(text("SELECT set_config('app.tenant_id', :t, false)"), {"t": DEV_TENANT_ID})
             cfg = oidc.load_config(conn, DEV_TENANT_ID)
-            jwt_secret = conn.execute(text("SELECT jwt_secret FROM tenants WHERE id = :t"), {"t": DEV_TENANT_ID}).scalar()
+            jwt_secret = tenant_jwt_secret_sync(conn, DEV_TENANT_ID)
             if not oidc.is_configured(cfg) or cfg is None or not jwt_secret:
                 return _error_redirect("not_configured")
 
@@ -380,10 +381,10 @@ async def put_sso(body: SsoConfigIn, request: Request, db: AsyncSession = Depend
     client_id = body.client_id.strip()
     domains = _clean_domains(body.allowed_domains)
 
-    jwt_secret = (await db.execute(text("SELECT jwt_secret FROM tenants WHERE id = :t"), {"t": str(tenant.id)})).scalar()
+    jwt_secret = await tenant_jwt_secret(db, tenant.id)
     if not jwt_secret:
         jwt_secret = generate_jwt_secret()
-        await db.execute(text("UPDATE tenants SET jwt_secret = :s WHERE id = :t"), {"s": jwt_secret, "t": str(tenant.id)})
+        await store_jwt_secret(db, tenant.id, jwt_secret)
 
     secret_in = (body.client_secret or "").strip()
     if secret_in:

@@ -34,6 +34,19 @@ services:
     # Same release as the rest of the stack: update.sh writes MERIDIAN_VERSION=vX.Y.Z to .env.
     image: ghcr.io/vantax-org/meridian-updater:${MERIDIAN_VERSION:-latest}
     container_name: meridian-updater
+    # The one service that runs as root, on purpose: it drives the host's Docker daemon through the socket
+    # below (root-equivalent whatever user it runs as) and update.sh rewrites the root-owned install
+    # directory. It still drops every capability except the three file ones update.sh needs (copying and
+    # replacing files that keep their owner and mode), gains no privilege through setuid binaries, and its
+    # own filesystem is read-only: it writes only to the install directory and to /tmp.
+    # The image itself defaults to the non-root uid 10001 (docker/Dockerfile.updater).
+    user: "0:0"
+    read_only: true
+    cap_drop: [ALL]
+    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER]
+    security_opt: ["no-new-privileges:true"]
+    tmpfs:
+      - /tmp
     environment:
       UPDATER_SHARED_SECRET: ${UPDATER_SHARED_SECRET}
       MERIDIAN_INSTALL_DIR: /opt/meridian
